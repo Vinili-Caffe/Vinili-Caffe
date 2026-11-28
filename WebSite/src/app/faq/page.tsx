@@ -9,6 +9,7 @@ import { SmartLink } from "@/components/SmartLink";
 import { page } from "@/lib/site";
 import { DiscordComponentEmbed } from "@/components/DiscordComponentEmbed";
 import { pageSocialMeta } from "@/lib/og";
+import { FaqJsonLd } from "@/components/seo/JsonLd";
 
 export const metadata: Metadata = {
   ...pageSocialMeta({
@@ -21,6 +22,7 @@ export const metadata: Metadata = {
 export default function FaqPage() {
   return (
     <SiteShell>
+      <FaqJsonLd />
       <DiscordComponentEmbed
         path="/faq/"
         title="FAQ"

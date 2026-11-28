@@ -5,6 +5,7 @@ import { SiteShell } from "@/components/SiteShell";
 import { loadBuildStats } from "@/lib/stats";
 import { DiscordComponentEmbed } from "@/components/DiscordComponentEmbed";
 import { ActivityMusicQuizHome } from "@/components/music-quiz/ActivityMusicQuizHome";
+import { HomeJsonLd } from "@/components/seo/JsonLd";
 
 /* Below-fold: split dal chunk iniziale (home Speed Insights). */
 const Why = dynamic(() => import("@/components/Why").then((m) => m.Why));
@@ -21,6 +22,7 @@ export default async function Home() {
   const stats = await loadBuildStats();
   return (
     <SiteShell>
+      <HomeJsonLd />
       <DiscordComponentEmbed
         path="/"
         title="Vinili & Caffè"
