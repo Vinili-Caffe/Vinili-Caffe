@@ -18,7 +18,6 @@ export const metadata: Metadata = {
     title: "Buoni propositi",
     description: "Lascia un proposito per l’anno nuovo: in anonimo o col tuo nome.",
   }),
-  robots: { index: false },
 };
 
 export default function PropositiPage() {

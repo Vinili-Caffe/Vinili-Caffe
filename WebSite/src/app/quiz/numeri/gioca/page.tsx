@@ -9,10 +9,9 @@ const NumberQuizPlay = dynamic(() => import("@/components/number-quiz/NumberQuiz
 export const metadata: Metadata = {
   ...pageSocialMeta({
     path: "/quiz/numeri/gioca/",
-    title: "Number Quiz",
+    title: "Gioca al Number Quiz",
     description: "Più o meno? Indovina quale numero è più alto e allunga la serie.",
   }),
-  robots: { index: false, follow: true },
 };
 
 export default function NumberQuizPlayPage() {

@@ -29,7 +29,6 @@ export const metadata: Metadata = {
     title: meta.title,
     description: meta.description,
   }),
-  robots: { index: false, follow: false },
 };
 
 export default function EventoHubPage() {

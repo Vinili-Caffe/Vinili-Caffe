@@ -11,7 +11,6 @@ export const metadata: Metadata = {
     title: "Vinili Wrapped",
     description: "Il tuo disco community su Vinili & Caffè.",
   }),
-  robots: { index: false, follow: false },
 };
 
 /** Fuori menu — hero sito + story immersiva solo dopo “Gira il vinile”. */

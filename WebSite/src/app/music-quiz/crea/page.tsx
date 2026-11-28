@@ -16,7 +16,6 @@ export const metadata: Metadata = {
     title: "Crea Music Quiz",
     description: "Crea il tuo quiz con i brani che vuoi e fallo giocare a tutti.",
   }),
-  robots: { index: false, follow: false },
 };
 
 export default function MusicQuizCreatePage() {

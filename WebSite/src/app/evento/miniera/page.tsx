@@ -16,7 +16,6 @@ const meta = eventoPageMeta("miniera");
 
 export const metadata: Metadata = {
   ...pageSocialMeta({ path: meta.path, title: meta.title, description: meta.description }),
-  robots: { index: false, follow: false },
 };
 
 export default function EventoMinieraPage() {

@@ -10,7 +10,6 @@ export const metadata: Metadata = {
     title: "Albero di Natale",
     description: "Appendi la tua palla sull'albero della community Vinili & Caffè.",
   }),
-  robots: { index: false, follow: false },
 };
 
 export default function AlberoPage() {

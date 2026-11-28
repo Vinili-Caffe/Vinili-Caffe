@@ -21,17 +21,17 @@ import { API_FETCH_BOOT } from "@/lib/api";
 import { API_CACHE_BOOT } from "@/lib/api-cache-boot";
 import { DASH_SIDE_BOOT } from "@/lib/dash-side-boot";
 import { SSR_TEXT_SNAPSHOT_BOOT } from "@/lib/hydration-diff";
-import { SITE_TITLE_BRAND, SITE_TITLE_TEMPLATE } from "@/lib/page-title";
+import { SITE_TITLE_HOME, SITE_TITLE_TEMPLATE } from "@/lib/page-title";
 import { SITE_EMBED_COLOR, SITE_THEME_COLOR, siteLogoOgImage } from "@/lib/og";
 import { ADSENSE_CLIENT_ID } from "@/lib/cookie-consent";
 import { cormorant, greatVibes, inter } from "@/lib/fonts";
 import "./globals.css";
 
 // Indexing: HTML indexable for www. La beta resta noindex via header nginx X-Robots-Tag.
-// Title/OG: `Vinili & Caffè • Italia • Social • Gaming ǀ Pagina` (wordmark UI ≠ title)
+// Title/OG: `Pagina ǀ Vinili & Caffè` (prima la pagina, per Google); home: marchio + cosa offre
 export const metadata: Metadata = {
   title: {
-    default: SITE_TITLE_BRAND,
+    default: SITE_TITLE_HOME,
     template: SITE_TITLE_TEMPLATE,
   },
   description:
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
   // default home; le sottopagine override via pageSocialMeta.alternates.canonical
   alternates: { canonical: "/" },
   openGraph: {
-    // niente title qui: eredita il <title> risolto (template brand ǀ pagina), come il sito vecchio
+    // niente title qui: eredita il <title> risolto (pagina ǀ marchio)
     description: "Community Discord Italiana chill dove parlare di tutto. Ruoli, eventi, giveaway, bot esclusivi.",
     url: "https://www.viniliecaffe.it/",
     siteName: "Vinili & Caffè",

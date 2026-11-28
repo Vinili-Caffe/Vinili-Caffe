@@ -7,7 +7,6 @@ import { SiteShell } from "@/components/SiteShell";
 
 export const metadata: Metadata = {
   ...pageSocialMeta({ path: "/profilo/", title: "Il mio profilo", description: "Apre il tuo profilo su Vinili & Caffè." }),
-  robots: { index: false },
 };
 
 export default function ProfiloPage() {

@@ -13,7 +13,6 @@ export const metadata: Metadata = {
     title: "Music Quiz",
     description: "Indovina la canzone da pochi secondi di ascolto, da solo o con gli amici.",
   }),
-  robots: { index: false, follow: false },
 };
 
 export default function MusicQuizPage() {

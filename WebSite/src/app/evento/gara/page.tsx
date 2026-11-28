@@ -16,7 +16,6 @@ const meta = eventoPageMeta("gara");
 
 export const metadata: Metadata = {
   ...pageSocialMeta({ path: meta.path, title: "Podracing Championship", description: meta.description }),
-  robots: { index: false, follow: false },
 };
 
 export default function EventoGaraPage() {

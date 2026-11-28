@@ -18,7 +18,6 @@ export const metadata: Metadata = {
     description:
       "Ricomponi le illustrazioni a tema galattico scegliendo fra sei livelli di difficoltà. Più sei veloce, più alto è il premio.",
   }),
-  robots: { index: false },
 };
 
 export default function PuzzlePage() {

@@ -13,10 +13,9 @@ const MusicQuizPackPageClient = dynamic(() =>
 export const metadata: Metadata = {
   ...pageSocialMeta({
     path: "/music-quiz/pack/",
-    title: "Music Quiz",
+    title: "Quiz musicale da giocare",
     description: "Setup e partita Music Quiz.",
   }),
-  robots: { index: false, follow: false },
 };
 
 export default function MusicQuizPackPage() {

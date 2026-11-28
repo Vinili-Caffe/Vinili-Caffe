@@ -16,7 +16,6 @@ export const metadata: Metadata = {
     title: "Music Quiz Party",
     description: "Stanza party/stream Music Quiz.",
   }),
-  robots: { index: false, follow: false },
 };
 
 export default function MusicQuizPartyPage() {
