@@ -66,6 +66,45 @@ function buildStandaloneRestOptions(overrides: Record<string, any> = {}) {
   return out;
 }
 
+/**
+ * Anti-doppione per i messaggi nei canali: se Discord risponde lento la libreria ritenta il POST
+ * e, se il primo era già arrivato, il messaggio usciva due volte. Con `nonce` + `enforce_nonce`
+ * Discord riconosce il secondo invio uguale e restituisce il messaggio già creato invece di duplicarlo.
+ * Vale per ogni REST di discord.js (anche `rest.post(Routes.channelMessages(...))` diretti).
+ */
+let messageNonceGuardInstalled = false;
+function makeMessageNonce() {
+  const ms = BigInt(Date.now() - 1420070400000);
+  return ((ms << 22n) | BigInt(Math.floor(Math.random() * 0x3fffff))).toString();
+}
+function installMessageNonceGuard() {
+  if (messageNonceGuardInstalled) return;
+  messageNonceGuardInstalled = true;
+  try {
+    const { REST } = require("discord.js") as typeof import("discord.js");
+    const proto: any = (REST as any)?.prototype;
+    if (!proto || typeof proto.post !== "function" || proto.__vcNonceGuard) return;
+    const original = proto.post;
+    proto.post = function vcPostWithNonce(fullRoute: string, options: any = {}) {
+      try {
+        const body = options?.body;
+        if (
+          /^\/channels\/\d+\/messages\/?$/.test(String(fullRoute || "")) &&
+          body &&
+          typeof body === "object" &&
+          !Array.isArray(body) &&
+          body.nonce == null
+        ) {
+          options = { ...options, body: { ...body, nonce: makeMessageNonce(), enforce_nonce: true } };
+        }
+      } catch (_) {}
+      return original.call(this, fullRoute, options);
+    };
+    proto.__vcNonceGuard = true;
+  } catch (_) {}
+}
+installMessageNonceGuard();
+
 function createTunedREST(token?, overrides: Record<string, any> = {}) {
   const { REST } = require("discord.js") as typeof import("discord.js");
   const rest = new REST(buildStandaloneRestOptions(overrides));
@@ -79,4 +118,5 @@ export = {
   buildDiscordJsRestOptions,
   buildStandaloneRestOptions,
   createTunedREST,
+  installMessageNonceGuard,
 };

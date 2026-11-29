@@ -110,6 +110,8 @@ const client = new Client({
   ...buildDiscordClientMemoryOptions(discord),
   presence: buildInitialClientPresenceOptions(grooveConfig),
   rest: buildDiscordJsRestOptions({ timeout: 15_000, retries: 2 }),
+  /* se Discord risponde lento, discord.js ritenta l'invio: con il nonce Discord scarta il doppione (prima uscivano messaggi doppi) */
+  enforceNonce: true,
 });
 installRestRttProbe(client);
 

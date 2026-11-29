@@ -115,6 +115,8 @@ try {
     ...buildDiscordClientMemoryOptions(discord),
     presence: buildInitialClientPresenceOptions(vinylsConfig),
     rest: buildDiscordJsRestOptions({ timeout: 15_000, retries: 2 }),
+    /* se Discord risponde lento, discord.js ritenta l'invio: con il nonce Discord scarta il doppione (prima uscivano messaggi doppi) */
+    enforceNonce: true,
   });
   client.config = vinylsConfig;
   installRestRttProbe(client);
