@@ -6,7 +6,6 @@ import { AuthProvider } from "@/lib/auth";
 import { I18nFromAuth } from "@/lib/i18n";
 import { ThemeProvider, THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
-import { GoogleTagManager } from "@/components/GoogleTagManager";
 import { SiteTrackers } from "@/components/SiteTrackers";
 import { SwRegister } from "@/components/SwRegister";
 import { SPONSOR_AD_BOOT } from "@/lib/sponsor-ad";
@@ -119,10 +118,9 @@ export default function RootLayout({
             <ThemeProvider>
               <SwRegister />
               {children}
-              {/* Vercel + GA + GTM + Clarity + Meta Pixel + AdSense (dopo consenso cookie) */}
+              {/* Vercel + Google Analytics + Clarity + AdSense (dopo consenso cookie); niente Tag Manager né Pixel */}
               <Analytics />
               <GoogleAnalytics />
-              <GoogleTagManager />
               <SiteTrackers />
               <SpeedInsights />
             </ThemeProvider>

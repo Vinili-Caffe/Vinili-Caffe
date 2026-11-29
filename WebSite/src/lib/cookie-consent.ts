@@ -1,9 +1,7 @@
-/** Consenso cookie + boot GA / GTM / Clarity / Meta Pixel / AdSense (stessa chiave del sito vecchio). */
+/** Consenso cookie + boot Google Analytics / Clarity / AdSense (stessa chiave del sito vecchio). */
 
 export const GA_MEASUREMENT_ID = "G-KPF6425N60";
-export const GTM_CONTAINER_ID = "GTM-NTXR52LM";
 export const CLARITY_PROJECT_ID = "zeshji2z30";
-export const META_PIXEL_ID = "1684468419940079";
 export const ADSENSE_CLIENT_ID = "ca-pub-9933035299522072";
 export const COOKIE_CONSENT_KEY = "vc_cookie_consent";
 /** Legacy del sito vecchio — letto in fallback. */
@@ -19,18 +17,8 @@ declare global {
     gtag?: (...args: unknown[]) => void;
     clarity?: (...args: unknown[]) => void;
     adsbygoogle?: unknown[];
-    fbq?: ((...args: unknown[]) => void) & {
-      callMethod?: (...args: unknown[]) => void;
-      queue?: unknown[];
-      loaded?: boolean;
-      version?: string;
-      push?: (...args: unknown[]) => void;
-    };
-    _fbq?: Window["fbq"];
     __vcGtagLoaded?: boolean;
-    __vcGtmLoaded?: boolean;
     __vcClarityLoaded?: boolean;
-    __vcMetaPixelLoaded?: boolean;
     __vcAdSenseLoaded?: boolean;
   }
 }
@@ -150,9 +138,7 @@ export function clearCookieConsent(): void {
   }
   try {
     window.__vcGtagLoaded = false;
-    window.__vcGtmLoaded = false;
     window.__vcClarityLoaded = false;
-    window.__vcMetaPixelLoaded = false;
     window.__vcAdSenseLoaded = false;
   } catch {
     /* ignore */
@@ -160,8 +146,8 @@ export function clearCookieConsent(): void {
 }
 
 /**
- * Abilita Google Analytics / GTM dopo «Accetta».
- * gtag + gtm.js stanno già nel layout; qui si aggiorna il Consent Mode (vale anche per GTM).
+ * Abilita Google Analytics dopo «Accetta».
+ * gtag.js sta già nel layout; qui si aggiorna il Consent Mode.
  */
 export function loadGtagIfConsented(): void {
   if (typeof window === "undefined") return;
@@ -181,7 +167,6 @@ export function loadGtagIfConsented(): void {
       ad_user_data: "granted",
       ad_personalization: "granted",
     });
-    window.dataLayer.push({ event: "vc_consent_granted" });
   } catch {
     /* ignore */
   }
@@ -228,64 +213,6 @@ export function loadClarityIfConsented(): void {
   else (document.head || document.documentElement).appendChild(t);
 }
 
-/** Meta Pixel — solo dopo consenso. */
-export function loadMetaPixelIfConsented(): void {
-  if (typeof window === "undefined") return;
-  if (!hasAnalyticsConsent()) return;
-  if (window.__vcMetaPixelLoaded) return;
-  window.__vcMetaPixelLoaded = true;
-
-  if (document.getElementById("vc-meta-pixel")) {
-    try {
-      window.fbq?.("track", "PageView");
-    } catch {
-      /* ignore */
-    }
-    return;
-  }
-
-  const f = window;
-  if (!f.fbq) {
-    const n = function (...args: unknown[]) {
-      const fn = n as NonNullable<Window["fbq"]>;
-      if (fn.callMethod) fn.callMethod(...args);
-      else (fn.queue = fn.queue || []).push(args);
-    } as NonNullable<Window["fbq"]>;
-    f.fbq = n;
-    if (!f._fbq) f._fbq = n;
-    n.push = n;
-    n.loaded = true;
-    n.version = "2.0";
-    n.queue = [];
-  }
-
-  const s = document.createElement("script");
-  s.async = true;
-  s.id = "vc-meta-pixel";
-  s.src = "https://connect.facebook.net/en_US/fbevents.js";
-  const first = document.getElementsByTagName("script")[0];
-  if (first?.parentNode) first.parentNode.insertBefore(s, first);
-  else (document.head || document.documentElement).appendChild(s);
-
-  try {
-    window.fbq!("init", META_PIXEL_ID);
-    window.fbq!("track", "PageView");
-  } catch {
-    /* ignore */
-  }
-
-  if (!document.getElementById("vc-meta-pixel-noscript")) {
-    const img = document.createElement("img");
-    img.id = "vc-meta-pixel-noscript";
-    img.height = 1;
-    img.width = 1;
-    img.style.display = "none";
-    img.alt = "";
-    img.src = `https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`;
-    document.body.appendChild(img);
-  }
-}
-
 /** Google AdSense — solo dopo consenso (monetizzazione / annunci). */
 export function loadAdSenseIfConsented(): void {
   if (typeof window === "undefined") return;
@@ -307,11 +234,10 @@ export function loadAdSenseIfConsented(): void {
   else (document.head || document.documentElement).appendChild(s);
 }
 
-/** Accetta: abilita GA + Clarity + Meta Pixel + AdSense. */
+/** Accetta: abilita GA + Clarity + AdSense. */
 export function loadAnalyticsIfConsented(): void {
   loadGtagIfConsented();
   loadClarityIfConsented();
-  loadMetaPixelIfConsented();
   loadAdSenseIfConsented();
 }
 
@@ -330,34 +256,6 @@ export function revokeAnalyticsConsent(): void {
   }
   try {
     window.clarity?.("consent", false);
-  } catch {
-    /* ignore */
-  }
-}
-
-/** Page view GA su navigazione client. */
-export function trackPageView(path: string): void {
-  if (typeof window === "undefined") return;
-  if (!window.__vcGtagLoaded || typeof window.gtag !== "function") return;
-  if (!hasAnalyticsConsent()) return;
-  try {
-    window.gtag("event", "page_view", {
-      page_path: path,
-      page_location: window.location.href,
-      page_title: document.title,
-    });
-  } catch {
-    /* ignore */
-  }
-}
-
-/** PageView Meta su navigazione client (dopo init). */
-export function trackMetaPageView(): void {
-  if (typeof window === "undefined") return;
-  if (!hasAnalyticsConsent()) return;
-  if (!window.__vcMetaPixelLoaded || typeof window.fbq !== "function") return;
-  try {
-    window.fbq("track", "PageView");
   } catch {
     /* ignore */
   }

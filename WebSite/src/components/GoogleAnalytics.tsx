@@ -4,9 +4,9 @@ import Script from "next/script";
 import { GA_MEASUREMENT_ID } from "@/lib/cookie-consent";
 
 /**
- * Google Analytics (gtag) su tutte le pagine, insieme a Vercel Analytics / GTM.
+ * Google Analytics (gtag) su tutte le pagine, insieme a Vercel Analytics. Caricato una volta sola: niente Tag Manager.
  * Lo script è sempre in pagina; la misurazione resta spenta finché non c’è consenso
- * (`CookieConsent` → `loadGtagIfConsented` aggiorna Consent Mode, anche per GTM).
+ * (`CookieConsent` → `loadGtagIfConsented` aggiorna Consent Mode).
  */
 export function GoogleAnalytics() {
   return (

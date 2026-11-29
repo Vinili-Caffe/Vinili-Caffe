@@ -80,9 +80,8 @@ export const LEGAL_PRIVACY: LegalDoc = {
         { type: "ul", items: [
             "Token e cache OAuth, preferenza di lingua, conferma del banner cookie, chiavi push e ulteriori chiavi tecniche memorizzate in *localStorage* e/o *sessionStorage*.",
             "Log tecnici, indirizzi IP e dati di diagnostica nei limiti necessari a sicurezza e affidabilità del servizio.",
-            "**Google Analytics** (ID di misurazione `G-KPF6425N60`) e **Google Tag Manager** (contenitore `GTM-NTXR52LM`) per l’analisi di traffico e la gestione dei tag di misurazione/marketing, previo consenso.",
+            "**Google Analytics** (ID di misurazione `G-KPF6425N60`) per l’analisi di traffico, previo consenso.",
             "**Microsoft Clarity** (ID progetto `zeshji2z30`) per heatmaps e analisi dell’esperienza di navigazione (ivi inclusa, ove attiva, la registrazione di sessioni), previo consenso.",
-            "**Meta Pixel** (ID `1684468419940079`) per misurazione di campagne e interazioni sulle pagine, previo consenso.",
             "**Google AdSense** (publisher `ca-pub-9933035299522072`) per la visualizzazione di annunci pubblicitari e la relativa monetizzazione del sito, previo consenso.",
             "Autodichiarazione dell’età minima (conferma di avere almeno 13 anni) conservata sul server e associata all’account Discord, ai fini del controllo di accesso al sito; una copia tecnica può essere memorizzata anche in *localStorage* sul dispositivo."
           ] },
@@ -99,8 +98,7 @@ export const LEGAL_PRIVACY: LegalDoc = {
             "gestione di suggerimenti, recensioni, feedback, candidature, confessionale, donazioni/crediti e richieste di supporto;",
             "pubblicazione e moderazione delle schede della **Vetrina**, gestione di voti, bump, recensioni e passaggi di proprietà, statistiche aggregate per il proprietario della scheda e premi nel server (messaggi e ruoli a tempo) inviati dal bot secondo le impostazioni del proprietario;",
             "invio di notifiche in-app e, ove attivate, di notifiche push del browser;",
-            "misurazione dell’utilizzo del sito (Google Analytics, Google Tag Manager, Microsoft Clarity) al fine di comprenderne traffico, stabilità e usabilità, previo consenso;",
-            "misurazione di campagne e interazioni tramite Meta Pixel (anche via Google Tag Manager, ove configurato), previo consenso;",
+            "misurazione dell’utilizzo del sito (Google Analytics, Microsoft Clarity) al fine di comprenderne traffico, stabilità e usabilità, previo consenso;",
             "monetizzazione del sito mediante annunci Google AdSense, previo consenso;",
             "configurazione del bot su server Discord gestiti da amministratori autorizzati;",
             "prevenzione di frodi, abusi, automazioni non autorizzate e comportamenti illeciti o dannosi;",
@@ -119,7 +117,7 @@ export const LEGAL_PRIVACY: LegalDoc = {
             "**Esecuzione di un contratto** o di misure precontrattuali, per login, gestione dell’account e funzioni richieste dall’utente.",
             "**Legittimo interesse** del titolare, per la tutela della community, la prevenzione degli abusi, la sicurezza, la moderazione e la misurazione tecnica del sito.",
             "**Obbligo legale**, ove il trattamento sia necessario per adempiere a obblighi normativi o a richieste delle autorità competenti.",
-            "**Consenso**, ove richiesto (ad esempio per le notifiche push del browser, per Google Analytics / Google Tag Manager / Microsoft Clarity / Meta Pixel / Google AdSense tramite il banner cookie, o per ulteriori funzioni opzionali che lo prevedano)."
+            "**Consenso**, ove richiesto (ad esempio per le notifiche push del browser, per Google Analytics / Microsoft Clarity / Google AdSense tramite il banner cookie, o per ulteriori funzioni opzionali che lo prevedano)."
           ] },
       ],
     },
@@ -133,9 +131,8 @@ export const LEGAL_PRIVACY: LegalDoc = {
             "fornitori di hosting, database e infrastruttura;",
             "Cloudflare, per la protezione e l’instradamento delle richieste verso le API, la verifica anti-robot (Turnstile) e l’indicazione del Paese approssimativo della richiesta;",
             "Google, per la traduzione automatica (Google Traduttore) dei testi mostrati sul sito quando è visualizzato in una lingua diversa dall’italiano, compresi i contenuti pubblici scritti dagli utenti come recensioni e suggerimenti: il testo viene inviato dal nostro server, senza dati che identificano chi sta visitando la pagina;",
-            "Google (Google Analytics, Google Tag Manager e Google AdSense), per la misurazione del traffico, la gestione dei tag e la pubblicità;",
+            "Google (Google Analytics e Google AdSense), per la misurazione del traffico e la pubblicità;",
             "Microsoft (Microsoft Clarity), per heatmaps e analisi dell’esperienza di navigazione;",
-            "Meta Platforms (Meta Pixel), per la misurazione di campagne e interazioni;",
             "piattaforme di voto o listing (ad es. top.gg, Discadia), ove utilizzate;",
             "provider di pagamento (ad es. PayPal), in caso di donazioni o pagamenti collegati;",
             "Twitch e servizi correlati, limitatamente alle funzioni live/alert attivate;",
@@ -146,7 +143,7 @@ export const LEGAL_PRIVACY: LegalDoc = {
             "chiunque visiti la Vetrina, per i contenuti pubblici delle schede e delle recensioni (incluso nome e avatar Discord dell’autore della recensione);",
             "autorità competenti, ove imposto dalla legge o necessario a tutelare la sicurezza del servizio."
           ] },
-        { type: "p", text: "Con il consenso espresso tramite il banner cookie, dati tecnici di navigazione possono essere trattati da Google, Microsoft e Meta secondo le rispettive informative, anche per finalità di misurazione e di campagne. I contenuti degli utenti (messaggi Discord, ticket, ecc.) non sono impiegati per l’addestramento di modelli di intelligenza artificiale generativa di terzi." },
+        { type: "p", text: "Con il consenso espresso tramite il banner cookie, dati tecnici di navigazione possono essere trattati da Google e Microsoft secondo le rispettive informative, anche per finalità di misurazione. I contenuti degli utenti (messaggi Discord, ticket, ecc.) non sono impiegati per l’addestramento di modelli di intelligenza artificiale generativa di terzi." },
       ],
     },
     {
@@ -158,8 +155,7 @@ export const LEGAL_PRIVACY: LegalDoc = {
             "mantenere la sessione di autenticazione Discord (fino a 180 giorni ovvero fino al logout);",
             "memorizzare lingua, preferenze di interfaccia, stato delle push e conferma del banner cookie;",
             "proteggere il sito mediante controlli anti-abuso e token tecnici;",
-            "misurare l’audience e l’esperienza di navigazione (Google Analytics, Google Tag Manager, Microsoft Clarity), previo consenso;",
-            "misurare campagne e interazioni (Meta Pixel), previo consenso;",
+            "misurare l’audience e l’esperienza di navigazione (Google Analytics, Microsoft Clarity), previo consenso;",
             "mostrare annunci pubblicitari (Google AdSense), previo consenso;",
             "assicurare il corretto funzionamento delle pagine e delle aree riservate."
           ] },
@@ -211,7 +207,7 @@ export const LEGAL_PRIVACY: LegalDoc = {
             "**Trascrizioni vocali:** elaborazione dell’audio in modo transitorio; il testo è conservato solo se richiesto dalla funzione, di norma fino a 90 giorni salvo esigenze di moderazione.",
             "**Corpus Markov:** aggiornamento periodico; rimozione o riduzione su richiesta nei limiti tecnici.",
             "**Log tecnici / indirizzi IP:** di norma da 30 a 90 giorni.",
-            "**Google Analytics / Google Tag Manager / Google AdSense / Microsoft Clarity / Meta Pixel:** secondo le impostazioni di conservazione dei rispettivi fornitori.",
+            "**Google Analytics / Google AdSense / Microsoft Clarity:** secondo le impostazioni di conservazione dei rispettivi fornitori.",
             "**Backup:** cicli tipici fino a circa 90 giorni, con eventuale sovrapposizione ai termini sopra indicati."
           ] },
       ],
@@ -280,9 +276,7 @@ export const LEGAL_COOKIE: LegalDoc = {
         { type: "p", text: "Previo consenso espresso tramite il banner cookie sono utilizzati:" },
         { type: "ul", items: [
             "**Google Analytics** (ID `G-KPF6425N60`) per l’analisi di traffico e stabilità;",
-            "**Google Tag Manager** (contenitore `GTM-NTXR52LM`) per il caricamento e la gestione dei tag di misurazione e marketing;",
             "**Microsoft Clarity** (ID progetto `zeshji2z30`) per heatmaps e analisi dell’esperienza di navigazione, ivi inclusa, ove attiva, la registrazione di sessioni;",
-            "**Meta Pixel** (ID `1684468419940079`) per la misurazione di campagne, conversioni e interazioni sulle pagine;",
             "**Google AdSense** (publisher `ca-pub-9933035299522072`) per la visualizzazione di annunci e la monetizzazione del sito."
           ] },
         { type: "p", text: "In assenza di consenso tali strumenti non vengono attivati. Restano eventuali cookie di Discord durante il flusso OAuth, necessari all’autenticazione. L’autenticazione avviene esclusivamente tramite Discord OAuth; sul sito non sono raccolte password." },
@@ -306,20 +300,10 @@ export const LEGAL_COOKIE: LegalDoc = {
             { k: "Durata", v: "secondo le impostazioni di Google Analytics." },
             { k: "Natura", v: "cookie e script di terzi (Google); consenso tramite banner." }
           ] },
-        { type: "fact", title: "Google Tag Manager", badge: "Misurazione / tag", items: [
-            { k: "Finalità", v: "caricare e gestire i tag di misurazione e marketing sul sito." },
-            { k: "Durata", v: "secondo le impostazioni di Google Tag Manager e dei tag ivi configurati." },
-            { k: "Natura", v: "script di terzi (Google, dominio googletagmanager.com); consenso tramite banner." }
-          ] },
         { type: "fact", title: "Microsoft Clarity", badge: "Misurazione / UX", items: [
             { k: "Finalità", v: "heatmaps, analisi dell’esperienza e, ove attiva, registrazione di sessioni." },
             { k: "Durata", v: "secondo le impostazioni di Microsoft Clarity." },
             { k: "Natura", v: "script e cookie di terzi (Microsoft); consenso tramite banner." }
-          ] },
-        { type: "fact", title: "Meta Pixel", badge: "Marketing", items: [
-            { k: "Finalità", v: "misurazione di campagne, conversioni e interazioni." },
-            { k: "Durata", v: "secondo le impostazioni di Meta." },
-            { k: "Natura", v: "script e cookie di terzi (Meta); consenso tramite banner." }
           ] },
         { type: "fact", title: "Google AdSense", badge: "Pubblicità", items: [
             { k: "Finalità", v: "mostrare annunci pubblicitari e monetizzare le pagine." },
@@ -329,7 +313,7 @@ export const LEGAL_COOKIE: LegalDoc = {
         { type: "h3", text: "Strumenti non utilizzati" },
         { type: "p", text: "Vinili & Caffè **non** impiega:" },
         { type: "ul", items: [
-            "reti pubblicitarie di terzi diverse da Google AdSense e Meta Pixel (ove accettati);",
+            "reti pubblicitarie di terzi diverse da Google AdSense (ove accettato);",
             "cessione di contenuti utente (messaggi, ticket, confessionale) a inserzionisti;",
             "altri strumenti di *session replay* oltre a Microsoft Clarity (ove accettato), quali Hotjar, FullStory o PostHog Session Replay."
           ] },
@@ -358,8 +342,7 @@ export const LEGAL_COOKIE: LegalDoc = {
             "tutelare account e API da accessi non autorizzati;",
             "prevenire abusi automatizzati;",
             "memorizzare lingua, scelte tecniche di interfaccia e stato delle notifiche push (ove attive);",
-            "misurare traffico, utilizzo e usabilità delle pagine (Google Analytics, Google Tag Manager e Microsoft Clarity, ove accettati);",
-            "misurare campagne e interazioni (Meta Pixel, ove accettato);",
+            "misurare traffico, utilizzo e usabilità delle pagine (Google Analytics e Microsoft Clarity, ove accettati);",
             "mostrare annunci pubblicitari (Google AdSense, ove accettato);",
             "consentire il funzionamento di votazioni e aree riservate."
           ] },
@@ -370,7 +353,7 @@ export const LEGAL_COOKIE: LegalDoc = {
       title: "Base giuridica",
       blocks: [
         { type: "p", text: "I cookie e lo storage **strettamente necessari** all’autenticazione, alla sicurezza e al funzionamento del sito non richiedono consenso preventivo, ai sensi della disciplina GDPR ed ePrivacy applicabile." },
-        { type: "p", text: "L’attivazione di **Google Analytics**, **Google Tag Manager**, **Microsoft Clarity**, **Meta Pixel** e **Google AdSense** si fonda sul **consenso** dell’interessato espresso tramite il banner cookie («Accetta tutti»). In caso di rifiuto («Solo necessari») misurazione e annunci restano disattivati (Consent Mode). Il consenso è revocabile cancellando i dati del sito / ripristinando la scelta cookie (`?vc_reset_consent=1`) o tramite impostazioni del browser ed estensioni anti-tracciamento." },
+        { type: "p", text: "L’attivazione di **Google Analytics**, **Microsoft Clarity** e **Google AdSense** si fonda sul **consenso** dell’interessato espresso tramite il banner cookie («Accetta tutti»). In caso di rifiuto («Solo necessari») misurazione e annunci restano disattivati (Consent Mode). Il consenso è revocabile cancellando i dati del sito / ripristinando la scelta cookie (`?vc_reset_consent=1`) o tramite impostazioni del browser ed estensioni anti-tracciamento." },
         { type: "p", text: "Le **notifiche push** richiedono il permesso del browser e, ove previsto, il consenso dell’interessato." },
       ],
     },
@@ -379,7 +362,7 @@ export const LEGAL_COOKIE: LegalDoc = {
       title: "Gestione da parte dell’utente",
       blocks: [
         { type: "p", text: "È possibile gestire cookie e storage dalle impostazioni del browser ovvero cancellando i dati del sito. La disabilitazione degli elementi essenziali può impedire l’autenticazione. Per rimuovere la sessione è sufficiente effettuare il logout." },
-        { type: "p", text: "Per le notifiche push: revocare il permesso dalle impostazioni del browser. Per Analytics, GTM, Clarity, Meta Pixel e AdSense: scegliere «Solo necessari» sul banner, resettare il consenso, oppure utilizzare blocchi di cookie/tracker del browser." },
+        { type: "p", text: "Per le notifiche push: revocare il permesso dalle impostazioni del browser. Per Analytics, Clarity e AdSense: scegliere «Solo necessari» sul banner, resettare il consenso, oppure utilizzare blocchi di cookie/tracker del browser." },
         { type: "label", text: "Logout" },
         { type: "p", text: "Il logout rimuove o invalida i dati di sessione locali collegati all’autenticazione." },
       ],
@@ -390,9 +373,8 @@ export const LEGAL_COOKIE: LegalDoc = {
       blocks: [
         { type: "p", text: "Durante l’autenticazione OAuth con Discord possono essere impostati cookie da discord.com, regolati da Discord Inc. secondo la propria informativa." },
         { type: "p", text: "La verifica anti-robot del voto in Vetrina (Cloudflare Turnstile, challenges.cloudflare.com) può impostare cookie tecnici di Cloudflare, necessari alla sicurezza; si applicano le informative di Cloudflare." },
-        { type: "p", text: "Google Analytics, Google Tag Manager e Google AdSense caricano script e cookie di Google (domini googletagmanager.com / google-analytics / googlesyndication.com). Si applicano le informative di Google." },
+        { type: "p", text: "Google Analytics e Google AdSense caricano script e cookie di Google (domini googletagmanager.com / google-analytics / googlesyndication.com). Si applicano le informative di Google." },
         { type: "p", text: "Microsoft Clarity carica script e cookie di Microsoft (clarity.ms). Si applicano le informative di Microsoft." },
-        { type: "p", text: "Meta Pixel carica script e cookie di Meta (connect.facebook.net / facebook.com). Si applicano le informative di Meta." },
         { type: "p", text: "Vinili & Caffè non esercita un controllo pieno su cookie e trattamenti effettuati da tali terzi." },
       ],
     },
@@ -406,10 +388,8 @@ export const LEGAL_COOKIE: LegalDoc = {
             ["Preferenza banner cookie", "180 giorni"],
             ["Autodichiarazione età (server + cache locale)", "Fino a cancellazione account/dati; cache locale fino a cancellazione manuale"],
             ["Google Analytics", "Secondo le impostazioni di Google"],
-            ["Google Tag Manager", "Secondo le impostazioni di Google e dei tag nel contenitore"],
             ["Google AdSense", "Secondo le impostazioni di Google"],
             ["Microsoft Clarity", "Secondo le impostazioni di Microsoft"],
-            ["Meta Pixel", "Secondo le impostazioni di Meta"],
             ["OAuth Discord (cookie di discord.com)", "Determinata da Discord"],
             ["Redirect / state OAuth", "Fino al completamento del login"],
             ["Fonte della visita in Vetrina (sessionStorage)", "Circa 2 minuti, o fino alla chiusura della scheda del browser"],

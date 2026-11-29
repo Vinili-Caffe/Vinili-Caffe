@@ -15,12 +15,11 @@ import {
   loadAnalyticsIfConsented,
   rememberCookieConsent,
   revokeAnalyticsConsent,
-  trackPageView,
   type CookieConsentChoice,
 } from "@/lib/cookie-consent";
 
 /**
- * Banner consenso cookie + boot GA / GTM / Clarity / Meta Pixel / AdSense solo dopo «Accetta».
+ * Banner consenso cookie + boot Google Analytics / Clarity / AdSense solo dopo «Accetta».
  * Chiave localStorage: `vc_cookie_consent` (+ cookie HTTP omonimo).
  * Rifiuto facile: niente login Discord / VIP.
  *
@@ -106,8 +105,9 @@ export function CookieConsent() {
       return;
     }
     if (trackedPath.current === pathname) return;
+    /* il cambio pagina lo conta già Google Analytics da solo (cronologia del browser): mandarlo anche
+       da qui lo contava due volte */
     trackedPath.current = pathname;
-    trackPageView(pathname);
   }, [pathname]);
 
   function choose(choice: CookieConsentChoice) {
