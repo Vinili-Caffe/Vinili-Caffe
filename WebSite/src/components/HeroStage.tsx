@@ -10,7 +10,7 @@ import {
 } from "react";
 import { animate, motion, useMotionValue } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
-import { DISCORD_INVITE, cdnUrl } from "@/lib/site";
+import { DISCORD_INVITE } from "@/lib/site";
 import { useI18n } from "@/lib/i18n";
 import { getVinylMusicApi, subscribeVinylMusic } from "@/lib/vinyl-music-bus";
 import { loadStatsBundle } from "@/lib/stats";
@@ -27,7 +27,8 @@ const SCRUB_TIME_GAIN = 2.2;
 const SCRUB_MIN_RADIUS = 0.12;
 const SCRUB_MOVE_PX = 8;
 
-const GUILD_ICON_FALLBACK = cdnUrl("/images/discord-still.png");
+/* finché arriva l'icona vera (o se non carica): il vinile del marchio, già scaricato dalla home (discord-still.png non esisteva più) */
+const GUILD_ICON_FALLBACK = "/logo-disco.webp";
 
 function pointerAngle(clientX: number, clientY: number, rect: DOMRect) {
   const cx = rect.left + rect.width / 2;
