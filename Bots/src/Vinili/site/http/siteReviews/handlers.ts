@@ -10,6 +10,7 @@ const {
 const {
   applyLiveAvatarToSuggestionLike,
   resolveSiteAvatarUrl,
+  prefetchUsersForIds,
 } = require("../siteLiveAvatars") as typeof import("../siteLiveAvatars");
 const { syncPersistentAutoValutazioniForMember, removeAutoValutazione } = require("../../../Staff/services/staffAutoValutazioniService") as typeof import("../../../Staff/services/staffAutoValutazioniService");
 const {
@@ -101,7 +102,13 @@ async function getSiteReviews(client?, payload: Record<string, any> = {}) {
 
   if (!cachedBase) {
     afterResolveTasks.push(
-      Promise.resolve().then(() => {
+      Promise.resolve().then(async () => {
+        /* autori usciti dal server: si carica il profilo per avere la foto attuale (non quella salvata, spesso 404) */
+        const goneIds = (Array.isArray(kindDocs) ? kindDocs : [])
+          .flatMap((d?) => [d?.userId, d?.staffUserId])
+          .map((x?) => String(x || ""))
+          .filter((id?) => id && !guild.members?.cache?.has?.(id));
+        await prefetchUsersForIds(client, goneIds).catch(() => null);
         cachedBase = sortSerializedReviewsNewestFirst(
           (Array.isArray(kindDocs) ? kindDocs : []).map((doc?) => {
             const entry = applyLiveAvatarToSuggestionLike(

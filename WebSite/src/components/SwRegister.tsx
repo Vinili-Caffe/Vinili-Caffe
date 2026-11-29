@@ -11,8 +11,11 @@ export function SwRegister() {
     navigator.serviceWorker
       .register(SW_URL, { scope: "/" })
       .then((reg) => {
+        /* controlla se c'è una versione nuova solo se un service worker è già attivo: alla prima visita
+           (ancora in installazione) l'aggiornamento falliva e finiva come errore nella console */
+        if (!reg.active || reg.installing || reg.waiting) return;
         try {
-          void reg.update();
+          reg.update().catch(() => {});
         } catch {
           /* ignore */
         }

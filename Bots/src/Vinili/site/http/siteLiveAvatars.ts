@@ -74,6 +74,14 @@ function resolveSiteAvatarUrl(guild?, userId?, storedUrl?, { size = 128, preferA
     if (uid && allowDefault) return discordDefaultAvatarUrl({ id: uid }, { size });
     return "";
   }
+  /* chi è uscito dal server: se l'utente è in cache (prefetchUsersForIds) si usa la foto attuale,
+     non quella salvata allora (che Discord cancella quando la si cambia → 404 sul sito) */
+  const cachedUser = uid ? guild?.client?.users?.cache?.get?.(uid) || null : null;
+  if (cachedUser) {
+    const liveUser = liveAvatarFromUser(cachedUser, { size, preferAnimated, allowDefault });
+    if (liveUser) return liveUser;
+    return allowDefault ? discordDefaultAvatarUrl({ id: uid }, { size }) : "";
+  }
   const storedRaw = String(storedUrl || "").trim();
   if (/cdn\.discordapp\.com\/embed\/avatars\//i.test(storedRaw)) {
     return allowDefault ? discordDefaultAvatarUrl({ id: uid }, { size }) : "";
