@@ -11,7 +11,8 @@ import { GTM_CONTAINER_ID } from "@/lib/cookie-consent";
 export function GoogleTagManager() {
   return (
     <>
-      <Script id="vc-gtm" strategy="afterInteractive">
+      {/* lazyOnload: si carica a pagina pronta (prima rubava tempo al primo disegno); il consenso è già impostato prima */}
+      <Script id="vc-gtm" strategy="lazyOnload">
         {`
 (function(w,d,s,l,i){
   w[l]=w[l]||[];

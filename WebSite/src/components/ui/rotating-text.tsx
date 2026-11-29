@@ -27,7 +27,9 @@ export function RotatingText({ words, interval = 2400, className }: { words: str
       className={cn("relative inline-flex overflow-hidden align-bottom", className)}
     >
       <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span key={word} className="inline-flex whitespace-pre" aria-label={word}>
+        <motion.span key={word} className="inline-flex whitespace-pre">
+          {/* la parola intera per i lettori di schermo (un aria-label su uno span semplice non vale) */}
+          <span className="sr-only">{word}</span>
           {Array.from(word).map((ch, k) => (
             <motion.span
               key={k}

@@ -146,7 +146,6 @@ export function Footer() {
                         <li key={l.href}>
                           {l.locked ? (
                             <span
-                              role="link"
                               aria-disabled="true"
                               title="In arrivo"
                               className="cursor-not-allowed text-[0.8rem] text-crema/35 sm:text-sm"
@@ -181,7 +180,6 @@ export function Footer() {
                           <li key={l.href}>
                             {locked ? (
                               <span
-                                role="link"
                                 aria-disabled="true"
                                 title={soon}
                                 className="inline-flex cursor-not-allowed items-center gap-1.5 text-[0.8rem] text-crema/35 sm:text-sm"

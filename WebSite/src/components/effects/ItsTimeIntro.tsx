@@ -17,14 +17,11 @@ const LAST_DAY = "2026-12-25";
 let shared: HTMLAudioElement | null = null;
 function introAudio() {
   if (!shared) {
-    shared = new Audio(SRC);
-    shared.preload = "auto";
+    /* si scarica al primo tocco (play), non all'apertura della pagina: la home parte più leggera */
+    shared = new Audio();
+    shared.preload = "none";
     shared.volume = 0.8;
-    try {
-      shared.load();
-    } catch {
-      /* ignore */
-    }
+    shared.src = SRC;
   }
   return shared;
 }

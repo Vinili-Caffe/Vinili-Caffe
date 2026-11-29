@@ -39,11 +39,22 @@ export function TrueFocus({
           <span
             key={`${w}-${idx}`}
             className={cn(
-              "relative inline-block font-display font-semibold transition-[filter,opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              on ? "opacity-100 blur-0 scale-100" : "opacity-45 blur-[3px] scale-[0.98]",
+              "relative inline-block font-display font-semibold transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              on ? "scale-100" : "scale-[0.98]",
             )}
           >
-            {w}
+            {/* stessa sfocatura di prima, ma fatta con una copia sfocata (::after) in dissolvenza: si anima solo l'opacità
+                (animare il filtro blur costringe il browser a ridisegnare il testo a ogni fotogramma).
+                La copia sta nel CSS, non nel testo della pagina. */}
+            <span
+              data-w={w}
+              className={cn(
+                "relative inline-block after:pointer-events-none after:absolute after:inset-0 after:blur-[3px] after:transition-opacity after:duration-500 after:content-[attr(data-w)]",
+                on ? "after:opacity-0" : "after:opacity-45",
+              )}
+            >
+              <span className={cn("transition-opacity duration-500", on ? "opacity-100" : "opacity-0")}>{w}</span>
+            </span>
             {on && !reduce ? (
               <motion.span
                 layoutId="vc-true-focus-frame"

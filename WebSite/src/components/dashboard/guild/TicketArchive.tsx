@@ -121,7 +121,7 @@ function typeLabel(t: string) {
 
 function Stars({ n }: { n: number }) {
   return (
-    <span className="inline-flex items-center gap-0.5 text-[#f2c14e] light:text-[#9a7212]" aria-label={`${n} stelle su 5`}>
+    <span className="inline-flex items-center gap-0.5 text-[#f2c14e] light:text-[#9a7212]" role="img" aria-label={`${n} stelle su 5`}>
       {Array.from({ length: 5 }, (_, i) => (
         <Star key={i} className={cn("size-3", i < n ? "fill-current" : "opacity-25")} aria-hidden />
       ))}

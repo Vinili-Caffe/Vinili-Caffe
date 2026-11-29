@@ -109,7 +109,6 @@ function SoonNavItem({
 }) {
   return (
     <span
-      role="link"
       aria-disabled="true"
       title={soon}
       className={cn("flex cursor-not-allowed items-center gap-2 overflow-hidden", className)}

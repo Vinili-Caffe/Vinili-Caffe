@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 /** Stelle in sola lettura (anche frazionarie, per la media). */
 export function Stars({ value, size = "size-4", className }: { value: number; size?: string; className?: string }) {
   return (
-    <span className={cn("inline-flex gap-0.5", className)} aria-label={`${value.toFixed(1).replace(".", ",")} su 5`}>
+    <span className={cn("inline-flex gap-0.5", className)} role="img" aria-label={`${value.toFixed(1).replace(".", ",")} su 5`}>
       {[1, 2, 3, 4, 5].map((i) => {
         const fill = Math.max(0, Math.min(1, value - (i - 1)));
         return (

@@ -26,8 +26,15 @@ const ATMO_SWAP = new Map<string, string>([
   [HERO_ATMO_VIDEO_MOBILE, HERO_ATMO_VIDEO_MOBILE_XMAS],
 ]);
 
+/** Stagione al momento della build: stesso valore sul server e al primo disegno nel browser,
+ * così l'immagine giusta parte subito (prima si scaricava quella normale e poi quella di Natale). */
+const BUILD_XMAS = (() => {
+  const at = Number(process.env.NEXT_PUBLIC_BUILD_AT || 0);
+  return at > 0 ? isChristmasSeason(new Date(at)) : false;
+})();
+
 function useChristmasAtmo() {
-  const [on, setOn] = useState(false);
+  const [on, setOn] = useState(BUILD_XMAS);
   useEffect(() => {
     const sync = () => setOn(isChristmasSeason());
     sync();
@@ -152,7 +159,6 @@ export function HeroBackdrop({
           loop
           playsInline
           preload="metadata"
-          poster={resolvedPoster}
           aria-hidden
         />
       ) : null}

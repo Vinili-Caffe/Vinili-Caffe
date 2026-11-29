@@ -231,7 +231,7 @@ function NavItem({
   );
   if (lockedReason) {
     return (
-      <span role="link" aria-disabled="true" title={lockedReason} className={cn(cls, "cursor-not-allowed hover:bg-transparent hover:text-crema/55")}>
+      <span aria-disabled="true" title={lockedReason} className={cn(cls, "cursor-not-allowed hover:bg-transparent hover:text-crema/55")}>
         {inner}
       </span>
     );

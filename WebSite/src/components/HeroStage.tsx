@@ -136,7 +136,7 @@ export function HeroStage({ className }: { className?: string }) {
         const hash = String(g?.icon || "").trim();
         if (id && hash) {
           const animated = hash.startsWith("a_") ? "&animated=true" : "";
-          setGuildIcon(`https://cdn.discordapp.com/icons/${id}/${hash}.webp?size=64${animated}`);
+          setGuildIcon(`https://cdn.discordapp.com/icons/${id}/${hash}.webp?size=80${animated}`);
         }
         if (!extra) return;
         const seen = new Set<string>();

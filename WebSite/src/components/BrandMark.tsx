@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { useSitePathname } from "@/lib/locale-path";
 import { cn } from "@/lib/cn";
-import { cdnUrl } from "@/lib/site";
 import { SmartLink } from "./SmartLink";
 import { HeaderNameMarquee } from "./effects/HeaderNameMarquee";
 
-const FALLBACK = cdnUrl("/images/logo-disco.png");
+/* versione piccola (80 px, WebP) servita dal sito: il logo si vede a 40 px, il PNG originale pesava 33 KB */
+const FALLBACK = "/logo-disco-80.webp";
 const FALLBACK_NAME = "📀 VINILI & CAFFÈ ☕";
 /** Brand Discord: disco/tazza + varianti stagionali (Babbo/neve/albero…). */
 const KEEP_BRAND_EMOJI = new Set(["📀", "☕", "🎅", "❄", "🎄", "✨", "🎁", "🎃"]);

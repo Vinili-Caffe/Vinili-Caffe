@@ -87,7 +87,6 @@ export function Explore() {
                       return (
                         <li key={l.href}>
                           <span
-                            role="link"
                             aria-disabled="true"
                             title={soon}
                             className="flex cursor-not-allowed items-center gap-2 overflow-hidden rounded-xl px-1.5 py-2 sm:gap-3 sm:rounded-2xl sm:px-2 sm:py-2.5"

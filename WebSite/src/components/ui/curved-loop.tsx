@@ -51,7 +51,7 @@ export function CurvedLoop({ text, speed = 0.6, curve = 70, className }: { text:
   }, [rich, speed, text]);
 
   return (
-    <div className={cn("w-full overflow-hidden", className)} aria-label={text}>
+    <div className={cn("w-full overflow-hidden", className)} role="img" aria-label={text}>
       <svg ref={boxRef} viewBox="0 0 1440 140" className="block w-full select-none" aria-hidden>
         <text ref={measureRef} className="invisible text-[44px] font-semibold" style={{ visibility: "hidden" }}>
           {text}

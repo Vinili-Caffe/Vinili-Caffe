@@ -39,10 +39,9 @@ type AvatarProps = {
 function sizedDiscordUrl(src: string | undefined, className?: string): string | undefined {
   if (!src || !/^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//.test(src)) return src;
   const m = String(className || "").match(/(?:^|\s)size-(\d+(?:\.\d+)?)(?:\s|$)/);
+  /* sizedDiscordCdn arrotonda alla potenza di 2 più vicina (size-9 → 72 → 64), non per eccesso (era 128) */
   const need = m ? Number(m[1]) * 4 * 2 : 128;
-  let size = 16;
-  while (size < need && size < 1024) size *= 2;
-  return sizedDiscordCdn(src, Math.max(32, size)) || src;
+  return sizedDiscordCdn(src, Math.max(32, need)) || src;
 }
 
 export function Avatar({ src: rawSrc, name, className, userId, noPresence }: AvatarProps) {

@@ -11,7 +11,7 @@ import { GA_MEASUREMENT_ID } from "@/lib/cookie-consent";
 export function GoogleAnalytics() {
   return (
     <>
-      <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`} strategy="afterInteractive" />
+      <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`} strategy="lazyOnload" />
       <Script id="vc-gtag-init" strategy="afterInteractive">
         {`
 window.dataLayer = window.dataLayer || [];

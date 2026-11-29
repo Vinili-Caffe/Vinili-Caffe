@@ -25,6 +25,10 @@ export function sizedDiscordCdn(
     if (!allowAnim && /\.gif$/i.test(u.pathname)) {
       u.pathname = u.pathname.replace(/\.gif$/i, ".png");
     }
+    /* foto profilo e icone statiche: WebP pesa molto meno del PNG (stessa immagine) */
+    if (/^\/(avatars|icons|guilds)\//.test(u.pathname) && /\.png$/i.test(u.pathname)) {
+      u.pathname = u.pathname.replace(/\.png$/i, ".webp");
+    }
     return u.toString();
   } catch {
     return raw;
