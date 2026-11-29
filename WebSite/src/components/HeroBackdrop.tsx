@@ -133,7 +133,7 @@ export function HeroBackdrop({
           <source
             media="(max-width: 640px)"
             srcSet={resolvedPosterMobile}
-            type={resolvedPosterMobile.endsWith(".webp") ? "image/webp" : undefined}
+            type={/\.webp(\?|$)/i.test(resolvedPosterMobile) ? "image/webp" : undefined}
           />
         ) : null}
         <img

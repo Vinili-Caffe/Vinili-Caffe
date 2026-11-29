@@ -17,6 +17,7 @@ export const USE_API_ORIGIN = false;
 
 /** Media statici su Cloudflare R2 (custom domain). */
 export const CDN_ORIGIN = "https://cdn.viniliecaffe.it";
+const CDN_CACHE_V = "c1";
 
 /** `/images/*` e `/audio/*` → CDN (hero incluso). */
 export function cdnUrl(path: string): string {
@@ -27,7 +28,9 @@ export function cdnUrl(path: string): string {
   const pathname = (q >= 0 ? raw.slice(0, q) : raw).trim();
   const query = q >= 0 ? raw.slice(q) : "";
   const p = pathname.startsWith("/") ? pathname : `/${pathname}`;
-  if (p.startsWith("/images/") || p.startsWith("/audio/")) return `${CDN_ORIGIN}${p}${query}`;
+  /* `?v=`: Cloudflare teneva copie vecchie dei file (cache di 1 giorno); con un indirizzo nuovo riprende quelle
+     con la cache di un anno. Cambiare CDN_CACHE_V solo se serve far riscaricare tutto. */
+  if (p.startsWith("/images/") || p.startsWith("/audio/")) return `${CDN_ORIGIN}${p}${query || `?v=${CDN_CACHE_V}`}`;
   return `${p}${query}`;
 }
 
