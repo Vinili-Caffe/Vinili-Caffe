@@ -18,6 +18,7 @@ const {
 const {
   applyStaffAction,
   applyPmAction,
+  applyBloggerAction,
   applyStaffResocontoPendingValutazioni,
   resolveStaffResocontoApplyExecution,
 } = require("./applyActions") as typeof import("./applyActions");
@@ -39,7 +40,8 @@ function resolveResocontoChannelId(channelId?) {
 }
 
 function buildWebResocontoAlternatives(kind?) {
-  if (String(kind || "") === "p") {
+  const k = String(kind || "");
+  if (k === "p" || k === "b") {
     return [
       { actionKey: "rc", label: "Richiamo" },
       { actionKey: "dp", label: "Depex" },
@@ -80,7 +82,7 @@ async function decideResocontoFromWeb(guild?, actorMember?, opts: Record<string,
       message: "messageId e userId richiesti.",
     };
   }
-  if (kind !== "s" && kind !== "p") {
+  if (kind !== "s" && kind !== "p" && kind !== "b") {
     return { ok: false, status: 400, error: "bad_kind", message: "Tipo resoconto non valido." };
   }
   if (overrideActionKey === "px" || proposedActionKey === "px") {
@@ -91,12 +93,12 @@ async function decideResocontoFromWeb(guild?, actorMember?, opts: Record<string,
       message: "I resoconti non possono suggerire né applicare Pex.",
     };
   }
-  if ((overrideActionKey === "dp" || proposedActionKey === "dp") && kind !== "p") {
+  if ((overrideActionKey === "dp" || proposedActionKey === "dp") && kind !== "p" && kind !== "b") {
     return {
       ok: false,
       status: 400,
       error: "pex_depex_disabled",
-      message: "Depex dai resoconti è consentito solo per Partner Manager.",
+      message: "Depex dai resoconti è consentito solo per Partner Manager o Blogger.",
     };
   }
 
@@ -217,15 +219,15 @@ async function decideResocontoFromWeb(guild?, actorMember?, opts: Record<string,
     resolvedProposedKey = String(dbWorkflowDetail.actionKey || "").trim().toLowerCase();
   }
 
-  const acceptDefaultKey = kind === "p" ? "nl" : "batch";
+  const acceptDefaultKey = kind === "p" || kind === "b" ? "nl" : "batch";
   const effectiveActionKey =
     overrideActionKey ||
     (action === "accept" ? resolvedProposedKey || acceptDefaultKey : "");
   if (kind === "s" && effectiveActionKey && !STAFF_ACTIONS.has(effectiveActionKey)) {
     return { ok: false, status: 400, error: "bad_action_key", message: "Azione staff non valida." };
   }
-  if (kind === "p" && effectiveActionKey && !PM_ACTIONS.has(effectiveActionKey)) {
-    return { ok: false, status: 400, error: "bad_action_key", message: "Azione PM non valida." };
+  if ((kind === "p" || kind === "b") && effectiveActionKey && !PM_ACTIONS.has(effectiveActionKey)) {
+    return { ok: false, status: 400, error: "bad_action_key", message: "Azione non valida." };
   }
 
   const payload = {
@@ -310,6 +312,13 @@ async function decideResocontoFromWeb(guild?, actorMember?, opts: Record<string,
       actorMember,
       execution.mergedPayload || payload,
       reason || execution.autoReason || resolveAutoReasonForResocontoAction(payload) || null,
+    );
+  } else if (payload.kind === "b") {
+    statusText = await applyBloggerAction(
+      guild,
+      payload,
+      reason || resolveAutoReasonForResocontoAction(payload) || null,
+      actorMember,
     );
   } else {
     statusText = await applyPmAction(

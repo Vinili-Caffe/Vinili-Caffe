@@ -216,6 +216,24 @@ function romeMonthStartMs(now = new Date()) {
   return romeDayStartMs(now);
 }
 
+/** Lunedì 00:00 Rome della settimana ISO corrente (compiti settimanali). */
+function romeWeekStartMs(now = new Date()) {
+  const parts = getRomeDayParts(now);
+  const utc = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
+  const dayNum = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() - (dayNum - 1));
+  const targetY = utc.getUTCFullYear();
+  const targetM = utc.getUTCMonth() + 1;
+  const targetD = utc.getUTCDate();
+  let cursorMs = floorToHourMs(now.getTime());
+  for (let i = 0; i < 10 * 24; i += 1) {
+    const p = getRomeDayParts(new Date(cursorMs));
+    if (p.year === targetY && p.month === targetM && p.day === targetD && p.hour === 0) return cursorMs;
+    cursorMs -= 60 * 60 * 1000;
+  }
+  return romeDayStartMs(now);
+}
+
 async function computeLeaderboardRows(guild?, mode = "alltime", maxCandidates = TOP_LIMIT * 5) {
   if (!guild?.id) return [];
   const weeklyStartMs = mode === "weekly" ? findLastSunday21RomeMs(new Date()) : 0;
@@ -487,4 +505,5 @@ export = {
   getRomeDayKey,
   romeDayStartMs,
   romeMonthStartMs,
+  romeWeekStartMs,
 };

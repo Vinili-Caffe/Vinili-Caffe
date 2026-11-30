@@ -1,4 +1,4 @@
-const { getRomeWeekKey, getRomeSaturdayKeyForWeek, getMovieNightFinalAnnouncementSlot, shouldAttemptMovieNightEventStartRecovery, shouldAttemptMovieNightStageCloseRecovery, getMovieNightStartupRecoverySlot, hasMovieNightSpareggio, getHarryPotterMovieNightScheduleForWeek, getFixedMovieTitleForWeek, resolveExtraMovieNightDateKey, getMovieNightEventStartDate } = require("./movieNightSchedule") as typeof import("./movieNightSchedule");
+const { getRomeWeekKey, getRomeDateKey, getRomeSaturdayKeyForWeek, getMovieNightFinalAnnouncementSlot, shouldAttemptMovieNightEventStartRecovery, shouldAttemptMovieNightStageCloseRecovery, getMovieNightStartupRecoverySlot, hasMovieNightSpareggio, getHarryPotterMovieNightScheduleForWeek, getFixedMovieTitleForWeek, getExtraFixedMovieNight, resolveExtraMovieNightDateKey, getMovieNightEventStartDate, patchExtraMovieNightState } = require("./movieNightSchedule") as typeof import("./movieNightSchedule");
 const { MOVIE_NIGHT_NAME, isTargetMovieNightEvent, isFixedScheduleMovieNightEvent, findCurrentWeekMovieNightEvent } = require("./movieNightEvents") as typeof import("./movieNightEvents");
 const { EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID, FINAL_ANNOUNCEMENT_EXTRA_BEFORE_PING_SATURDAYS, buildMovieNightAnnouncementMessage, buildDiscordEventUrl, buildFinalMovieNightAnnouncementMessage, buildMovieNightStartAnnouncementMessage } = require("./movieNightMessages") as typeof import("./movieNightMessages");
 const { isFallbackMovieDescription, movieDescriptionNeedsRefresh, fetchItalianMovieDescription } = require("./movieNightDescriptions") as typeof import("./movieNightDescriptions");
@@ -326,6 +326,8 @@ async function handleMovieNightEventStart(event?, opts: Record<string, any> = {}
     allowedMentions: { parse: ["everyone"], roles: [SERATA_FILM_ROLE_ID] },
     __skipNoticeEmbed: true,
   });
+  const openedAt = permissionsOpened ? new Date().toISOString() : state?.stagePermissionsOpenedAt || "";
+  const announcedAt = new Date().toISOString();
   await setBotState(STATE_KEY, {
     ...(state && typeof state === "object" ? state : {}),
     weekKey,
@@ -333,9 +335,23 @@ async function handleMovieNightEventStart(event?, opts: Record<string, any> = {}
     eventId: String(event.id || state?.eventId || ""),
     eventStartMovieTitle: title,
     eventStartMessageId: String(message.id || ""),
-    stagePermissionsOpenedAt: permissionsOpened ? new Date().toISOString() : state?.stagePermissionsOpenedAt || "",
-    eventStartAnnouncedAt: new Date().toISOString(),
+    stagePermissionsOpenedAt: openedAt,
+    eventStartAnnouncedAt: announcedAt,
   });
+  /* Serata EXTRA (es. Mia): allinea anche lo stato dedicato, altrimenti lo sweep EXTRA ripubblica ore dopo. */
+  const extraKey = getExtraFixedMovieNight(startDate) ? getRomeDateKey(startDate) : resolveExtraMovieNightDateKey(now);
+  if (extraKey) {
+    await patchExtraMovieNightState(extraKey, {
+      title,
+      eventId: String(event.id || ""),
+      guildId: String(guild.id || ""),
+      eventStartMessageId: String(message.id || ""),
+      eventStartAnnouncedAt: announcedAt,
+      stagePermissionsOpenedAt: openedAt,
+    }).catch((err?) => {
+      global.logger?.warn?.("[MOVIE NIGHT ANNOUNCE] extra state sync on start failed:", err?.message || err);
+    });
+  }
   await startSerataFilmAttendanceSession(guild).catch((err?) => {
     global.logger?.warn?.("[MOVIE NIGHT ANNOUNCE] serata film attendance start failed:", err?.message || err);
   });
@@ -496,8 +512,13 @@ async function runMovieNightEventStartCheck(client?, opts: Record<string, any> =
     const status = Number(event.status || 0);
     if (status === 3 || status === 4) return { skipped: true, reason: "event_ended" };
     const startMs = Number(event.scheduledStartTimestamp || getMovieNightEventStartDate(event)?.getTime() || 0);
-    if (status === 1 && startMs && now.getTime() + 60_000 < startMs) {
+    /* Niente anticipo: lo sweep ogni 2 min altrimenti partiva a :44 per un evento :45. */
+    if (status === 1 && startMs && now.getTime() < startMs) {
       return { skipped: true, reason: "event_not_due" };
+    }
+    /* Niente ripost ore dopo (stesso bug della serata EXTRA). */
+    if (!opts.force && startMs && now.getTime() > startMs + 30 * 60 * 1000) {
+      return { skipped: true, reason: "event_start_window_passed" };
     }
     return await handleMovieNightEventStart(event, { now, force: Boolean(opts.force) });
   } finally {

@@ -7,7 +7,6 @@ const {
 } = require("../../../shared/discord/guildDiscordIdentity") as typeof import("../../../shared/discord/guildDiscordIdentity");
 const {
   STAFF_LIST_SECTION_ROLE_IDS,
-  memberHasStaffRole,
   memberIsBlogger,
   memberOnStaffList,
   getStaffListPausedUserIds,
@@ -281,12 +280,11 @@ function buildRosterFromGuild(guild?, pausedSet?) {
       const displayRoleId = resolveStaffProfileDisplayRoleId(member);
       let label = stripDiscordDecorations(buildFullProfileRoleLabelForEmbed(guild, member));
       if (!label || label === "—") label = stripDiscordDecorations(role.name) || role.name || "Staff";
-      const bloggerOnly = memberIsBlogger(member) && !memberHasStaffRole(member);
       const row = {
         ...identityFromMember(member),
         displayRoleId: displayRoleId || roleId,
         displayRoleLabel: label,
-        profileKind: bloggerOnly ? "blogger_only" : resolveStaffProfileKind(member),
+        profileKind: resolveStaffProfileKind(member),
         isPm: memberIsPm(member),
         isBlogger: memberIsBlogger(member),
         onPause: pausedNow,

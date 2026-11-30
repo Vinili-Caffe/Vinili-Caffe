@@ -1,6 +1,6 @@
 /** Profilo staff: pausa attuale e storico delle pause. */
 const { getPausePhase, getPauseStatusLabel, getTodayUtc, parseItalianDate, PAUSE_ROLE_STAFF, PAUSE_ROLE_PM, roleChoiceAppliesTo, formatPauseRoleLabelForMessage, getMemberRoleLabel, normalizePauseRoleChoice } = require("../../site/staff/pause/pauseHandlersUtils") as typeof import("../../site/staff/pause/pauseHandlersUtils");
-const { PROFILE_PM_ONLY } = require("../../Staff/utils/staffProfilePanelRuntime") as typeof import("../../Staff/utils/staffProfilePanelRuntime");
+const { PROFILE_PM_ONLY, PROFILE_BLOGGER_ONLY } = require("../../Staff/utils/staffProfilePanelRuntime") as typeof import("../../Staff/utils/staffProfilePanelRuntime");
 
 function stripDiscordDecorations(text?) {
   return String(text || "")
@@ -22,9 +22,11 @@ function toIsoDay(date?) {
 function resolvePauseSnapshot(staffObj?, profileKind?) {
   const allPauses = Array.isArray(staffObj?.pauses) ? staffObj.pauses : [];
   const pauses =
-    profileKind === PROFILE_PM_ONLY
-      ? allPauses.filter((p?) => roleChoiceAppliesTo(PAUSE_ROLE_PM, p?.ruolo || p?.ruoloRichiesto))
-      : allPauses;
+    profileKind === PROFILE_BLOGGER_ONLY
+      ? []
+      : profileKind === PROFILE_PM_ONLY
+        ? allPauses.filter((p?) => roleChoiceAppliesTo(PAUSE_ROLE_PM, p?.ruolo || p?.ruoloRichiesto))
+        : allPauses;
 
   let active = null;
   let planned = null;
@@ -94,9 +96,11 @@ function serializePauseHistory(staffObj?, profileKind?, limit = 48, ctx: Record<
   const guild = ctx.guild || member?.guild || null;
   const allPauses = Array.isArray(staffObj?.pauses) ? staffObj.pauses : [];
   const pauses =
-    profileKind === PROFILE_PM_ONLY
-      ? allPauses.filter((p?) => roleChoiceAppliesTo(PAUSE_ROLE_PM, p?.ruolo || p?.ruoloRichiesto))
-      : allPauses;
+    profileKind === PROFILE_BLOGGER_ONLY
+      ? []
+      : profileKind === PROFILE_PM_ONLY
+        ? allPauses.filter((p?) => roleChoiceAppliesTo(PAUSE_ROLE_PM, p?.ruolo || p?.ruoloRichiesto))
+        : allPauses;
 
   const rows = pauses
     .filter((p?) => p && ["accepted", "pending", "cancelled", "rejected"].includes(String(p.status || "")))

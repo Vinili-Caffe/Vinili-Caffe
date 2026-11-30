@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { navGroupsForSeason, navLinkLocked, navLinkSeasonLive } from "@/lib/site";
+import { navGroupsForSeason, navLinkLocked } from "@/lib/site";
+import { navLinkSeasonLive } from "@/lib/nav-season";
 import { useI18n } from "@/lib/i18n";
 import { NavIcon } from "@/lib/nav-icons";
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/lib/auth";
 import { loadStaffAccess } from "@/lib/staff";
-import { isEventoHighStaff } from "@/lib/evento-starwars";
+import { isEventoHighStaff, isEventoPublicWindowOpen } from "@/lib/evento-starwars";
 import { MotionLink } from "./SmartLink";
 import { Reveal } from "./Reveal";
 import { motion } from "motion/react";
@@ -82,7 +83,7 @@ export function Explore() {
                 </h3>
                 <ul className="relative">
                   {g.links.map((l) => {
-                    const locked = navLinkLocked(l, { highStaff });
+                    const locked = navLinkLocked(l, { highStaff, eventoNavOpen: isEventoPublicWindowOpen() });
                     if (locked) {
                       return (
                         <li key={l.href}>

@@ -122,6 +122,7 @@ export type ResoItem = {
   weeklyMessages: number | null;
   weeklyVoiceSeconds: number | null;
   weeklyPartners: number | null;
+  weeklyArticles?: number | null;
   weeklySanctions: number | null;
   activityGrade: string;
   behaviorGrade: string;
@@ -177,11 +178,21 @@ export function isFullStaffCard(raw: unknown): raw is StaffCard {
   return Boolean(c.role && typeof c.role === "object" && c.pause && typeof c.pause === "object" && c.valutazioni && c.identity);
 }
 
-export async function loadCard(token: string, userId: string): Promise<Res<StaffCard>> {
+export type LoadCardResult =
+  | { ok: true; data: StaffCard }
+  | { ok: false; prospect: true; message: string }
+  | { ok: false; prospect?: false; message: string; status?: number };
+
+export async function loadCard(token: string, userId: string): Promise<LoadCardResult> {
   const r = await call<StaffCard & { prospect?: boolean; message?: string }>(`/webhooks/site-staff-profile?${q({ userId })}`, token);
   if (!r.ok) return r;
   if (r.data.prospect) {
-    return { ok: false, message: "Questo utente non ha ancora un profilo staff completo." };
+    /* Non è un errore: dopo depex / Member si può ancora Gestire (re-pex) e switchare roster. */
+    return {
+      ok: false,
+      prospect: true,
+      message: "Non è nello staff. Puoi ripromuoverlo da Gestisci o passare a un altro profilo.",
+    };
   }
   if (!isFullStaffCard(r.data)) {
     return { ok: false, message: "Profilo staff incompleto. Ricarica tra qualche secondo." };

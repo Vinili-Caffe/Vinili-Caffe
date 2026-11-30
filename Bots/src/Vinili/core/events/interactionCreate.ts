@@ -10,6 +10,7 @@ const { handleButtonInteraction } = createButtonInteractionDispatcher({
 });
 const { handlePartnerModal } = require("../../Partner/discord/modals/partnerModal") as typeof import("../../Partner/discord/modals/partnerModal");
 const { handleSanzionaModal } = require("../../Moderation/events/interaction/sanzionaHandlers") as typeof import("../../Moderation/events/interaction/sanzionaHandlers");
+const { handleTraduciModal } = require("../../Community/events/interaction/traduciHandlers") as typeof import("../../Community/events/interaction/traduciHandlers");
 const { handleCustomRoleInteraction } = require("../../Community/events/interaction/customRoleHandlers") as typeof import("../../Community/events/interaction/customRoleHandlers");
 const {
   acquireButtonSpamGuard,
@@ -93,6 +94,7 @@ export = {
 
       if (isModal) {
         if (await handleSanzionaModal(interaction, resolvedClient)) return;
+        if (await handleTraduciModal(interaction)) return;
         if (await handlePartnerModal(interaction)) return;
         if (await handleCustomRoleInteraction(interaction)) return;
         if (await handleButtonInteraction(interaction, resolvedClient)) return;

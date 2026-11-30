@@ -111,6 +111,7 @@ function resolveAutoReasonForResocontoAction(payload?) {
   }
   if (String(payload?.actionKey || "") !== "dp") return "";
   if (String(payload?.kind || "") === "p") return "Limiti settimanali non raggiunti";
+  if (String(payload?.kind || "") === "b") return "Obiettivo articoli settimanali non raggiunto";
   const roleId = String(payload?.roleId || "");
   if (roleId === ROLE_PARTNER_MANAGER) return "Limiti settimanali non raggiunti";
   if (roleId === ROLE_HELPER) return "Prova non superata";

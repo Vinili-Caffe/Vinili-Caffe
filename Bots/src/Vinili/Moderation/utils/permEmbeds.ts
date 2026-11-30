@@ -30,7 +30,7 @@ const {
     if (hasPmZone && canSeeStaffCmds) {
       embed.addFields({
         name: `${E.VC_Rocket} **Per sbloccarlo:**`,
-        value: `${E.VC_Arrow} Usa il comando nel thread **partner cmds** sotto #staff-cmds.`,
+        value: `${E.VC_Arrow} Usa il comando nel canale **partner cmds**.`,
       });
       return true;
     }

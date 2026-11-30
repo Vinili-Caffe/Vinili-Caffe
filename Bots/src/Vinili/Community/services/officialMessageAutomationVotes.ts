@@ -92,7 +92,22 @@ async function processDiscadiaVote(guild?, user?, client?, options: Record<strin
   if (!(require("../../../MultiGuild/core/moduleSwitches") as typeof import("../../../MultiGuild/core/moduleSwitches")).isModuleOn(guild.id, "voti")) return false;
   const voteListing = options?.voteListing === "topgg" ? "topgg" : "discadia";
   const voteCooldownMs = getVoteCooldownMs(client, voteListing);
-  const userId = String(user?.id || "").trim();
+  const rawUserId = String(user?.id || "").trim();
+  if (!rawUserId) return false;
+
+  /* Transfer account: voto ancora sull’ID vecchio → reward sul nuovo. */
+  const { resolveVoteRewardUserId } = require("./voteUserAliases") as typeof import("./voteUserAliases");
+  const userId = await resolveVoteRewardUserId(rawUserId);
+  if (userId !== rawUserId) {
+    global.logger?.info?.(`[VOTE] alias ${rawUserId} → ${userId} (${voteListing})`);
+  }
+
+  /* Niente announce/exp se non è (più) nel server. */
+  const member = await getCachedOrFetchMember(guild, userId);
+  if (!member) {
+    global.logger?.info?.(`[VOTE] skip not-in-guild user=${userId} listing=${voteListing}`);
+    return false;
+  }
 
   let expValue = 0;
   let resolvedVoteCount = null;

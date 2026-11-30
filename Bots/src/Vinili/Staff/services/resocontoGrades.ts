@@ -2,6 +2,7 @@
 const { STAFF_ACTIVITY_LIMITS, STAFF_LIMITS_MSG_PER_HOUR_SWAP, evaluateStaffWeeklyLimitsWithSwap, evaluateStaffWeeklyLimitsAtMultiplier, toSafeNumber } = require("./resocontoLimits") as typeof import("./resocontoLimits");
 
 const PM_WEEKLY_PARTNER_MIN_FOR_OK = 30;
+const BLOGGER_WEEKLY_ARTICLES_MIN_FOR_OK = 2;
 
 function computeActivityGrade(roleId?, weeklyMessages?, weeklyVoiceHours?) {
   const limits = STAFF_ACTIVITY_LIMITS[String(roleId)];
@@ -278,6 +279,13 @@ function computePmAction(weeklyPartners?, pmPexedInWeek?) {
   return "Nulla";
 }
 
+function computeBloggerAction(weeklyArticles?, bloggerPexedInWeek?) {
+  if (bloggerPexedInWeek) return "Nulla";
+  const articles = Math.max(0, Math.floor(toSafeNumber(weeklyArticles)));
+  if (articles < BLOGGER_WEEKLY_ARTICLES_MIN_FOR_OK) return "Richiamo";
+  return "Nulla";
+}
+
 function findAutoValutazioneEntry(staff?, keyStr?) {
   if (!Array.isArray(staff?.autoValutazioni)) return null;
   return staff.autoValutazioni.find((entry?) => String(entry?.key || "") === keyStr) || null;
@@ -289,4 +297,20 @@ function pmActionToKey(action?) {
   return "nl";
 }
 
-export = { computeActivityGrade, computeBehaviorGrade, hasStaffLimitsValutazioneForCycle, hasStaffSanctionsValutazioneForCycle, buildStaffResocontoAzioneDisplay, computePmAction, findAutoValutazioneEntry, pmActionToKey };
+function bloggerActionToKey(action?) {
+  return pmActionToKey(action);
+}
+
+export = {
+  computeActivityGrade,
+  computeBehaviorGrade,
+  hasStaffLimitsValutazioneForCycle,
+  hasStaffSanctionsValutazioneForCycle,
+  buildStaffResocontoAzioneDisplay,
+  computePmAction,
+  computeBloggerAction,
+  findAutoValutazioneEntry,
+  pmActionToKey,
+  bloggerActionToKey,
+  BLOGGER_WEEKLY_ARTICLES_MIN_FOR_OK,
+};

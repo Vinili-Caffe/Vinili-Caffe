@@ -3,6 +3,7 @@ const { memberHasStaffRole } = require("../../Community/utils/staffListUtils") a
 const { resolvePartnerTotalEarned } = require("./partnerPointsDisplayUtils") as typeof import("./partnerPointsDisplayUtils");
 const PROFILE_FULL = "full";
 const PROFILE_PM_ONLY = "pm_only";
+const PROFILE_BLOGGER_ONLY = "blogger_only";
 const PROFILE_PROSPECT = "prospect";
 const STAFF_ROLE_PRIORITY = [String(IDs.roles.Director), String(IDs.roles.SeniorModerator), String(IDs.roles.Mod), String(IDs.roles.Helper), String(IDs.roles.Staff)].filter(Boolean);
 const STAFF_PROFILE_DISPLAY_ROLE_PRIORITY = [IDs.roles.Founder, IDs.roles.Manager, IDs.roles.Admin, IDs.roles.Director, IDs.roles.HighStaff, String(IDs.roles.SeniorModerator), String(IDs.roles.Mod), String(IDs.roles.Helper), IDs.roles.PartnerManager, String(IDs.roles.Staff), IDs.roles.Blogger].filter(Boolean);
@@ -175,7 +176,13 @@ function targetIsFounder(member?) {
 
 function resolveStaffProfileKind(member?) {
   if (!member) return PROFILE_PROSPECT;
-  if (!memberHasStaffRole(member)) return PROFILE_PROSPECT;
+  const bloggerId = IDs.roles.Blogger;
+  const hasBlogger = Boolean(bloggerId && member.roles?.cache?.has(bloggerId));
+  if (!memberHasStaffRole(member)) {
+    /* Blogger fuori dalla ladder operativa: profilo staff dedicato, non prospect. */
+    if (hasBlogger) return PROFILE_BLOGGER_ONLY;
+    return PROFILE_PROSPECT;
+  }
   const pmId = IDs.roles.PartnerManager;
   const hasPm = Boolean(pmId && member.roles?.cache?.has(pmId));
   const hasLadder = Boolean(resolveStaffRole(member));
@@ -188,6 +195,7 @@ function resolveStaffProfileKind(member?) {
 export = {
   PROFILE_FULL,
   PROFILE_PM_ONLY,
+  PROFILE_BLOGGER_ONLY,
   PROFILE_PROSPECT,
   resolveStaffPartnerPointsDisplay,
   resolveStaffProfileKind,

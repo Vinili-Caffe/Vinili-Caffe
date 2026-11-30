@@ -235,6 +235,10 @@ async function fetchFromSource(source?) {
     } else if (source.type === "google_news") {
       if (!(await waitGoogleNewsSlot())) return [];
       items = await fetchGoogleNews(source.query);
+    } else if (source.type === "cheapshark_deals") {
+      items = await fetchCheapSharkDeals();
+    } else if (source.type === "epic_free_games") {
+      items = await fetchEpicFreeGames();
     } else if (source.type === "rss") {
       const xml = await httpGet(source.url, { responseType: "text", transformResponse: [(d?) => d] });
       items = parseRssItems(typeof xml === "string" ? xml : String(xml || ""), 8);
@@ -419,6 +423,85 @@ async function fetchOsuNewsJson() {
   return items;
 }
 
+async function fetchCheapSharkDeals() {
+  const data = await httpGet(
+    "https://www.cheapshark.com/api/1.0/deals?pageSize=12&sortBy=Deal%20Rating&onSale=1&storeID=1,7,11,25",
+  );
+  if (!Array.isArray(data)) return [];
+  return data.slice(0, 10).map((d?) => {
+    const title = String(d.title || "Offerta store").trim();
+    const sale = String(d.salePrice ?? "").trim();
+    const normal = String(d.normalPrice ?? "").trim();
+    const savings = Math.round(Number(d.savings) || 0);
+    const dealId = String(d.dealID || d.steamAppID || title).trim();
+    const isFree = Number(d.salePrice) === 0;
+    const priceLine = isFree
+      ? "Gratis"
+      : sale && normal
+        ? `${sale}$ (era ${normal}$)${savings > 0 ? ` · −${savings}%` : ""}`
+        : sale
+          ? `${sale}$`
+          : "In offerta";
+    const url = d.dealID
+      ? `https://www.cheapshark.com/redirect?dealID=${encodeURIComponent(d.dealID)}`
+      : d.steamAppID
+        ? `https://store.steampowered.com/app/${d.steamAppID}/`
+        : "https://www.cheapshark.com/";
+    return {
+      id: `cheapshark:${dealId}`.slice(0, 180),
+      title: isFree ? `${title} — Gratis` : `${title} — ${priceLine}`,
+      url,
+      summary: `${title}: ${priceLine} su store digitali.`,
+      publishedAt: d.lastChange ? new Date(Number(d.lastChange) * 1000).toISOString() : null,
+    };
+  });
+}
+
+async function fetchEpicFreeGames() {
+  const data = await httpGet(
+    "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=it-IT&country=IT&allowCountries=IT",
+  );
+  const elements = data?.data?.Catalog?.searchStore?.elements;
+  if (!Array.isArray(elements)) return [];
+  const now = Date.now();
+  const out = [];
+  for (const el of elements) {
+    const title = String(el?.title || "").trim();
+    if (!title) continue;
+    const offers = el?.promotions?.promotionalOffers || [];
+    const upcoming = el?.promotions?.upcomingPromotionalOffers || [];
+    const slots = [...offers, ...upcoming]
+      .flatMap((b?) => (Array.isArray(b?.promotionalOffers) ? b.promotionalOffers : []))
+      .filter(Boolean);
+    const active = slots.find((p?) => {
+      const start = Date.parse(p?.startDate || "");
+      const end = Date.parse(p?.endDate || "");
+      if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
+      return start <= now && now <= end;
+    });
+    if (!active) continue;
+    const slug =
+      el?.catalogNs?.mappings?.[0]?.pageSlug ||
+      el?.productSlug ||
+      el?.urlSlug ||
+      "";
+    const url = slug
+      ? `https://store.epicgames.com/it/p/${String(slug).replace(/\/.*$/, "")}`
+      : "https://store.epicgames.com/it/free-games";
+    const endIso = active.endDate ? new Date(active.endDate).toISOString() : null;
+    out.push({
+      id: `epic-free:${el.id || slug || title}`.slice(0, 180),
+      title: `${title} — Gratis su Epic Games Store`,
+      url,
+      summary: endIso
+        ? `${title} è gratis su Epic Games Store (fino al ${new Date(endIso).toLocaleDateString("it-IT")}).`
+        : `${title} è gratis su Epic Games Store.`,
+      publishedAt: active.startDate ? new Date(active.startDate).toISOString() : null,
+    });
+  }
+  return out.slice(0, 6);
+}
+
 async function collectGameItems(game?) {
   const byId = new Map();
   let sourceOk = 0;
@@ -436,7 +519,9 @@ async function collectGameItems(game?) {
         gameKey: game.key,
         gameLabel: game.label,
         emoji: game.emoji,
-        roleId: game.roleId,
+        roleId: game.noPing ? "" : game.roleId,
+        noPing: Boolean(game.noPing),
+        keepNoPing: Boolean(game.keepNoPing),
         color: game.color,
         sourceType: item.sourceType || source.type,
         importance: classifyImportance(item.title, item.summary),

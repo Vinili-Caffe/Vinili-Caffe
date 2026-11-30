@@ -4,32 +4,12 @@ const { getGuildChannelCached } = require("../../../shared/discord/interactionEn
 const { getStaffChatThreadIds, setStaffChatThreadId, getStaffChatHubMessageId, setStaffChatHubMessageId } = require("../../Community/services/globalSettingsBucket") as typeof import("../../Community/services/globalSettingsBucket");
 const { addUserIdsToThread, hydrateGuildMembersForRolePings, collectHumanMemberIdsWithRole } = require("../../Community/utils/threadRoleMembers") as typeof import("../../Community/utils/threadRoleMembers");
 const { resolveStaffThreadQualifyingRoleIds, memberHasStaffThreadAccess, memberQualifiesForStaffThreadSpec } = require("../../Staff/utils/staffThreadQualification") as typeof import("../../Staff/utils/staffThreadQualification");
-const { getResocontoReviewerUserIdsForSegment } = require("../../Staff/utils/resocontoAccess") as typeof import("../../Staff/utils/resocontoAccess");
 const { resolveExistingStaffThread } = require("../../Staff/utils/staffManagedThreadResolve") as typeof import("../../Staff/utils/staffManagedThreadResolve");
 
 let ensureChatThreadsPromise = null;
 
+/* pm/blogger: migrati a canali dedicati (IDs.channels.partnersChat / bloggersChat). */
 const STAFF_CHAT_THREAD_SPECS = [
-  {
-    key: "pm",
-    name: "༄🪾︲partners",
-    roleIds: () => [IDs.roles?.PartnerManager].filter(Boolean).map(String),
-        reviewerUserIds: () => getResocontoReviewerUserIdsForSegment("pm"),
-    introLines: (mentions?) => [
-      `${mentions} **Chat Partner Manager**`,
-      "Thread dedicato ai Partner Manager: coordinamento, aggiornamenti e comunicazione interna PM.",
-    ],
-  },
-  /* bloggerChat1: come la chat PM, per i Blogger */
-  {
-    key: "blogger",
-    name: "༄🧣︲bloggers",
-    roleIds: () => [IDs.roles?.Blogger].filter(Boolean).map(String),
-    introLines: (mentions?) => [
-      `${mentions} **Chat Blogger**`,
-      "Thread dedicato ai Blogger: coordinamento, idee per gli articoli e comunicazione interna.",
-    ],
-  },
   {
     key: "senior",
     name: "༄🧥︲middlers",
@@ -263,9 +243,23 @@ async function ensureStaffChatThreadsOnReadyImpl(client?) {
   }
   await ensureStaffChatParentRoleOverwrites(parent);
   const saved = await getStaffChatThreadIds();
-  const threadIds = { ...saved };
+  const partnersChat = String(IDs.channels?.partnersChat || "").trim();
+  const bloggersChat = String(IDs.channels?.bloggersChat || "").trim();
+  /* Seed BotState con i canali dedicati (niente più thread pm/blogger). */
+  if (partnersChat && String(saved?.pm || "") !== partnersChat) {
+    await setStaffChatThreadId("pm", partnersChat);
+  }
+  if (bloggersChat && String(saved?.blogger || "") !== bloggersChat) {
+    await setStaffChatThreadId("blogger", bloggersChat);
+  }
+  const savedAfter = {
+    ...saved,
+    ...(partnersChat ? { pm: partnersChat } : {}),
+    ...(bloggersChat ? { blogger: bloggersChat } : {}),
+  };
+  const threadIds = { ...savedAfter };
   for (const spec of STAFF_CHAT_THREAD_SPECS) {
-    const thread = await ensureStaffChatThread(client, guild, parent, spec, saved[spec.key]);
+    const thread = await ensureStaffChatThread(client, guild, parent, spec, savedAfter[spec.key]);
     if (thread?.id) threadIds[spec.key] = String(thread.id);
   }
   await hydrateGuildMembersForRolePings(guild, "[STAFF CHAT THREAD]");
@@ -298,6 +292,7 @@ async function syncStaffChatThreadsForMemberChange(oldMember?, newMember?) {
     if (!threadId) continue;
     const thread =
       client.channels?.cache?.get(threadId) || (await client.channels.fetch(threadId).catch(() => null));
+    /* Canali dedicati PM/blogger: niente sync members su thread. */
     if (!thread?.isThread?.() || !thread.members) continue;
     const had = memberHasStaffThreadAccess(oldMember, spec);
     const has = memberHasStaffThreadAccess(newMember, spec);

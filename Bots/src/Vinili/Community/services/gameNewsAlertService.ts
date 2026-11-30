@@ -1,5 +1,5 @@
 
-const { defaultGamesCatalog, currentEaFcEdition, inferGameKeyFromContent, reconcileGameIdentity } = require("./gameNewsCatalog") as typeof import("./gameNewsCatalog");
+const { defaultGamesCatalog, defaultNoPingFeeds, currentEaFcEdition, inferGameKeyFromContent, reconcileGameIdentity } = require("./gameNewsCatalog") as typeof import("./gameNewsCatalog");
 const { isStaleOrJunkItem, hasDisallowedScript, storyFingerprint, rememberStory, matchesRecentStory, isSameNewsStory, dedupePreferOfficial, isNearTitleDuplicate } = require("./gameNewsDedupe") as typeof import("./gameNewsDedupe");
 const { stripHtml, cleanArticleBrief, classifyImportance } = require("./gameNewsText") as typeof import("./gameNewsText");
 const { resolveArticleBrief, resolveArticleUrl } = require("./gameNewsArticles") as typeof import("./gameNewsArticles");
@@ -85,9 +85,27 @@ async function runGameNewsPoll(client?) {
         rememberStory(state, item, now);
       }
       state.initialized = true;
+      state.noPingSeeded = true;
       state.lastPollAt = new Date().toISOString();
       await saveState(state);
       return { ok: true, seeded: true, seen: Object.keys(state.seen).length };
+    }
+
+    /* Prima attivazione feed general/deals: marca lo storico senza floodare il canale. */
+    if (!state.noPingSeeded) {
+      const now = Date.now();
+      let seededNoPing = 0;
+      for (const item of discovered) {
+        if (!item?.noPing && !item?.keepNoPing) continue;
+        if (state.seen[item.id]) continue;
+        state.seen[item.id] = now;
+        rememberStory(state, item, now);
+        seededNoPing += 1;
+      }
+      state.noPingSeeded = true;
+      state.lastPollAt = new Date().toISOString();
+      await saveState(state);
+      return { ok: true, seededNoPing: true, marked: seededNoPing };
     }
 
     const nowMs = Date.now();
@@ -152,7 +170,13 @@ async function runGameNewsPoll(client?) {
       skippedDupStory += 1;
     }
 
-    const toPost = deduped.slice(0, cfg.maxPostsPerPoll);
+    /* Prima i giochi con ping, poi general/deals senza menzione. */
+    const withPing = deduped.filter((it?) => String(it.roleId || "").trim());
+    const noPing = deduped.filter((it?) => !String(it.roleId || "").trim());
+    const toPost = [
+      ...withPing.slice(0, cfg.maxPostsPerPoll),
+      ...noPing.slice(0, cfg.maxNoPingPostsPerPoll || 0),
+    ];
     const posted = [];
     for (const item of toPost) {
       const fp = storyFingerprint(item);
@@ -222,6 +246,7 @@ export = {
   resolveConfig,
   classifyImportance,
   defaultGamesCatalog,
+  defaultNoPingFeeds,
   currentEaFcEdition,
   cleanArticleBrief,
   stripHtml,

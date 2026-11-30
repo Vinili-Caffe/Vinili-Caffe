@@ -1,6 +1,6 @@
 const { ChannelType } = require("discord.js") as typeof import("discord.js");
-/* categoryCenterPad3: sidePad=1 frame=9 — niente "..." Discord */
-const TICKETS_CATEGORY_NAME = "⁰⁰・　　TICKETS　　・";
+/* sidePad=1 fisso (U+3000) */
+const TICKETS_CATEGORY_NAME = "⁰⁰・　TICKETS　・";
 const TICKETS_OVERFLOW_SEPARATOR = " • ";
 
 function normalizeCategoryName(name?) {

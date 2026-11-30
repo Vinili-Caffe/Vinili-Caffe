@@ -59,17 +59,20 @@ function Navigator({ roster, current, onGo }: { roster: { label: string; members
   if (!flat.length) return null;
   const go = (id?: string) => id && (setOpen(false), onGo(id));
   const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  /* Dopo depex current non è più in lista (i < 0): freccia → primo / ← ultimo, non bloccare lo switch. */
+  const prevId = i < 0 ? flat[flat.length - 1]?.userId : i > 0 ? flat[i - 1]?.userId : undefined;
+  const nextId = i < 0 ? flat[0]?.userId : i >= 0 && i < flat.length - 1 ? flat[i + 1]?.userId : undefined;
 
   return (
     <div ref={box} className="relative flex items-center gap-1 rounded-full bg-roast/80 p-1 ring-1 ring-sand/15" aria-label="Navigazione profili staff">
-      <button type="button" aria-label="Profilo staff precedente" disabled={i <= 0} onClick={() => go(flat[i - 1]?.userId)} className="rounded-full p-2 text-crema/60 hover:bg-crema/8 hover:text-crema disabled:opacity-30">
+      <button type="button" aria-label="Profilo staff precedente" disabled={!prevId} onClick={() => go(prevId)} className="rounded-full p-2 text-crema/60 hover:bg-crema/8 hover:text-crema disabled:opacity-30">
         <ChevronLeft className="size-4" />
       </button>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-crema/8">
         <Users className="size-4 text-caramel" /> Lista staff <span className="text-crema/45 lining-nums">{i >= 0 ? `${i + 1}/${flat.length}` : flat.length}</span>
         <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
       </button>
-      <button type="button" aria-label="Profilo staff successivo" disabled={i < 0 || i >= flat.length - 1} onClick={() => go(flat[i + 1]?.userId)} className="rounded-full p-2 text-crema/60 hover:bg-crema/8 hover:text-crema disabled:opacity-30">
+      <button type="button" aria-label="Profilo staff successivo" disabled={!nextId} onClick={() => go(nextId)} className="rounded-full p-2 text-crema/60 hover:bg-crema/8 hover:text-crema disabled:opacity-30">
         <ChevronRight className="size-4" />
       </button>
       <AnimatePresence>
@@ -183,10 +186,12 @@ export function StaffCardView({
 }) {
   const [card, setCard] = useState<StaffCard | null>(null);
   const [err, setErr] = useState("");
+  const [prospect, setProspect] = useState(false);
   const [mng, setMng] = useState<ManageData | null>(null);
   const [sheet, setSheet] = useState<SheetKind | null>(null);
   const [reload, setReload] = useState(0);
   const [sfBusy, setSfBusy] = useState(false);
+  const [cardLoading, setCardLoading] = useState(true);
   const onTenureRef = useRef(onTenure);
   useEffect(() => {
     onTenureRef.current = onTenure;
@@ -194,13 +199,30 @@ export function StaffCardView({
 
   useEffect(() => {
     let alive = true;
+    setCardLoading(true);
+    setProspect(false);
     loadCard(token, userId).then((r) => {
       if (!alive) return;
+      setCardLoading(false);
       if (r.ok) {
         setCard(r.data);
+        setProspect(false);
         setErr("");
-        onTenureRef.current?.(r.data.career?.tenure?.label || null);
-      } else setErr(r.message);
+        /* blogger_only: niente "In staff dal …" — non è profilo ladder */
+        onTenureRef.current?.(
+          String(r.data.role?.kind || "") === "blogger_only" ? null : r.data.career?.tenure?.label || null,
+        );
+      } else if ("prospect" in r && r.prospect) {
+        setCard(null);
+        setProspect(true);
+        setErr("");
+        onTenureRef.current?.(null);
+      } else {
+        setCard(null);
+        setProspect(false);
+        setErr(r.message);
+        onTenureRef.current?.(null);
+      }
     });
     loadManage(token, userId).then((r) => alive && r.ok && setMng(r.data));
     return () => {
@@ -234,7 +256,14 @@ export function StaffCardView({
     onFlagsRef.current = onFlags;
   }, [onFlags]);
   useEffect(() => {
-    if (!card) return;
+    if (!card) {
+      onFlagsRef.current?.(null);
+      return;
+    }
+    if (String(card.role?.kind || "") === "blogger_only") {
+      onFlagsRef.current?.(null);
+      return;
+    }
     onFlagsRef.current?.(
       flags.length ? (
         <>
@@ -248,9 +277,51 @@ export function StaffCardView({
       ) : null,
     );
      
-  }, [flagsKey, Boolean(card)]);
+  }, [flagsKey, Boolean(card), card?.role?.kind]);
 
-  if (err) return <p className="mx-auto max-w-xl rounded-3xl bg-gradient-to-b from-caramel/[0.1] via-roast/85 to-roast p-8 text-center text-crema/70 ring-1 ring-sand/12">{err}</p>;
+  const canManageProspect = Boolean(mng?.canManage && !mng.readOnly && mng.member && (mng.actions?.length ?? 0));
+
+  /* Prospect / errore: tieni sempre lo switcher roster, altrimenti dopo un depex resti bloccato. */
+  if (!card && (prospect || err || !cardLoading)) {
+    if (cardLoading && !mng) {
+      return (
+        <div className="flex h-64 items-center justify-center gap-2 text-crema/55">
+          <Loader2 className="size-5 animate-spin" /> Sto recuperando le statistiche dell’utente…
+        </div>
+      );
+    }
+    if (prospect || err) {
+      return (
+        <div className="mx-auto max-w-5xl space-y-6 px-4 pb-20 sm:px-6">
+          <div className="relative z-30 flex flex-wrap items-center justify-center gap-3">
+            <Navigator roster={roster} current={userId} onGo={onNavigate} />
+            {prospect && canManageProspect && (
+              <button
+                type="button"
+                onClick={() => setSheet("manage")}
+                className="relative z-30 inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-caramel to-ember px-5 py-2.5 text-sm font-semibold text-ink"
+              >
+                <Settings2 className="size-4" /> Gestisci
+              </button>
+            )}
+          </div>
+          <p className="mx-auto max-w-xl rounded-3xl bg-gradient-to-b from-caramel/[0.1] via-roast/85 to-roast p-8 text-center text-crema/70 ring-1 ring-sand/12">
+            {prospect
+              ? "Non è nello staff. Usa la lista per passare a un altro profilo, oppure Gestisci per un nuovo pex."
+              : err}
+          </p>
+          <AnimatePresence>
+            {sheet === "manage" && mng && (
+              <Sheet key="manage-prospect" kicker="Gestione" title="Gestisci" onClose={() => setSheet(null)}>
+                <ManagePanel token={token} userId={userId} data={mng} onDone={() => (setSheet(null), refresh())} />
+              </Sheet>
+            )}
+          </AnimatePresence>
+        </div>
+      );
+    }
+  }
+
   if (!card)
     return (
       <div className="flex h-64 items-center justify-center gap-2 text-crema/55">
@@ -259,6 +330,7 @@ export function StaffCardView({
     );
 
   const isHS = Boolean(access?.isHighStaff);
+  const isBloggerOnly = String(card.role?.kind || "") === "blogger_only";
   const actions = new Set(mng?.actions ?? []);
   const ctx: StatCtx = {
     token,
@@ -284,6 +356,44 @@ export function StaffCardView({
 
   // come sito vecchio: link serata per HS/manage; stato presenza se il payload lo manda (profilo full)
   const canOpenSerata = Boolean(isHS || access.canManage);
+
+  /* Blogger: niente scheda staff (val/pause/carriera/strumenti) — solo resoconti articoli (+ gestisci per HS). */
+  if (isBloggerOnly) {
+    return (
+      <div className="mx-auto max-w-5xl space-y-6 px-4 pb-20 sm:px-6">
+        <div className="relative z-30 flex flex-wrap items-center justify-center gap-3">
+          <Navigator roster={roster} current={userId} onGo={onNavigate} />
+          {canManageCareer && (
+            <button
+              type="button"
+              onClick={() => setSheet("manage")}
+              className="relative z-30 inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-caramel to-ember px-5 py-2.5 text-sm font-semibold text-ink"
+            >
+              <Settings2 className="size-4" /> Gestisci
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <a href="/staff/guida/" className="inline-flex items-center gap-2 rounded-full bg-crema/8 px-4 py-2 text-sm font-semibold ring-1 ring-sand/20 hover:bg-crema/12">
+            <BookOpen className="size-4 text-caramel" /> Guida Blogger
+          </a>
+        </div>
+
+        {(access?.canViewResoconti || card.isSelf) && (
+          <Resoconto key={userId} token={token} userId={userId} canDecide={Boolean(access?.canViewResoconti && isHS)} onChanged={refresh} />
+        )}
+
+        <AnimatePresence>
+          {sheet === "manage" && mng && (
+            <Sheet key="manage" kicker={card.identity.displayName} title="Gestisci" onClose={() => setSheet(null)}>
+              <ManagePanel token={token} userId={userId} data={mng} onDone={() => (setSheet(null), refresh())} />
+            </Sheet>
+          )}
+        </AnimatePresence>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 pb-20 sm:px-6">

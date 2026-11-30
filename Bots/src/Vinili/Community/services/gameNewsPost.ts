@@ -3,7 +3,7 @@ const { ChannelType } = require("discord.js") as typeof import("discord.js");
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 const { getBotState, setBotState } = require("../../../shared/botState/botStateStore") as typeof import("../../../shared/botState/botStateStore");
 const { getClientGuildCached, getGuildChannelCached } = require("../../../shared/discord/interactionEntityCache") as typeof import("../../../shared/discord/interactionEntityCache");
-const { defaultGamesCatalog, reconcileGameIdentity } = require("./gameNewsCatalog") as typeof import("./gameNewsCatalog");
+const { defaultGamesCatalog, defaultNoPingFeeds, reconcileGameIdentity } = require("./gameNewsCatalog") as typeof import("./gameNewsCatalog");
 const { BLOCKED_NEWS_HOST_RE, hasDisallowedScript, stripSourceSuffix, isNearTitleDuplicate } = require("./gameNewsDedupe") as typeof import("./gameNewsDedupe");
 const { trimBriefAtSentence, cleanArticleBrief, translateToItalian } = require("./gameNewsText") as typeof import("./gameNewsText");
 const { ARTICLE_BRIEF_MIN, resolveArticleBrief, resolveArticleUrl } = require("./gameNewsArticles") as typeof import("./gameNewsArticles");
@@ -36,6 +36,22 @@ function resolveConfig(client?) {
       };
     })
     .filter((g?) => g.enabled && g.roleId);
+
+  const generalNews = raw.generalNews !== false;
+  const storeDeals = raw.storeDeals !== false;
+  const noPingFeeds = defaultNoPingFeeds()
+    .filter((f?) => {
+      if (f.key === "general") return generalNews;
+      if (f.key === "deals") return storeDeals;
+      return true;
+    })
+    .map((f?) => ({
+      ...f,
+      roleId: "",
+      noPing: true,
+      enabled: true,
+    }));
+
   const maxAgeMs = Math.max(
     24 * 60 * 60 * 1000,
     Math.min(30 * 24 * 60 * 60 * 1000, Number(raw.maxAgeMs) || DEFAULT_MAX_AGE_MS),
@@ -48,20 +64,24 @@ function resolveConfig(client?) {
     translateToItalian: raw.translateToItalian !== false,
     crosspost: raw.crosspost === true,
     maxPostsPerPoll: Math.max(1, Math.min(8, Number(raw.maxPostsPerPoll) || 3)),
-    games,
+    maxNoPingPostsPerPoll: Math.max(0, Math.min(6, Number(raw.maxNoPingPostsPerPoll) || 2)),
+    generalNews,
+    storeDeals,
+    games: [...games, ...noPingFeeds],
   };
 }
 
 async function loadState() {
   const raw = await getBotState(STATE_KEY, null);
   if (!raw || typeof raw !== "object") {
-    return { initialized: false, seen: {}, recentStories: [], lastPollAt: null };
+    return { initialized: false, noPingSeeded: false, seen: {}, recentStories: [], lastPollAt: null };
   }
   const recentStories = Array.isArray(raw.recentStories)
     ? raw.recentStories.filter((s?) => s && s.title && s.gameKey).slice(0, 120)
     : [];
   return {
     initialized: Boolean(raw.initialized),
+    noPingSeeded: Boolean(raw.noPingSeeded),
     seen: raw.seen && typeof raw.seen === "object" ? raw.seen : {},
     recentStories,
     lastPollAt: raw.lastPollAt || null,
@@ -79,6 +99,7 @@ async function saveState(state?) {
     : [];
   await setBotState(STATE_KEY, {
     initialized: Boolean(state.initialized),
+    noPingSeeded: Boolean(state.noPingSeeded),
     seen: state.seen || {},
     recentStories,
     lastPollAt: state.lastPollAt || new Date().toISOString(),

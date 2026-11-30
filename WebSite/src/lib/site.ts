@@ -74,6 +74,7 @@ export function navLinkSeasonLive(l: NavLink, now = new Date()): boolean {
   /* Wrapped: annuale in stagione, oppure primi 7 gg del mese (nuovo wrap mensile). */
   if (l.gate === "wrapped") return isWrappedSeasonLive(now);
   if (l.gate === "propositi") return isPropositiSeason(now);
+  /* Evento SW: vedi `@/lib/nav-season` (evita import circolare con evento-starwars). */
   return false;
 }
 
@@ -264,6 +265,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { labelKey: "nav.quiz", href: page("/quiz/"), hintKey: "nav.hint.quiz", isNew: true },
       { labelKey: "nav.albero", href: page("/albero/"), hintKey: "nav.hint.albero", gate: "albero" },
       { labelKey: "nav.wrapped", href: page("/wrapped/"), hintKey: "nav.hint.wrapped", gate: "wrapped" },
+      { labelKey: "nav.evento", href: page("/evento/"), hintKey: "nav.hint.evento", gate: "evento" },
     ],
   },
   {

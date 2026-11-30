@@ -6,6 +6,7 @@ const { isTicketCategoryName, isChannelInTicketCategory, isTicketChannelName } =
 const {
   collectDiscordAutomodExemptChannelIds,
   getAutomodExemptCategoryIds,
+  getStaticAutomodExemptChannelIds,
   isAutomodExemptChannel,
 } = require("../utils/automodChannelExemptions") as typeof import("../utils/automodChannelExemptions");
 
@@ -262,9 +263,15 @@ function filterGuildSnowflakeIds(guild?, ids?, kind = "channel") {
 }
 
 function collectExemptRoleIds(guild?) {
-  const staffRoleId = String(IDs.roles?.Staff || "").trim();
-  if (!staffRoleId || !guild?.roles?.cache?.has(staffRoleId)) return [];
-  return [staffRoleId];
+  const out = [];
+  const pushRole = (raw?) => {
+    const id = String(raw || "").trim();
+    if (/^\d{16,22}$/.test(id) && guild?.roles?.cache?.has(id)) out.push(id);
+  };
+  pushRole(IDs.roles?.Staff);
+  /* Bloggers scrivono in forum approvals: Discord AM spesso non eredita l'exempt del parent sul post. */
+  pushRole(IDs.roles?.Blogger);
+  return out;
 }
 
 function collectTicketAutomodExemptChannelIds(guild?) {
@@ -317,18 +324,25 @@ function collectStaffAutomodExemptChannelIds(guild?) {
 }
 
 function prioritizeAutomodExemptChannelIds(guild?, ids?) {
-  const unique = [...new Set((Array.isArray(ids) ? ids : []).map(String).filter((id?) => /^\d{16,20}$/.test(id)))];
+  const unique = [...new Set((Array.isArray(ids) ? ids : []).map(String).filter((id?) => /^\d{16,22}$/.test(id)))];
   const existing = filterGuildSnowflakeIds(guild, unique, "channel");
   if (existing.length <= MAX_EXEMPT_CHANNELS) return existing;
   const staffChatId = String(IDs.channels?.staffChat || "").trim();
   const staffCmdsId = String(IDs.channels?.staffCmds || "").trim();
+  const staticPinned = [];
   const staffZone = [];
   const automodZones = [];
   const ticketCategories = [];
   const ticketChannels = [];
   const automodCategorySet = guild ? getAutomodExemptCategoryIds(guild) : new Set();
+  const staticIds = getStaticAutomodExemptChannelIds(guild?.client);
   for (const id of existing) {
     const channel = guild.channels.cache.get(id);
+    const parentId = String(channel?.parentId || "");
+    if (staticIds.has(id) || (parentId && staticIds.has(parentId))) {
+      staticPinned.push(id);
+      continue;
+    }
     if (automodCategorySet.has(id)) {
       automodZones.push(id);
       continue;
@@ -356,6 +370,7 @@ function prioritizeAutomodExemptChannelIds(guild?, ids?) {
       out.push(id);
     }
   };
+  push(staticPinned);
   push(staffZone);
   push(automodZones);
   push(ticketCategories);
@@ -397,6 +412,9 @@ function shouldResyncAutomodForChannel(channel?) {
   const staffCmdsId = String(IDs.channels?.staffCmds || "").trim();
   if (isStaffAutomodExemptChannel(channel, staffChatId, staffCmdsId)) return true;
   if (isAutomodExemptChannel(channel, channel.guild, channel.client)) return true;
+  /* Nuovo post forum sotto canale già exempt → risync per aggiungere il thread ID. */
+  const parentId = String(channel.parentId || "").trim();
+  if (parentId && getStaticAutomodExemptChannelIds(channel.client).has(parentId)) return true;
   const automodCategorySet = getAutomodExemptCategoryIds(channel.guild);
   if (automodCategorySet.has(String(channel.id || ""))) return true;
   if (channel.type === ChannelType.GuildCategory) return isTicketCategoryName(channel.name);

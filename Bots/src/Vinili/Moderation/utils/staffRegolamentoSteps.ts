@@ -47,11 +47,6 @@ const STAFF_REGOLA_STEPS = {
     { type: "mute", duration: "15h" },
     { type: "mute", duration: "35h" },
   ],
-  "3.5": [
-    { type: "mute", duration: "5h" },
-    { type: "mute", duration: "11h" },
-    { type: "mute", duration: "24h" },
-  ],
 };
 
 const KNOWN_RULE_DOTS = Object.keys(STAFF_REGOLA_STEPS);
@@ -60,9 +55,7 @@ function normalizeRuleDot(raw?) {
   const s = String(raw || "").trim().replace(",", ".").replace("_", ".");
   const m = s.match(/^(\d+)\s*[\._-]?\s*(\d+)$/);
   if (!m) return null;
-  const dot = `${m[1]}.${m[2]}`;
-    if (dot === "3.6") return "3.5";
-  return dot;
+  return `${m[1]}.${m[2]}`;
 }
 
 function buildRuleMatchRe(ruleDot?) {

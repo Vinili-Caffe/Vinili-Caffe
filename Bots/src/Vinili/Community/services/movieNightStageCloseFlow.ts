@@ -1,5 +1,5 @@
 const BotState = require("../../../shared/schemas/botState/botStateSchema") as any;
-const { getRomeWeekKey, shouldAttemptMovieNightStageCloseRecovery, getHarryPotterMovieNightScheduleForWeek, getFixedMovieTitleForWeek, resolveExtraMovieNightDateKey } = require("./movieNightSchedule") as typeof import("./movieNightSchedule");
+const { getRomeWeekKey, shouldAttemptMovieNightStageCloseRecovery, getHarryPotterMovieNightScheduleForWeek, getFixedMovieTitleForWeek, resolveExtraMovieNightDateKey, patchExtraMovieNightState } = require("./movieNightSchedule") as typeof import("./movieNightSchedule");
 const { MOVIE_NIGHT_EVENT_CHANNEL_ID } = require("./movieNightEvents") as typeof import("./movieNightEvents");
 const { SERATA_FILM_ROLE_ID, buildMovieNightEndAnnouncementMessage } = require("./movieNightMessages") as typeof import("./movieNightMessages");
 const { resolveFinalMovieTitle } = require("./movieNightVotes") as typeof import("./movieNightVotes");
@@ -171,8 +171,13 @@ async function handleMovieNightStageClose(stageInstance?, opts: Record<string, a
     return { ok: false, error: String(err?.message || err) };
   });
 
-  const weekKey = String(opts.weekKeyOverride || "").trim() || getRomeWeekKey(opts.now || new Date());
-  const fixedSchedule = getHarryPotterMovieNightScheduleForWeek(opts.now || new Date());
+  const nowClose = opts.now || new Date();
+  /* Extra: weekKey = data serata (YYYY-MM-DD), così recovery e dedupe non mischiano col lunedì settimanale. */
+  const weekKey =
+    String(opts.weekKeyOverride || "").trim() ||
+    resolveExtraMovieNightDateKey(nowClose) ||
+    getRomeWeekKey(nowClose);
+  const fixedSchedule = getHarryPotterMovieNightScheduleForWeek(nowClose);
   if (fixedSchedule?.skip && !opts.movieTitleOverride) return { skipped: true, reason: "fixed_schedule_skip", weekKey, staffAuto };
 
   const result = await withMovieNightStageCloseLock(weekKey, async () => {
@@ -362,6 +367,17 @@ async function handleMovieNightStageClose(stageInstance?, opts: Record<string, a
   if (result?.nextState && typeof result.nextState === "object") {
     await setBotState(STATE_KEY, result.nextState).catch((err?) => {
       global.logger?.warn?.("[MOVIE NIGHT ANNOUNCE] stage close state persist failed:", err?.message || err);
+    });
+  }
+  const extraKey = resolveExtraMovieNightDateKey(nowClose);
+  if (extraKey && (result?.ok || result?.nextState?.stageCloseMessageId || result?.messageId)) {
+    await patchExtraMovieNightState(extraKey, {
+      title: String(result?.title || result?.nextState?.stageCloseMovieTitle || "").trim() || undefined,
+      stageCloseMessageId: String(result?.messageId || result?.nextState?.stageCloseMessageId || ""),
+      stageClosedAt: new Date().toISOString(),
+      reviewThreadId: String(result?.threadId || result?.nextState?.reviewThreadId || ""),
+    }).catch((err?) => {
+      global.logger?.warn?.("[MOVIE NIGHT ANNOUNCE] extra state sync on close failed:", err?.message || err);
     });
   }
   clearSerataFilmAttendanceSession(guild.id);

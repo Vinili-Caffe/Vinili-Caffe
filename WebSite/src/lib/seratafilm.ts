@@ -205,10 +205,13 @@ export function isSerataSwScheduleLive(now = Date.now()): boolean {
   return isEventoPublicWindowOpen(new Date(now));
 }
 
-/** Skip titoli di coda (disattivato). */
+/**
+ * Skip titoli di coda: rilevamento automatico dei frame (sfondo scuro + testo).
+ * `fromEndSeconds` = fallback se il detector non conferma in tempo.
+ */
 export const CREDITS_SKIP = {
   enabled: true,
-  startSeconds: 0,
+  fromEndSeconds: 120,
   label: "Salta titoli di coda",
 } as const;
 

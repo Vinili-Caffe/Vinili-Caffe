@@ -26,6 +26,12 @@ import {
   liveFilmStartMs,
   nextFilmAtMs,
 } from "@/lib/seratafilm";
+import {
+  DEFAULT_CREDITS_DETECT,
+  createCreditsProbe,
+  probeCreditsOnVideo,
+  type CreditsProbe,
+} from "@/lib/serataCreditsDetect";
 import { page } from "@/lib/site";
 import { setSerataMuteBgm } from "@/lib/serata-mute-bgm";
 import { cn } from "@/lib/cn";
@@ -69,12 +75,45 @@ function requestFs(el: HTMLElement | null) {
   }
 }
 
+function requestVideoFs(video: HTMLVideoElement | null) {
+  if (!video) return;
+  const anyV = video as HTMLVideoElement & {
+    webkitEnterFullscreen?: () => void;
+    webkitDisplayingFullscreen?: boolean;
+  };
+  try {
+    if (anyV.webkitDisplayingFullscreen) return;
+    anyV.webkitEnterFullscreen?.();
+  } catch {
+    /* iOS: serve gesto */
+  }
+}
+
 function exitFs() {
   try {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   } catch {
     /* ignore */
   }
+}
+
+async function waitVideoReady(video: HTMLVideoElement, ms = 4_000) {
+  if (video.readyState >= 2) return true;
+  return await new Promise<boolean>((resolve) => {
+    let done = false;
+    const finish = (ok: boolean) => {
+      if (done) return;
+      done = true;
+      video.removeEventListener("loadeddata", onReady);
+      video.removeEventListener("canplay", onReady);
+      window.clearTimeout(timer);
+      resolve(ok);
+    };
+    const onReady = () => finish(true);
+    const timer = window.setTimeout(() => finish(video.readyState >= 2), ms);
+    video.addEventListener("loadeddata", onReady);
+    video.addEventListener("canplay", onReady);
+  });
 }
 
 /** Allinea currentTime del mp3 al secondo visuale ancora da mostrare. */
@@ -103,15 +142,19 @@ export function SerataBoard() {
   const [now, setNow] = useState<number | null>(null);
   const [filmPlaying, setFilmPlaying] = useState(false);
   const [showCredits, setShowCredits] = useState(false);
+  /** Cinema a tutto schermo (CSS): non dipende dal Fullscreen API / gesto. */
+  const [cinemaFs, setCinemaFs] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const startedRef = useRef(false);
-  const autoTriedRef = useRef(false);
+  const autoRetryUntilRef = useRef(0);
   const redirectedRef = useRef(false);
   const fsAskedRef = useRef(false);
+  const primedRef = useRef(false);
   const cdAudioRef = useRef<HTMLAudioElement | null>(null);
   const cdTriggeredRef = useRef(false);
   const cdWarmRef = useRef(false);
+  const creditsProbeRef = useRef<CreditsProbe | null>(null);
   const clock = now ?? Date.now();
   const title = filmTitle(SERATA_EVENT, clock);
   const poster = filmPoster(SERATA_EVENT, clock);
@@ -132,9 +175,11 @@ export function SerataBoard() {
       if (!alive) return;
       const n = Date.now();
       setNow(n);
-      const left = Math.max(0, nextFilmAtMs(SERATA_EVENT, n) - n);
-      // 250ms solo nel countdown; altrimenti 1s (meno re-render)
-      const ms = left > 0 && left <= COUNTDOWN_LEAD_MS ? 250 : 1_000;
+      const live = liveFilmStartMs(SERATA_EVENT, n);
+      const at = live ?? nextFilmAtMs(SERATA_EVENT, n);
+      const left = Math.max(0, at - n);
+      // 250ms nel countdown e subito dopo lo zero (auto-start); altrimenti 1s
+      const ms = (left > 0 && left <= COUNTDOWN_LEAD_MS) || (live != null && n - live < 3_000) ? 250 : 1_000;
       timer = window.setTimeout(tick, ms);
     };
     tick();
@@ -306,54 +351,195 @@ export function SerataBoard() {
   const goThanks = useCallback(() => {
     if (redirectedRef.current) return;
     redirectedRef.current = true;
+    setCinemaFs(false);
     exitFs();
     router.push(page("/seratafilm/grazie/"));
   }, [router]);
 
+  const enterCinema = useCallback(() => {
+    setCinemaFs(true);
+    requestFs(stageRef.current);
+    requestVideoFs(videoRef.current);
+  }, []);
+
   const startFilm = useCallback(async () => {
     const v = videoRef.current;
-    if (!v || !stream || startedRef.current) return;
+    if (!v || !stream || startedRef.current) return false;
+    enterCinema();
+    await waitVideoReady(v);
     startedRef.current = true;
     setFilmPlaying(true);
+    v.controls = true;
+    /* Già in play muted dal prime countdown → basta unmute. */
+    if (!v.paused) {
+      try {
+        v.muted = false;
+      } catch {
+        /* ignore */
+      }
+      enterCinema();
+      return true;
+    }
     try {
       v.muted = false;
-      v.controls = true;
       await v.play();
+      enterCinema();
+      return true;
     } catch {
-      /* autoplay bloccato: resta la copertina / controls */
-      startedRef.current = false;
-      setFilmPlaying(false);
+      /* Autoplay con audio bloccato: muted → play → unmute (policy browser). */
+      try {
+        v.muted = true;
+        await v.play();
+        try {
+          v.muted = false;
+        } catch {
+          /* resta muted se il browser lo impone */
+        }
+        enterCinema();
+        return true;
+      } catch {
+        startedRef.current = false;
+        setFilmPlaying(false);
+        return false;
+      }
     }
-    requestFs(stageRef.current || v);
-  }, [stream]);
+  }, [stream, enterCinema]);
 
-  // Ultimi 10s: overlay + richiesta fullscreen; a 0 avvio film
+  /* Ultimi 10s: cinema CSS + prime muted sotto la copertina (sblocca autoplay a T=0). */
   useEffect(() => {
     if (!stream || !token) return;
+    if (leftMs > FINAL_COUNTDOWN_MS) {
+      fsAskedRef.current = false;
+      primedRef.current = false;
+      return;
+    }
     if (inFinal10) {
+      enterCinema();
       if (!fsAskedRef.current) {
         fsAskedRef.current = true;
         requestFs(stageRef.current);
       }
+      const v = videoRef.current;
+      if (v && !primedRef.current && !startedRef.current) {
+        primedRef.current = true;
+        void (async () => {
+          try {
+            await waitVideoReady(v, 6_000);
+            if (startedRef.current) return;
+            v.muted = true;
+            await v.play();
+            v.pause();
+            try {
+              v.currentTime = 0;
+            } catch {
+              /* ignore */
+            }
+            /* Play+pause muted sblocca l’autoplay a T=0 senza consumare i primi secondi. */
+          } catch {
+            primedRef.current = false;
+          }
+        })();
+      }
+    }
+  }, [inFinal10, leftMs, stream, token, enterCinema]);
+
+  /* A serata live: avvio subito + retry brevi se play fallisce / stream non pronto. */
+  useEffect(() => {
+    if (!stream || !token || !isLive || startedRef.current) return;
+    if (!autoRetryUntilRef.current) {
+      autoRetryUntilRef.current = Date.now() + 12_000;
+    }
+    let alive = true;
+    const attempt = async () => {
+      if (!alive || startedRef.current) return;
+      const ok = await startFilm();
+      if (ok || !alive || startedRef.current) return;
+      if (Date.now() < autoRetryUntilRef.current) {
+        timer = window.setTimeout(() => {
+          void attempt();
+        }, 400);
+      }
+    };
+    let timer = window.setTimeout(() => {
+      void attempt();
+    }, 50);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [isLive, stream, token, startFilm]);
+
+  /* Qualsiasi tap in lead/finale armi il Fullscreen API (gesto utente). */
+  useEffect(() => {
+    if (!inCountdownLead && !inFinal10 && !(isLive && !filmPlaying)) return;
+    const arm = () => {
+      enterCinema();
+      requestFs(stageRef.current);
+    };
+    window.addEventListener("pointerdown", arm, { capture: true });
+    return () => window.removeEventListener("pointerdown", arm, { capture: true });
+  }, [inCountdownLead, inFinal10, isLive, filmPlaying, enterCinema]);
+
+  useEffect(() => {
+    if (!cinemaFs && !inFinal10 && !(isLive && filmPlaying)) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [cinemaFs, inFinal10, isLive, filmPlaying]);
+
+  /* Detector titoli di coda: campiona frame mentre il film è in play. */
+  useEffect(() => {
+    if (!CREDITS_SKIP.enabled || !filmPlaying) {
+      if (!filmPlaying) {
+        setShowCredits(false);
+        creditsProbeRef.current = null;
+      }
       return;
     }
-    // avvio automatico tentato una volta sola: se il browser lo blocca resta "Avvia proiezione" (click sempre libero)
-    if (isLive && !startedRef.current && !autoTriedRef.current) {
-      autoTriedRef.current = true;
-      void startFilm();
+    if (!creditsProbeRef.current) {
+      creditsProbeRef.current = createCreditsProbe(DEFAULT_CREDITS_DETECT);
     }
-    if (leftMs > FINAL_COUNTDOWN_MS) fsAskedRef.current = false;
-  }, [inFinal10, isLive, leftMs, stream, token, startFilm]);
+    const probe = creditsProbeRef.current;
+    if (!probe) return;
+
+    let alive = true;
+    const tick = () => {
+      if (!alive) return;
+      const v = videoRef.current;
+      if (!v || v.paused || v.ended) {
+        timer = window.setTimeout(tick, DEFAULT_CREDITS_DETECT.sampleEveryMs);
+        return;
+      }
+      const dur = Number(v.duration);
+      const t = Number(v.currentTime);
+      const fallback =
+        Number.isFinite(dur) &&
+        Number.isFinite(t) &&
+        dur > 30 &&
+        t + 0.2 >= Math.max(0, dur - CREDITS_SKIP.fromEndSeconds);
+      const hit = probeCreditsOnVideo(v, probe, DEFAULT_CREDITS_DETECT, { forceFallback: fallback });
+      setShowCredits(Boolean(hit));
+      if (Number.isFinite(dur) && dur > 0 && t >= dur - 0.4) {
+        goThanks();
+        return;
+      }
+      timer = window.setTimeout(tick, DEFAULT_CREDITS_DETECT.sampleEveryMs);
+    };
+    let timer = window.setTimeout(tick, 400);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [filmPlaying, goThanks]);
 
   const onTimeUpdate = () => {
     const v = videoRef.current;
     if (!v) return;
-    if (CREDITS_SKIP.enabled && Number.isFinite(v.currentTime) && v.currentTime + 0.15 >= CREDITS_SKIP.startSeconds) {
-      setShowCredits(true);
-    } else {
-      setShowCredits(false);
-    }
-    if (Number.isFinite(v.duration) && v.duration > 0 && v.currentTime >= v.duration - 0.4) {
+    const t = Number(v.currentTime);
+    const dur = Number(v.duration);
+    if (Number.isFinite(dur) && dur > 0 && t >= dur - 0.4) {
       goThanks();
     }
   };
@@ -368,16 +554,10 @@ export function SerataBoard() {
     return () => setSerataMuteBgm(false);
   }, [muteSiteBgm]);
 
+  const stageCinema = cinemaFs || inFinal10 || (isLive && filmPlaying);
+
   return (
     <section className="mx-auto max-w-4xl px-6 pb-24">
-      {inFinal10 ? (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/95" aria-live="assertive">
-          <p className="font-display text-[min(40vw,12rem)] font-semibold leading-none text-sand tabular-nums drop-shadow-[0_0_40px_rgba(212,145,80,0.45)]">
-            {finalSec}
-          </p>
-        </div>
-      ) : null}
-
       <motion.div
         initial={false}
         animate={{ opacity: 1, y: 0 }}
@@ -439,16 +619,28 @@ export function SerataBoard() {
               <p className="mt-2 text-sm text-crema/70">{err}</p>
             </div>
           ) : showPlayer ? (
-            <div ref={stageRef} className="relative overflow-hidden rounded-2xl bg-black ring-1 ring-sand/20">
+            <>
+            {stageCinema ? <div className="aspect-video w-full" aria-hidden /> : null}
+            <div
+              ref={stageRef}
+              className={cn(
+                "relative overflow-hidden bg-black ring-1 ring-sand/20",
+                stageCinema
+                  ? "fixed inset-0 z-[80] rounded-none ring-0"
+                  : "rounded-2xl",
+              )}
+            >
               <video
                 ref={videoRef}
-                className="aspect-video w-full bg-black"
+                className={cn("w-full bg-black", stageCinema ? "h-full object-contain" : "aspect-video")}
                 playsInline
                 preload="auto"
                 poster={poster}
                 src={stream || undefined}
-                controls={filmPlaying}
+                controls={filmPlaying && !inFinal10}
                 onPlay={() => {
+                  /* Ignora il prime muted sotto countdown: altrimenti toglie la copertina troppo presto. */
+                  if (inFinal10 && !startedRef.current) return;
                   startedRef.current = true;
                   setFilmPlaying(true);
                 }}
@@ -456,8 +648,20 @@ export function SerataBoard() {
                 onTimeUpdate={onTimeUpdate}
               />
 
+              {inFinal10 ? (
+                <div
+                  className="absolute inset-0 z-30 flex items-center justify-center bg-ink/95"
+                  aria-live="assertive"
+                  onClick={enterCinema}
+                >
+                  <p className="font-display text-[min(40vw,12rem)] font-semibold leading-none text-sand tabular-nums drop-shadow-[0_0_40px_rgba(212,145,80,0.45)]">
+                    {finalSec}
+                  </p>
+                </div>
+              ) : null}
+
               {/* Copertina finché non parte la proiezione (click solo a serata iniziata / fallback autoplay) */}
-              {coverVisible ? (
+              {coverVisible && !inFinal10 ? (
                 <div
                   className={cn(
                     "absolute inset-0 z-10 flex flex-col items-center justify-center overflow-hidden",
@@ -481,19 +685,21 @@ export function SerataBoard() {
                 </div>
               ) : null}
 
-              {showCredits && CREDITS_SKIP.enabled ? (
+              {/* Solo a fine film, dentro il frame video (sopra i controlli nativi). */}
+              {showCredits && CREDITS_SKIP.enabled && filmPlaying && !coverVisible ? (
                 <button
                   type="button"
                   onClick={goThanks}
                   className={cn(
-                    "absolute bottom-4 right-4 z-20 rounded-full bg-espresso/90 px-4 py-2 text-sm font-semibold text-sand",
-                    "ring-1 ring-sand/30 backdrop-blur hover:bg-caramel/30",
+                    "pointer-events-auto absolute bottom-16 right-3 z-20 rounded-full bg-espresso/95 px-4 py-2 text-sm font-semibold text-sand",
+                    "shadow-lg ring-1 ring-sand/35 backdrop-blur-md hover:bg-caramel/35 sm:bottom-14 sm:right-4",
                   )}
                 >
                   {CREDITS_SKIP.label}
                 </button>
               ) : null}
             </div>
+            </>
           ) : (
             <p className="text-center text-sm text-crema/50">Stream non disponibile al momento.</p>
           )}

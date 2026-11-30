@@ -21,9 +21,14 @@ function memberStillRelevantForStaffResoconto(member?, roleId?) {
 
 function memberStillRelevantForResoconto(member?, kind?, roleId?) {
   const { memberHasPartnerManagerRole } = require("../../Staff/utils/staffPmUtils") as typeof import("../../Staff/utils/staffPmUtils");
+  const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
   const k = String(kind || "").trim().toLowerCase();
   if (!member) return false;
   if (k === "p") return memberHasPartnerManagerRole(member);
+  if (k === "b") {
+    const bloggerId = String(IDs.roles?.Blogger || "").trim();
+    return Boolean(bloggerId && member.roles?.cache?.has?.(bloggerId));
+  }
   if (k === "s") return memberStillRelevantForStaffResoconto(member, roleId);
   return false;
 }
@@ -32,6 +37,7 @@ function resocontoAutoCancelLabel(member?, kind?) {
   if (!member) return "Annullato (uscita)";
   const k = String(kind || "").trim().toLowerCase();
   if (k === "p") return "Annullato (depex PM)";
+  if (k === "b") return "Annullato (depex Blogger)";
   return "Annullato (depex)";
 }
 
@@ -223,7 +229,7 @@ function parseResocontoPayloadFromCustomId(customId?) {
     if (roleId && !/^\d{16,20}$/.test(roleId)) return null;
     return { kind, userId, roleId: roleId || null, actionKey, pending: isApply };
   }
-  if (kind === "p") {
+  if (kind === "p" || kind === "b") {
     return { kind, userId, roleId: null, actionKey: String(parts[3] || ""), pending: isApply };
   }
   return null;
@@ -237,7 +243,7 @@ function parseResocontoFromMessage(msg?) {
     }
   }
   const content = String(msg?.content || "");
-  if (!/\*\*Staffer:\*\*|\*\*Partner Manager:\*\*|Staffer:|Partner Manager:/i.test(content)) return null;
+  if (!/\*\*Staffer:\*\*|\*\*Partner Manager:\*\*|\*\*Blogger:\*\*|Staffer:|Partner Manager:|Blogger:/i.test(content)) return null;
   const userId = content.match(/<@!?(\d{16,20})>/)?.[1];
   if (!/^\d{16,20}$/.test(String(userId || ""))) return null;
   const actionMatch =
@@ -248,6 +254,9 @@ function parseResocontoFromMessage(msg?) {
   const actionKey = normalizeResocontoActionKey(displayAction) || "";
   if (/\*\*Partner Manager:\*\*|Partner Manager:/i.test(content)) {
     return { kind: "p", userId, roleId: null, actionKey, pending: false };
+  }
+  if (/\*\*Blogger:\*\*|Blogger:/i.test(content)) {
+    return { kind: "b", userId, roleId: null, actionKey, pending: false };
   }
   const roleId = content.match(/<@&(\d{16,20})>/)?.[1] || null;
   return { kind: "s", userId, roleId, actionKey, pending: false };

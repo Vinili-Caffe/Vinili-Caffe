@@ -1,5 +1,5 @@
 /** Serata film: controllo di cosa è già stato pubblicato (annuncio finale, messaggio staff, chiusura stage). */
-const { getRomeWeekKey, getRomeSaturdayKeyForWeek, isMovieNightFixedScheduleSkipWeek, getFixedMovieTitleForWeek, getWeekKeyStartMs } = require("./movieNightSchedule") as typeof import("./movieNightSchedule");
+const { getRomeWeekKey, getRomeDateKey, getRomeSaturdayKeyForWeek, isMovieNightFixedScheduleSkipWeek, getFixedMovieTitleForWeek, getWeekKeyStartMs } = require("./movieNightSchedule") as typeof import("./movieNightSchedule");
 const { ANNOUNCEMENT_CHANNEL_ID } = require("./movieNightVotes") as typeof import("./movieNightVotes");
 const { setBotState } = require("../../../shared/botState/botStateStore") as typeof import("../../../shared/botState/botStateStore");
 const { getClientGuildCached, getGuildChannelCached } = require("../../../shared/discord/interactionEntityCache") as typeof import("../../../shared/discord/interactionEntityCache");
@@ -14,7 +14,11 @@ function isStageCloseMessageForWeekKey(message?, weekKey?) {
   if (!wk) return false;
   const created = Number(message.createdTimestamp || 0);
   if (!created) return false;
-  return getRomeWeekKey(new Date(created)) === wk;
+  const createdDate = new Date(created);
+  /* Serata settimanale: weekKey = lunedì. Extra (es. Mia): weekKeyOverride = YYYY-MM-DD. */
+  if (getRomeWeekKey(createdDate) === wk) return true;
+  if (getRomeDateKey(createdDate) === wk) return true;
+  return false;
 }
 
 async function fetchStageCloseMessageForWeek(clientOrGuild?, weekKey?, state?) {

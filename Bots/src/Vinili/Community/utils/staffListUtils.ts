@@ -8,7 +8,7 @@ const STAFF_NEW_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Ordine inserimento: Blogger prima → reverse in roster mette Blogger in coda (dopo PM). */
 const ROLE_EMOJIS = {
-  [IDs.roles.Blogger]: { emoji: "📝" },
+  [IDs.roles.Blogger]: { emoji: E.VC_Blogger },
   [IDs.roles.PartnerManager]: { emoji: E.VC_PartnerManager },
   [IDs.roles.Helper]: { emoji: E.VC_Helper },
   [IDs.roles.Mod]: { emoji: E.VC_Mod },

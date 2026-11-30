@@ -75,6 +75,16 @@ function collectResocontoDiscordMemberIdsForSegment(guild?, segment?) {
     }
     return out;
   }
+  if (segment === "blogger") {
+    const bloggerId = String(IDs.roles.Blogger || "").trim();
+    if (!bloggerId || !guild?.members?.cache) return [];
+    const out = [];
+    for (const member of guild.members.cache.values()) {
+      if (!member || member.user?.bot) continue;
+      if (member.roles?.cache?.has(bloggerId)) out.push(String(member.id));
+    }
+    return out;
+  }
   if (
     segment === "helper" ||
     segment === "mod" ||

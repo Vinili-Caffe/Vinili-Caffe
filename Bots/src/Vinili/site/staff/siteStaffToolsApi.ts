@@ -5,6 +5,7 @@ const {
   resolveStaffProfileKind,
   resolveStaffPartnerPointsDisplay,
   PROFILE_PM_ONLY,
+  PROFILE_BLOGGER_ONLY,
 } = require("../../Staff/utils/staffProfilePanelRuntime") as typeof import("../../Staff/utils/staffProfilePanelRuntime");
 const {
   resolvePartnerPointsShown,
@@ -228,11 +229,12 @@ async function handleSiteStaffSerataFilmGet(client?, req?, res?) {
         message: access.message,
       });
     }
-    if (resolveStaffProfileKind(access.member) === PROFILE_PM_ONLY) {
+    const viewerKind = resolveStaffProfileKind(access.member);
+    if (viewerKind === PROFILE_PM_ONLY || viewerKind === PROFILE_BLOGGER_ONLY) {
       return res.status(403).json({
         ok: false,
-        error: "pm_only",
-        message: "La Serata Film riguarda lo staff full, non i soli Partner Manager.",
+        error: viewerKind === PROFILE_BLOGGER_ONLY ? "blogger_only" : "pm_only",
+        message: "La Serata Film riguarda lo staff full, non i soli Partner Manager o Blogger.",
       });
     }
     const guildId = String(IDs.guilds.main || "");
@@ -266,11 +268,12 @@ async function handleSiteStaffSerataFilmPost(client?, req?, res?) {
         message: access.message,
       });
     }
-    if (resolveStaffProfileKind(access.member) === PROFILE_PM_ONLY) {
+    const viewerKindPost = resolveStaffProfileKind(access.member);
+    if (viewerKindPost === PROFILE_PM_ONLY || viewerKindPost === PROFILE_BLOGGER_ONLY) {
       return res.status(403).json({
         ok: false,
-        error: "pm_only",
-        message: "La Serata Film riguarda lo staff full, non i soli Partner Manager.",
+        error: viewerKindPost === PROFILE_BLOGGER_ONLY ? "blogger_only" : "pm_only",
+        message: "La Serata Film riguarda lo staff full, non i soli Partner Manager o Blogger.",
       });
     }
     if (!canEditSerataFilmAttendance(new Date())) {

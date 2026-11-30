@@ -1,16 +1,17 @@
 const { E } = require("../../../../shared/emojis/emojiCatalog") as typeof import("../../../../shared/emojis/emojiCatalog");
 const TOP_LEVEL_SECTION_META = [
   { id: "regolamento", label: "Regolamento server", description: "Regole e sanzioni utenti", emoji: E.rules },
-  { id: "regole_staff", label: "Regole staff", description: "Regole di comportamento dello staff", emoji: E.discordstaff },
+  { id: "regole_staff", label: "Regole", description: "Regole di comportamento", emoji: E.discordstaff },
   { id: "limiti", label: "Limiti settimanali", description: "Obiettivi di attività settimanale", emoji: E.reportmessage },
   { id: "compiti_fissi", label: "Compiti settimanali", description: "Fasce, set mensile e provvigioni", emoji: E.VC_Quest },
-  { id: "pause", label: "Pause staff", description: "Giorno intero e mezza giornata", emoji: E.Clock },
+  { id: "pause", label: "Pause", description: "Giorno intero e mezza giornata", emoji: E.Clock },
   { id: "lineeguida", label: "Linee guida", description: "Comportamento e buone pratiche", emoji: E.VC_PinkQuestionMark },
-  { id: "comandi", label: "Comandi staff", description: "Comandi utili per lo staff", emoji: E.VC_Bot },
-  { id: "valutazioni", label: "Valutazioni staff", description: "Positive, negative e automatiche", emoji: E.loading },
-  { id: "pex", label: "Pex staff", description: "Promozioni e requisiti", emoji: E.VC_LevelUp },
-  { id: "warnstaff", label: "Warn staff", description: "Come funzionano i warn staff", emoji: E.banhammer },
+  { id: "comandi", label: "Comandi", description: "Comandi utili per lo staff", emoji: E.VC_Bot },
+  { id: "valutazioni", label: "Valutazioni", description: "Positive, negative e automatiche", emoji: E.loading },
+  { id: "pex", label: "Pex", description: "Promozioni e requisiti", emoji: E.VC_LevelUp },
+  { id: "warnstaff", label: "Warn", description: "Come funzionano i warn", emoji: E.banhammer },
   { id: "guidapartners", label: "Guida partner manager", description: "Guida Partner Manager", emoji: E.VC_PartnerManager },
+  { id: "guidabloggers", label: "Guida bloggers", description: "Guida Blogger: articoli e approvazioni", emoji: E.VC_Blogger },
   { id: "guidamiddle", label: "Guida senior mod & director", description: "Guida Senior Mod & Director", emoji: E.VC_Staff },
 ];
 

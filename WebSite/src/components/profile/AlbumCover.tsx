@@ -39,6 +39,7 @@ export function AlbumCover({
   p,
   tab = "community",
   showStaffTab = false,
+  staffTabLabel = "Staff",
   onTab,
   topSlot,
   staffSince,
@@ -49,6 +50,8 @@ export function AlbumCover({
   p: ProfileData;
   tab?: "community" | "staff";
   showStaffTab?: boolean;
+  /** Etichetta tab (es. "Blogger" al posto di "Staff"). */
+  staffTabLabel?: string;
   onTab?: (t: "community" | "staff") => void;
   /** in alto: scelta del server del profilo */
   topSlot?: React.ReactNode;
@@ -131,7 +134,7 @@ export function AlbumCover({
                   tab === t ? "bg-crema text-espresso" : "text-crema/65 hover:text-crema",
                 )}
               >
-                {t === "staff" ? <BadgeCheck className="size-4" /> : <UserRound className="size-4" />} {t === "staff" ? "Staff" : "Community"}
+                {t === "staff" ? <BadgeCheck className="size-4" /> : <UserRound className="size-4" />} {t === "staff" ? staffTabLabel : "Community"}
               </button>
             ))}
           </div>

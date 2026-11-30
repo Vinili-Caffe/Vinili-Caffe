@@ -99,6 +99,12 @@ export = {
         global.logger?.warn?.("[guildMemberUpdate] muted mirror role:", newMember.id, err?.message || err);
       });
       try {
+        const { mirrorTimeoutFromMemberUpdate } = require("../../Moderation/services/discordNativeModerationMirror") as typeof import("../../Moderation/services/discordNativeModerationMirror");
+        await mirrorTimeoutFromMemberUpdate(oldMember, newMember).catch((err?) => {
+          global.logger?.warn?.("[guildMemberUpdate] native timeout mirror:", newMember.id, err?.message || err);
+        });
+      } catch (_) {}
+      try {
         const { memberIsMuted } = require("../../site/staff/appeals/unmuteWebsiteHandlers") as typeof import("../../site/staff/appeals/unmuteWebsiteHandlers");
         const { autoClosePendingAppealsForUser } = require("../../site/staff/siteStaffAppealsRuntime") as typeof import("../../site/staff/siteStaffAppealsRuntime");
         const wasMuted = memberIsMuted(oldMember);

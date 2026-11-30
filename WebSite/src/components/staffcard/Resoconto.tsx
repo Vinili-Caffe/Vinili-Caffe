@@ -9,22 +9,35 @@ import { cn } from "@/lib/cn";
 
 const DAYS = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
 
-type Track = "s" | "p";
+type Track = "s" | "p" | "b";
 
 function isPm(it: ResoItem | null | undefined) {
   return String(it?.kind || "").toLowerCase() === "p";
 }
 
+function isBlogger(it: ResoItem | null | undefined) {
+  return String(it?.kind || "").toLowerCase() === "b";
+}
+
 function pickItem(items: ResoItem[], track: Track): ResoItem | undefined {
   if (!items.length) return undefined;
   if (track === "p") return items.find((it) => isPm(it)) || items[0];
-  return items.find((it) => !isPm(it)) || items[0];
+  if (track === "b") return items.find((it) => isBlogger(it)) || items[0];
+  return items.find((it) => !isPm(it) && !isBlogger(it)) || items[0];
 }
 
 function availableTracks(items: ResoItem[]) {
-  const staff = items.some((it) => !isPm(it));
+  const staff = items.some((it) => !isPm(it) && !isBlogger(it));
   const pm = items.some((it) => isPm(it));
-  return { staff, pm, dual: staff && pm };
+  const blogger = items.some((it) => isBlogger(it));
+  const count = [staff, pm, blogger].filter(Boolean).length;
+  return { staff, pm, blogger, dual: count > 1 };
+}
+
+function trackLabel(track: Track) {
+  if (track === "p") return "Partner Manager";
+  if (track === "b") return "Blogger";
+  return "Staff";
 }
 
 /** Grafico costanza: per ogni giorno della settimana messaggi (caramello) e ore vocali (sabbia). */
@@ -114,8 +127,13 @@ export function Resoconto({ token, userId, canDecide, onChanged }: { token: stri
       const tracks = availableTracks(r.data.items);
       setTrack((cur) => {
         if (cur === "p" && tracks.pm) return "p";
+        if (cur === "b" && tracks.blogger) return "b";
         if (cur === "s" && tracks.staff) return "s";
-        if (tracks.pm && !tracks.staff) return "p";
+        if (tracks.pm && !tracks.staff && !tracks.blogger) return "p";
+        if (tracks.blogger && !tracks.staff && !tracks.pm) return "b";
+        if (tracks.staff) return "s";
+        if (tracks.pm) return "p";
+        if (tracks.blogger) return "b";
         return "s";
       });
     });
@@ -132,7 +150,11 @@ export function Resoconto({ token, userId, canDecide, onChanged }: { token: stri
 
   const decide = async (accept: boolean, override?: { key: string; label: string; reason?: string }) => {
     if (!it) return;
-    const title = override ? `Applicare "${override.label}"?` : it.kind === "p" ? "Applicare l’esito proposto?" : "Confermare le proposte automatiche?";
+    const title = override
+      ? `Applicare "${override.label}"?`
+      : it.kind === "p" || it.kind === "b"
+        ? "Applicare l’esito proposto?"
+        : "Confermare le proposte automatiche?";
     if (!(await confirmDialog({ title, message: it.azioneDisplay && !override ? it.azioneDisplay : undefined, confirmLabel: "Conferma" }))) return;
     setBusy(true);
     const r = await decideResoconto(token, it, accept, override ? { key: override.key, reason: override.reason } : undefined);
@@ -146,7 +168,14 @@ export function Resoconto({ token, userId, canDecide, onChanged }: { token: stri
 
   const flipTrack = () => {
     if (!tracks.dual) return;
-    setTrack((t) => (t === "p" ? "s" : "p"));
+    const order = (["s", "p", "b"] as Track[]).filter((k) =>
+      k === "s" ? tracks.staff : k === "p" ? tracks.pm : tracks.blogger,
+    );
+    if (order.length < 2) return;
+    setTrack((t) => {
+      const i = order.indexOf(t);
+      return order[(i + 1) % order.length] || order[0]!;
+    });
     setAlts(false);
   };
 
@@ -173,7 +202,7 @@ export function Resoconto({ token, userId, canDecide, onChanged }: { token: stri
               <button type="button" aria-label="Resoconto precedente" onClick={flipTrack} className="rounded-full p-1.5 text-crema/60 hover:bg-crema/8">
                 <ChevronLeft className="size-4" />
               </button>
-              <span className="min-w-[7.5rem] text-center text-xs font-semibold text-crema/80">{track === "p" ? "Partner Manager" : "Staff"}</span>
+              <span className="min-w-[7.5rem] text-center text-xs font-semibold text-crema/80">{trackLabel(track)}</span>
               <button type="button" aria-label="Resoconto successivo" onClick={flipTrack} className="rounded-full p-1.5 text-crema/60 hover:bg-crema/8">
                 <ChevronRight className="size-4" />
               </button>
@@ -184,22 +213,36 @@ export function Resoconto({ token, userId, canDecide, onChanged }: { token: stri
 
       {tracks.dual && (
         <div className="mt-3 inline-flex rounded-full bg-black/25 p-1 ring-1 ring-crema/10">
-          <button
-            type="button"
-            aria-pressed={track === "s"}
-            onClick={() => (setTrack("s"), setAlts(false))}
-            className={cn("rounded-full px-3.5 py-1 text-xs font-semibold transition-colors", track === "s" ? "bg-crema text-espresso" : "text-crema/60 hover:text-crema")}
-          >
-            Staff
-          </button>
-          <button
-            type="button"
-            aria-pressed={track === "p"}
-            onClick={() => (setTrack("p"), setAlts(false))}
-            className={cn("rounded-full px-3.5 py-1 text-xs font-semibold transition-colors", track === "p" ? "bg-crema text-espresso" : "text-crema/60 hover:text-crema")}
-          >
-            Partner Manager
-          </button>
+          {tracks.staff ? (
+            <button
+              type="button"
+              aria-pressed={track === "s"}
+              onClick={() => (setTrack("s"), setAlts(false))}
+              className={cn("rounded-full px-3.5 py-1 text-xs font-semibold transition-colors", track === "s" ? "bg-crema text-espresso" : "text-crema/60 hover:text-crema")}
+            >
+              Staff
+            </button>
+          ) : null}
+          {tracks.pm ? (
+            <button
+              type="button"
+              aria-pressed={track === "p"}
+              onClick={() => (setTrack("p"), setAlts(false))}
+              className={cn("rounded-full px-3.5 py-1 text-xs font-semibold transition-colors", track === "p" ? "bg-crema text-espresso" : "text-crema/60 hover:text-crema")}
+            >
+              Partner Manager
+            </button>
+          ) : null}
+          {tracks.blogger ? (
+            <button
+              type="button"
+              aria-pressed={track === "b"}
+              onClick={() => (setTrack("b"), setAlts(false))}
+              className={cn("rounded-full px-3.5 py-1 text-xs font-semibold transition-colors", track === "b" ? "bg-crema text-espresso" : "text-crema/60 hover:text-crema")}
+            >
+              Blogger
+            </button>
+          ) : null}
         </div>
       )}
 
@@ -212,7 +255,7 @@ export function Resoconto({ token, userId, canDecide, onChanged }: { token: stri
       ) : (
         <div className="mt-5 space-y-5">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-full bg-crema/8 px-2.5 py-1 font-semibold text-crema/70">{it.roleLabel?.replace(/༄\s*/g, "") || (isPm(it) ? "Partner Manager" : "Staff")}</span>
+            <span className="rounded-full bg-crema/8 px-2.5 py-1 font-semibold text-crema/70">{it.roleLabel?.replace(/༄\s*/g, "") || (isPm(it) ? "Partner Manager" : isBlogger(it) ? "Blogger" : "Staff")}</span>
             {it.isNewStaff && <span className="rounded-full bg-ember/15 px-2.5 py-1 font-semibold text-ember">Nuovo in staff</span>}
             {it.inPause && <span className="rounded-full bg-sand/15 px-2.5 py-1 font-semibold text-sand">In pausa{it.pauseNote ? ` · ${it.pauseNote}` : ""}</span>}
             <span className={cn("ml-auto rounded-full px-2.5 py-1 font-bold", it.status === "pending" ? "bg-ember/15 text-ember" : "bg-[#3f7d4e]/20 text-[#9fd3ac] light:text-[#2f6b3f]")}>
@@ -222,6 +265,8 @@ export function Resoconto({ token, userId, canDecide, onChanged }: { token: stri
 
           {isPm(it) ? (
             <Meter label="Partner della settimana" value={it.weeklyPartners ?? 0} limit={30} unit="partner" noLimit="" />
+          ) : isBlogger(it) ? (
+            <Meter label="Articoli approvati" value={it.weeklyArticles ?? 0} limit={2} unit="articoli" noLimit="" />
           ) : (
             <>
               {it.costanzaChart.length > 0 && (

@@ -177,12 +177,27 @@ const SCAM_IMAGE_STRONG_BAIT_PATTERNS = [
   /[\u{1F4B0}\u{1F911}\u{1F4B5}]/u,
   /\b(mrbeast|mr\s*beast)\b/i,
   /\b(bonus|promocode|promo\s*code|activate\s+code)\b/i,
-  /\b(withdraw(?:al)?|casino|crypto)\b/i,
+  /\b(withdraw(?:al)?|crypto)\b/i,
+  /* Solo gambling contestuale — mai il solo “casino” (in IT = disordine). */
+  /\b(?:online\s+casino|crypto\s+casino|casino\s+(?:bonus|free|spin|win|claim|promo|app|site|crypto))\b/i,
   /\b(clicca qui|claim|redeem)\b/i,
   /\b(soldi facili|soldi gratis|guadagna)\b/i,
   /\$\d{2,5}\b/,
   /\b(riftroll|betchoco|nozawin|serowin|peagax|dopxbit)\b/i,
 ];
+
+/** “scusate il casino”, “che casino”, ecc. — non è bait gambling. */
+function isItalianCasinoMessIdiom(text?) {
+  const t = String(text || "");
+  if (!/\bcasino\b/i.test(t)) return false;
+  if (/\b(?:online\s+)?casino\s+(?:bonus|free|spin|win|claim|promo|app|site|crypto)\b/i.test(t)) {
+    return false;
+  }
+  if (/\b(?:crypto|online)\s+casino\b/i.test(t)) return false;
+  return /\b(?:il|lo|un|uno|che|quel|questo|sto|per\s+il|del|dal|nel|al)\s+casino\b/i.test(t)
+    || /\bscusat[ei]\b.{0,24}\bcasino\b/i.test(t)
+    || /\bcasino\s+(?:qui|l[iì]|l[aà]|stasera|ieri|oggi|in\s+chat)\b/i.test(t);
+}
 
 function detectScam(content?) {
   const text = stripTrustedMediaUrlsFromText(content).toLowerCase();
@@ -207,7 +222,8 @@ function detectScamImageBait(message?, moderationContent?, options: Record<strin
   const text = String(moderationContent || "").trim();
   const maxLen = Number(AUTOMOD_SCAM_CONFIG.imageBaitMaxTextLength || 48);
   if (!text || text.length > maxLen) return false;
-    if (detectScam(text)) return true;
+  if (isItalianCasinoMessIdiom(text)) return false;
+  if (detectScam(text)) return true;
 
   const hasStrong = SCAM_IMAGE_STRONG_BAIT_PATTERNS.some((re?) => re.test(text));
   const hasSoft = SCAM_IMAGE_SOFT_BAIT_PATTERNS.some((re?) => re.test(text));

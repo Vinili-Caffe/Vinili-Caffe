@@ -221,6 +221,8 @@ function isExempt(message?) {
   if (userId && String(message.guild.ownerId || "") === userId) return true;
   if (guildId && userId && isSecurityProfileImmune(guildId, userId)) return true;
   if (EXEMPT_CHANNEL_IDS.has(String(message.channelId))) return true;
+  /* Post forum / thread: channelId ≠ canale exempt, ma parentId sì. */
+  if (EXEMPT_CHANNEL_IDS.has(String(message.channel?.parentId || ""))) return true;
   if (isStaffZoneExemptChannel(message.channel)) return true;
   if (isAutomodExemptChannel(message.channel, message.guild, message.client)) return true;
   if (isUnderExemptCategory(message.channel)) return true;

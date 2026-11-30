@@ -1,6 +1,6 @@
 const IDs = require("../../../Config/ids") as typeof import("../../../Config/ids");
 const { memberHasStaffRole } = require("../../../Community/utils/staffListUtils") as typeof import("../../../Community/utils/staffListUtils");
-const { sendPartnerManagerWelcome, sendHelperWelcome } = require("../staffWelcomeMessages") as typeof import("../staffWelcomeMessages");
+const { sendPartnerManagerWelcome, sendHelperWelcome, sendBloggerWelcome } = require("../staffWelcomeMessages") as typeof import("../staffWelcomeMessages");
 const { E } = require("../../../../shared/emojis/emojiCatalog") as typeof import("../../../../shared/emojis/emojiCatalog");
 const ROLE_MEMBER = IDs.roles.Member;
 const ROLE_PARTNER_MANAGER = IDs.roles.PartnerManager;
@@ -151,6 +151,9 @@ async function applyPexSideEffects(
     typeof hadStaffRolesBeforePex === "boolean" ? hadStaffRolesBeforePex : memberHasStaffRole(member);
   if (roleId === ROLE_PARTNER_MANAGER) {
     await sendPartnerManagerWelcome(client || member?.client, member);
+  }
+  if (ROLE_BLOGGER && roleId === ROLE_BLOGGER) {
+    await sendBloggerWelcome(client || member?.client, member);
   }
 
   if (STAFF_LADDER_ROLES.includes(roleId)) {

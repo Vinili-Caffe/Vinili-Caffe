@@ -7,7 +7,6 @@ const {
   getCategorySettings,
   isCategoryNumberingGuild,
   toSuperscriptNumber,
-  extractCoreCategoryLabel,
   buildNumberedCenteredCategoryName,
   replaceNumberPrefixOnly,
   shouldSkipCategoryNumbering,
@@ -24,18 +23,6 @@ async function renumberGuildCategoryNames(guild?, options?) {
     .sort((a?, b?) => a.rawPosition - b.rawPosition || a.id.localeCompare(b.id))
     .map((channel?) => channel);
 
-  let maxCoreLen = 0;
-  for (const category of categories) {
-    if (!category || shouldSkipCategoryNumbering(category)) continue;
-    const core = extractCoreCategoryLabel(category.name);
-    if (!core) continue;
-    maxCoreLen = Math.max(maxCoreLen, Array.from(core).length);
-  }
-  const centerOpts = {
-    ...options,
-    centerFrameWidth: Math.max(maxCoreLen, Number(options.centerInnerSlots) || 10),
-  };
-
   let nonTicketIndex = 1;
   for (let index = 0; index < categories.length; index += 1) {
     const category = categories[index];
@@ -51,7 +38,7 @@ async function renumberGuildCategoryNames(guild?, options?) {
     const nextNumber = toSuperscriptNumber(nonTicketIndex++, options.minDigits);
     let expectedName;
     if (options.centerWithInvisibleSpaces !== false) {
-      expectedName = buildNumberedCenteredCategoryName(nextNumber, category.name, centerOpts);
+      expectedName = buildNumberedCenteredCategoryName(nextNumber, category.name, options);
     } else {
       expectedName = replaceNumberPrefixOnly(category.name, nextNumber, options.separator);
     }

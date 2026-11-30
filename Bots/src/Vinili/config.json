@@ -488,7 +488,10 @@
     "maxAgeMs": 604800000,
     "translateToItalian": true,
     "crosspost": false,
-    "maxPostsPerPoll": 3
+    "maxPostsPerPoll": 3,
+    "maxNoPingPostsPerPoll": 2,
+    "generalNews": true,
+    "storeDeals": true
   },
   "twitchLiveAlerts": {
     "enabled": true,

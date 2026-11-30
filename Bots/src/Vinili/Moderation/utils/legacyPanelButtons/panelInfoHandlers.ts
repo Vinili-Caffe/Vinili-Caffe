@@ -223,9 +223,6 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
       "",
       `${E.rules} **\`REGOLA VOCALE 3.4\`**`,
       `${E.VC_Reply} ${MOD_RULE_DETAIL["3.4"]}`,
-      "",
-      `${E.rules} **\`REGOLA VOCALE 3.5\`**`,
-      `${E.VC_Reply} ${MOD_RULE_DETAIL["3.5"]}`,
     ].join("\n");
     await interaction.reply({
       components: [

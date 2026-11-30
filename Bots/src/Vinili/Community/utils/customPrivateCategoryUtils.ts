@@ -1,8 +1,8 @@
 const { ChannelType, PermissionFlagsBits } = require("discord.js") as typeof import("discord.js");
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 
-/* categoryCenterPad3: sidePad=1 frame=9 — PRIVATE(7) → left=2 right=2 */
-const CUSTOM_PRIVATE_CATEGORY_NAME = "・　　PRIVATE　　・";
+/* sidePad=1 fisso (U+3000) */
+const CUSTOM_PRIVATE_CATEGORY_NAME = "・　PRIVATE　・";
 function extractCategoryIndexPrefix(name?) {
   /* solo apici; niente spazio forzato (rompe il centro ・…・) */
   const match = String(name || "").match(/^([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/);

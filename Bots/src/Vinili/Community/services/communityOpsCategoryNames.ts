@@ -70,15 +70,11 @@ function extractCoreCategoryLabel(name?) {
 function buildCenteredCategoryBody(label?, options: Record<string, any> = {}) {
   const core = extractCoreCategoryLabel(label) || String(label || "").trim() || "CATEGORY";
   const padChar = String(options.invisibleSpace || "\u3000").slice(0, 1) || "\u3000";
+  /* Spazi tra parole → ideographic (look), senza alzare il pad laterale globale. */
+  const coreDisplay = core.replace(/ +/g, padChar);
+  /* Solo sidePad fisso (default 1): niente frame condiviso → niente "mezzi 1 mezzi 3". */
   const sidePad = Math.max(0, Math.min(4, Number(options.centerSidePad ?? 1)));
-  const minFrame = Math.max(4, Math.min(20, Number(options.centerInnerSlots) || 9));
-  const coreLen = Array.from(core).length;
-  const frameWidth = Math.max(coreLen, Number(options.centerFrameWidth) || minFrame);
-  /* pad corto: stesso frame, niente overflow "..." in channel list */
-  const extra = Math.max(0, frameWidth - coreLen);
-  const left = sidePad + Math.floor(extra / 2);
-  const right = sidePad + (extra - Math.floor(extra / 2));
-  return `${CATEGORY_DOT}${padChar.repeat(left)}${core}${padChar.repeat(right)}${CATEGORY_DOT}`;
+  return `${CATEGORY_DOT}${padChar.repeat(sidePad)}${coreDisplay}${padChar.repeat(sidePad)}${CATEGORY_DOT}`;
 }
 
 function buildNumberedCenteredCategoryName(nextNumber?, currentName?, options: Record<string, any> = {}) {

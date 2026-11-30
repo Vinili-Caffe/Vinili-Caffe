@@ -318,6 +318,13 @@ function buildResocontoInboxPreview(
     if (azione) parts.push(azione);
     return parts.join(" · ").slice(0, 180);
   }
+  if (String(kind || "").toLowerCase() === "b") {
+    const articlesMatch = plain.match(/articoli approvati[:\s]*(\d+)/i) || plain.match(/articoli[:\s]*(\d+)/i);
+    const articles = articlesMatch ? Number(articlesMatch[1]) : null;
+    if (articles != null && Number.isFinite(articles)) parts.push(`${articles} articoli`);
+    if (azione) parts.push(azione);
+    return parts.join(" · ").slice(0, 180);
+  }
   if (msgs != null) parts.push(`${msgs} msg`);
   if (ore) parts.push(ore);
   if (sanzioni) parts.push(`Sanzioni ${sanzioni}`);

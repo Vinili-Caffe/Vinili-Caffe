@@ -287,7 +287,7 @@ async function runProspectStaffPexToBlogger(guild?, client?, targetUser?, actorU
   await clearStaffPendingPurgeAt(guild.id, targetUser.id);
   const rb = roleBeforeForHistory ? guild.roles.cache.get(roleBeforeForHistory) : null;
   const ra = guild.roles.cache.get(roleAfter);
-  const actionEmoji = getStaffRoleEmojiByRoleId(roleAfter) || "📝";
+  const actionEmoji = getStaffRoleEmojiByRoleId(roleAfter) || E.VC_Blogger || "📝";
   await pexDepexChannel
     ?.send?.({
       content: `**${E.success} PEX** ${targetUser}
@@ -305,6 +305,12 @@ ${E.VC_reason} __${reason}__`,
     actorUser,
     sourceHint: "prospect-pex-blogger",
   });
+  try {
+    const { sendBloggerWelcome } = require("../staffWelcomeMessages") as typeof import("../staffWelcomeMessages");
+    await sendBloggerWelcome(client || guild.client, baseRoleVerification.member || member);
+  } catch (err) {
+    global.logger?.warn?.("[pex] blogger welcome failed:", err?.message || err);
+  }
   return { ok: true };
 }
 

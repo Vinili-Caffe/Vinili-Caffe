@@ -89,7 +89,12 @@ const ids: Record<string, any> = {
     channelRolesLogs: "1442569302422192209",
     vocprivata1: "1442569150575935781",
     vocaleLounge2: "1442569106514645042",
-    partnersChat: "1442569193470824448",
+    /** Chat Partner Manager (ex thread sotto staff-chat). */
+    partnersChat: "1576717029002576084",
+    /** Chat Blogger (ex thread sotto staff-chat). */
+    bloggersChat: "1576716909540417827",
+    /** Comandi Partner Manager (ex thread sotto staff-cmds). */
+    partnerCmds: "1576718119139803267",
     vocaleSquad3: "1470170601154150686",
     birthday: "1468233267458084884",
     vocaleDuo1: "1442569113108218058",
@@ -152,6 +157,8 @@ const ids: Record<string, any> = {
     streamerStage: "1548393335557726272",
     /** Extra canale escluso da automod bot + Discord nativo. */
     automodExemptExtra: "1557691952840056882",
+    /** Forum approvazione articoli Blogger (`༄🤍︲approvals`). */
+    approvazioneArticoli: "1557691952840056882",
     /** Novità / patch note giochi (ruoli Game*). */
     gameNews: "1553533004591276122",
     stanzaLobbyVoice: "1499754530076626964",
@@ -428,6 +435,13 @@ const ids: Record<string, any> = {
   allowedPrefixCommandsChannelId: "1442569138114662490",
   /** User Discord esclusi dal resoconto **solo** Partner Manager (canale + promemoria DM). */
   resocontoExcludePmUserIds: ["295500038401163264"],
+  /** Tag forum `#approvals` (articoli Blogger). */
+  forumTags: {
+    articoliInAttesa: "1557692303823609866",
+    articoliApprovato: "1557692358055690243",
+    articoliRifiutato: "1557692431284305960",
+    articoliDaPubblicare: "1560263568098725938",
+  },
 };
 
 try {

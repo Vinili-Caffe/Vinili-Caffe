@@ -23,15 +23,15 @@ import {
   NAV_DIRECT,
   navGroupsForSeason,
   navLinkLocked,
-  navLinkSeasonLive,
   navMobileSectionsForSeason,
   page,
   type NavLink,
 } from "@/lib/site";
+import { navLinkSeasonLive } from "@/lib/nav-season";
 import { SeasonLiveNavDot, SeasonLiveNavTag, useNavSeasonTick } from "./SeasonLiveNav";
 import { useNavActivityBadges } from "@/lib/nav-activity";
 import { avatarUrl, displayName, useAuth } from "@/lib/auth";
-import { loadStaffAccess, staffNavFor, type StaffAccess } from "@/lib/staff";
+import { loadStaffAccess, staffAccountNavFor, type StaffAccess } from "@/lib/staff";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { setChromeOpen } from "@/lib/chrome-open";
@@ -428,7 +428,13 @@ function canOpenDashBacheca(staff: StaffAccess | null, stickyOk: boolean) {
 }
 
 /** Account solo nel drawer mobile: login / profilo / staff / tema (le notifiche hanno la campanella nella navbar). */
-function MobileDrawerAccount({ onClose }: { onClose: () => void }) {
+function MobileDrawerAccount({
+  onClose,
+  activityHas,
+}: {
+  onClose: () => void;
+  activityHas: (href?: string | null) => boolean;
+}) {
   const { t } = useI18n();
   const { ready, user, token, login, logout } = useAuth();
   const [staff, setStaff] = useState<StaffAccess | null>(null);
@@ -450,6 +456,10 @@ function MobileDrawerAccount({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     setStickyOk(viewAsAllowedSticky());
   }, []);
+
+  /* Prima di qualsiasi return: altrimenti React #310 (hooks in più dopo login). */
+  const { tick: seasonTick, ready: seasonReady } = useNavSeasonTick();
+  void seasonTick;
 
   if (!ready && !user) {
     return <div className="h-12 w-full animate-pulse rounded-xl bg-crema/8" aria-hidden />;
@@ -475,31 +485,35 @@ function MobileDrawerAccount({ onClose }: { onClose: () => void }) {
   const soon = t("auth.comingSoon");
   /* 24 ore dopo la chiusura: il link porta alle classifiche finali. */
   const eventoGrace = isEventoClassificheGraceOpen();
+  const eventoLive = seasonReady && isEventoPublicWindowOpen();
   const eventoOpen = isEventoHighStaff(staff) || isEventoPublicWindowOpen() || eventoGrace;
   const links = [
-    { href: profileHref, label: t("auth.profile"), icon: <UserRound className="size-4" />, locked: false },
+    { href: profileHref, label: t("auth.profile"), icon: <UserRound className="size-4" />, locked: false, live: false },
     {
       href: page(eventoGrace ? "/evento/classifiche/" : "/evento/"),
       label: t("nav.evento"),
       icon: <Sparkles className="size-4" />,
       locked: !eventoOpen,
+      live: eventoLive,
     },
     {
       href: page("/dashboard/"),
       label: t("auth.dashboard"),
       icon: <LayoutDashboard className="size-4" />,
       locked: !dashOpen,
+      live: false,
     },
     {
       href: page("/vetrina/"),
       label: t("auth.bacheca"),
       icon: <MessageSquareText className="size-4" />,
       locked: !dashOpen,
+      live: false,
     },
   ];
   const staffLinks =
     staff && user
-      ? staffNavFor(staff).map((x) => {
+      ? staffAccountNavFor(staff).map((x) => {
           const Icon =
             x.href.startsWith("/seratafilm")
               ? Clapperboard
@@ -561,6 +575,7 @@ function MobileDrawerAccount({ onClose }: { onClose: () => void }) {
                   >
                     {l.icon}
                     <span className="truncate">{l.label}</span>
+                    {l.live ? <SeasonLiveNavTag className="ml-auto shrink-0" /> : null}
                   </SmartLink>
                 ),
               )}
@@ -569,17 +584,21 @@ function MobileDrawerAccount({ onClose }: { onClose: () => void }) {
               <>
                 <p className="mb-1.5 mt-3 px-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-caramel">Area staff</p>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {staffLinks.map((l) => (
+                  {staffLinks.map((l) => {
+                    const activity = activityHas(l.href);
+                    return (
                     <SmartLink
                       key={l.href}
                       href={l.href}
                       onClick={() => window.setTimeout(onClose, 0)}
-                      className="inline-flex items-center gap-2 rounded-xl bg-crema/5 px-3 py-2.5 text-sm font-medium text-crema/85 ring-1 ring-sand/10 transition-colors hover:bg-crema/10"
+                      className="relative inline-flex items-center gap-2 rounded-xl bg-crema/5 px-3 py-2.5 text-sm font-medium text-crema/85 ring-1 ring-sand/10 transition-colors hover:bg-crema/10"
                     >
                       {l.icon}
                       <span className="truncate">{l.label}</span>
+                      {activity ? <SeasonLiveNavDot className="ml-auto shrink-0" tone="new" /> : null}
                     </SmartLink>
-                  ))}
+                    );
+                  })}
                 </div>
               </>
             ) : null}
@@ -1039,7 +1058,7 @@ export function Navbar() {
                 >
                   {t("auth.account")}
                 </h3>
-                <MobileDrawerAccount onClose={() => setOpen(false)} />
+                <MobileDrawerAccount onClose={() => setOpen(false)} activityHas={navActivity.hasPath} />
               </motion.div>
               </div>
             </motion.aside>

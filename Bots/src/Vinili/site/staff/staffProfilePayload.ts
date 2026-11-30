@@ -4,7 +4,7 @@ const { ActivityUserProfile } = require("../../Community/schemas/communitySchema
 const { accountUsername, memberDisplayName, userAvatarUrlDynamic, guildMemberDisplayAvatarUrlForSite, discordDefaultAvatarUrl } = require("../../../shared/discord/guildDiscordIdentity") as typeof import("../../../shared/discord/guildDiscordIdentity");
 const { summarizeModActionsByModWindows } = require("../../Moderation/utils/modCaseStore") as typeof import("../../Moderation/utils/modCaseStore");
 const { getValPosTradedPauseBonusDays, computeStaffPauseDayBudget, PAUSE_ROLE_STAFF, PAUSE_ROLE_PM, roleChoiceAppliesTo } = require("../../site/staff/pause/pauseHandlersUtils") as typeof import("../../site/staff/pause/pauseHandlersUtils");
-const { resolveStaffProfileKind, buildFullProfileRoleLabelForEmbed, buildStaffProfileRoleBadges, resolveStaffProfileDisplayRoleId, viewerIsFounder, targetIsFounder, PROFILE_FULL, PROFILE_PM_ONLY, PROFILE_PROSPECT } = require("../../Staff/utils/staffProfilePanelRuntime") as typeof import("../../Staff/utils/staffProfilePanelRuntime");
+const { resolveStaffProfileKind, buildFullProfileRoleLabelForEmbed, buildStaffProfileRoleBadges, resolveStaffProfileDisplayRoleId, viewerIsFounder, targetIsFounder, PROFILE_FULL, PROFILE_PM_ONLY, PROFILE_BLOGGER_ONLY, PROFILE_PROSPECT } = require("../../Staff/utils/staffProfilePanelRuntime") as typeof import("../../Staff/utils/staffProfilePanelRuntime");
 const { resolvePartnerPointsShown, resolvePartnerTotalEarned } = require("../../Staff/utils/partnerPointsDisplayUtils") as typeof import("../../Staff/utils/partnerPointsDisplayUtils");
 const { applyPronounGenderToTextForMember } = require("../../Community/utils/pronounGenderUtils") as typeof import("../../Community/utils/pronounGenderUtils");
 const { resolveSerataFilmAttendanceForWeek } = require("../../Staff/utils/serataFilmAttendanceUtils") as typeof import("../../Staff/utils/serataFilmAttendanceUtils");
@@ -197,6 +197,8 @@ async function buildStaffProfilePayloadForWeb(client?, member?, user?, opts: Rec
   }
 
     const showModstats = profileKind === PROFILE_FULL;
+  const isBloggerOnly = profileKind === PROFILE_BLOGGER_ONLY;
+  const isPmOnly = profileKind === PROFILE_PM_ONLY;
   const avatarPromise = resolveStaffProfileAvatarUrl(client, guild, member, targetUser, userId);
   const modstatsPromise = showModstats ? buildModstatsWithBudget(guildId, userId) : Promise.resolve(null);
   const activityPromise = ActivityUserProfile.findOne({ guildId, userId })
@@ -210,13 +212,14 @@ async function buildStaffProfilePayloadForWeb(client?, member?, user?, opts: Rec
   const dbPromise = Promise.all([activityPromise, legacyPromise]);
 
   const pmRoleId = String(IDs.roles.PartnerManager || "").trim();
+  const bloggerRoleId = String(IDs.roles.Blogger || "").trim();
   const isPm = Boolean(pmRoleId && member.roles?.cache?.has(pmRoleId));
   const isFounder = targetIsFounder(member);
   const displayRoleId = resolveStaffProfileDisplayRoleId(member);
   const displayRole = displayRoleId ? guild?.roles?.cache?.get(displayRoleId) : null;
   let roleLabel = "—";
   let roleBadges = [];
-  if (profileKind === PROFILE_PM_ONLY) {
+  if (isPmOnly) {
     roleLabel = displayRole?.name || guild?.roles?.cache?.get(pmRoleId)?.name || "Partner Manager";
     roleBadges = [
       {
@@ -228,6 +231,20 @@ async function buildStaffProfilePayloadForWeb(client?, member?, user?, opts: Rec
             ? displayRole.hexColor
             : "#e8c49c",
         roleId: pmRoleId || null,
+      },
+    ];
+  } else if (isBloggerOnly) {
+    roleLabel = displayRole?.name || guild?.roles?.cache?.get(bloggerRoleId)?.name || "Blogger";
+    roleBadges = [
+      {
+        kind: "blogger",
+        icon: "fa-pencil",
+        label: roleLabel,
+        color:
+          displayRole?.hexColor && displayRole.hexColor !== "#000000"
+            ? displayRole.hexColor
+            : "#c4a574",
+        roleId: bloggerRoleId || null,
       },
     ];
   } else {
@@ -258,11 +275,13 @@ async function buildStaffProfilePayloadForWeb(client?, member?, user?, opts: Rec
     ? doc.staffRolesHistoryRetention
     : [];
 
-  const pauseRole = profileKind === PROFILE_PM_ONLY ? PAUSE_ROLE_PM : PAUSE_ROLE_STAFF;
-  const budget = computeStaffPauseDayBudget(member, doc || { staff }, pauseRole);
+  const pauseRole = isPmOnly ? PAUSE_ROLE_PM : PAUSE_ROLE_STAFF;
+  const budget = isBloggerOnly
+    ? { baseLimit: 0, annualBonus: 0, weekRemaining: 0, maxGiorni: 0, usedDays: 0, remaining: 0 }
+    : computeStaffPauseDayBudget(member, doc || { staff }, pauseRole);
   const baseLimit = budget.baseLimit;
   const bonus = budget.annualBonus + budget.weekRemaining;
-  const tradedBonus = getValPosTradedPauseBonusDays(doc || { staff });
+  const tradedBonus = isBloggerOnly ? 0 : getValPosTradedPauseBonusDays(doc || { staff });
   const weekBonus = budget.weekRemaining;
   const maxDays = Math.max(0, budget.maxGiorni);
   const usedDays = Math.max(0, budget.usedDays);
@@ -277,12 +296,15 @@ async function buildStaffProfilePayloadForWeb(client?, member?, user?, opts: Rec
   const warns = Math.max(0, Math.floor(Number(staff.warnCount || 0)));
 
   const careerCurrentRole =
-    profileKind === PROFILE_PM_ONLY
+    isPmOnly
       ? displayRole?.name || guild?.roles?.cache?.get(pmRoleId)?.name || "Partner Manager"
-      : displayRole?.name || roleLabel || null;
+      : isBloggerOnly
+        ? displayRole?.name || guild?.roles?.cache?.get(bloggerRoleId)?.name || "Blogger"
+        : displayRole?.name || roleLabel || null;
+  const careerTrack = isPmOnly ? "pm" : "staff";
   const tenureIso = resolveTenureIso(staff, {
     currentRole: careerCurrentRole,
-    track: profileKind === PROFILE_PM_ONLY ? "pm" : "staff",
+    track: careerTrack,
     retentionRows: careerRetentionRows,
   });
 
@@ -298,6 +320,9 @@ async function buildStaffProfilePayloadForWeb(client?, member?, user?, opts: Rec
       };
     }
   }
+
+  const roleKind =
+    isPmOnly ? "pm_only" : isBloggerOnly ? "blogger_only" : "full";
 
   return {
     ok: true,
@@ -315,7 +340,7 @@ async function buildStaffProfilePayloadForWeb(client?, member?, user?, opts: Rec
     role: {
       label: roleLabel,
       badges: roleBadges,
-      kind: profileKind === PROFILE_PM_ONLY ? "pm_only" : "full",
+      kind: roleKind,
       isPm,
       isFounder,
       color: roleColor,
@@ -336,13 +361,15 @@ async function buildStaffProfilePayloadForWeb(client?, member?, user?, opts: Rec
       pendingCount: Math.max(
         0,
         (
-          profileKind === PROFILE_PM_ONLY
-            ? (Array.isArray(staff?.pauses) ? staff.pauses : []).filter((p?) =>
-                roleChoiceAppliesTo(PAUSE_ROLE_PM, p?.ruolo || p?.ruoloRichiesto),
-              )
-            : Array.isArray(staff?.pauses)
-              ? staff.pauses
-              : []
+          isBloggerOnly
+            ? []
+            : isPmOnly
+              ? (Array.isArray(staff?.pauses) ? staff.pauses : []).filter((p?) =>
+                  roleChoiceAppliesTo(PAUSE_ROLE_PM, p?.ruolo || p?.ruoloRichiesto),
+                )
+              : Array.isArray(staff?.pauses)
+                ? staff.pauses
+                : []
         ).filter((p?) => p && String(p.status || "").toLowerCase() === "pending").length,
       ),
       calendarPath: "/staff/pause/",
@@ -388,9 +415,9 @@ async function buildStaffProfilePayloadForWeb(client?, member?, user?, opts: Rec
           }
         : null,
       rolesHistory: serializeRolesHistory(guild, staff, 20, {
-        stillActive: profileKind === PROFILE_FULL || profileKind === PROFILE_PM_ONLY,
+        stillActive: profileKind === PROFILE_FULL || isPmOnly || isBloggerOnly,
         currentRole: careerCurrentRole,
-        track: profileKind === PROFILE_PM_ONLY ? "pm" : "staff",
+        track: careerTrack,
         retentionRows: careerRetentionRows,
       }),
       currentRole: careerCurrentRole,

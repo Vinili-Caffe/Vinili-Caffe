@@ -5,10 +5,19 @@ const {
   ensureStaffCmdsThreadIdsHydrated,
   isStaffCmdsManagedCommandsThread,
   staffCmdsChannelId,
+  partnerCmdsChannelId,
 } = require("./staffCmdsChannelUtils") as typeof import("./staffCmdsChannelUtils");
 
 function staffChatChannelId() {
   return String(IDs.channels?.staffChat || "").trim();
+}
+
+function partnersChatChannelId() {
+  return String(IDs.channels?.partnersChat || "").trim();
+}
+
+function bloggersChatChannelId() {
+  return String(IDs.channels?.bloggersChat || "").trim();
 }
 
 function isChannelOrThreadUnderStaffChat(channel?) {
@@ -23,27 +32,55 @@ function isChannelOrThreadUnderStaffChat(channel?) {
   return false;
 }
 
+async function resolveTextChannelById(client?, channelId?) {
+  const id = String(channelId || "").trim();
+  if (!id) return null;
+  const resolved =
+    client?.channels?.cache?.get(id) || (await client?.channels?.fetch(id).catch(() => null));
+  return resolved?.isTextBased?.() ? resolved : null;
+}
+
+/** Chat Partner Manager: canale dedicato (fallback legacy thread BotState). */
 async function resolveStaffChatPmThread(client?) {
+  const channelId = partnersChatChannelId();
+  if (channelId) {
+    const ch = await resolveTextChannelById(client, channelId);
+    if (ch) return ch;
+  }
   const ids = await getStaffChatThreadIds();
   const threadId = String(ids?.pm || "").trim();
   if (!threadId) return null;
-  const resolved =
-    client?.channels?.cache?.get(threadId) || (await client?.channels?.fetch(threadId).catch(() => null));
-  return resolved?.isThread?.() ? resolved : null;
+  return resolveTextChannelById(client, threadId);
+}
+
+/** Chat Blogger: canale dedicato (fallback legacy thread BotState). */
+async function resolveStaffChatBloggerChannel(client?) {
+  const channelId = bloggersChatChannelId();
+  if (channelId) {
+    const ch = await resolveTextChannelById(client, channelId);
+    if (ch) return ch;
+  }
+  const ids = await getStaffChatThreadIds();
+  const threadId = String(ids?.blogger || "").trim();
+  if (!threadId) return null;
+  return resolveTextChannelById(client, threadId);
 }
 
 async function staffChatCommandsDeniedReplyContent(channel?) {
   if (!isChannelOrThreadUnderStaffChat(channel)) return null;
   await ensureStaffCmdsThreadIdsHydrated().catch(() => {});
   if (await isStaffCmdsManagedCommandsThread(channel)) return null;
+  const partnerCmds = partnerCmdsChannelId();
   const staffCmdsId = staffCmdsChannelId();
   const staffChatId = staffChatChannelId();
-  const hint = staffCmdsId
-    ? ` Usa un thread **Comandi** sotto <#${staffCmdsId}>.`
-    : " Usa un thread **Comandi** sotto #staff-cmds.";
+  const hint = partnerCmds
+    ? ` Usa <#${partnerCmds}> per i comandi Partner Manager, o un thread **Comandi** High sotto <#${staffCmdsId || "staff-cmds"}>.`
+    : staffCmdsId
+      ? ` Usa un thread **Comandi** sotto <#${staffCmdsId}>.`
+      : " Usa un thread **Comandi** sotto #staff-cmds.";
   const chatHint = staffChatId ? ` (non nei thread **Chat** sotto <#${staffChatId}>).` : ".";
   return (
-    `${E.vegax} I comandi staff vanno usati solo nei thread **Comandi** sotto #staff-cmds,` +
+    `${E.vegax} I comandi staff vanno usati solo nei canali/thread **Comandi**,` +
     chatHint +
     hint
   );
@@ -51,7 +88,10 @@ async function staffChatCommandsDeniedReplyContent(channel?) {
 
 export = {
   staffChatChannelId,
+  partnersChatChannelId,
+  bloggersChatChannelId,
   isChannelOrThreadUnderStaffChat,
   resolveStaffChatPmThread,
+  resolveStaffChatBloggerChannel,
   staffChatCommandsDeniedReplyContent,
 };

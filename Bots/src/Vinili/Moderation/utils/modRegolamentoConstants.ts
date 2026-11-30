@@ -5,7 +5,7 @@ const MOD_RULE_DETAIL = {
   "1.2": "**Nessuna discriminazione.** Sono vietate forme di razzismo, incitamento al fascismo/nazismo, omofobia e altri comportamenti denigratori (comprese f-word e n-word).",
   "1.3": "Il **rispetto** è alla base di tutto. I comportamenti considerati **tossici** o **troll** saranno sanzionati (compresa la promozione di attività illecite o di raid/grief/nuke).",
   "1.4": "L'**autopromozione** è vietata (anche in **DM**). Se vuoi dare visibilità ai tuoi progetti, valuta le nostre offerte di **sponsor**.",
-  "1.5": "Praticare **join-leave** per il solo scopo di **infastidire** è una pratica scorretta e non accettata.",
+  "1.5": "Praticare **join-leave** in un **lasso di tempo breve e ripetuto** per il solo scopo di **infastidire** è una pratica scorretta e non accettata.",
   "1.6": "Invio di immagini/link **scam** con account **hackerato** o **grabbato**.",
   "2.1": "Il **doxing** è un reato e una violazione delle informazioni personali altrui. È vietato insieme all'invio di materiale **NSFW** di qualsiasi tipo.",
   "2.2": "Se possiedi i permessi per inviare **link**, non condividere materiale **esplicito** o **illecito**. File con estensioni eseguibili (`.exe`, `.jar`, `.bat`, `.sh` o altri) sono severamente vietati e verranno rimossi dallo staff. Vinili&Caffè non si assume responsabilità per eventuali danni derivati dall'uso di tali file.",
@@ -15,7 +15,6 @@ const MOD_RULE_DETAIL = {
   "3.2": "È vietato **disconnettere il bot** o cambiare musica mentre un utente sta ascoltando una canzone tramite il bot per il solo scopo di dare fastidio.",
   "3.3": "Non **urlare** o fare **errape**. Utilizzare **SoundBoard** esterne a quelle di Discord o qualunque tipo di **VoiceChanger** non è accettato.",
   "3.4": "È vietato **uscire** e **rientrare** continuamente dalle **vocali**.",
-  "3.5": "Non restare in vocale se sei **AFK**. Se vuoi comunque rimanere nei canali **VC** con gli altri, silenzia il **microfono** e l'**audio**. Farmare **EXP** in questa maniera non è consentito. Nel caso, durante un controllo, ti trovassimo per più di **10 minuti** inattivo in un vocale o non risponderai in testuale o alle chiamate, sarai sanzionato.",
 };
 
 const BUCKET_PRIORITY = ["1_6", "2_3", "2_1", "1_2", "1_4", "2_4"];

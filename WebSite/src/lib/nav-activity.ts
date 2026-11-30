@@ -14,6 +14,7 @@ export const NAV_ACTIVITY_PATHS = {
   wrapped: "/wrapped",
   vote: "/vote",
   tickets: "/tickets",
+  compiti: "/staff/compiti",
 } as const;
 
 export type NavActivityPath = (typeof NAV_ACTIVITY_PATHS)[keyof typeof NAV_ACTIVITY_PATHS];
@@ -25,6 +26,8 @@ type NavActivitySummary = {
   bachecaLatestAt: number;
   quizDayStartAt: number;
   wrappedMonthStartAt: number;
+  compitiWeekStartAt: number;
+  compitiMonthStartAt: number;
   voteCanVote: boolean;
   ticketsUnclaimed: number;
   isTicketStaff: boolean;
@@ -147,7 +150,8 @@ export function markNavSeenWithToken(pathOrHref: string, token: string | null | 
     path !== NAV_ACTIVITY_PATHS.reviews &&
     path !== NAV_ACTIVITY_PATHS.bacheca &&
     path !== NAV_ACTIVITY_PATHS.quiz &&
-    path !== NAV_ACTIVITY_PATHS.wrapped
+    path !== NAV_ACTIVITY_PATHS.wrapped &&
+    path !== NAV_ACTIVITY_PATHS.compiti
   ) {
     return;
   }
@@ -173,6 +177,8 @@ async function loadActivitySummary(token?: string | null): Promise<NavActivitySu
       bachecaLatestAt: Number(j.bachecaLatestAt) || 0,
       quizDayStartAt: Number(j.quizDayStartAt) || 0,
       wrappedMonthStartAt: Number(j.wrappedMonthStartAt) || 0,
+      compitiWeekStartAt: Number(j.compitiWeekStartAt) || 0,
+      compitiMonthStartAt: Number(j.compitiMonthStartAt) || 0,
       voteCanVote: Boolean(j.voteCanVote),
       ticketsUnclaimed: Math.max(0, Number(j.ticketsUnclaimed) || 0),
       isTicketStaff: Boolean(j.isTicketStaff),
@@ -276,6 +282,14 @@ export function useNavActivityBadges(): NavActivityFlags {
       summary.wrappedMonthStartAt,
       Number(seen[NAV_ACTIVITY_PATHS.wrapped]) || 0,
     );
+    /* Compiti: nuova settimana ISO o nuovo mese Rome → ! finché non apri /staff/compiti/ */
+    {
+      const seenAt = Number(seen[NAV_ACTIVITY_PATHS.compiti]) || 0;
+      out[NAV_ACTIVITY_PATHS.compiti] = Boolean(
+        token &&
+          (isNewer(summary.compitiWeekStartAt, seenAt) || isNewer(summary.compitiMonthStartAt, seenAt)),
+      );
+    }
     out[NAV_ACTIVITY_PATHS.vote] = Boolean(token && summary.voteCanVote);
     out[NAV_ACTIVITY_PATHS.tickets] = Boolean(
       token && summary.isTicketStaff && summary.ticketsUnclaimed > 0,

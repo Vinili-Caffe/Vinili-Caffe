@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { BookOpen, CalendarDays, ChevronDown, Clapperboard, LayoutDashboard, ListChecks, LogIn, LogOut, MessageSquareText, Sparkles, UserRound, Users } from "lucide-react";
-import { loadStaffAccess, staffNavFor, type StaffAccess } from "@/lib/staff";
+import { loadStaffAccess, staffAccountNavFor, type StaffAccess } from "@/lib/staff";
 import { avatarUrl, displayName, useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { page } from "@/lib/site";
@@ -13,6 +13,7 @@ import { useCloseOnScroll } from "@/lib/use-close-on-scroll";
 import { readViewAs, viewAsAllowedSticky } from "@/lib/view-as";
 import { isEventoHighStaff, isEventoPublicWindowOpen } from "@/lib/evento-starwars";
 import { Avatar } from "@/components/Avatar";
+import { SeasonLiveNavTag, useNavSeasonTick } from "./SeasonLiveNav";
 import { ThemePrefRow } from "./ThemeToggle";
 import { SmartLink } from "./SmartLink";
 
@@ -92,6 +93,10 @@ export function UserMenu({ className }: { className?: string }) {
   // Solo click (niente hover): chiude automaticamente allo scroll
   useCloseOnScroll(open, closeMenu);
 
+  /* Prima di qualsiasi return: altrimenti React #310 (hooks in più dopo login). */
+  const { tick: seasonTick, ready: seasonReady } = useNavSeasonTick();
+  void seasonTick;
+
   if (!ready && !user) {
     return <span className={cn("size-10 animate-pulse rounded-full bg-crema/10", className)} aria-hidden />;
   }
@@ -119,6 +124,7 @@ export function UserMenu({ className }: { className?: string }) {
   const profileHref = page(`/user/${user ? `?id=${user.id}` : ""}`);
   const dashOpen = canOpenDashBacheca(staff, stickyOk);
   const soon = t("auth.comingSoon");
+  const eventoLive = seasonReady && isEventoPublicWindowOpen();
   const eventoOpen = isEventoHighStaff(staff) || isEventoPublicWindowOpen();
 
   return (
@@ -181,6 +187,7 @@ export function UserMenu({ className }: { className?: string }) {
                 className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-crema/80 transition-[transform,background-color,color] duration-150 ease-out hover:bg-crema/8 hover:text-crema active:scale-[0.98]"
               >
                 <Sparkles className="size-4" /> {t("nav.evento")}
+                {eventoLive ? <SeasonLiveNavTag className="ml-auto" /> : null}
               </SmartLink>
             ) : (
               <SoonRow icon={<Sparkles className="size-4" />} label={t("nav.evento")} soon={soon} />
@@ -212,7 +219,7 @@ export function UserMenu({ className }: { className?: string }) {
               <>
                 <div className="my-1 border-t border-sand/10" />
                 <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-caramel">Area staff</p>
-                {staffNavFor(staff).map((x) => {
+                {staffAccountNavFor(staff).map((x) => {
                   const Icon =
                     x.href.startsWith("/seratafilm")
                       ? Clapperboard

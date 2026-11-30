@@ -186,6 +186,50 @@ function defaultGamesCatalog() {
   ];
 }
 
+/**
+ * Feed senza ping: notizie su qualsiasi gioco + sconti/gratis dagli store.
+ * Non richiedono roleId; reconcile li tratta in modo permissivo.
+ */
+function defaultNoPingFeeds() {
+  return [
+    {
+      key: "general",
+      label: "Gaming",
+      emoji: "🎮",
+      roleId: "",
+      noPing: true,
+      color: 0x5865f2,
+      sources: [
+        { type: "rss", url: "https://www.everyeye.it/feed/" },
+        { type: "rss", url: "https://www.tomshw.it/feed/" },
+        { type: "rss", url: "https://www.eurogamer.net/feed" },
+        { type: "rss", url: "https://www.gamespot.com/feeds/news/" },
+        {
+          type: "google_news",
+          query: "(videogioco OR videogiochi OR gaming) (annuncio OR trailer OR lancio OR uscita OR remaster OR sequel) when:3d",
+        },
+      ],
+    },
+    {
+      key: "deals",
+      label: "Offerte",
+      emoji: "🏷️",
+      roleId: "",
+      noPing: true,
+      keepNoPing: true,
+      color: 0xf1c40f,
+      sources: [
+        { type: "cheapshark_deals" },
+        { type: "epic_free_games" },
+        {
+          type: "google_news",
+          query: "(Steam OR \"Epic Games Store\" OR \"PlayStation Store\" OR \"Xbox Store\" OR Nintendo) (gratis OR free OR sconto OR offerta OR \"on sale\" OR \"free to keep\") when:3d",
+        },
+      ],
+    },
+  ];
+}
+
 /** EA FC N esce a settembre anno N-1 → a set 2026 è FC 27. */
 function currentEaFcEdition(now = new Date()) {
   const y = now.getFullYear() % 100;
@@ -338,10 +382,28 @@ function claimedGameNameMatches(item?, claimed?, id?, gamesByKey?) {
 function reconcileGameIdentity(item?, gamesByKey?) {
   if (!item || !item.gameKey) return { item, reject: true, reason: "no-game" };
   const claimed = String(item.gameKey);
+  const claimedMeta = gamesByKey?.get?.(claimed);
+  const isNoPingFeed = Boolean(item.noPing || claimedMeta?.noPing);
+  const keepNoPing = Boolean(item.keepNoPing || claimedMeta?.keepNoPing);
   const inferred = inferGameKeyFromContent(item);
   const id = GAME_IDENTITY[claimed];
   const blob = newsContentBlob(item);
   const host = newsHost(item);
+
+  /* Offerte store: mai ping, anche se il titolo cita un gioco del catalogo. */
+  if (keepNoPing || claimed === "deals") {
+    return {
+      item: {
+        ...item,
+        roleId: "",
+        noPing: true,
+        keepNoPing: true,
+        emoji: item.emoji || claimedMeta?.emoji || "🏷️",
+        gameLabel: item.gameLabel || claimedMeta?.label || "Offerte",
+      },
+      reject: false,
+    };
+  }
 
   if (inferred && inferred !== claimed) {
     const target = gamesByKey.get(inferred);
@@ -354,13 +416,41 @@ function reconcileGameIdentity(item?, gamesByKey?) {
           emoji: target.emoji,
           roleId: target.roleId,
           color: target.color,
+          noPing: false,
           _reassignedFrom: claimed,
         },
         reject: false,
         reassigned: true,
       };
     }
+    /* Feed generale senza match catalogo: pubblica senza ping. */
+    if (isNoPingFeed) {
+      return {
+        item: {
+          ...item,
+          roleId: "",
+          noPing: true,
+          emoji: item.emoji || claimedMeta?.emoji || "🎮",
+          gameLabel: item.gameLabel || claimedMeta?.label || "Gaming",
+        },
+        reject: false,
+      };
+    }
     return { item, reject: true, reason: `wrong-game:${claimed}->${inferred}` };
+  }
+
+  /* general senza inferenza → ok senza ping */
+  if (isNoPingFeed && (!inferred || inferred === claimed)) {
+    return {
+      item: {
+        ...item,
+        roleId: "",
+        noPing: true,
+        emoji: item.emoji || claimedMeta?.emoji || "🎮",
+        gameLabel: item.gameLabel || claimedMeta?.label || "Gaming",
+      },
+      reject: false,
+    };
   }
 
   /* Google (e fallback senza identity): nome gioco OBBLIGATORIO nel contenuto.
@@ -426,4 +516,12 @@ function reconcileGameIdentity(item?, gamesByKey?) {
   return { item, reject: false };
 }
 
-export = { defaultGamesCatalog, currentEaFcEdition, extractYearsFromText, extractFcEditions, inferGameKeyFromContent, reconcileGameIdentity };
+export = {
+  defaultGamesCatalog,
+  defaultNoPingFeeds,
+  currentEaFcEdition,
+  extractYearsFromText,
+  extractFcEditions,
+  inferGameKeyFromContent,
+  reconcileGameIdentity,
+};

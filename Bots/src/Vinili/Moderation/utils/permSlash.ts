@@ -37,8 +37,10 @@ function expandResolvedChannelReference(rawValue?, resolvedId?) {
   if (key === "highCmds" || key === "staffCmdsHighThread") {
     out.add(HIGH_STAFF_COMMANDS_ZONE_TOKEN);
     if (cache.high) out.add(String(cache.high));
-  } else if (key === "staffCmdsPmThread") {
+  } else if (key === "staffCmdsPmThread" || key === "partnerCmds") {
     out.add(PM_COMMANDS_THREAD_ZONE_TOKEN);
+    const partnerCmds = String(idsCfg?.channels?.partnerCmds || "").trim();
+    if (partnerCmds) out.add(partnerCmds);
     if (cache.pm) out.add(String(cache.pm));
   } else if (key === "staffCmdsHighThread") {
     if (cache.high) out.add(String(cache.high));
@@ -78,6 +80,8 @@ function policyWantsHighStaffCommandsZone(policyIds?) {
 function policyWantsPmCommandsThread(policyIds?) {
   const ids = (Array.isArray(policyIds) ? policyIds : []).map(String).filter(Boolean);
   if (ids.includes(PM_COMMANDS_THREAD_ZONE_TOKEN)) return true;
+  const partnerCmds = String(getIdsConfig()?.channels?.partnerCmds || IDs?.channels?.partnerCmds || "").trim();
+  if (partnerCmds && ids.includes(partnerCmds)) return true;
   const cache = getStaffCmdsThreadIdsCache();
   return Boolean(cache.pm && ids.includes(String(cache.pm)));
 }
@@ -88,11 +92,11 @@ function channelMatchesPolicyChannelList(channel?, policyIds?) {
   const ch = channel;
   if (!ch?.id) return false;
   if (ids.includes(String(ch.id))) return true;
+  if (policyWantsPmCommandsThread(ids) && isStaffCmdsPmCommandsThreadSync(ch)) return true;
   if (typeof ch.isThread === "function" && ch.isThread()) {
     const parent = String(ch.parentId || "");
     if (parent && ids.includes(parent)) return true;
     if (policyWantsHighStaffCommandsZone(ids) && isHighStaffCommandsThread(ch)) return true;
-    if (policyWantsPmCommandsThread(ids) && isStaffCmdsPmCommandsThreadSync(ch)) return true;
   }
   return false;
 }

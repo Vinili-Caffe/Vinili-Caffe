@@ -7,7 +7,28 @@
  *
  * Niente dati dell'utente oltre al testo già pubblico sulla pagina; nessun salvataggio su disco.
  */
-const LANGS = new Set(["en", "es", "fr", "de", "pt", "ru", "zh", "ja", "ko", "ar", "nl", "pl", "tr", "hi", "id", "uk", "vi", "ro", "sv"]);
+const LANGS = new Set([
+  "it",
+  "en",
+  "es",
+  "fr",
+  "de",
+  "pt",
+  "ru",
+  "zh",
+  "ja",
+  "ko",
+  "ar",
+  "nl",
+  "pl",
+  "tr",
+  "hi",
+  "id",
+  "uk",
+  "vi",
+  "ro",
+  "sv",
+]);
 const GT: Record<string, string> = { zh: "zh-CN" };
 const MAX_TEXTS = 40;
 const MAX_LEN = 1500;
@@ -85,6 +106,61 @@ export async function translateTexts(texts: string[], lang: string): Promise<str
     missing.forEach((t, i) => r[i] && remember(`${lang}\u0001${t}`, r[i]));
   }
   return texts.map((t, i) => out[i] ?? cache.get(`${lang}\u0001${t}`) ?? t);
+}
+
+/**
+ * Una stringa: auto-detect lingua sorgente + traduzione verso `lang`.
+ * Usa translate_a/single così nella risposta c'è anche il codice lingua rilevato.
+ */
+export async function translateAuto(
+  text: string,
+  lang: string,
+): Promise<{ translation: string; detected: string } | null> {
+  const raw = String(text || "").trim();
+  const tl = String(lang || "").toLowerCase();
+  if (!raw || !LANGS.has(tl)) return null;
+  const cacheKey = `auto\u0001${tl}\u0001${raw}`;
+  const cached = cache.get(cacheKey);
+  if (cached) {
+    const sep = cached.indexOf("\u0002");
+    if (sep > 0) {
+      return { detected: cached.slice(0, sep), translation: cached.slice(sep + 1) };
+    }
+  }
+
+  const tokens: string[] = [];
+  const q = raw.replace(KEEP, (m) => `⟦${tokens.push(m) - 1}⟧`);
+  const tlParam = encodeURIComponent(GT[tl] || tl);
+  const urls = [
+    `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${tlParam}&dt=t&q=${encodeURIComponent(q)}`,
+    `https://clients5.google.com/translate_a/single?client=gtx&sl=auto&tl=${tlParam}&dt=t&q=${encodeURIComponent(q)}`,
+  ];
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const chunks = Array.isArray(data?.[0]) ? data[0] : [];
+      let translation = chunks.map((row: any) => String(row?.[0] ?? "")).join("");
+      translation = translation.replace(/⟦\s*(\d+)\s*⟧/g, (_m, n) => tokens[Number(n)] ?? _m);
+      const detected = String(data?.[2] || data?.[8]?.[0]?.[0] || "auto").toLowerCase();
+      if (!translation.trim()) continue;
+      remember(cacheKey, `${detected}\u0002${translation}`);
+      remember(`${tl}\u0001${raw}`, translation);
+      return { translation, detected };
+    } catch {
+      /* try next */
+    }
+  }
+  return null;
+}
+
+export function isSupportedTranslateLang(lang: string): boolean {
+  return LANGS.has(String(lang || "").toLowerCase());
+}
+
+export function listSupportedTranslateLangs(): string[] {
+  return [...LANGS];
 }
 
 export function mountSiteTranslateRoutes(app: any) {

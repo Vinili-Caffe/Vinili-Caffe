@@ -17,8 +17,9 @@ import { BotPrefsCard } from "./BotPrefsCard";
 import { Tracklist } from "./Tracklist";
 import { ActivityRings } from "./ActivityRings";
 
-// ruoli che rendono un profilo "staff": Founder, Manager, Director, High Staff, Staff, Partner Manager
-const STAFF_ROLE_IDS = new Set(["1442568886988963923", "1521562607339704442", "1502322782602530977", "1544831228690046976", "1442568910070349985", "1544831242510270464"]);
+// ruoli che aprono la scheda operativa: Founder, Manager, Director, High Staff, Staff, Partner Manager, Blogger
+const STAFF_ROLE_IDS = new Set(["1442568886988963923", "1521562607339704442", "1502322782602530977", "1544831228690046976", "1442568910070349985", "1544831242510270464", "1557507157899878533"]);
+const BLOGGER_ROLE_ID = "1557507157899878533";
 function Message({ icon, title, text, children }: { icon: React.ReactNode; title: string; text: string; children?: React.ReactNode }) {
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center px-6 pt-28 text-center">
@@ -212,6 +213,9 @@ export function ProfileView() {
   /* mai stato nel server principale: niente statistiche, rank card o ruoli (sono di quel server) */
   const outsider = !p.inGuild && !p.level?.exp && !p.messages?.messagesTotal && !p.roles.length;
   const targetIsStaff = p.roles.some((x) => STAFF_ROLE_IDS.has(x.id));
+  const targetIsBloggerOnly =
+    p.roles.some((x) => x.id === BLOGGER_ROLE_ID) &&
+    !p.roles.some((x) => STAFF_ROLE_IDS.has(x.id) && x.id !== BLOGGER_ROLE_ID);
   const showStaffTab = Boolean(staffAccess && token && targetIsStaff);
   const goTab = (t: "community" | "staff", uid = p.userId) => router.push(`/user/?id=${uid}${t === "staff" ? "&tab=staff" : ""}`, { scroll: false });
 
@@ -221,11 +225,12 @@ export function ProfileView() {
         p={p}
         tab={tab}
         showStaffTab={showStaffTab}
+        staffTabLabel={targetIsBloggerOnly ? "Blogger" : "Staff"}
         onTab={goTab}
         topSlot={switcher}
-        staffSince={showStaffTab && tab === "staff" ? staffSince : null}
+        staffSince={showStaffTab && tab === "staff" && !targetIsBloggerOnly ? staffSince : null}
         extraBadges={
-          showStaffTab && tab === "staff" && (staffFlags?.uid === p.userId || pmBadges?.uid === p.userId) ? (
+          showStaffTab && tab === "staff" && !targetIsBloggerOnly && (staffFlags?.uid === p.userId || pmBadges?.uid === p.userId) ? (
             <>
               {staffFlags?.uid === p.userId ? staffFlags.node : null}
               {pmBadges?.uid === p.userId ? pmBadges.node : null}
@@ -242,10 +247,10 @@ export function ProfileView() {
             onNavigate={(uid) => goTab("staff", uid)}
             onTenure={setStaffSince}
             onFlags={(node) => setStaffFlags({ uid: p.userId, node })}
-            historyGuildId={mainId}
+            historyGuildId={targetIsBloggerOnly ? null : mainId}
             middle={
               /* Partner Manager anche sul principale: badge in vetrina e obiettivi, in mezzo al profilo staff */
-              mainId ? (
+              !targetIsBloggerOnly && mainId ? (
                 <GuildStaffView
                   token={token!}
                   guildId={mainId}

@@ -19,25 +19,57 @@ function guessImageContentType(name?) {
   return "image/png";
 }
 
+function isHttpUrl(value?) {
+  return /^https?:\/\//i.test(String(value || "").trim());
+}
+
+async function readAttachmentBytes(source?) {
+  if (Buffer.isBuffer(source)) return source;
+  if (typeof source === "string") {
+    const s = source.trim();
+    if (isHttpUrl(s)) {
+      const res = await fetch(s, { redirect: "follow" });
+      if (!res.ok) throw new Error(`attachment_fetch_${res.status}`);
+      return Buffer.from(await res.arrayBuffer());
+    }
+    const fs = require("fs") as typeof import("fs");
+    return fs.promises.readFile(s);
+  }
+  if (source && typeof source === "object") {
+    if (typeof source.path === "string" && !Buffer.isBuffer(source)) {
+      if (isHttpUrl(source.path)) {
+        const res = await fetch(String(source.path).trim(), { redirect: "follow" });
+        if (!res.ok) throw new Error(`attachment_fetch_${res.status}`);
+        return Buffer.from(await res.arrayBuffer());
+      }
+      const fs = require("fs") as typeof import("fs");
+      return fs.promises.readFile(source.path);
+    }
+    if (typeof source.arrayBuffer === "function") {
+      return Buffer.from(await source.arrayBuffer());
+    }
+    if (typeof source.read === "function") {
+      const chunks = [];
+      for await (const chunk of source) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      return Buffer.concat(chunks);
+    }
+  }
+  return null;
+}
+
 async function normalizeRestMessageFiles(files?) {
   if (!Array.isArray(files) || !files.length) return undefined;
-  const fs = require("fs") as typeof import("fs");
   const out = [];
   for (let i = 0; i < files.length; i += 1) {
     const entry = files[i];
     if (!entry) continue;
     const name = String(entry.name || `file-${i}.png`).slice(0, 200);
     let data = entry.attachment ?? entry.data ?? entry.file ?? null;
-    if (typeof data === "string") {
-      data = await fs.promises.readFile(data);
-    } else if (data && typeof data === "object" && typeof data.path === "string" && !Buffer.isBuffer(data)) {
-      data = await fs.promises.readFile(data.path);
-    } else if (data && typeof data.arrayBuffer === "function") {
-      data = Buffer.from(await data.arrayBuffer());
-    } else if (data && typeof data.read === "function" && !Buffer.isBuffer(data)) {
-      const chunks = [];
-      for await (const chunk of data) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-      data = Buffer.concat(chunks);
+    try {
+      data = await readAttachmentBytes(data);
+    } catch (err) {
+      global.logger?.warn?.("[REST MSG] allegato saltato:", name, err?.message || err);
+      continue;
     }
     if (!Buffer.isBuffer(data)) continue;
     out.push({

@@ -126,9 +126,49 @@ function resolveSeratafilmFilmSource() {
 }
 
 function resolveFilmStreamUrlForUser(userId?) {
-  const src = resolveSeratafilmFilmSource();
-  if (src.kind === "url" && src.url) return src.url;
+  /* Sempre same-origin: il player può leggere i frame (skip titoli) senza CORS CDN. */
   return buildFilmStreamUrl(userId);
+}
+
+async function proxyCdnVideoRange(req?, res?, remoteUrl?) {
+  const url = String(remoteUrl || "").trim();
+  if (!url) {
+    res.status(404).type("text/plain").send("not_found");
+    return;
+  }
+  const range = String(req.headers.range || "").trim();
+  const headers: Record<string, string> = {
+    Accept: "*/*",
+    "User-Agent": "ViniliSerataFilmProxy/1",
+  };
+  if (range) headers.Range = range;
+  let upstream;
+  try {
+    upstream = await fetch(url, { headers, redirect: "follow" });
+  } catch {
+    res.status(502).type("text/plain").send("upstream_error");
+    return;
+  }
+  if (!upstream.ok && upstream.status !== 206) {
+    res.status(upstream.status === 404 ? 404 : 502).type("text/plain").send("upstream_status");
+    return;
+  }
+  const outHeaders: Record<string, string> = {
+    "Content-Type": upstream.headers.get("content-type") || "video/mp4",
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "private, no-store",
+  };
+  const cr = upstream.headers.get("content-range");
+  const cl = upstream.headers.get("content-length");
+  if (cr) outHeaders["Content-Range"] = cr;
+  if (cl) outHeaders["Content-Length"] = cl;
+  res.writeHead(upstream.status, outHeaders);
+  if (!upstream.body) {
+    res.end();
+    return;
+  }
+  const { Readable } = require("stream") as typeof import("stream");
+  Readable.fromWeb(upstream.body as any).pipe(res);
 }
 
 function pipeVideoRange(req?, res?, filePath?) {
@@ -277,8 +317,7 @@ async function handleSiteSeratafilmFilmGet(client?, req?, res?) {
     }
     const src = resolveSeratafilmFilmSource();
     if (src.kind === "url" && src.url) {
-      res.setHeader("Cache-Control", "private, no-store");
-      return res.redirect(302, src.url);
+      return proxyCdnVideoRange(req, res, src.url);
     }
     if (src.kind !== "file" || !src.path) {
       return res.status(404).type("text/plain").send("not_found");

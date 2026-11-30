@@ -162,6 +162,7 @@ function docToListItem(doc?, memberCache?) {
         /* pauseRolePrecise1 / resoRolePrecise1: mai lasciare generico "Staff" se abbiamo roleId */
         const kind = String(doc?.workflowKind || "").trim().toLowerCase();
         if (kind === "p") return "Partner Manager";
+        if (kind === "b") return "Blogger";
         const rid = String(doc?.workflowRoleId || "").trim();
         const guild = member?.guild || null;
         const byId = {
@@ -171,6 +172,7 @@ function docToListItem(doc?, memberCache?) {
           [String(IDs.roles.Director || "")]: "Director",
           [String(IDs.roles.HighStaff || "")]: "High Staff",
           [String(IDs.roles.PartnerManager || "")]: "Partner Manager",
+          [String(IDs.roles.Blogger || "")]: "Blogger",
           [String(IDs.roles.Staff || "")]: "Staff",
         };
         if (rid) {
@@ -197,6 +199,7 @@ function docToListItem(doc?, memberCache?) {
       weeklyMessages: wf.weeklyMessages != null ? Number(wf.weeklyMessages) : null,
       weeklyVoiceSeconds: wf.weeklyVoiceSeconds != null ? Number(wf.weeklyVoiceSeconds) : null,
       weeklyPartners: wf.weeklyPartners != null ? Number(wf.weeklyPartners) : null,
+      weeklyArticles: wf.weeklyArticles != null ? Number(wf.weeklyArticles) : null,
       weeklySanctions: wf.weeklySanctions != null ? Number(wf.weeklySanctions) : null,
       activityGrade: wf.activityGrade != null ? String(wf.activityGrade) : "",
       behaviorGrade: wf.behaviorGrade != null ? String(wf.behaviorGrade) : "",

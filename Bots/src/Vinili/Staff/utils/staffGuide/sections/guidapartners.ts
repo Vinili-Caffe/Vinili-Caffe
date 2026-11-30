@@ -3,7 +3,7 @@ const { siteWorkflowUrl } = require("../../../../site/http/discordWorkflowUiGate
 
 const { E } = require("../../../../../shared/emojis/emojiCatalog") as typeof import("../../../../../shared/emojis/emojiCatalog");
 const build_guidapartners = () => {
-    const pmCmdChannelId = String(IDs.channels.staffCmds || "").trim();
+    const pmCmdChannelId = String(IDs.channels.partnerCmds || IDs.channels.staffCmds || "").trim();
     return (
       `${E.VC_PartnerManager} **__GUIDA PARTNERS__**\n\n` +
       `> ${E.VC_Attention} In caso di **infrazione** del _regolamento_ verrà **rimosso** il \`punto\` della __partner__. Ogni **__\`Partner Manager\`__** ha _diritto_ a \`1\` mese e \`15\` giorni di **pausa** __ogni__ anno.\n` +

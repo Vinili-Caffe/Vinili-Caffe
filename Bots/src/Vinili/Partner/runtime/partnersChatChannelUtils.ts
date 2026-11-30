@@ -103,6 +103,8 @@ async function isOpenPartnershipTicketChannel(channel?) {
 }
 
 async function resolvePmCommandsThreadId() {
+  const partnerCmds = String(IDs.channels?.partnerCmds || "").trim();
+  if (/^\d{16,22}$/.test(partnerCmds)) return partnerCmds;
   const cached = getStaffCmdsThreadIdsCache().pm;
   if (cached && /^\d{16,22}$/.test(String(cached))) return String(cached);
   const ids = await getStaffCmdsThreadIds();
@@ -115,8 +117,8 @@ function formatChannelMention(channelId?) {
 }
 
 async function resolvePmCommandsChannelMention(guildId = null) {
-  const threadMention = formatChannelMention(await resolvePmCommandsThreadId());
-  if (threadMention) return threadMention;
+  const cmdsMention = formatChannelMention(await resolvePmCommandsThreadId());
+  if (cmdsMention) return cmdsMention;
   const staffCmdsMention = formatChannelMention(IDs.channels?.staffCmds);
   if (staffCmdsMention) return staffCmdsMention;
   const gid = String(guildId || "").trim();
@@ -182,20 +184,21 @@ async function partnersChatPartnerCommandDeniedReplyContent(channel?, options: R
   const inPartnersChat = isChannelOrThreadUnderPartnersChat(channel);
   const inStaffCmdsZone = isChannelOrThreadUnderStaffCmds(channel);
   const inStaffChatZone = isChannelOrThreadUnderStaffChat(channel);
-  if (!inPartnersChat && !inStaffCmdsZone && !inStaffChatZone) return null;
+  const bloggersChat = String(IDs.channels?.bloggersChat || "").trim();
+  const inBloggersChat = Boolean(bloggersChat && String(channel?.id || "") === bloggersChat);
+  if (!inPartnersChat && !inStaffCmdsZone && !inStaffChatZone && !inBloggersChat) return null;
   const tid = await resolvePmCommandsThreadId();
-  const staffCmdsId = String(IDs.channels?.staffCmds || "").trim();
-  const staffChatId = String(IDs.channels?.staffChat || "").trim();
+  const partnersChat = String(IDs.channels?.partnersChat || "").trim();
   const hint = tid
-    ? ` Spostati in <#${tid}> (sotto <#${staffCmdsId}>).`
-    : staffCmdsId
-      ? ` Apri il thread **Commands Partner Manager** sotto <#${staffCmdsId}>.`
-      : " Apri il thread **Commands Partner Manager** sotto #staff-cmds.";
-  const chatWarn = inStaffChatZone && staffChatId
-    ? ` Non usare i comandi PM nel thread **Chat** sotto <#${staffChatId}>.`
-    : "";
+    ? ` Spostati in <#${tid}>.`
+    : " Usa il canale **Commands Partner Manager**.";
+  const chatWarn = inPartnersChat && partnersChat
+    ? ` Non usare i comandi PM in <#${partnersChat}> (è solo chat).`
+    : inStaffChatZone
+      ? " Non usare i comandi PM nei thread **Chat** staff."
+      : "";
   return (
-    `${E.vegax} Partnership, classifica PM, blacklist e pannello profilo staff/PM vanno usati solo nel **thread Commands Partner Manager**, non qui.` +
+    `${E.vegax} Partnership, classifica PM, blacklist e pannello profilo staff/PM vanno usati solo nel canale **Commands Partner Manager**, non qui.` +
     chatWarn +
     hint
   );

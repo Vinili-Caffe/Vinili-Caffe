@@ -10,9 +10,10 @@ const { getWeeklySanctionCountByMod, hydrateGuildMembersForResoconto } = require
 const { writeLastResocontoRun, loadStaffResocontoPostedIds } = require("./resocontoSegmentPosted") as typeof import("./resocontoSegmentPosted");
 const { processStaffResocontoMember } = require("./resocontoSegmentStaff") as typeof import("./resocontoSegmentStaff");
 const { processPmResocontoMember } = require("./resocontoSegmentPm") as typeof import("./resocontoSegmentPm");
+const { processBloggerResocontoMember } = require("./resocontoSegmentBlogger") as typeof import("./resocontoSegmentBlogger");
 
 async function runWeeklyStaffResocontoSegment(client?, segment?, opts: Record<string, any> = {}) {
-  const allowed = new Set(["pm", "helper", "mod", "senior_moderator", "director"]);
+  const allowed = new Set(["pm", "blogger", "helper", "mod", "senior_moderator", "director"]);
   if (!allowed.has(segment)) return { sent: 0, eligible: 0, segment };
   const jobsDebug = String(process.env.DEBUG_JOBS || "").trim() === "1";
   const targetUserId = String(opts.userId || opts.targetUserId || "").trim();
@@ -75,7 +76,10 @@ async function runWeeklyStaffResocontoSegment(client?, segment?, opts: Record<st
 
     const hasStaffRole = Boolean(resolveStaffRole(member));
     const hasPmRole = member.roles.cache.has(String(IDs.roles.PartnerManager));
-    if (!hasStaffRole && !hasPmRole) continue;
+    const hasBloggerRole = Boolean(
+      IDs.roles.Blogger && member.roles.cache.has(String(IDs.roles.Blogger)),
+    );
+    if (!hasStaffRole && !hasPmRole && !hasBloggerRole) continue;
 
     candidateMembers.push(member);
   }
@@ -181,6 +185,26 @@ async function runWeeklyStaffResocontoSegment(client?, segment?, opts: Record<st
         newSiteWorkflowMessageId,
       });
       sentCount += pmResult.sent;
+    }
+
+    const matchBloggerSegment =
+      segment === "blogger" &&
+      Boolean(IDs.roles.Blogger) &&
+      member.roles.cache.has(String(IDs.roles.Blogger));
+    if (matchBloggerSegment) {
+      const bloggerResult = await processBloggerResocontoMember({
+        member,
+        userId,
+        staffDoc,
+        jobsDebug,
+        forceTarget,
+        ignorePostedState,
+        guild,
+        guildId,
+        resocontoWeekKey,
+        newSiteWorkflowMessageId,
+      });
+      sentCount += bloggerResult.sent;
     }
   }
   if (segment === "director") {

@@ -13,6 +13,7 @@ export type StaffAccess = {
   canManage: boolean;
   isHighStaff: boolean;
   isPm: boolean;
+  isBlogger?: boolean;
   isPmGestore: boolean;
   canManagePm: boolean;
   canCompiti: boolean;
@@ -37,6 +38,8 @@ export type StaffNavItem = {
   need?: keyof StaffAccess;
   /** Compare se almeno uno dei flag è true. */
   needAny?: (keyof StaffAccess)[];
+  /** Solo menu account (navbar / drawer), non nella sidebar StaffShell. */
+  accountMenuOnly?: boolean;
 };
 
 /** Nav area staff (senza duplicati: profilo / notifiche / confessionale restano sulle loro pagine). */
@@ -44,8 +47,15 @@ export const STAFF_NAV: StaffNavItem[] = [
   { href: "/staff/guida/", label: "Guida", hint: "Manualistica staff" },
   { href: "/staff/gestione/", label: "Gestione", hint: "Pex / depex staff", needAny: ["canManage", "canManagePm"] },
   { href: "/staff/compiti/", label: "Compiti", hint: "Compiti settimanali", need: "canCompiti" },
-  { href: "/staff/pause/", label: "Pause", hint: "Calendario pause" },
-  { href: "/seratafilm/", label: "Serata Film", hint: "Serata cinema dello staff", need: "isHighStaff" },
+  /* Pause: ladder + PM. Non i soli Blogger. */
+  { href: "/staff/pause/", label: "Pause", hint: "Calendario pause", needAny: ["canCompiti", "isPm", "isHighStaff"] },
+  {
+    href: "/seratafilm/",
+    label: "Serata Film",
+    hint: "Serata cinema dello staff",
+    need: "isHighStaff",
+    accountMenuOnly: true,
+  },
 ];
 
 export function canAccessGestione(access: StaffAccess): boolean {
@@ -119,6 +129,7 @@ export async function loadStaffAccess(token: string): Promise<Res<StaffAccess>> 
         canManage,
         isHighStaff,
         isPm: Boolean(data.isPm ?? perms.isPm),
+        isBlogger: Boolean(data.isBlogger ?? perms.isBlogger),
         isPmGestore: Boolean(data.isPmGestore ?? perms.isPmGestore),
         canManagePm: Boolean(data.canManagePm ?? perms.canManagePm),
         canCompiti,
@@ -145,12 +156,20 @@ export async function loadStaffAccess(token: string): Promise<Res<StaffAccess>> 
   }
 }
 
+function staffNavAllowed(access: StaffAccess, item: StaffNavItem): boolean {
+  if (item.needAny?.length) return item.needAny.some((k) => Boolean(access[k]));
+  if (!item.need) return true;
+  return Boolean(access[item.need]);
+}
+
+/** Sidebar StaffShell (senza voci accountMenuOnly). */
 export function staffNavFor(access: StaffAccess): StaffNavItem[] {
-  return STAFF_NAV.filter((item) => {
-    if (item.needAny?.length) return item.needAny.some((k) => Boolean(access[k]));
-    if (!item.need) return true;
-    return Boolean(access[item.need]);
-  });
+  return STAFF_NAV.filter((item) => !item.accountMenuOnly && staffNavAllowed(access, item));
+}
+
+/** Menu account (navbar / drawer mobile): include anche Serata Film ecc. */
+export function staffAccountNavFor(access: StaffAccess): StaffNavItem[] {
+  return STAFF_NAV.filter((item) => staffNavAllowed(access, item));
 }
 
 export type ApiRes<T> = Res<T>;

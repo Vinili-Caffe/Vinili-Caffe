@@ -2,7 +2,7 @@
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 const { ActivityUserProfile } = require("../../Community/schemas/communitySchemas") as typeof import("../../Community/schemas/communitySchemas");
 const { memberHasStaffRole, memberIsBlogger } = require("../../Community/utils/staffListUtils") as typeof import("../../Community/utils/staffListUtils");
-const { resolveStaffProfileDisplayRoleId, buildFullProfileRoleLabelForEmbed, resolveStaffProfileKind, resolveStaffPartnerPointsDisplay, PROFILE_PROSPECT, PROFILE_PM_ONLY } = require("../../Staff/utils/staffProfilePanelRuntime") as typeof import("../../Staff/utils/staffProfilePanelRuntime");
+const { resolveStaffProfileDisplayRoleId, buildFullProfileRoleLabelForEmbed, resolveStaffProfileKind, resolveStaffPartnerPointsDisplay, PROFILE_PROSPECT, PROFILE_PM_ONLY, PROFILE_BLOGGER_ONLY } = require("../../Staff/utils/staffProfilePanelRuntime") as typeof import("../../Staff/utils/staffProfilePanelRuntime");
 const { resolvePartnerPointsShown, resolvePartnerTotalEarned } = require("../../Staff/utils/partnerPointsDisplayUtils") as typeof import("../../Staff/utils/partnerPointsDisplayUtils");
 const { getHighestLadderRole, getNextLadderRoleId, peekDepexLadderTargetRoleId, assertStaffCareerHierarchy, staffLadderRankIndex, getMemberStaffLadderRank } = require("../../Staff/utils/staffPanelActions") as typeof import("../../Staff/utils/staffPanelActions");
 const { viewerIsFounder } = require("../../Staff/utils/staffProfilePanelRuntime") as typeof import("../../Staff/utils/staffProfilePanelRuntime");
@@ -419,8 +419,8 @@ async function buildMemberDetail(guild?, targetMember?, pausedSet?, viewerMember
   const staff = mergeStaffEmbedded(doc?.staff || {}, legacyMap.get(uid) || null);
   const displayRoleId = resolveStaffProfileDisplayRoleId(targetMember);
   let label = buildFullProfileRoleLabelForEmbed(guild, targetMember);
-  const isBloggerOnly = memberIsBlogger(targetMember) && !memberHasStaffRole(targetMember) && !memberIsPm(targetMember);
-  const profileKind = isBloggerOnly ? "blogger_only" : resolveStaffProfileKind(targetMember);
+  const profileKind = resolveStaffProfileKind(targetMember);
+  const isBloggerOnly = profileKind === PROFILE_BLOGGER_ONLY || profileKind === "blogger_only";
   const isPmOnly = profileKind === PROFILE_PM_ONLY || profileKind === "pm_only";
   const isProspect = profileKind === PROFILE_PROSPECT || profileKind === "prospect";
   label = stripDiscordDecorations(label) || (isBloggerOnly ? "Blogger" : isProspect ? "Member" : "Staff");

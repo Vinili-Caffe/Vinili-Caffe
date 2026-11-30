@@ -6,8 +6,10 @@ import { useSitePathname } from "@/lib/locale-path";
 import { ShieldCheck } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { SmartLink } from "@/components/SmartLink";
+import { SeasonLiveNavDot } from "@/components/SeasonLiveNav";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
+import { useNavActivityBadges } from "@/lib/nav-activity";
 import { page } from "@/lib/site";
 import {
   canAccessGestione,
@@ -82,6 +84,7 @@ export function StaffShell({
   const { ready, token } = useAuth();
   const router = useRouter();
   const pathname = useSitePathname() || "/staff/";
+  const navActivity = useNavActivityBadges();
   const [access, setAccess] = useState<StaffAccess | null>(null);
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
@@ -195,18 +198,22 @@ export function StaffShell({
         >
           {nav.map((item) => {
             const on = isActive(item.href);
+            const activity = navActivity.hasPath(item.href);
             return (
               <SmartLink
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "shrink-0 rounded-xl px-3 py-2 text-sm font-semibold transition-colors lg:w-full",
+                  "relative shrink-0 rounded-xl px-3 py-2 text-sm font-semibold transition-colors lg:w-full",
                   on
                     ? "bg-caramel/20 text-ember ring-1 ring-caramel/30"
                     : "bg-crema/5 text-crema/65 ring-1 ring-sand/10 hover:bg-crema/8 hover:text-crema",
                 )}
               >
-                <span className="block">{item.label}</span>
+                <span className="flex items-center gap-1.5">
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  {activity ? <SeasonLiveNavDot className="shrink-0" tone="new" /> : null}
+                </span>
                 <span className="mt-0.5 hidden text-[0.65rem] font-medium text-crema/40 lg:block">{item.hint}</span>
               </SmartLink>
             );

@@ -158,11 +158,11 @@ export function NavNotifBell() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, narrow, closeMenu]);
 
-  useCloseOnScroll(open && !narrow, closeMenu);
+  useCloseOnScroll(open && !narrow, closeMenu, box);
 
   if (!ready || !token) return null;
 
-  const preview = items.slice(0, narrow ? 24 : 8);
+  const preview = items.slice(0, 24);
 
   async function onOpenItem(n: SiteNotification) {
     if (!token) return;
@@ -385,7 +385,7 @@ export function NavNotifBell() {
                       <PushCard token={token} compact />
                     </div>
                   ) : null}
-                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2">{listBody}</div>
+                  <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2">{listBody}</div>
                   <div className="shrink-0 border-t border-sand/10 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
                     {footer}
                   </div>
@@ -404,6 +404,7 @@ export function NavNotifBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.97 }}
             transition={{ duration: 0.18 }}
+            data-lenis-prevent
             className="absolute right-0 top-full z-[70] mt-2 w-[min(22rem,calc(100vw-1.5rem))] origin-top-right overflow-hidden rounded-2xl bg-roast/95 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.95)] ring-1 ring-sand/15 backdrop-blur-xl"
           >
             <div className="flex items-center justify-between gap-2 border-b border-sand/10 px-3.5 py-2.5">
@@ -426,7 +427,9 @@ export function NavNotifBell() {
                 <PushCard token={token} compact />
               </div>
             ) : null}
-            <div className="max-h-[min(22rem,50vh)] overflow-y-auto p-1.5">{listBody}</div>
+            <div data-lenis-prevent className="max-h-[min(24rem,55vh)] overflow-y-auto overscroll-contain p-1.5">
+              {listBody}
+            </div>
             <div className="border-t border-sand/10 p-1.5">{footer}</div>
           </motion.div>
         ) : null}

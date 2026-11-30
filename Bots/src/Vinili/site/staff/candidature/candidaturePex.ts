@@ -3,8 +3,8 @@ const IDs = require("../../../Config/ids") as typeof import("../../../Config/ids
 const { getGuildChannelCached, getGuildMemberCached } = require("../../../../shared/discord/interactionEntityCache") as typeof import("../../../../shared/discord/interactionEntityCache");
 const { getOrCreateStaffDoc, deleteThreadForMessage, ensureStaff } = require("../../../Staff/utils/staffDocUtils") as typeof import("../../../Staff/utils/staffDocUtils");
 const { clearStaffPendingPurgeAt } = require("../../../Community/services/userLeaveBackupService") as typeof import("../../../Community/services/userLeaveBackupService");
-const { sendPartnerManagerWelcome, sendHelperWelcome } = require("../../../Staff/utils/staffWelcomeMessages") as typeof import("../../../Staff/utils/staffWelcomeMessages");
-const { HELPER_ROLE_ID, PARTNER_MANAGER_ROLE_ID, normalizeApplicationType, getTargetRoleIdByType } = require("./candidatureEligibility") as typeof import("./candidatureEligibility");
+const { sendPartnerManagerWelcome, sendHelperWelcome, sendBloggerWelcome } = require("../../../Staff/utils/staffWelcomeMessages") as typeof import("../../../Staff/utils/staffWelcomeMessages");
+const { HELPER_ROLE_ID, PARTNER_MANAGER_ROLE_ID, BLOGGER_ROLE_ID, normalizeApplicationType, getTargetRoleIdByType } = require("./candidatureEligibility") as typeof import("./candidatureEligibility");
 const { APPLICATION_ACCEPTED_COLOR, applicationTypeLabel, setApplicationMessageStatusColor } = require("./candidatureEmbeds") as typeof import("./candidatureEmbeds");
 
 const candidatePexLocks = new Set();
@@ -20,6 +20,10 @@ async function sendCandidatePexWelcome(guild?, member?, targetRoleId?) {
     }
     if (String(targetRoleId) === String(PARTNER_MANAGER_ROLE_ID)) {
       await sendPartnerManagerWelcome(guild.client, member);
+      return;
+    }
+    if (BLOGGER_ROLE_ID && String(targetRoleId) === String(BLOGGER_ROLE_ID)) {
+      await sendBloggerWelcome(guild.client, member);
     }
   } catch (err) {
     global.logger?.warn?.("[candidature] welcome failed:", err?.message || err);

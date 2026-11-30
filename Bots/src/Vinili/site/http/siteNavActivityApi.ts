@@ -144,8 +144,8 @@ async function handleSiteNavActivityGet(client?, req?, res?) {
       }
     }
 
-    const { romeDayStartMs, romeMonthStartMs } = require("../../Community/utils/leaderboardHelpers") as typeof import("../../Community/utils/leaderboardHelpers");
-    const publicKey = `nav-act:v4:${guildId}:pub`;
+    const { romeDayStartMs, romeMonthStartMs, romeWeekStartMs } = require("../../Community/utils/leaderboardHelpers") as typeof import("../../Community/utils/leaderboardHelpers");
+    const publicKey = `nav-act:v5:${guildId}:pub`;
     let pub = cacheGet(publicKey);
     if (!pub) {
       const now = new Date();
@@ -163,6 +163,9 @@ async function handleSiteNavActivityGet(client?, req?, res?) {
         quizDayStartAt: romeDayStartMs(now),
         /* 1° del mese Rome 00:00 → nuovo Wrapped mensile (mese precedente) */
         wrappedMonthStartAt: romeMonthStartMs(now),
+        /* Compiti staff: nuova settimana ISO / nuovo mese Rome */
+        compitiWeekStartAt: romeWeekStartMs(now),
+        compitiMonthStartAt: romeMonthStartMs(now),
       };
       cacheSet(publicKey, pub);
     }
@@ -203,6 +206,8 @@ async function handleSiteNavActivityGet(client?, req?, res?) {
       bachecaLatestAt: Number(pub.bachecaLatestAt) || 0,
       quizDayStartAt: Number(pub.quizDayStartAt) || 0,
       wrappedMonthStartAt: Number(pub.wrappedMonthStartAt) || 0,
+      compitiWeekStartAt: Number(pub.compitiWeekStartAt) || 0,
+      compitiMonthStartAt: Number(pub.compitiMonthStartAt) || 0,
       voteCanVote,
       ticketsUnclaimed: isTicketStaff ? ticketsUnclaimed : 0,
       isTicketStaff,

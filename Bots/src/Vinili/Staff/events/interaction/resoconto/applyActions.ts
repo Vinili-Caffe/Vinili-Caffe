@@ -222,6 +222,46 @@ async function applyPmAction(guild?, payload?, reasonOverride = null, actor = nu
   return `${E.success} Depex PM applicato.`;
 }
 
+async function applyBloggerAction(guild?, payload?, reasonOverride = null, actor = null) {
+  const IDs = require("../../../../Config/ids") as typeof import("../../../../Config/ids");
+  const ROLE_BLOGGER = String(IDs.roles?.Blogger || "").trim();
+  const member = await getGuildMemberCached(guild, payload.userId);
+  if (!member) return `${E.VC_Alert} Utente non trovato nel server.`;
+
+  if (payload.actionKey === "nl") {
+    fireResocontoOutcomeNotif(guild, actor, payload.userId, "nl", "Nessuna azione applicata.", payload.messageId);
+    return `${E.VC_Alert} Nessuna azione applicata.`;
+  }
+  if (payload.actionKey === "rc") {
+    const reason = String(reasonOverride || "").trim() || "Richiamo resoconto Blogger";
+    fireResocontoOutcomeNotif(guild, actor, payload.userId, "rc", reason, payload.messageId);
+    return `${E.VC_Alert} Richiamo non applica modifiche automatiche.`;
+  }
+  if (payload.actionKey !== "dp") return `${E.VC_Alert} Nessuna operazione eseguita.`;
+  if (!ROLE_BLOGGER) return `${E.VC_Alert} Ruolo Blogger non configurato.`;
+
+  const bloggerRemoved = await ensureRoleRemoved(guild, member, ROLE_BLOGGER);
+  if (!bloggerRemoved) return `${E.VC_Alert} Depex Blogger non applicato: impossibile rimuovere il ruolo.`;
+  if (ROLE_MEMBER) {
+    await ensureRoleAdded(guild, member, ROLE_MEMBER);
+  }
+  const memberAfter = await getGuildMemberCached(guild, payload.userId, { preferFresh: true }).catch(() => member);
+  const depexReason = String(reasonOverride || "").trim() || "Obiettivo articoli settimanali non raggiunto";
+  const logNewRoleId = resolvePexDepexLogRoleAfterId(memberAfter) || ROLE_MEMBER || "";
+  await sendPexDepexLog(guild, "depex", member.user, ROLE_BLOGGER, logNewRoleId, depexReason);
+  fireResocontoPexDepexNotif(
+    guild,
+    actor,
+    member.user,
+    "depex",
+    ROLE_BLOGGER,
+    logNewRoleId,
+    depexReason,
+    `resoconto-blogger-depex:${payload.userId}`,
+  );
+  return `${E.success} Depex Blogger applicato.`;
+}
+
 async function applyStaffResocontoPendingValutazioni(
   guild?,
   actor?,
@@ -420,6 +460,7 @@ async function resolveStaffResocontoApplyExecution(guild?, payload?) {
 export = {
   applyStaffAction,
   applyPmAction,
+  applyBloggerAction,
   applyStaffResocontoPendingValutazioni,
   resolveStaffResocontoApplyExecution,
 };

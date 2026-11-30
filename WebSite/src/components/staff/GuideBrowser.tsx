@@ -16,8 +16,9 @@ import {
 import { useStaff } from "./StaffShell";
 import { Select } from "@/components/ui/Select";
 
-/** Guide “speciali” (PM / Middle): staccate dal blocco principale nell’indice. */
-const DETACHED_SECTION_IDS = new Set(["guidapartners", "guidamiddle"]);
+/** Guide dedicate (PM / Blogger / Middle): in cima all’indice, non sepolte sotto il resto. */
+const SPECIAL_SECTION_IDS = ["guidapartners", "guidabloggers", "guidamiddle"] as const;
+const SPECIAL_SECTION_ID_SET = new Set<string>(SPECIAL_SECTION_IDS);
 
 type TocNode = GuideSectionMeta & { kids: GuideSectionMeta[] };
 
@@ -45,27 +46,33 @@ export function GuideBrowser() {
     return tops.map((t) => ({ ...t, kids: childrenOf(allSections, t.id) }));
   }, [allSections]);
 
-  const { mainTree, detachedTree } = useMemo(() => {
+  const { mainTree, specialTree } = useMemo(() => {
     const main: TocNode[] = [];
-    const detached: TocNode[] = [];
+    const specialById = new Map<string, TocNode>();
     for (const t of tree) {
-      if (DETACHED_SECTION_IDS.has(t.id)) detached.push(t);
+      if (SPECIAL_SECTION_ID_SET.has(t.id)) specialById.set(t.id, t);
       else main.push(t);
     }
-    return { mainTree: main, detachedTree: detached };
+    const special = SPECIAL_SECTION_IDS.map((id) => specialById.get(id)).filter(Boolean) as TocNode[];
+    return { mainTree: main, specialTree: special };
   }, [tree]);
 
   const flatForSearch = useMemo(() => {
     const out: { id: string; label: string; parent?: string; emoji?: string }[] = [];
-    for (const t of tree) {
-      if (t.kids.length) {
-        for (const k of t.kids) out.push({ id: k.id, label: k.label, parent: t.label, emoji: k.emoji || t.emoji });
-      } else {
-        out.push({ id: t.id, label: t.label, emoji: t.emoji });
+    const walk = (nodes: TocNode[]) => {
+      for (const t of nodes) {
+        if (t.kids.length) {
+          for (const k of t.kids) out.push({ id: k.id, label: k.label, parent: t.label, emoji: k.emoji || t.emoji });
+        } else {
+          out.push({ id: t.id, label: t.label, emoji: t.emoji });
+        }
       }
-    }
+    };
+    /* Speciali prima: così nel select mobile non finiscono sotto il fold. */
+    walk(specialTree);
+    walk(mainTree);
     return out;
-  }, [tree]);
+  }, [specialTree, mainTree]);
 
   const filtered = useMemo(() => {
     const n = q.trim().toLowerCase();
@@ -86,7 +93,8 @@ export function GuideBrowser() {
       const secs = r.data.sections || [];
       setAllSections(secs);
       const tops = topLevelSections(secs);
-      const firstTop = tops.find((t) => !DETACHED_SECTION_IDS.has(t.id)) || tops[0];
+      const firstSpecial = SPECIAL_SECTION_IDS.map((id) => tops.find((t) => t.id === id)).find(Boolean);
+      const firstTop = tops.find((t) => !SPECIAL_SECTION_ID_SET.has(t.id)) || firstSpecial || tops[0];
       if (firstTop) setExpanded({ [firstTop.id]: true });
       const kids = firstTop ? childrenOf(secs, firstTop.id) : [];
       setOpenId(kids[0]?.id || firstTop?.id || "");
@@ -212,7 +220,7 @@ export function GuideBrowser() {
           />
         </div>
 
-        <nav aria-label="Capitoli guida" className="mt-3 hidden max-h-[min(32rem,70dvh)] space-y-1 overflow-y-auto lg:block">
+        <nav aria-label="Capitoli guida" className="mt-3 hidden max-h-[min(40rem,75dvh)] space-y-1 overflow-y-auto overscroll-contain lg:block">
           {filtered ? (
             filtered.length ? (
               filtered.map((x) => (
@@ -237,12 +245,13 @@ export function GuideBrowser() {
             )
           ) : (
             <>
-              <div className="space-y-1">{mainTree.map(renderTocNode)}</div>
-              {detachedTree.map((t) => (
-                <div key={`detached-${t.id}`} className="mt-3 border-t border-sand/15 pt-3">
-                  {renderTocNode(t)}
+              {specialTree.length ? (
+                <div className="mb-3 space-y-1 border-b border-sand/15 pb-3">
+                  <p className="px-2.5 pb-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-caramel/80">Guide dedicate</p>
+                  {specialTree.map(renderTocNode)}
                 </div>
-              ))}
+              ) : null}
+              <div className="space-y-1">{mainTree.map(renderTocNode)}</div>
               {!tree.length ? <p className="px-2 py-3 text-sm text-crema/45">Nessuna sezione disponibile.</p> : null}
             </>
           )}

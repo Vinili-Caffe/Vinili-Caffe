@@ -118,6 +118,9 @@ async function runExtraMovieNightFinalAnnouncementCheck(client?, opts: Record<st
   return { ok: true, eventDateKey, slot, title, messageId: String(message.id || "") };
 }
 
+/** Dopo questo, niente recovery “apertura palco” (evita ripost a caso a fine serata). */
+const EXTRA_EVENT_START_LATE_MS = 30 * 60 * 1000;
+
 async function runExtraMovieNightEventStartCheck(client?, opts: Record<string, any> = {}) {
   const now = opts.now || new Date();
   const eventDateKey = resolveExtraMovieNightDateKey(now);
@@ -129,6 +132,9 @@ async function runExtraMovieNightEventStartCheck(client?, opts: Record<string, a
   if (!opts.force && state.eventStartMessageId) {
     return { skipped: true, reason: "already_started", eventDateKey };
   }
+  if (!opts.force && state.stageCloseMessageId) {
+    return { skipped: true, reason: "already_closed", eventDateKey };
+  }
   const mainGuildId = String(IDs.guilds?.main || client?.config?.mainGuildId || "");
   const guild = mainGuildId ? await getClientGuildCached(client, mainGuildId).catch(() => null) : null;
   if (!guild) return { skipped: true, reason: "guild_unavailable" };
@@ -137,8 +143,13 @@ async function runExtraMovieNightEventStartCheck(client?, opts: Record<string, a
   const status = Number(event.status || 0);
   if (status === 3 || status === 4) return { skipped: true, reason: "event_ended" };
   const startMs = Number(event.scheduledStartTimestamp || getMovieNightEventStartDate(event)?.getTime() || 0);
-  if (status === 1 && startMs && now.getTime() + 60_000 < startMs) {
+  /* Niente anticipo: lo sweep ogni 2 min altrimenti partiva a :44 per un evento :45. */
+  if (status === 1 && startMs && now.getTime() < startMs) {
     return { skipped: true, reason: "event_not_due" };
+  }
+  /* Niente ripost ore dopo: se abbiamo saltato la finestra, basta. */
+  if (!opts.force && startMs && now.getTime() > startMs + EXTRA_EVENT_START_LATE_MS) {
+    return { skipped: true, reason: "event_start_window_passed", eventDateKey };
   }
   const permissionsOpened = await openMovieNightStagePermissions(guild);
   const channel = guild.channels.cache.get(ANNOUNCEMENT_CHANNEL_ID) || (await getGuildChannelCached(guild, ANNOUNCEMENT_CHANNEL_ID));
@@ -182,6 +193,26 @@ async function runExtraMovieNightStageCloseCheck(client?, opts: Record<string, a
   if (!guild) return { skipped: true, reason: "guild_unavailable" };
   if (!opts.force && (await isSerataFilmStageLive(guild))) {
     return { skipped: true, reason: "stage_still_live" };
+  }
+  /* Se la chiusura vera è già in canale (dedupe per data), solo allinea lo stato EXTRA. */
+  try {
+    const { findRecentMovieNightEndAnnouncementInChannel } = require("./movieNightReviewThread") as typeof import("./movieNightReviewThread");
+    const { resolveTextChannelForMovieNight } = require("./movieNightStatus") as typeof import("./movieNightStatus");
+    const channel = await resolveTextChannelForMovieNight(guild);
+    const existing = channel
+      ? await findRecentMovieNightEndAnnouncementInChannel(channel, guild.client, eventDateKey)
+      : null;
+    if (existing?.id && !opts.force) {
+      await patchExtraMovieNightState(eventDateKey, {
+        title,
+        stageCloseMessageId: String(existing.id),
+        stageClosedAt: new Date(Number(existing.createdTimestamp || Date.now())).toISOString(),
+        reviewThreadId: String(existing.thread?.id || state.reviewThreadId || ""),
+      });
+      return { ok: true, skipped: true, reason: "close_already_in_channel", eventDateKey, messageId: String(existing.id) };
+    }
+  } catch (err) {
+    global.logger?.warn?.("[MOVIE NIGHT EXTRA] close channel dedupe failed:", err?.message || err);
   }
   const { handleMovieNightStageClose } = require("./movieNightStageCloseFlow") as typeof import("./movieNightStageCloseFlow");
   // riusa la chiusura stage standard ma con weekKey = eventDateKey per tracking review

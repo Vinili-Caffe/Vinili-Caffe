@@ -2,12 +2,14 @@ const { PermissionFlagsBits } = require("discord.js") as typeof import("discord.
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 const { getGuildMemberCached } = require("../../../shared/discord/interactionEntityCache") as typeof import("../../../shared/discord/interactionEntityCache");
 const { isChannelInTicketCategory } = require("../../../MultiGuild/tickets/discord/ticketCategoryUtils") as typeof import("../../../MultiGuild/tickets/discord/ticketCategoryUtils");
+const { isAutomodExemptChannel } = require("../utils/automodChannelExemptions") as typeof import("../utils/automodChannelExemptions");
 
 /** Dopo strip invisibili / trim: `# Titolo` … `###### Titolo` (anche nbsp / ideographic space). */
 const DISCORD_HEADING_LINE_RE = /^#{1,6}[\t\f\v \u00a0\u3000]+/;
 const DISCORD_HEADING_FULLWIDTH_RE = /^＃{1,6}[\t\f\v \u00a0\u3000]+/;
 const INVISIBLE_RE = /[\u200B-\u200D\uFEFF\u2060\u180E]/g;
 const PATRON_ROLE_ID = String(IDs.roles?.Patron || "").trim();
+const BLOGGER_ROLE_ID = String(IDs.roles?.Blogger || "").trim();
 
 function stripTripleBacktickFences(text?) {
   return String(text || "").replace(/```[\s\S]*?```/g, "");
@@ -27,14 +29,23 @@ function discordMessageUsesHeadingMarkdown(content?) {
   return false;
 }
 
-function memberHasPatronRole(member?) {
-  if (!PATRON_ROLE_ID || !member?.roles?.cache) return false;
-  if (member.roles.cache.has(PATRON_ROLE_ID)) return true;
+function memberHasRole(member?, roleId?) {
+  const id = String(roleId || "").trim();
+  if (!id || !member?.roles?.cache) return false;
+  if (member.roles.cache.has(id)) return true;
   try {
-    return Boolean(member.roles.resolve?.(PATRON_ROLE_ID));
+    return Boolean(member.roles.resolve?.(id));
   } catch {
     return false;
   }
+}
+
+function memberHasPatronRole(member?) {
+  return memberHasRole(member, PATRON_ROLE_ID);
+}
+
+function memberHasBloggerRole(member?) {
+  return memberHasRole(member, BLOGGER_ROLE_ID);
 }
 
 function memberHasAdministrator(member?) {
@@ -65,11 +76,20 @@ async function maybeBlockDiscordHeadingMarkdown(message?) {
   const channel = message.channel;
   if (!channel?.isTextBased?.()) return false;
   if (isChannelInTicketCategory(channel)) return false;
+  /* approvals + altri canali automod-exempt (anche post forum via parentId) */
+  if (isAutomodExemptChannel(channel, message.guild, message.client)) return false;
   if (!discordMessageUsesHeadingMarkdown(message.content)) return false;
 
   const member = await resolveMemberForHeadingGate(message);
-  // Patron + Administrator; staff senza Admin resta bloccato
-  if (member && (memberHasPatronRole(member) || memberHasAdministrator(member))) return false;
+  // Patron / Admin / Blogger (post approvals con # titoli)
+  if (
+    member &&
+    (memberHasPatronRole(member) ||
+      memberHasAdministrator(member) ||
+      memberHasBloggerRole(member))
+  ) {
+    return false;
+  }
 
   const deleted = await message.delete().catch((err?) => {
     global.logger?.warn?.("[HEADING BLOCK] delete failed", {

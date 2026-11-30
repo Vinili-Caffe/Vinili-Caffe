@@ -339,6 +339,8 @@ async function syncGuildDiscordAutomodRules(guild?, options: Record<string, any>
     return { ok: true, removed: managed.length, created: 0, updated: 0 };
   }
   await guild.channels.fetch().catch(() => null);
+  /* Serve per mettere in exempt i post forum (thread) sotto canali tipo approvals. */
+  await guild.channels.fetchActiveThreads?.().catch(() => null);
   const exemptRoles = filterGuildSnowflakeIds(guild, collectExemptRoleIds(guild), "role");
   const specs = buildDesiredRuleSpecs({ ...options, guild });
   const signaturePayload = buildAutomodDesiredSignaturePayload(guild, options);

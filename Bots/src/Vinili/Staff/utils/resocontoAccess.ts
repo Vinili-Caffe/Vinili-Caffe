@@ -3,6 +3,7 @@ const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 /** Reviewer per-user vuoti: tutti i resoconti vanno all'High Staff (ruolo). */
 const RESOCONTO_SEGMENT_REVIEWER_USER_IDS = {
   pm: [],
+  blogger: [],
   helper: [],
   mod: [],
   senior_moderator: [],
@@ -85,6 +86,9 @@ function memberHasResocontoButtonAccess(member?, payload: Record<string, any> = 
   const kind = String(payload.kind || "");
   if (kind === "p") {
     return memberIsResocontoReviewerForSegment(member, "pm");
+  }
+  if (kind === "b") {
+    return memberIsResocontoReviewerForSegment(member, "blogger");
   }
 
   const staffRoleId = String(payload.roleId || "").trim();

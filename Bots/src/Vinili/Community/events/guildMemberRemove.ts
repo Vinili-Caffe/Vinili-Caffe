@@ -600,6 +600,18 @@ async function sendMemberKickLog(member?) {
     action: "kick",
     targetId,
   });
+  try {
+    const { mirrorNativeModeration } = require("../../Moderation/services/discordNativeModerationMirror") as typeof import("../../Moderation/services/discordNativeModerationMirror");
+    await mirrorNativeModeration({
+      guild,
+      user: member.user,
+      action: "kick",
+      reason: String(entry?.reason || "").trim(),
+      executor: entry?.executor || null,
+    });
+  } catch (err) {
+    global.logger?.warn?.("[guildMemberRemove] native kick mirror:", targetId, err?.message || err);
+  }
   return true;
 }
 

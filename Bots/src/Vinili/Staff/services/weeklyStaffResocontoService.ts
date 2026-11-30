@@ -17,7 +17,7 @@ const { runWeeklyStaffResocontoSegment } = require("./resocontoSegment") as type
 const { runWeeklyLimitAutoValutazioniCatchupSegment } = require("./resocontoCatchup") as typeof import("./resocontoCatchup");
 const { shouldStartExternalWorkerLoop } = require("../../../shared/runtime/externalWorkerGate") as typeof import("../../../shared/runtime/externalWorkerGate");
 const RESOCONTO_CRON_EXPRESSION = "0 15 * * 0";
-const RESOCONTO_SUNDAY_SEGMENTS = ["pm", "helper", "mod", "senior_moderator", "director"];
+const RESOCONTO_SUNDAY_SEGMENTS = ["pm", "blogger", "helper", "mod", "senior_moderator", "director"];
 const STAFF_RESOCONTO_SEGMENTS = ["helper", "mod", "senior_moderator", "director"];
 const RESOCONTO_CRON_SEGMENTS = RESOCONTO_SUNDAY_SEGMENTS.map((segment?) => ({
   segment,

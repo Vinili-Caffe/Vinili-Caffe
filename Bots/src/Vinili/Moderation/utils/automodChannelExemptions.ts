@@ -117,11 +117,20 @@ function collectDiscordAutomodExemptChannelIds(guild?, client = null) {
     if (cache && !cache.has(key)) return;
     ids.add(key);
   };
-  for (const id of getStaticAutomodExemptChannelIds(client)) keep(id);
+  const staticIds = getStaticAutomodExemptChannelIds(client);
+  for (const id of staticIds) keep(id);
   for (const id of getAutomodExemptCategoryIds(guild)) keep(id);
   if (cache) {
     for (const ch of cache.values()) {
-      if (typeof ch?.isThread === "function" && ch.isThread()) continue;
+      const isThread = typeof ch?.isThread === "function" && ch.isThread();
+      /* Discord AutoMod: i post forum sono thread — l'exempt del solo parent spesso NON basta. */
+      if (isThread) {
+        const parentId = String(ch.parentId || "");
+        if (parentId && (staticIds.has(parentId) || ids.has(parentId))) {
+          ids.add(String(ch.id));
+        }
+        continue;
+      }
       if (isChannelInCustomPrivateCategory(ch, guild)) ids.add(String(ch.id));
       if (isStanzaAutomodExemptChannel(ch, guild)) ids.add(String(ch.id));
       if (isLimitateAutomodExemptChannel(ch, guild, client)) ids.add(String(ch.id));
@@ -131,6 +140,7 @@ function collectDiscordAutomodExemptChannelIds(guild?, client = null) {
 }
 
 export = {
+  getStaticAutomodExemptChannelIds,
   getAutomodExemptCategoryIds,
   isAutomodExemptChannel,
   collectDiscordAutomodExemptChannelIds,

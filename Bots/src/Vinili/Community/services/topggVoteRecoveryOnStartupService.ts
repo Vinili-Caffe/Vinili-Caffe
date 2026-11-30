@@ -124,14 +124,25 @@ async function recoverMissedTopggVotesOnStartup(client?) {
   let skipped = 0;
   let failed = 0;
 
+  const { resolveVoteRewardUserId } = require("./voteUserAliases") as typeof import("./voteUserAliases");
+
   for (const vote of votes) {
-    const already = await isVoteListingRecordedAtOrAfter(guildId, vote.userId, "topgg", vote.createdAtMs);
+    const rewardUserId = await resolveVoteRewardUserId(vote.userId);
+    const already = await isVoteListingRecordedAtOrAfter(guildId, rewardUserId, "topgg", vote.createdAtMs);
     if (already) {
       skipped += 1;
       continue;
     }
 
-    const user = await client.users.fetch(vote.userId).catch(() => null);
+    const inGuild =
+      guild.members.cache.has(rewardUserId) ||
+      Boolean(await guild.members.fetch(rewardUserId).catch(() => null));
+    if (!inGuild) {
+      skipped += 1;
+      continue;
+    }
+
+    const user = await client.users.fetch(rewardUserId).catch(() => null);
     if (!user) {
       failed += 1;
       continue;

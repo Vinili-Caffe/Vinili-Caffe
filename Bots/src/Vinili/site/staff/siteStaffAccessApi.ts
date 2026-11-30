@@ -145,6 +145,9 @@ function memberHasMainServerStaffAccess(member?) {
   /* Esplicito: Partner Manager è staff area (guida partners / pause / shop), anche solo-PM. */
   const pmRoleId = String(IDs.roles.PartnerManager || "").trim();
   if (pmRoleId && member.roles?.cache?.has?.(pmRoleId)) return true;
+  /* Blogger-only: guida articoli / resoconti, senza ladder operativo. */
+  const bloggerRoleId = String(IDs.roles.Blogger || "").trim();
+  if (bloggerRoleId && member.roles?.cache?.has?.(bloggerRoleId)) return true;
   return false;
 }
 
@@ -500,6 +503,8 @@ async function handleSiteStaffAccessGet(client?, req?, res?) {
     const isHighStaff = memberHasAnyRoleKey(member, STAFF_HIGH_STAFF_ELIGIBLE_KEYS);
     const pmRole = String(IDs.roles.PartnerManager || "").trim();
     const isPm = Boolean(pmRole && member?.roles?.cache?.has?.(pmRole));
+    const bloggerRole = String(IDs.roles.Blogger || "").trim();
+    const isBlogger = Boolean(bloggerRole && member?.roles?.cache?.has?.(bloggerRole));
     const isPmGestore = memberIsResocontoPmReviewer(member);
     const canManagePm = Boolean(isHighStaff || isPmGestore);
     const candidatureReview = memberHasCandidatureReviewAccess(member, member?.guild || null);
@@ -517,6 +522,7 @@ async function handleSiteStaffAccessGet(client?, req?, res?) {
       canManage: isHighStaff,
       isHighStaff,
       isPm,
+      isBlogger,
       isPmGestore,
       canManagePm,
       canCompiti,
@@ -534,6 +540,7 @@ async function handleSiteStaffAccessGet(client?, req?, res?) {
         highStaff: isHighStaff,
         canManage: isHighStaff,
         isPm,
+        isBlogger,
         isPmGestore,
         canManagePm,
         canCompiti,

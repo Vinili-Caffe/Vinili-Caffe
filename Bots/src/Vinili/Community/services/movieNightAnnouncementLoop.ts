@@ -9,7 +9,8 @@ const ANNOUNCE_CRON = "0 15 * * 1";
 const CLOSE_THREAD_CRON = "0 20 * * 5";
 const FINAL_ANNOUNCEMENT_FRIDAY_CRON = "0 21 * * 5";
 const FINAL_ANNOUNCEMENT_SATURDAY_CRON = "0 12 * * 6";
-/* Sweep ogni giorno: serate extra Natale (lun–dom) + sabato ricorrente. */
+/* On-time alle :45 (orario evento Discord); sweep ogni 2 min come recovery. */
+const EVENT_START_ON_TIME_CRON = "45 20 * * *";
 const EVENT_START_SWEEP_CRON = "*/2 * * * *";
 const STAGE_CLOSE_SWEEP_CRON = "*/5 * * * *";
 const REVIEW_THREAD_SWEEP_MS = 5 * 60 * 1000;
@@ -86,6 +87,11 @@ function startMovieNightAnnouncementLoop(client?, checks?) {
     ),
     { timezone: TIME_ZONE, noOverlap: true },
   );
+  const eventStartOnTimeTask = cron.schedule(
+    EVENT_START_ON_TIME_CRON,
+    runCronDetached("[MOVIE NIGHT EVENT START ON TIME]", () => runMovieNightEventStartCheck(client)),
+    { timezone: TIME_ZONE, noOverlap: true },
+  );
   const eventStartSweepTask = cron.schedule(
     EVENT_START_SWEEP_CRON,
     runCronDetached("[MOVIE NIGHT EVENT START]", () => runMovieNightEventStartCheck(client)),
@@ -121,6 +127,7 @@ function startMovieNightAnnouncementLoop(client?, checks?) {
     finalAnnouncementSaturdayTask,
     extraFinalEveTask,
     extraFinalDayTask,
+    eventStartOnTimeTask,
     eventStartSweepTask,
     stageCloseSweepTask,
   };

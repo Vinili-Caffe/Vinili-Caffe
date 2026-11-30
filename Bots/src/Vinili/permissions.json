@@ -172,7 +172,9 @@
         "channels.commands",
         "channels.staffCmds",
         "channels.highCmds",
-        "channels.partnersChat"
+        "channels.partnerships",
+        "channels.partnersChat",
+        "channels.partnerCmds"
       ]
     },
     "invites": {

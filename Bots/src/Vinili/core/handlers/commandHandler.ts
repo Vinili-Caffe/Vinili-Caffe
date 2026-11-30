@@ -74,6 +74,10 @@ function resolveCommandLoadRoots(commandFolders?, basePath?) {
   if (!roots.some((r?) => path.resolve(r.basePath) === staffSlash) && fs.existsSync(staffSlash)) {
     roots.push({ basePath: staffSlash, folders: [""], category: "Staff" });
   }
+  const communitySlash = path.resolve(__dirname, "..", "..", "Community", "discord", "slash");
+  if (!roots.some((r?) => path.resolve(r.basePath) === communitySlash) && fs.existsSync(communitySlash)) {
+    roots.push({ basePath: communitySlash, folders: [""], category: "Community" });
+  }
   return roots;
 }
 

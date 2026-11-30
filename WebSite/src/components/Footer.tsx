@@ -1,7 +1,8 @@
 "use client";
 
 import { useSitePathname } from "@/lib/locale-path";
-import { COPYRIGHT_HREF, LEGAL, SOCIAL_LINKS, navGroupsForSeason, navLinkLocked, navLinkSeasonLive } from "@/lib/site";
+import { COPYRIGHT_HREF, LEGAL, SOCIAL_LINKS, navGroupsForSeason, navLinkLocked } from "@/lib/site";
+import { navLinkSeasonLive } from "@/lib/nav-season";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { NavIcon } from "@/lib/nav-icons";
@@ -11,6 +12,7 @@ import {
   eventoEventiNavForViewer,
   eventoPrimaryNavForViewer,
   isEventoHighStaff,
+  isEventoPublicWindowOpen,
 } from "@/lib/evento-starwars";
 import { DiscordButton } from "./DiscordButton";
 import { SmartLink } from "./SmartLink";
@@ -175,7 +177,7 @@ export function Footer() {
                     </h3>
                     <ul className="mt-3 flex flex-col items-center space-y-2 sm:mt-4 sm:space-y-2.5">
                       {g.links.map((l) => {
-                        const locked = navLinkLocked(l, { highStaff });
+                        const locked = navLinkLocked(l, { highStaff, eventoNavOpen: isEventoPublicWindowOpen() });
                         return (
                           <li key={l.href}>
                             {locked ? (

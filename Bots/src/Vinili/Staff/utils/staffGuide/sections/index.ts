@@ -9,6 +9,7 @@ const valutazioni = require("./valutazioni") as typeof import("./valutazioni");
 const pex = require("./pex") as typeof import("./pex");
 const warnstaff = require("./warnstaff") as typeof import("./warnstaff");
 const guidapartners = require("./guidapartners") as typeof import("./guidapartners");
+const guidabloggers = require("./guidabloggers") as typeof import("./guidabloggers");
 const guidamiddle = require("./guidamiddle") as typeof import("./guidamiddle");
 
 const SECTION_BUILDERS = {
@@ -23,6 +24,7 @@ const SECTION_BUILDERS = {
   ...pex,
   ...warnstaff,
   ...guidapartners,
+  ...guidabloggers,
   ...guidamiddle,
 };
 

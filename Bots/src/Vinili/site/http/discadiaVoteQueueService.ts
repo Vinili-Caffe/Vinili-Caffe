@@ -19,19 +19,31 @@ async function processVoteQueue(client?) {
       client.guilds.cache.get(guildId) || (await client.guilds.fetch(guildId).catch(() => null));
     if (!guild) return;
 
+    const { resolveVoteRewardUserId } = require("../../Community/services/voteUserAliases") as typeof import("../../Community/services/voteUserAliases");
     const profiles = await listUsersWithPendingDiscadiaVotes(guildId, 25);
     for (const profile of profiles) {
-      const userId = String(profile.userId || "").trim();
-      if (!userId) continue;
+      const rawUserId = String(profile.userId || "").trim();
+      if (!rawUserId) continue;
       const votes = profile?.profile?.totals?.exp?.bumpVoteRewards?.discadia_vote?.pendingVotes || [];
       if (!Array.isArray(votes) || !votes.length) {
-        await setPendingDiscadiaVotes(guildId, userId, []);
+        await setPendingDiscadiaVotes(guildId, rawUserId, []);
         continue;
       }
 
-      const user = await client.users.fetch(userId).catch(() => null);
+      const rewardUserId = await resolveVoteRewardUserId(rawUserId);
+      const member =
+        guild.members.cache.get(rewardUserId) ||
+        (await guild.members.fetch(rewardUserId).catch(() => null));
+      if (!member) {
+        /* Fuori dal server: scarta la coda, niente announce fantasma. */
+        global.logger?.info?.(`[VOTE QUEUE] drop not-in-guild pending user=${rawUserId}→${rewardUserId}`);
+        await setPendingDiscadiaVotes(guildId, rawUserId, []);
+        continue;
+      }
+
+      const user = await client.users.fetch(rewardUserId).catch(() => null);
       if (!user) {
-        await setPendingDiscadiaVotes(guildId, userId, []);
+        await setPendingDiscadiaVotes(guildId, rawUserId, []);
         continue;
       }
 
@@ -41,10 +53,10 @@ async function processVoteQueue(client?) {
         const listing = normalizeVoteListing(vote.listing);
         const receivedAtMs = new Date(vote.receivedAt || 0).getTime();
         const voteAtMs = Number.isFinite(receivedAtMs) ? receivedAtMs : Date.now();
-                if (
+        if (
           await isVoteListingRecordedAtOrAfter(
             guildId,
-            userId,
+            rewardUserId,
             listing,
             voteAtMs - 5 * 60 * 1000,
             10 * 60 * 1000,
@@ -59,7 +71,7 @@ async function processVoteQueue(client?) {
           remaining.push({ ...vote, listing, attempts, updatedAt: new Date() });
         }
       }
-      await setPendingDiscadiaVotes(guildId, userId, remaining);
+      await setPendingDiscadiaVotes(guildId, rawUserId, remaining);
     }
   } catch (err) {
     global.logger?.error?.("[VOTE QUEUE] Error in queue service:", err);

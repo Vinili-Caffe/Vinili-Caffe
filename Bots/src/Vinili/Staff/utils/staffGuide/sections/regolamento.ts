@@ -89,12 +89,7 @@ ${staffSanctionRuleIntro("3.3")}                ${E.VC_DoubleReply} 1° Sanzione
                 ${E.rules} **__Regola \`3.4\`__**
 ${staffSanctionRuleIntro("3.4")}                ${E.VC_DoubleReply} 1° Sanzione: **Mute __6h__**
                 ${E.VC_DoubleReply} 2° Sanzione: **Mute __15h__**
-                ${E.VC_Reply} 3° Sanzione: **Mute __35h__**
-
-                ${E.rules} **__Regola \`3.5\`__**
-${staffSanctionRuleIntro("3.5")}                ${E.VC_DoubleReply} 1° Sanzione: **Mute __5h__**
-                ${E.VC_DoubleReply} 2° Sanzione: **Mute __11h__**
-                ${E.VC_Reply} 3° Sanzione: **Mute __24h__**`;
+                ${E.VC_Reply} 3° Sanzione: **Mute __35h__**`;
 
 export = {
   regolamento: build_regolamento,

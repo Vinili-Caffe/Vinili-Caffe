@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import { DiscordComponentEmbed } from "@/components/DiscordComponentEmbed";
+import { NavActivitySeen } from "@/components/NavActivitySeen";
 import { SiteShell } from "@/components/SiteShell";
 import { pageSocialMeta } from "@/lib/og";
 
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <SiteShell>
+      <NavActivitySeen path="/staff/compiti" />
       <DiscordComponentEmbed path="/staff/compiti/" title="Compiti · Staff" description={DESC} pageLabel="Apri compiti" />
       <StaffShell title="Compiti" accent="settimanali" text={DESC} requireCompiti>
         <CompitiBoard />

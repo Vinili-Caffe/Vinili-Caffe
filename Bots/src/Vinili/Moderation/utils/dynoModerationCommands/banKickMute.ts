@@ -17,6 +17,7 @@ const {
   resolveBanTarget,
   resolveGuildMutedRoleId,
 } = require("./helpers") as typeof import("./helpers");
+const { markBotModerationAction } = require("../../services/discordNativeModerationMirror") as typeof import("../../services/discordNativeModerationMirror");
 
 async function runBan(message?, args?, client?) {
   const mode = String(args[0] || "").toLowerCase();
@@ -66,6 +67,7 @@ async function runBan(message?, args?, client?) {
     action: "ban",
     reason,
   });
+  markBotModerationAction(message.guild.id, userId, "ban");
   const banOut = await executeGuildBan(message.guild, userId, { reason, deleteMessageSeconds: deleteSeconds });
   if (!banOut.ok) {
     return reply(message, client, "Ban", `${E.VC_Lock} ${banOut.error}`, "Red");
@@ -134,6 +136,8 @@ async function runSoftban(message?, args?, client?) {
     action: "ban",
     reason: `Softban: ${reason}`,
   });
+  markBotModerationAction(message.guild.id, userId, "ban");
+  markBotModerationAction(message.guild.id, userId, "unban");
   const banOut = await executeGuildBan(message.guild, userId, { reason: `Softban: ${reason}`, deleteMessageSeconds: deleteSeconds });
   if (!banOut.ok) {
     return reply(message, client, "Softban", `${E.VC_Lock} ${banOut.error}`, "Red");
@@ -176,6 +180,7 @@ async function runKick(message?, args?, client?) {
     action: "kick",
     reason,
   });
+  markBotModerationAction(message.guild.id, userId, "kick");
   const ok = await member.kick(reason).then(() => true).catch(() => false);
   if (!ok) return reply(message, client, "Kick", "Operazione fallita.", "Red");
   await makeCase(client, message, "KICK", userId, reason);
@@ -243,6 +248,7 @@ async function runMute(message?, args?, client?) {
   } catch (err) {
     global.logger?.warn?.("[mute] pre-timeout snapshot:", err?.message || err);
   }
+  markBotModerationAction(message.guild.id, userId, "mute");
   let ok = false;
   if (useDiscordTimeout) {
     ok = await member.timeout(duration, reason).then(() => true).catch(() => false);
@@ -281,6 +287,7 @@ async function runUnmute(message?, args?, client?) {
   const guard = await validateModerationTarget(message, member, "unmute", userId);
   if (!guard.ok) return reply(message, client, "Unmute", guard.error, "Red");
   const reason = reasonFrom(args, 1);
+  markBotModerationAction(message.guild.id, userId, "unmute");
   let ok = await member.timeout(null, reason).then(() => true).catch(() => false);
   const mutedRoleId = resolveGuildMutedRoleId(message.guild);
   if (mutedRoleId && member.roles.cache.has(mutedRoleId)) {
@@ -328,9 +335,10 @@ async function runUnban(message?, args?, client?) {
   if (!id) return reply(message, client, "Unban", `${E.VC_Lock} Utente bannato non trovato (usa tag, ID o username).`, "Red");
   const reason = reasonFrom(args, 1);
   const banInfo = resolvedBanInfo || (await message.guild.bans.fetch(id).catch(() => null));
+  const targetUser = banInfo?.user || (await message.client.users.fetch(id).catch(() => null));
+  markBotModerationAction(message.guild.id, id, "unban");
   const ok = await message.guild.bans.remove(id, reason).then(() => true).catch(() => false);
   if (!ok) return reply(message, client, "Unban", "Operazione fallita.", "Red");
-  const targetUser = banInfo?.user || (await message.client.users.fetch(id).catch(() => null));
   await sendModerationDm({
     user: targetUser,
     guildId: message.guild.id,

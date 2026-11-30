@@ -4,7 +4,7 @@
  * Creates missing mirrored roles/channels; deletes mirrored ones removed on main.
  * Test-only roles/channels (not mirrored from main) are never deleted.
  */
-const { ChannelType, PermissionsBitField } = require("discord.js") as typeof import("discord.js");
+const { ChannelType, PermissionsBitField, Routes } = require("discord.js") as typeof import("discord.js");
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 const { shouldStartExternalWorkerLoop } = require("../../../shared/runtime/externalWorkerGate") as typeof import("../../../shared/runtime/externalWorkerGate");
 const {
@@ -78,30 +78,62 @@ async function reorderTestRolesLikeMain(main?, test?, me?) {
   return { ok: true, moved: positions.length };
 }
 
+async function resolveEditableChannel(guild?, dest?) {
+  const id = String(dest?.id || "").trim();
+  if (!guild?.channels || !id) return null;
+  const cached = guild.channels.cache.get(id);
+  if (cached && (typeof cached.setName === "function" || typeof cached.edit === "function")) {
+    return cached;
+  }
+  const fetched = await guild.channels.fetch(id).catch(() => null);
+  if (fetched && (typeof fetched.setName === "function" || typeof fetched.edit === "function")) {
+    return fetched;
+  }
+  return cached || fetched || dest || null;
+}
+
 async function mirrorRenameChannel(guild?, dest?, name?, reason?) {
   const id = String(dest?.id || "").trim();
   if (!guild?.channels || !id) throw new Error("no dest channel");
-  const ch = guild.channels.cache.get(id) || dest;
+  const ch = await resolveEditableChannel(guild, dest);
   const reasonText = String(reason || "testGuildMirrorSync");
   const nextName = String(name || "");
   if (typeof ch?.setName === "function") return ch.setName(nextName, reasonText);
   if (typeof ch?.edit === "function") return ch.edit({ name: nextName, reason: reasonText });
-  /* DirectoryChannel / partial / remap stale: edit via manager */
-  return guild.channels.edit(id, { name: nextName, reason: reasonText });
+  if (typeof guild.channels?.edit === "function") {
+    return guild.channels.edit(id, { name: nextName, reason: reasonText });
+  }
+  /* partial / DirectoryChannel / manager senza .edit → REST */
+  if (!guild.client?.rest) throw new Error("channel not editable");
+  return guild.client.rest.patch(Routes.channel(id), {
+    body: { name: nextName },
+    reason: reasonText,
+  });
 }
 
 async function mirrorSetParent(guild?, dest?, parentId?, reason?) {
   const id = String(dest?.id || "").trim();
   if (!guild?.channels || !id) throw new Error("no dest channel");
-  const ch = guild.channels.cache.get(id) || dest;
+  const ch = await resolveEditableChannel(guild, dest);
   const parent = parentId || null;
+  const reasonText = String(reason || "testGuildMirrorSync");
   if (typeof ch?.setParent === "function") {
-    return ch.setParent(parent, { lockPermissions: false, reason: String(reason || "testGuildMirrorSync") });
+    return ch.setParent(parent, { lockPermissions: false, reason: reasonText });
   }
-  return guild.channels.edit(id, {
-    parent,
-    lockPermissions: false,
-    reason: String(reason || "testGuildMirrorSync"),
+  if (typeof ch?.edit === "function") {
+    return ch.edit({ parent, lockPermissions: false, reason: reasonText });
+  }
+  if (typeof guild.channels?.edit === "function") {
+    return guild.channels.edit(id, {
+      parent,
+      lockPermissions: false,
+      reason: reasonText,
+    });
+  }
+  if (!guild.client?.rest) throw new Error("channel parent not editable");
+  return guild.client.rest.patch(Routes.channel(id), {
+    body: { parent_id: parent, lock_permissions: false },
+    reason: reasonText,
   });
 }
 

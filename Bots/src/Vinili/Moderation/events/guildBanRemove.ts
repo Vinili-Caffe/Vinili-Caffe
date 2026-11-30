@@ -2,6 +2,7 @@ const { AuditLogEvent, EmbedBuilder } = require("discord.js") as typeof import("
 const { buildAuditExtraLines } = require("../../Moderation/utils/channelRolesLogUtils") as typeof import("../../Moderation/utils/channelRolesLogUtils");
 const { resolveModLogChannel, fetchRecentAuditEntry, formatResponsible, nowDiscordTs, } = require("../../Moderation/utils/modAuditLogUtils") as typeof import("../../Moderation/utils/modAuditLogUtils");
 const { isViniliFullFeatureGuild } = require("../../../MultiGuild/core/guildFeatureScope") as typeof import("../../../MultiGuild/core/guildFeatureScope");
+const { mirrorNativeModeration } = require("../services/discordNativeModerationMirror") as typeof import("../services/discordNativeModerationMirror");
 
 const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
 function sleep(ms?) {
@@ -37,33 +38,45 @@ export = {
       const targetId = String(ban?.user?.id || "");
       if (!targetId) return;
 
-      const logChannel = await resolveModLogChannel(guild);
-      if (!logChannel?.isTextBased?.()) return;
-
       let executor = null;
       let reason = normalizeReason(ban?.reason);
       const auditEntry = await resolveUnbanAuditEntry(guild, targetId);
       if (auditEntry?.executor) executor = auditEntry.executor;
       if (auditEntry?.reason) reason = normalizeReason(auditEntry.reason);
 
-      const responsible = formatResponsible(executor);
+      const logChannel = await resolveModLogChannel(guild);
+      if (logChannel?.isTextBased?.()) {
+        const responsible = formatResponsible(executor);
+        const targetLabel = ban.user ? `${ban.user}` : "sconosciuto";
+        const embed = new EmbedBuilder()
+          .setColor("#57F287")
+          .setTitle(`${E.VC_User} Ban Removed`)
+          .setDescription(
+            [
+              `${E.VC_User} **Ban per** ${targetLabel} **è stato rimosso**`,
+              `${E.VC_Staff} **Responsabile:** ${responsible}`,
+              `${E.VC_Clock} ${nowDiscordTs()}`,
+              reason ? `${E.VC_reason} **Motivo:** ${reason}` : null,
+              ...buildAuditExtraLines(auditEntry, ["reason"]),
+            ]
+              .filter(Boolean)
+              .join("\n"),
+          )
+          .setFooter({ text: `ID: ${targetId}` })
+          .setTimestamp();
 
-      const targetLabel = ban.user ? `${ban.user}` : "sconosciuto";
-      const embed = new EmbedBuilder()
-      .setColor("#57F287")
-      .setTitle(`${E.VC_User} Ban Removed`)
-      .setDescription([`${E.VC_User} **Ban per** ${targetLabel} **è stato rimosso**`,
-            `${E.VC_Staff} **Responsabile:** ${responsible}`,
-            `${E.VC_Clock} ${nowDiscordTs()}`,
-            reason ? `${E.VC_reason} **Motivo:** ${reason}` : null,
-            ...buildAuditExtraLines(auditEntry, ["reason"]),
-          ]
-            .filter(Boolean)
-            .join("\n"))
-      .setFooter({ text: `ID: ${targetId}` })
-      .setTimestamp();
+        await logChannel.send({ embeds: [embed] }).catch(() => null);
+      }
 
-      await logChannel.send({ embeds: [embed] }).catch(() => null);
+      if (ban?.user) {
+        await mirrorNativeModeration({
+          guild,
+          user: ban.user,
+          action: "unban",
+          reason: reason || "",
+          executor,
+        });
+      }
 
       try {
         const { autoClosePendingAppealsForUser } = require("../../site/staff/siteStaffAppealsRuntime") as typeof import("../../site/staff/siteStaffAppealsRuntime");

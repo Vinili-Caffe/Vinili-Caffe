@@ -80,6 +80,8 @@ async function listResocontiWeeks(guildId?, opts: Record<string, any> = {}) {
   if (roleFilter === "staff" || roleFilter === "s") match.workflowKind = "s";
   else if (roleFilter === "pm" || roleFilter === "p" || roleFilter === "partnermanager") {
     match.workflowKind = "p";
+  } else if (roleFilter === "blogger" || roleFilter === "b") {
+    match.workflowKind = "b";
   }
   const uid = String(opts.userId || "").trim();
   if (/^\d{16,22}$/.test(uid)) match.userId = uid;

@@ -4,6 +4,13 @@ const { toDiscordTimestamp, yesNo, formatAuditActor, buildAuditExtraLines, resol
 const { handleThreadCreationAction: antiNukeHandleThreadCreationAction } = require("../../Security/services/antiNukeService") as typeof import("../../Security/services/antiNukeService");
 const { isViniliFullFeatureGuild } = require("../../../MultiGuild/core/guildFeatureScope") as typeof import("../../../MultiGuild/core/guildFeatureScope");
 const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
+const {
+  shouldResyncAutomodForChannel,
+  scheduleDiscordAutomodRulesResync,
+} = require("../../Moderation/services/discordAutomodRulesService") as typeof import("../../Moderation/services/discordAutomodRulesService");
+const {
+  ensureBloggerArticlePendingTag,
+} = require("../../Community/services/bloggerArticlesForumService") as typeof import("../../Community/services/bloggerArticlesForumService");
 const THREAD_CREATE_ACTION = AuditLogEvent?.ThreadCreate ?? 110;
 
 function sleep(ms?) {
@@ -86,6 +93,13 @@ export = {
         threadId: String(thread.id || ""),
         thread,
       });
+      await ensureBloggerArticlePendingTag(thread).catch(() => false);
+      if (shouldResyncAutomodForChannel(thread)) {
+        scheduleDiscordAutomodRulesResync(thread.client, {
+          reason: `threadCreate:${thread.id}`,
+          guildId: String(thread.guild.id),
+        });
+      }
     } catch (error) {
       global.logger?.error?.("[threadCreate] failed:", error);
     }

@@ -75,7 +75,10 @@ function getRequiredRoleIdsForSection(sectionId?) {
     return [roleId("Helper"), roleId("Mod"), roleId("HighStaff"), roleId("Manager"), roleId("Admin"), roleId("Founder")].filter(Boolean);
   }
   if (id === "guidapartners") {
-    return [roleId("PartnerManager"), roleId("Director"), roleId("HighStaff"), roleId("Manager"), roleId("Admin"), roleId("Founder")].filter(Boolean);
+    return [roleId("PartnerManager"), roleId("HighStaff"), roleId("Manager"), roleId("Admin"), roleId("Founder")].filter(Boolean);
+  }
+  if (id === "guidabloggers") {
+    return [roleId("Blogger"), roleId("HighStaff"), roleId("Manager"), roleId("Admin"), roleId("Founder")].filter(Boolean);
   }
   if (id === "guidamiddle" || id.startsWith("middle_")) {
     return [roleId("SeniorModerator"), roleId("Director"), roleId("HighStaff"), roleId("Manager"), roleId("Admin"), roleId("Founder")].filter(Boolean);

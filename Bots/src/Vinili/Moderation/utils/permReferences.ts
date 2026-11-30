@@ -82,8 +82,8 @@ function resolveChannelReference(value?) {
 
   const key = parseChannelReferenceKey(raw);
   const idsCfg = typeof IDs !== "undefined" && IDs ? IDs : getIdsConfig();
-  if (key === "staffCmdsPmThread") {
-    return getStaffCmdsThreadIdsCache().pm || null;
+  if (key === "staffCmdsPmThread" || key === "partnerCmds") {
+    return String(idsCfg?.channels?.partnerCmds || "").trim() || getStaffCmdsThreadIdsCache().pm || null;
   }
   if (key === "staffCmdsHighThread" || key === "highCmds") {
     return getStaffCmdsThreadIdsCache().high || null;

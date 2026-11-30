@@ -4,6 +4,7 @@ const { resolveModLogChannel, fetchRecentAuditEntry, formatResponsible, nowDisco
 const { handleKickBanAction: antiNukeHandleKickBanAction } = require("../../Security/services/antiNukeService") as typeof import("../../Security/services/antiNukeService");
 const { closeOpenTicketsForGuildUser } = require("../../../MultiGuild/tickets/discord/ticketCloseRuntime") as typeof import("../../../MultiGuild/tickets/discord/ticketCloseRuntime");
 const { isViniliFullFeatureGuild } = require("../../../MultiGuild/core/guildFeatureScope") as typeof import("../../../MultiGuild/core/guildFeatureScope");
+const { mirrorNativeModeration } = require("../services/discordNativeModerationMirror") as typeof import("../services/discordNativeModerationMirror");
 
 const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
 function sleep(ms?) {
@@ -76,6 +77,16 @@ export = {
       }
       await antiNukeHandleKickBanAction({
         guild: guild, executorId: executorId, action: "ban", targetId: targetId });
+
+      if (ban?.user) {
+        await mirrorNativeModeration({
+          guild,
+          user: ban.user,
+          action: "ban",
+          reason: reason || "",
+          executor,
+        });
+      }
     } catch (error) {
       global.logger?.error?.("[guildBanAdd] failed:", error);
     }

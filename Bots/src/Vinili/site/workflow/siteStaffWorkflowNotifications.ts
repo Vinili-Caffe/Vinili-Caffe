@@ -151,7 +151,9 @@ async function getInboxRecipientUserIds(guild?, queue?, opts: Record<string, any
     const segment =
       kindHint === "p"
         ? "pm"
-        : null;
+        : kindHint === "b"
+          ? "blogger"
+          : null;
     const reviewers = getResocontoReviewerUserIdsForSegment(segment, roleIdHint);
     const alwaysRoles = getResocontoButtonAllowedRoleIds({ kind: kindHint, roleId: roleIdHint });
     const extras = await collectIdsForRoleIds(guild, alwaysRoles);

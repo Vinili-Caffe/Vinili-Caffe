@@ -226,4 +226,4 @@ async function checkMemberCandidatureEligibility(member?, type?) {
   return { ok: true };
 }
 
-export = { NOMODULI_ROLE_ID, HELPER_ROLE_ID, PARTNER_MANAGER_ROLE_ID, APPLICATION_TYPES, normalizeApplicationType, cooldownByUserAndType, cooldownStorageKey, loadCooldownMap, persistCooldownMap, getTargetRoleIdByType, hasAnyRoleMember, checkMemberCandidatureEligibility };
+export = { NOMODULI_ROLE_ID, HELPER_ROLE_ID, PARTNER_MANAGER_ROLE_ID, BLOGGER_ROLE_ID, APPLICATION_TYPES, normalizeApplicationType, cooldownByUserAndType, cooldownStorageKey, loadCooldownMap, persistCooldownMap, getTargetRoleIdByType, hasAnyRoleMember, checkMemberCandidatureEligibility };

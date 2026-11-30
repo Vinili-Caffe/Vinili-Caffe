@@ -16,7 +16,6 @@ const {
   memberHasStaffThreadAccess,
   memberQualifiesForStaffThreadSpec,
 } = require("../../Staff/utils/staffThreadQualification") as typeof import("../../Staff/utils/staffThreadQualification");
-const { getResocontoReviewerUserIdsForSegment } = require("../../Staff/utils/resocontoAccess") as typeof import("../../Staff/utils/resocontoAccess");
 const {
   resolveExistingStaffThread,
   normalizeThreadName,
@@ -30,17 +29,8 @@ const STAFF_CMDS_THREAD_NAME_ALIASES = {
   high: ["Comandi High Staff"],
 };
 
+/* pm cmds: migrato a IDs.channels.partnerCmds. Resta solo high cmds come thread. */
 const STAFF_CMDS_THREAD_SPECS = [
-  {
-    key: "pm",
-    name: "༄💧︲partner᲼cmds",
-    roleIds: () => [IDs.roles?.PartnerManager].filter(Boolean).map(String),
-        reviewerUserIds: () => getResocontoReviewerUserIdsForSegment("pm"),
-    introLines: (mentions?) => [
-      `${mentions} **Commands Partner Manager**`,
-      "Partnership, classifica PM, blacklist, pannello profilo PM e comandi dedicati vanno usati solo qui.",
-    ],
-  },
   {
     key: "high",
     name: "༄🌡️︲high᲼cmds",
@@ -295,10 +285,16 @@ async function ensureStaffCmdsThreadsOnReadyImpl(client?) {
   }
   await ensureStaffCmdsParentRoleOverwrites(parent);
   const saved = await getStaffCmdsThreadIds();
-  setStaffCmdsThreadIdsCache(saved);
-  const threadIds = { ...saved };
+  const partnerCmds = String(IDs.channels?.partnerCmds || "").trim();
+  /* Seed BotState/cache col canale dedicato PM cmds (niente più thread pm). */
+  if (partnerCmds && String(saved?.pm || "") !== partnerCmds) {
+    await setStaffCmdsThreadId("pm", partnerCmds);
+  }
+  const savedAfter = { ...saved, ...(partnerCmds ? { pm: partnerCmds } : {}) };
+  setStaffCmdsThreadIdsCache(savedAfter);
+  const threadIds = { ...savedAfter };
   for (const spec of STAFF_CMDS_THREAD_SPECS) {
-    const thread = await ensureStaffCmdsThread(client, guild, parent, spec, saved[spec.key]);
+    const thread = await ensureStaffCmdsThread(client, guild, parent, spec, savedAfter[spec.key]);
     if (thread?.id) threadIds[spec.key] = String(thread.id);
   }
   setStaffCmdsThreadIdsCache(threadIds);
@@ -346,6 +342,7 @@ async function syncStaffCmdsThreadsForMemberChange(oldMember?, newMember?) {
     if (!threadId) continue;
     const thread =
       client.channels?.cache?.get(threadId) || (await client.channels.fetch(threadId).catch(() => null));
+    /* Canali dedicati (non thread): accesso via ruoli/overwrites, niente members.add. */
     if (!thread?.isThread?.() || !thread.members) continue;
     const had = memberHasStaffThreadAccess(oldMember, spec);
     const has = memberHasStaffThreadAccess(newMember, spec);
