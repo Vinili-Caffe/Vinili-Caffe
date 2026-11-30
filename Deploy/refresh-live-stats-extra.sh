@@ -8,7 +8,17 @@ TOOLS="$BOT_ROOT/bots-ts/tools/live-stats"
 export VC_BOT_ENV="${VC_BOT_ENV:-$BOT_ROOT/.env}"
 export VC_LIVE_STATS_JSON_OUT=/var/www/viniliecaffe/live-stats-extra.json
 cd "$TOOLS"
-node refresh-live-stats-extra.mjs
+# Dal cron il PATH non ha node (installato con nvm): senza questo lo script falliva in silenzio
+# e l'elenco staff/boost sul sito restava fermo per giorni.
+NODE_BIN="$(command -v node || true)"
+if [ -z "$NODE_BIN" ]; then
+  NODE_BIN="$(ls -1d "${NVM_DIR:-$HOME/.nvm}"/versions/node/*/bin/node 2>/dev/null | sort -V | tail -n 1 || true)"
+fi
+if [ -z "$NODE_BIN" ] || [ ! -x "$NODE_BIN" ]; then
+  echo "[live-stats-extra] node non trovato" >&2
+  exit 1
+fi
+"$NODE_BIN" refresh-live-stats-extra.mjs
 chown www-data:www-data "$VC_LIVE_STATS_JSON_OUT" 2>/dev/null || true
 for DEST in /var/www/viniliecaffe-react /var/www/viniliecaffe-beta; do
   if [ -d "$DEST" ]; then

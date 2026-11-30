@@ -76,6 +76,17 @@ async function resolveSanzioniChannel(guild?) {
   return null;
 }
 
+/** Opzioni comuni dello specchio moderazione (azioni fatte da Discord nativo: ban, unban, timeout, kick). */
+type NativeModerationArgs = {
+  guild?: any;
+  user?: any;
+  action?: string;
+  reason?: string;
+  executor?: any;
+  durationMs?: number | null;
+  durationText?: string;
+};
+
 /** Stesso avviso verde di +ban/+unban/Sanziona, in #sanzioni, con footer Eseguito da. */
 async function postNativeModerationPublicNotice({
   guild,
@@ -83,7 +94,7 @@ async function postNativeModerationPublicNotice({
   action,
   reason = "",
   executor = null,
-} = {}) {
+}: NativeModerationArgs = {}) {
   const act = String(action || "").toLowerCase();
   const verb = SUCCESS_VERB_BY_ACTION[act];
   if (!verb || !guild || !user) return false;
@@ -130,7 +141,7 @@ async function mirrorNativeModeration({
   executor = null,
   durationMs = null,
   durationText = "",
-} = {}) {
+}: NativeModerationArgs = {}) {
   if (!guild || !user?.id) return { ok: false, reason: "missing" };
   if (!isViniliFullFeatureGuild(guild.id)) return { ok: false, reason: "scope" };
 
