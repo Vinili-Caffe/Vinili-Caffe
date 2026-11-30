@@ -140,7 +140,7 @@ export function WrappedRecap({
           className="inline-flex min-h-11 items-center gap-2 rounded-full px-6 text-sm font-semibold text-[#1a120c] shadow-[0_12px_40px_-12px_rgba(240,180,110,0.55)] transition hover:brightness-105 active:scale-[0.98]"
           style={{ background: accent }}
         >
-          <Share2 className="size-4" aria-hidden /> Condividi il tuo anno
+          <Share2 className="size-4" aria-hidden /> {data.period === "monthly" ? "Condividi il tuo mese" : "Condividi il tuo anno"}
         </button>
         <button
           type="button"
