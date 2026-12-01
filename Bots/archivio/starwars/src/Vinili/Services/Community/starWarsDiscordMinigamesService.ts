@@ -399,12 +399,11 @@ function readTestGuildForceLive(client?) {
   }
 }
 
-/** Guild evento Discord: test se staging force-live, altrimenti main. */
-function mainGuildId(client?) {
-  if (readTestGuildForceLive(client)) {
-    const test = normalizeId(IDs.guilds?.test);
-    if (test) return test;
-  }
+/**
+ * Guild Discord per spawn/loop evento pubblici: SEMPRE main.
+ * `testGuildForceLive` NON deve mai dirottare l'evento live sul server test.
+ */
+function mainGuildId(_client?) {
   return normalizeId(IDs.guilds?.main);
 }
 
@@ -461,15 +460,23 @@ function chatChannelId(client?, guildId?) {
 }
 
 async function resolveSpawnTarget(client?, channelId?, preferredGuildId?) {
+  const mainId = mainGuildId(client);
+  const testId = normalizeId(IDs.guilds?.test);
   const chId = normalizeId(channelId);
   if (chId && client) {
     const ch =
       client.channels.cache.get(chId) || (await client.channels.fetch(chId).catch(() => null));
     if (ch?.guildId) {
-      return { guildId: normalizeId(ch.guildId), channelId: chId };
+      const gid = normalizeId(ch.guildId);
+      /* Evento pubblico: niente spawn sul test anche se passano un channelId mirror. */
+      if (testId && gid === testId && mainId) {
+        return { guildId: mainId, channelId: chatChannelId(client, mainId) };
+      }
+      return { guildId: gid, channelId: chId };
     }
   }
-  const guildId = normalizeId(preferredGuildId) || mainGuildId(client);
+  let guildId = normalizeId(preferredGuildId) || mainId;
+  if (testId && guildId === testId && mainId) guildId = mainId;
   return { guildId, channelId: chId || chatChannelId(client, guildId) };
 }
 
@@ -639,6 +646,13 @@ async function finalizeScovaTimeout(client?) {
   if (!round?.payload || round.payload.status !== "active") return;
   const payload = round.payload;
   await setRound("scova", { ...payload, status: "expired", expiredAt: new Date().toISOString() });
+  try {
+    const { consumeMalusAfterGame } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
+    await consumeMalusAfterGame({
+      malusId: payload.malusId || null,
+      swMalusAttached: Boolean(payload.swMalusAttached || payload.malusId),
+    });
+  } catch (_) {}
   await deleteSwChannelMessage(client, payload.channelId, payload.rolePingMessageId);
   const channelId = normalizeId(payload.channelId);
   if (!client || !channelId) return;
@@ -1743,13 +1757,25 @@ async function startScovaPianeta(client?, { channelId = null, force = false } = 
   if (!channel?.isTextBased?.()) return { ok: false, error: "bad_channel" };
 
   const pingMsg = await pingMinigamesRole(client, channel);
+  let malus = null;
+  try {
+    const { peekActiveMalus, attachMalusToStartedGame } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
+    malus = await peekActiveMalus(client);
+    if (malus) await attachMalusToStartedGame(client, "scova");
+  } catch (_) {}
+  let description = `La mappa galattica non risulta aggiornata. Cerca il pianeta nel settore **\`${coord}\`** alle coordinate \`${numericCoords}\`\nConsulta la mappa e scrivi in chat il nome del pianeta.\nHai **${Math.round(SCOVA_DURATION_MS / 60000)} minuti**.`;
+  if (malus?.def?.transformsText) {
+    try {
+      const { applyMalusToSingleText } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
+      description = applyMalusToSingleText(malus, description);
+    } catch (_) {}
+  }
   const embed = new EmbedBuilder()
     .setColor(0x2f6fed)
     .setTitle("Scova il pianeta")
-    .setDescription(
-      `La mappa galattica non risulta aggiornata. Cerca il pianeta nel settore **\`${coord}\`** alle coordinate \`${numericCoords}\`\nConsulta la mappa e scrivi in chat il nome del pianeta.\nHai **${Math.round(SCOVA_DURATION_MS / 60000)} minuti**.`,
-    )
+    .setDescription(description)
     .setImage(SCOVA_MAP_IMAGE);
+  if (malus?.def?.title) embed.setFooter({ text: `Malus: ${malus.def.title}` });
   const hubMsg = await sendSwStart(channel, "scova", { embeds: [embed] }, { durationMs: SCOVA_DURATION_MS }).catch(() => null);
   await setRound("scova", {
     status: "active",
@@ -1764,6 +1790,12 @@ async function startScovaPianeta(client?, { channelId = null, force = false } = 
     rolePingMessageId: pingMsg?.id || null,
     createdAt: new Date().toISOString(),
     expiresAt: new Date(Date.now() + SCOVA_DURATION_MS).toISOString(),
+    malusId: malus?.malusId || null,
+    malusTitle: malus?.def?.title || null,
+    frozenUserIds: Array.isArray(malus?.frozenUserIds) ? malus.frozenUserIds : [],
+    geoFactionId: malus?.geoFactionId || malus?.focusFaction || null,
+    geonosianCorrectIds: [],
+    swMalusAttached: Boolean(malus),
   });
   scheduleScovaTimeout(client, SCOVA_DURATION_MS);
   return { ok: true, planetId: planet.id, coord, numericCoords };
@@ -1773,6 +1805,23 @@ async function tryScovaMessage(message?, client?) {
   const round = await getActiveRound("scova");
   if (!round?.payload || round.payload.status !== "active") return false;
   if (normalizeId(message.channelId) !== normalizeId(round.payload.channelId)) return false;
+
+  const malusGame = {
+    malusId: round.payload.malusId || null,
+    frozenUserIds: Array.isArray(round.payload.frozenUserIds) ? round.payload.frozenUserIds : [],
+    geoFactionId: round.payload.geoFactionId || null,
+    geonosianCorrectIds: Array.isArray(round.payload.geonosianCorrectIds) ? round.payload.geonosianCorrectIds : [],
+    swMalusAttached: Boolean(round.payload.swMalusAttached || round.payload.malusId),
+  };
+  if (malusGame.malusId) {
+    try {
+      const { evaluateStarWarsQuizAnswerGates } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
+      /* freeze anche su tentativi sbagliati / non ancora corretti */
+      const freezeGate = await evaluateStarWarsQuizAnswerGates(message, malusGame, false);
+      if (freezeGate?.blocked) return true;
+    } catch (_) {}
+  }
+
   const guessPlanet = findScovaPlanetByGuess(message.content);
   if (!guessPlanet) return false;
   const answerId = normalizeId(round.payload.planetId || round.payload.answer).toLowerCase();
@@ -1783,6 +1832,22 @@ async function tryScovaMessage(message?, client?) {
   if (!(await isStarWarsSortedParticipant(client || message.client, message.guildId, message.author.id))) {
     await reactSwWrong(message);
     return true;
+  }
+
+  if (malusGame.malusId) {
+    try {
+      const { evaluateStarWarsQuizAnswerGates } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
+      const gate = await evaluateStarWarsQuizAnswerGates(message, malusGame, true);
+      if (gate?.blocked || gate?.pendingTeam) {
+        round.payload.geonosianCorrectIds = malusGame.geonosianCorrectIds;
+        await setRound("scova", round.payload).catch(() => null);
+        return true;
+      }
+      if (gate?.teamReady) {
+        malusGame.geonosianCorrectIds = gate.correctUserIds;
+        round.payload.geonosianCorrectIds = gate.correctUserIds;
+      }
+    } catch (_) {}
   }
 
   const claimed = await claimRound("scova", message.author.id);
@@ -1858,6 +1923,10 @@ async function tryScovaMessage(message?, client?) {
       }),
     )
     .catch(() => null);
+  try {
+    const { consumeMalusAfterGame } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
+    await consumeMalusAfterGame(malusGame);
+  } catch (_) {}
   return true;
 }
 /* ——— Attacca la base ——— */

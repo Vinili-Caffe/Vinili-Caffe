@@ -8,11 +8,9 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Clapperboard,
   Coins,
   Gavel,
   Handshake,
-  ListChecks,
   Loader2,
   Search,
   Settings2,
@@ -30,7 +28,7 @@ import {
 import { Avatar } from "@/components/Avatar";
 import { showToast } from "@/components/ui";
 import type { StaffAccess } from "@/lib/staff";
-import { cleanRole, loadCard, loadManage, setSerataFilm, type ManageData, type RosterMember, type StaffCard } from "@/lib/staffCard";
+import { cleanRole, loadCard, loadManage, type ManageData, type RosterMember, type StaffCard } from "@/lib/staffCard";
 import { cn } from "@/lib/cn";
 import { PartnerHistorySection } from "@/components/profile/PartnerHistorySection";
 import { ManagePanel } from "./ManagePanel";
@@ -161,7 +159,7 @@ function Block({ title, icon, link, children }: { title: string; icon: React.Rea
 export function StaffCardView({
   token,
   userId,
-  access,
+  access: _access,
   onNavigate,
   onTenure,
   extraFlags,
@@ -190,7 +188,6 @@ export function StaffCardView({
   const [mng, setMng] = useState<ManageData | null>(null);
   const [sheet, setSheet] = useState<SheetKind | null>(null);
   const [reload, setReload] = useState(0);
-  const [sfBusy, setSfBusy] = useState(false);
   const [cardLoading, setCardLoading] = useState(true);
   const onTenureRef = useRef(onTenure);
   useEffect(() => {
@@ -346,17 +343,6 @@ export function StaffCardView({
   const canManageCareer = Boolean(mng?.canManage && !mng.readOnly && !card.isSelf && mng.member && actions.size);
   const q = card.pause?.quota ?? { remaining: null as number | null };
 
-  const toggleSerata = async (v: boolean) => {
-    setSfBusy(true);
-    const r = await setSerataFilm(token, v);
-    setSfBusy(false);
-    if (!r.ok) return showToast(r.message, true);
-    refresh();
-  };
-
-  // come sito vecchio: link serata per HS/manage; stato presenza se il payload lo manda (profilo full)
-  const canOpenSerata = Boolean(isHS || access.canManage);
-
   /* Blogger: niente scheda staff (val/pause/carriera/strumenti) — solo resoconti articoli (+ gestisci per HS). */
   if (isBloggerOnly) {
     return (
@@ -503,59 +489,6 @@ export function StaffCardView({
             </div>
           </Block>
         )}
-
-        <Block title="Strumenti" icon={<BookOpen />}>
-          <div className="grid grid-cols-2 gap-2">
-            <a href="/staff/guida/" className="rounded-2xl bg-crema/[0.04] p-4 ring-1 ring-sand/10 hover:ring-caramel/40">
-              <BookOpen className="size-5 text-caramel" />
-              <p className="mt-2 font-semibold">Guida</p>
-              <p className="text-xs text-crema/50">Manualistica staff</p>
-            </a>
-            {access.canCompiti && (
-              <a href="/staff/compiti/" className="rounded-2xl bg-crema/[0.04] p-4 ring-1 ring-sand/10 hover:ring-caramel/40">
-                <ListChecks className="size-5 text-caramel" />
-                <p className="mt-2 font-semibold">Compiti</p>
-                <p className="text-xs text-crema/50">Compiti settimanali</p>
-              </a>
-            )}
-          </div>
-          {card.serataFilm && (
-            <div className="mt-4 space-y-3 rounded-2xl bg-crema/[0.04] p-4 ring-1 ring-sand/10">
-              <div className="flex flex-wrap items-center gap-3">
-                <Clapperboard className="size-5 text-caramel" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-caramel">Serata film</p>
-                  <p className="text-sm text-crema/75">{card.serataFilm.label}</p>
-                </div>
-                {canOpenSerata && (
-                  <a href="/seratafilm/" className="rounded-full bg-caramel/20 px-3 py-1.5 text-xs font-semibold text-ember ring-1 ring-caramel/30 hover:bg-caramel/30">
-                    Apri
-                  </a>
-                )}
-              </div>
-              {card.serataFilm.editable && (
-                <div role="radiogroup" aria-label="Presenza Serata Film" className="inline-flex rounded-full bg-black/20 p-0.5 text-xs font-semibold">
-                  {[
-                    { v: true, l: "Presente" },
-                    { v: false, l: "Assente" },
-                  ].map((o) => (
-                    <button
-                      key={o.l}
-                      type="button"
-                      role="radio"
-                      aria-checked={card.serataFilm!.willAttend === o.v}
-                      disabled={sfBusy}
-                      onClick={() => card.serataFilm!.willAttend !== o.v && toggleSerata(o.v)}
-                      className={cn("rounded-full px-3 py-1.5", card.serataFilm!.willAttend === o.v ? "bg-crema text-espresso" : "text-crema/60")}
-                    >
-                      {o.l}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </Block>
       </div>
 
       <AnimatePresence>

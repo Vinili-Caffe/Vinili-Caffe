@@ -11,9 +11,11 @@ import { cn } from "@/lib/cn";
 import { setChromeOpen } from "@/lib/chrome-open";
 import { useCloseOnScroll } from "@/lib/use-close-on-scroll";
 import { readViewAs, viewAsAllowedSticky } from "@/lib/view-as";
-import { isEventoHighStaff, isEventoPublicWindowOpen } from "@/lib/evento-starwars";
+import { isEventoPublicWindowOpen } from "@/lib/evento-starwars";
 import { Avatar } from "@/components/Avatar";
-import { SeasonLiveNavTag, useNavSeasonTick } from "./SeasonLiveNav";
+import { useNavActivityBadges } from "@/lib/nav-activity";
+import { NavActivityBadge } from "./NavActivityBadge";
+import { pickSeasonNavTone, SeasonLiveNavDot, SeasonLiveNavTag, useNavSeasonTick } from "./SeasonLiveNav";
 import { ThemePrefRow } from "./ThemeToggle";
 import { SmartLink } from "./SmartLink";
 
@@ -95,6 +97,7 @@ export function UserMenu({ className }: { className?: string }) {
 
   /* Prima di qualsiasi return: altrimenti React #310 (hooks in più dopo login). */
   const { tick: seasonTick, ready: seasonReady } = useNavSeasonTick();
+  const navActivity = useNavActivityBadges();
   void seasonTick;
 
   if (!ready && !user) {
@@ -125,7 +128,14 @@ export function UserMenu({ className }: { className?: string }) {
   const dashOpen = canOpenDashBacheca(staff, stickyOk);
   const soon = t("auth.comingSoon");
   const eventoLive = seasonReady && isEventoPublicWindowOpen();
-  const eventoOpen = isEventoHighStaff(staff) || isEventoPublicWindowOpen();
+  const eventoOpen = isEventoPublicWindowOpen();
+  const staffLinks = staff && user ? staffAccountNavFor(staff) : [];
+  const staffBadges = staffLinks.map((x) => navActivity.badgeFor(x.href)).filter(Boolean);
+  const accountTone = pickSeasonNavTone({
+    live: eventoLive || staffBadges.some((b) => b?.tone === "live"),
+    mid: staffBadges.some((b) => b?.tone === "mid"),
+    activity: staffBadges.some((b) => b?.tone === "new"),
+  });
 
   return (
     <div ref={box} className={cn("relative", className)}>
@@ -151,7 +161,8 @@ export function UserMenu({ className }: { className?: string }) {
           <span className="block max-w-[9rem] truncate text-[0.8rem] font-semibold text-crema">{user ? displayName(user) : t("auth.account")}</span>
           {user ? <span className="block max-w-[9rem] truncate text-[0.68rem] text-crema/55">@{user.username}</span> : null}
         </span>
-        <ChevronDown className={cn("hidden size-3.5 text-crema/50 transition sm:block", open && "rotate-180")} aria-hidden />
+        {accountTone ? <SeasonLiveNavDot className="self-center" tone={accountTone} /> : null}
+        <ChevronDown className={cn("hidden size-3.5 shrink-0 text-crema/50 transition sm:block", open && "rotate-180")} aria-hidden />
       </button>
 
       <AnimatePresence>
@@ -215,11 +226,11 @@ export function UserMenu({ className }: { className?: string }) {
                 <SoonRow icon={<MessageSquareText className="size-4" />} label={t("auth.bacheca")} soon={soon} />
               </>
             )}
-            {staff && user && (
+            {staffLinks.length ? (
               <>
                 <div className="my-1 border-t border-sand/10" />
                 <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-caramel">Area staff</p>
-                {staffAccountNavFor(staff).map((x) => {
+                {staffLinks.map((x) => {
                   const Icon =
                     x.href.startsWith("/seratafilm")
                       ? Clapperboard
@@ -238,11 +249,12 @@ export function UserMenu({ className }: { className?: string }) {
                       className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-crema/80 transition-[transform,background-color,color] duration-150 ease-out hover:bg-crema/8 hover:text-crema active:scale-[0.98]"
                     >
                       <Icon className="size-4" /> {x.label}
+                      <NavActivityBadge badge={navActivity.badgeFor(x.href)} />
                     </SmartLink>
                   );
                 })}
               </>
-            )}
+            ) : null}
 
             <div className="my-1 border-t border-sand/10" />
             <div className="px-2 py-1.5">

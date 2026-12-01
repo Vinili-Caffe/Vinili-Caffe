@@ -5,9 +5,9 @@ import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import { enableSeasonForces, subscribeSeasonForces } from "@/lib/site-effects";
 
-/** rosso per le cose importanti (in corso), verde per le novità */
-const TONES = { live: "#e24a3b", new: "#3fbf7f" } as const;
-type Tone = keyof typeof TONES;
+/** rosso = max (in corso), arancione = medio (novità), verde = ok (attività) */
+const TONES = { live: "#e24a3b", mid: "#e59a3c", new: "#3fbf7f" } as const;
+export type SeasonNavTone = keyof typeof TONES;
 
 /**
  * Dopo hydration: abilita override localStorage stagione e ricalcola badge.
@@ -33,10 +33,26 @@ export function useNavSeasonTick() {
   return { tick, ready };
 }
 
-/** Bollino «in corso» accanto ad Albero / Wrapped (stile tag sconti). */
-export function SeasonLiveNavTag({ className, label, tone = "live" }: { className?: string; label?: string; tone?: Tone }) {
+/** Un solo tono: live > mid > new. */
+export function pickSeasonNavTone(flags: { live?: boolean; mid?: boolean; activity?: boolean }): SeasonNavTone | null {
+  if (flags.live) return "live";
+  if (flags.mid) return "mid";
+  if (flags.activity) return "new";
+  return null;
+}
+
+/** Bollino «in corso» / novità accanto ai link. */
+export function SeasonLiveNavTag({
+  className,
+  label,
+  tone = "live",
+}: {
+  className?: string;
+  label?: string;
+  tone?: SeasonNavTone;
+}) {
   const { t } = useI18n();
-  const text = label || t("nav.inProgress");
+  const text = label || (tone === "mid" || tone === "new" ? t("nav.new") : t("nav.inProgress"));
   const ACCENT = TONES[tone];
   return (
     <span
@@ -56,14 +72,15 @@ export function SeasonLiveNavTag({ className, label, tone = "live" }: { classNam
   );
 }
 
-/** Punto esclamativo sul gruppo Giochi quando Albero o Wrapped sono live. */
-export function SeasonLiveNavDot({ className, tone = "live" }: { className?: string; tone?: Tone }) {
+/** Punto esclamativo (un tono alla volta sul trigger). */
+export function SeasonLiveNavDot({ className, tone = "live" }: { className?: string; tone?: SeasonNavTone }) {
   const { t } = useI18n();
   const ACCENT = TONES[tone];
+  const title = tone === "live" ? t("nav.inProgress") : t("nav.new");
   return (
     <span
       aria-hidden
-      title={tone === "new" ? t("nav.new") : t("nav.inProgress")}
+      title={title}
       className={cn(
         "relative inline-flex size-3.5 shrink-0 items-center justify-center rounded-full text-[0.65rem] font-black leading-none",
         className,

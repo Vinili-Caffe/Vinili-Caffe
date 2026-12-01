@@ -22,7 +22,7 @@ export function EventoSortGate({
   children: ReactNode;
 }) {
   const { ready, token, login } = useAuth();
-  const { ready: staffReady, highStaff } = useEventoStaffAccess();
+  const { ready: staffReady } = useEventoStaffAccess();
   const { ready: sortReady, needsSort, refresh } = useEventoSortGate();
   const router = useRouter();
 
@@ -62,7 +62,6 @@ export function EventoSortGate({
           <p className="mt-2 text-sm text-crema/65">
             Scegli la tua fazione. Finché non completi lo smistamento non vedi profilo, inventari né le altre
             attività.
-            {highStaff ? " (High Staff: anteprima bloccata finché non sei smistato.)" : ""}
           </p>
         </div>
         <SmistamentoQuiz onSorted={refresh} />

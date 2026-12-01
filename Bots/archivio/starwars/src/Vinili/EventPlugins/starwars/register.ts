@@ -22,6 +22,12 @@ function registerStarWarsPlugin(client?) {
   } catch (err) {
     global.logger?.warn?.("[EventPlugin:starwars] quiz malus loop:", err?.message || err);
   }
+  try {
+    const { startStarWarsEconomyChannelLockLoop } = require("../../Services/Community/starWarsEconomyChannelLockService") as typeof import("../../Services/Community/starWarsEconomyChannelLockService");
+    startStarWarsEconomyChannelLockLoop(client);
+  } catch (err) {
+    global.logger?.warn?.("[EventPlugin:starwars] economy channel lock:", err?.message || err);
+  }
   if (String(process.env.BOOT_VERBOSE || "").trim() === "1") {
     global.logger?.info?.("[EventPlugin:starwars] registered");
   }

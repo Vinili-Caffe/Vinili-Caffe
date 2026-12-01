@@ -2,7 +2,7 @@
 
 const { rollUtilityItemDrop } = require("./starWarsUtilityItemsCatalog") as typeof import("./starWarsUtilityItemsCatalog");
 
-/* Bilanciamento: exp delle casse /10 rispetto alla prima versione (niente livelli a catena). */
+/* Bilanciamento: exp delle casse /10 rispetto alla tabella crediti (niente livelli a catena). */
 const TABLES = Object.freeze({
   alpha: { credits: [10000, 110000], exp: [500, 5500] },
   beta: { credits: [110000, 200000], exp: [5500, 9500] },

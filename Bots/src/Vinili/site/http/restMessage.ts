@@ -300,10 +300,15 @@ function wrapChannel(raw?, guild?, clientRef?) {
             allow_multiselect: Boolean(payload.poll.allowMultiselect),
           };
         }
-        const files = await normalizeRestMessageFiles(payload.files);
-        if (files?.length) body.files = files;
       }
-      const created = await rest.post(Routes.channelMessages(channelId), { body });
+      /* file: opzione top-level di @discordjs/rest (mai dentro body, sennò prova fs.open sul path/URL). */
+      const files = await normalizeRestMessageFiles(
+        typeof payload === "string" ? null : payload?.files,
+      );
+      const created = await rest.post(Routes.channelMessages(channelId), {
+        body,
+        ...(files?.length ? { files } : {}),
+      });
       return wrapMessage(created, restClient, { channelId, channel });
     },
     setArchived: async (archived?, reason?) => {

@@ -104,8 +104,7 @@ function isStarWarsEventLive(client?, now = new Date(), guildId = null) {
   if (testId && gid && gid === testId) {
     return isStarWarsForceLiveOnTestGuild(client, guildId);
   }
-  // Senza guildId: live se finestra main aperta OPPURE staging test attivo (plugin/API).
-  if (!gid && cfg.testGuildForceLive && testId) return true;
+  // Senza guildId: live = finestra main (mai “live” solo perché lo staging test è acceso).
   const t = now instanceof Date ? now.getTime() : Date.now();
   return t >= cfg.startMs && t <= cfg.endMs;
 }

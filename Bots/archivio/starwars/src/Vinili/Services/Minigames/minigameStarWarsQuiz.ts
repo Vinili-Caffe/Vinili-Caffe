@@ -86,7 +86,7 @@ async function startStarWarsQuizGame(client?, cfg?, options: Record<string, any>
     resolveMalusForQuizStart,
     applyActiveMalusToPrepared,
   } = require("../Community/starWarsQuizMalusService") as typeof import("../Community/starWarsQuizMalusService");
-  const malus = await resolveMalusForQuizStart(client);
+  const malus = cfg?.__swMalus || (await resolveMalusForQuizStart(client));
   const display = applyActiveMalusToPrepared(prepared, malus);
 
   await sendMinigameRolePing(channel, cfg);

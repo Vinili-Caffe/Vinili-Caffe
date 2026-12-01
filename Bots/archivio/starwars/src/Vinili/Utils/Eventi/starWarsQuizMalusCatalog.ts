@@ -1,5 +1,5 @@
 /**
- * Malus quiz Star Wars — solo sul tipo starWarsQuiz.
+ * Malus Star Wars — applicabili a tutti i minigame del pool (quiz, pianeta, fast type, speciali, …).
  */
 "use strict";
 
@@ -61,7 +61,7 @@ const MALUS_CATALOG: MalusDef[] = [
     title: "Congelamento all'Hansicle",
     short: "3 utenti congelati",
     description:
-      "Congelamento **per fazione**: su **ogni fazione** prende **3 utenti a caso**. I congelati non possono rispondere ai quiz finché dura il congelamento.",
+      "Congelamento **per fazione**: su **ogni fazione** prende **3 utenti a caso**. I congelati non possono rispondere ai minigame finché dura il congelamento.",
     artUrl: malusArtUrl("hansicle"),
     transformsText: false,
     freezesUsers: true,
@@ -72,7 +72,7 @@ const MALUS_CATALOG: MalusDef[] = [
     title: "Campo di sospensione temporanea",
     short: "3 utenti congelati",
     description:
-      "Effetto **globale**: sospesi **3 utenti di una sola fazione** scelta a caso. I sospesi non possono rispondere ai quiz finché dura la sospensione.",
+      "Effetto **globale**: sospesi **3 utenti di una sola fazione** scelta a caso. I sospesi non possono rispondere ai minigame finché dura la sospensione.",
     artUrl: malusArtUrl("sospensione"),
     transformsText: false,
     freezesUsers: true,

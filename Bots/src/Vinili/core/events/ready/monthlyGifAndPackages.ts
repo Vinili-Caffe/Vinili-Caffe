@@ -19,15 +19,16 @@ function scheduleMonthlyGif(client?) {
         const channel = await getChannelSafe(client, channelId);
         if (!channel?.isTextBased?.()) return;
 
+        const gifUrl = "https://media.tenor.com/crZirRXKLuQAAAAC/manhdz2k9.gif";
+        const res = await fetch(gifUrl, { redirect: "follow" });
+        if (!res.ok) throw new Error(`monthly_gif_fetch_${res.status}`);
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (!buf.length) throw new Error("monthly_gif_empty");
+
         await channel.send({
           content: "@everyone",
           allowedMentions: { parse: ["everyone"] },
-          files: [
-            {
-              attachment: "https://media.tenor.com/crZirRXKLuQAAAAC/manhdz2k9.gif",
-              name: "monthly.gif",
-            },
-          ],
+          files: [{ attachment: buf, name: "monthly.gif" }],
         });
       }),
       { timezone: "Europe/Rome", noOverlap: true },

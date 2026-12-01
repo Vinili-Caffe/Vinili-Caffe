@@ -48,8 +48,19 @@ function isBenignDiscordMinigameError(err?) {
   return false;
 }
 
+/** Timeout/AbortController/undici: tipici su fetch esterni, non errori da spam in warn. */
+function isBenignNetworkAbort(err?) {
+  const name = String(err?.name || "");
+  if (name === "AbortError" || name === "TimeoutError") return true;
+  const code = String(err?.code || err?.cause?.code || "");
+  if (/^(ECONNABORTED|ETIMEDOUT|UND_ERR_ABORTED|UND_ERR_HEADERS_TIMEOUT|UND_ERR_BODY_TIMEOUT)$/i.test(code)) return true;
+  const msg = String(err?.message || err?.cause?.message || err || "");
+  return /operation was aborted|aborted|timeout of \d+ms exceeded|timed? ?out/i.test(msg);
+}
+
 function warnMinigame(err?) {
   if (isBenignDiscordMinigameError(err)) return;
+  if (isBenignNetworkAbort(err)) return;
   const msg = err?.message || err?.response?.data || String(err);
   if (typeof msg === "string") {
     if (msg.includes("treasure_hunt_react_failed:decoy")) return;
@@ -137,4 +148,4 @@ function is429Error(error?) {
   return status === 429 || (typeof msg === "string" && msg.includes("429"));
 }
 
-export = { logMinigameSpawn, logMaybeStartSkip, isBenignDiscordMinigameError, warnMinigame, noteSportsDb429, isSportsDbCoolingDown, logMinigameDebug, is429Error };
+export = { logMinigameSpawn, logMaybeStartSkip, isBenignDiscordMinigameError, isBenignNetworkAbort, warnMinigame, noteSportsDb429, isSportsDbCoolingDown, logMinigameDebug, is429Error };

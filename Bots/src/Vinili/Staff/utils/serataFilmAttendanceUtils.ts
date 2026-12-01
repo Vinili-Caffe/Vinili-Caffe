@@ -1,7 +1,5 @@
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js") as typeof import("discord.js");
 const { ActivityUserProfile } = require("../../Community/schemas/communitySchemas") as typeof import("../../Community/schemas/communitySchemas");
 const { isValidGuildUserId } = require("../../../shared/db/validateWriteIds") as typeof import("../../../shared/db/validateWriteIds");
-const { siteWorkflowUrl } = require("../../site/http/discordWorkflowUiGate") as typeof import("../../site/http/discordWorkflowUiGate");
 const TIME_ZONE = "Europe/Rome";
 const TARGET_WEEKDAY = 6;
 const ROME_PARTS_FORMATTER = new Intl.DateTimeFormat("en-GB", {
@@ -112,39 +110,49 @@ function getSerataFilmSaturdayKeyForSession(session?) {
   return getRomeSaturdayKeyForWeek(startedAt > 0 ? new Date(startedAt) : new Date());
 }
 
+/**
+ * Presenza = matrice staccata sul biglietto `/seratafilm`.
+ * Default assente; dopo lo strappo → presente e bloccato fino alla prossima settimana.
+ */
 function resolveSerataFilmAttendanceForWeek(staff?, now = new Date()) {
   const saturdayKey = getActiveSerataFilmAttendanceSaturdayKey(now);
   const keyMatch = String(staff?.serataFilmAttendanceSaturdayKey || "") === saturdayKey;
-  const declaredAbsent = keyMatch && staff?.serataFilmWillAttend === false;
+  const stubTorn = keyMatch && staff?.serataFilmWillAttend === true;
+  const canEdit = canEditSerataFilmAttendance(now, saturdayKey);
   return {
     saturdayKey,
-    willAttend: !declaredAbsent,
-    declaredAbsent,
-    editable: canEditSerataFilmAttendance(now, saturdayKey),
+    willAttend: stubTorn,
+    declaredAbsent: !stubTorn,
+    stubTorn,
+    /* si può solo strappare (non tornare assenti) */
+    editable: canEdit && !stubTorn,
   };
 }
 
+/** Assenza giustificata per auto-val: non ha staccato la matrice questa settimana. */
 function isSerataFilmAbsentExcused(staff?, saturdayKey?) {
-  if (!staff) return false;
-  if (String(staff.serataFilmAttendanceSaturdayKey || "") !== String(saturdayKey || "")) return false;
-  return staff.serataFilmWillAttend === false;
+  if (!staff) return true;
+  if (String(staff.serataFilmAttendanceSaturdayKey || "") !== String(saturdayKey || "")) return true;
+  return staff.serataFilmWillAttend !== true;
 }
 
+/** Stacca la matrice → presente bloccato. `willAttend: false` non è più ammesso (usa assenza di default). */
 async function setSerataFilmWillAttend(guildId?, userId?, willAttend?, now = new Date()) {
   if (!isValidGuildUserId(guildId, userId)) return { ok: false, code: "bad_input" };
   const saturdayKey = getActiveSerataFilmAttendanceSaturdayKey(now);
   if (!canEditSerataFilmAttendance(now, saturdayKey)) return { ok: false, code: "closed" };
-  if (willAttend === true) {
-    const unsetRes = await ActivityUserProfile.updateOne(
-      { guildId: String(guildId), userId: String(userId), "staff.serataFilmAttendanceSaturdayKey": saturdayKey },
-      { $unset: { "staff.serataFilmWillAttend": "", "staff.serataFilmAttendanceSaturdayKey": "" } },
-    ).catch(() => null);
-        if (!unsetRes) return { ok: false, code: "db_error" };
-    return { ok: true };
-  }
+  if (willAttend !== true) return { ok: false, code: "ticket_only" };
+
+  const existing = await ActivityUserProfile.findOne({ guildId: String(guildId), userId: String(userId) })
+    .select("staff.serataFilmAttendanceSaturdayKey staff.serataFilmWillAttend")
+    .lean()
+    .catch(() => null);
+  const sf = resolveSerataFilmAttendanceForWeek(existing?.staff || {}, now);
+  if (sf.stubTorn) return { ok: true, already: true };
+
   const setRes = await ActivityUserProfile.findOneAndUpdate(
     { guildId: String(guildId), userId: String(userId) },
-    { $set: { "staff.serataFilmAttendanceSaturdayKey": saturdayKey, "staff.serataFilmWillAttend": false } },
+    { $set: { "staff.serataFilmAttendanceSaturdayKey": saturdayKey, "staff.serataFilmWillAttend": true } },
     { upsert: true, setDefaultsOnInsert: true },
   ).catch(() => null);
   if (!setRes) return { ok: false, code: "db_error" };

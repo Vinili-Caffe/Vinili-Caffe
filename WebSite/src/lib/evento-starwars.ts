@@ -1,5 +1,6 @@
 /** Evento stagionale Star Wars — hub `/evento/` + sottopagine.
- *  Accesso: SOLO High Staff finché `EVENTO_PUBLIC_ENABLED` è false.
+ *  Accesso: finestra pubblica (`EVENTO_PUBLIC_ENABLED` + dopo `EVENTO_PUBLIC_OPEN`).
+ *  Niente anteprima High Staff — stessi orari per tutti.
  *  Pagine attività: calendariato a mezzogiorno Rome (allineato a starWarsEventCalendar).
  */
 
@@ -19,7 +20,7 @@ export const EVENTO_CHROME_BYPASS = true;
 /**
  * Master switch sito: con true la finestra pubblica si apre da sola
  * il 1° dic 12:00 Rome (`EVENTO_PUBLIC_OPEN`) e chiude il 28 feb 21:00.
- * Prima di quella data resta chiuso al pubblico (solo High Staff).
+ * Prima di quella data resta chiuso per tutti (anche High Staff).
  * Allineato a `starWarsEvent.publicEnabled` sul bot.
  */
 export const EVENTO_PUBLIC_ENABLED = true;
@@ -44,17 +45,17 @@ export const EVENTO_PUBLIC_CLOSE = {
   minute: 0,
 } as const;
 
-/** Fazioni smistamento (analoghe alle case Hogwarts). */
+/** Fazioni smistamento — nomi EN allineati ai ruoli/canali Discord stagionali. */
 export const EVENTO_FACTIONS = [
   {
     id: "repubblica",
-    name: "Repubblica",
-    blurb: "Ordine, senato e flotta della Repubblica Galattica.",
+    name: "Republic",
+    blurb: "Order, senate and fleet of the Galactic Republic.",
   },
   {
     id: "separatisti",
-    name: "Separatisti",
-    blurb: "Confederazione dei Sistemi Indipendenti.",
+    name: "Separatists",
+    blurb: "Confederacy of Independent Systems.",
   },
 ] as const;
 
@@ -77,7 +78,7 @@ export type EventoNavItem = {
   label: string;
   teaser: string;
   soon?: boolean;
-  /** Visibile/aperta al pubblico dopo EVENTO_PUBLIC_OPEN (oltre che High Staff). */
+  /** Visibile/aperta dopo EVENTO_PUBLIC_OPEN. */
   publicFromOpen?: boolean;
   /** Se true, richiede anche la finestra feature (mezzogiorno). */
   featureGated?: boolean;
@@ -231,7 +232,7 @@ export function isEventoClassificheGraceOpen(now = new Date()): boolean {
 
 /**
  * Immersione UI SW (token/hero/chrome): dall’apertura Rome (1 dic 12:00) fino alla chiusura stagione.
- * Indipendente da `EVENTO_PUBLIC_ENABLED` — serve anche a HS in anteprima dicembre.
+ * Allineata alla finestra pubblica (niente anteprima HS).
  */
 export function isEventoImmersionActive(now = new Date()): boolean {
   if (!isEventoSeasonOpen(now)) return false;
@@ -259,16 +260,14 @@ export function isEventoAvventoEnded(now = new Date()): boolean {
 /**
  * Hub: avvento + switcher.
  * - 1–25 dic: sì
- * - prima del 1 dic: solo High Staff (anteprima)
- * - dal 26 dic: no (solo attività)
+ * - fuori stagione avvento: no
  */
 export function canShowEventoAvventoOnHub(
-  access: Pick<StaffAccess, "isHighStaff" | "canManage"> & { highStaff?: boolean } | null | undefined,
+  _access?: Pick<StaffAccess, "isHighStaff" | "canManage"> & { highStaff?: boolean } | null,
   now = new Date(),
 ): boolean {
   if (isEventoAvventoEnded(now)) return false;
-  if (isEventoAvventoSeasonOpen(now)) return true;
-  return isEventoHighStaff(access);
+  return isEventoAvventoSeasonOpen(now);
 }
 
 /** Feature calendar (mezzogiorno) — hub/fazione fino a chiusura evento; avvento solo in stagione. */
@@ -298,41 +297,39 @@ export function isEventoPagePublic(pageId: EventoPageId): boolean {
 }
 
 /**
- * High Staff sempre (anteprima).
- * Pubblico: finestra evento + pagina public + feature calendar sbloccata.
+ * Stessi orari per tutti: finestra evento + pagina public + feature calendar sbloccata.
+ * Nessuna anteprima High Staff.
  */
 export function canAccessEventoPage(
   pageId: EventoPageId,
-  access: Pick<StaffAccess, "isHighStaff" | "canManage"> & { highStaff?: boolean } | null | undefined,
+  _access?: Pick<StaffAccess, "isHighStaff" | "canManage"> & { highStaff?: boolean } | null,
   now = new Date(),
 ): boolean {
-  /* Chiusura totale 28 feb 21:00 — anche High Staff; solo le classifiche restano 24 ore. */
+  /* Chiusura totale 28 feb 21:00 — solo le classifiche restano 24 ore. */
   if (!isEventoSeasonOpen(now)) return pageId === "classifiche" && isEventoClassificheGraceOpen(now);
-  /* Avvento: chiuso dal 26; prima del 1 dic solo HS; in stagione ok. */
   if (pageId === "avvento") {
     if (isEventoAvventoEnded(now)) return false;
-    if (!isEventoAvventoSeasonOpen(now) && !isEventoHighStaff(access)) return false;
+    if (!isEventoAvventoSeasonOpen(now)) return false;
   }
-  if (isEventoHighStaff(access)) return true;
   if (!isEventoPublicWindowOpen(now)) return false;
   if (!isEventoPagePublic(pageId)) return false;
   return isEventoFeatureUnlocked(pageId, now);
 }
 
-/** Voce menu sito: SOON finché non HS e non è aperta la finestra pubblica. */
+/** Voce menu sito: SOON finché non è aperta la finestra pubblica. */
 export function canSeeEventoInNav(
-  access: Pick<StaffAccess, "isHighStaff" | "canManage"> & { highStaff?: boolean } | null | undefined,
+  _access?: Pick<StaffAccess, "isHighStaff" | "canManage"> & { highStaff?: boolean } | null,
   now = new Date(),
 ): boolean {
   if (!isEventoSeasonOpen(now)) return isEventoClassificheGraceOpen(now);
-  return isEventoHighStaff(access) || isEventoPublicWindowOpen(now);
+  return isEventoPublicWindowOpen(now);
 }
 
 export type EventoNavItemView = EventoNavItem & { locked: boolean };
 
-/** Tutte le voci evento: blur se non ancora aperte; spariscono a fine finestra (HS le tiene). */
+/** Tutte le voci evento: blur se non ancora aperte; spariscono a fine finestra. */
 export function eventoNavForViewer(
-  access: Pick<StaffAccess, "isHighStaff" | "canManage"> & { highStaff?: boolean } | null | undefined,
+  _access?: Pick<StaffAccess, "isHighStaff" | "canManage"> & { highStaff?: boolean } | null,
   now = new Date(),
 ): EventoNavItemView[] {
   if (!isEventoSeasonOpen(now)) {
@@ -340,14 +337,11 @@ export function eventoNavForViewer(
       ? EVENTO_NAV.filter((item) => item.id === "classifiche").map((item) => ({ ...item, locked: false }))
       : [];
   }
-  const hs = isEventoHighStaff(access);
   const pub = isEventoPublicWindowOpen(now);
   return EVENTO_NAV.map((item) => {
-    const unlocked = hs || (pub && isEventoPagePublic(item.id) && isEventoFeatureUnlocked(item.id, now));
+    const unlocked = pub && isEventoPagePublic(item.id) && isEventoFeatureUnlocked(item.id, now);
     return { ...item, locked: !unlocked };
   }).filter((item) => {
-    /* HS: tutte le voci evento sbloccate (anche fuori calendario). */
-    if (hs) return true;
     if (isEventoFeatureEnded(item.id, now)) return false;
     if (!pub) return false;
     if (!item.publicFromOpen) return false;

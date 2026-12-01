@@ -66,6 +66,16 @@ function isoDate(year: number, month: number, day: number) {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+function romeTodayIso(now = new Date()) {
+  const r = romeParts(now);
+  return isoDate(r.year, r.month, r.day);
+}
+
+/** Giorni dopo oggi (Rome): contenuti blurrati finché non arrivano. */
+function isFutureIso(iso: string, now = new Date()) {
+  return iso > romeTodayIso(now);
+}
+
 /** Lunedì=0 … Domenica=6 per una data UTC midnight. */
 function mondayIndex(year: number, month: number, day: number) {
   const wd = new Date(Date.UTC(year, month - 1, day)).getUTCDay(); // 0=Dom
@@ -182,37 +192,59 @@ export function EventoMonthCalendar({ embedded = false }: { embedded?: boolean }
           const bucket = byDate.get(c.iso);
           const lines = linesForDay(bucket);
           const has = lines.length > 0;
+          const future = isFutureIso(c.iso);
+          const spoilersHidden = future && has;
           return (
             <li
               key={c.key}
               className={cn(
-                "flex min-h-[4.5rem] flex-col rounded-lg p-1.5 ring-1 sm:min-h-[5.25rem] sm:p-2",
+                "relative flex min-h-[4.5rem] flex-col overflow-hidden rounded-lg p-1.5 ring-1 sm:min-h-[5.25rem] sm:p-2",
                 c.today
                   ? "bg-[#2ea8ff]/15 ring-[#2ea8ff]/55"
-                  : has
-                    ? "bg-black/35 ring-[#c9a227]/25"
-                    : "bg-black/20 ring-white/5",
+                  : spoilersHidden
+                    ? "bg-black/40 ring-white/10"
+                    : has
+                      ? "bg-black/35 ring-[#c9a227]/25"
+                      : "bg-black/20 ring-white/5",
               )}
+              aria-label={
+                spoilersHidden
+                  ? `${c.day} dicembre — attività ancora nascosta`
+                  : undefined
+              }
             >
               <span
                 className={cn(
-                  "text-[0.7rem] font-semibold tabular-nums",
+                  "relative z-[1] text-[0.7rem] font-semibold tabular-nums",
                   c.today ? "text-[#7dd3fc]" : "text-crema/55",
                 )}
               >
                 {c.day}
               </span>
-              <ul className="mt-0.5 space-y-0.5">
-                {lines.map((line) => (
-                  <li
-                    key={line}
-                    className="line-clamp-2 text-[0.5rem] leading-snug text-crema/75 sm:text-[0.55rem]"
-                    title={line}
+              {has ? (
+                <div className="relative mt-0.5 min-h-0 flex-1">
+                  {spoilersHidden ? (
+                    <div className="pointer-events-none absolute inset-0 z-[1] backdrop-blur-[5px]" aria-hidden />
+                  ) : null}
+                  <ul
+                    className={cn(
+                      "space-y-0.5",
+                      spoilersHidden && "select-none opacity-50 blur-[2.5px]",
+                    )}
+                    aria-hidden={spoilersHidden || undefined}
                   >
-                    {line}
-                  </li>
-                ))}
-              </ul>
+                    {lines.map((line) => (
+                      <li
+                        key={line}
+                        className="line-clamp-2 text-[0.5rem] leading-snug text-crema/75 sm:text-[0.55rem]"
+                        title={spoilersHidden ? undefined : line}
+                      >
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </li>
           );
         })}

@@ -199,10 +199,18 @@ async function startFastTypeGame(client?, cfg?) {
 
   if (cfg.roleId)
     await sendMinigameRolePing(channel, cfg);
+  const malus = shouldUseStarWarsTheme(cfg) ? cfg?.__swMalus || null : null;
+  let displayPhrase = phrase;
+  if (malus?.def?.transformsText) {
+    try {
+      const { applyMalusToSingleText } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizMalusService");
+      displayPhrase = applyMalusToSingleText(malus, phrase);
+    } catch (_) {}
+  }
   const { attachment: fastTypeAttachment, backgroundUrl: fastTypeSwBg } = await resolveMinigamePromptAttachment(
     cfg,
     "Scrivi la frase",
-    [phrase],
+    [displayPhrase],
     "fast_type",
     client,
   );
@@ -210,10 +218,11 @@ async function startFastTypeGame(client?, cfg?) {
   if (fastTypeAttachment) {
     fastTypeEmbed.setImage(`attachment://${fastTypeAttachment.name}`);
   }
+  if (malus?.def?.title) fastTypeEmbed.setFooter({ text: `Malus: ${malus.def.title}` });
   const gameMessage = await sendMinigameMessage(
     channel,
     { embeds: [fastTypeEmbed], files: fastTypeAttachment ? [fastTypeAttachment] : [] },
-    { type: "fastType", kind: "start", vars: minigameDraftVars(channel, { exp: rewardExp, durationMs, phrase }) },
+    { type: "fastType", kind: "start", vars: minigameDraftVars(channel, { exp: rewardExp, durationMs, phrase: displayPhrase }) },
   ).catch(() => null);
 
   const timeout = setTimeout(async () => { const game = activeGames.get(channelId); if (!game) return; await sendMinigameTimeoutAndClose(client, cfg, channelId, channel, game, buildTimeoutFastTypeEmbed(game.phrase)); }, durationMs); timeout.unref?.();
@@ -221,9 +230,16 @@ async function startFastTypeGame(client?, cfg?) {
   activeGames.set(channelId, {
     type: "fastType",
     phrase,
+    displayPhrase,
     normalizedPhrase: normalizeCountryName(phrase),
     rewardExp,
     swBackgroundUrl: fastTypeSwBg || null,
+    malusId: malus?.malusId || null,
+    malusTitle: malus?.def?.title || null,
+    frozenUserIds: Array.isArray(malus?.frozenUserIds) ? malus.frozenUserIds : [],
+    geoFactionId: malus?.geoFactionId || malus?.focusFaction || null,
+    geonosianCorrectIds: [],
+    swMalusAttached: Boolean(malus),
     startedAt: Date.now(),
     endsAt: Date.now() + durationMs,
     timeout,
@@ -235,7 +251,9 @@ async function startFastTypeGame(client?, cfg?) {
     type: "fastType",
     target: JSON.stringify({
       phrase,
+      displayPhrase,
       normalizedPhrase: normalizeCountryName(phrase),
+      malusId: malus?.malusId || null,
     }),
     rewardExp,
     startedAt: new Date(),
@@ -297,12 +315,21 @@ async function startHangmanGame(client?, cfg?) {
 
   if (cfg.roleId)
     await sendMinigameRolePing(channel, cfg);
+  const hangmanMalus = shouldUseStarWarsTheme(cfg) ? cfg?.__swMalus || null : null;
   const guessedLetters = [];
   const maskedWord = maskHangmanWord(word, new Set(guessedLetters));
+  let hangmanLines = [maskedWord, `Errori: 0/${maxMisses}`];
+  if (hangmanMalus?.def?.transformsText) {
+    try {
+      const { applyMalusToTextLines } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizMalusService");
+      /* Solo la riga errori/testo guida: la maschera lettere resta leggibile. */
+      hangmanLines = [maskedWord, applyMalusToTextLines(hangmanMalus, [`Errori: 0/${maxMisses}`])[0]];
+    } catch (_) {}
+  }
   const { attachment: hangmanAttachment, backgroundUrl: hangmanSwBg } = await resolveMinigamePromptAttachment(
     cfg,
     "Impiccato",
-    [maskedWord, `Errori: 0/${maxMisses}`],
+    hangmanLines,
     "hangman",
     client,
   );
@@ -311,6 +338,7 @@ async function startHangmanGame(client?, cfg?) {
   if (hangmanAttachment) {
     hangmanEmbed.setImage(`attachment://${hangmanAttachment.name}`);
   }
+  if (hangmanMalus?.def?.title) hangmanEmbed.setFooter({ text: `Malus: ${hangmanMalus.def.title}` });
   const hangmanPrompt = `Scrivi una lettera o prova la parola intera per ottenere **${rewardExp} exp**.`;
   const gameMessage = await sendMinigameMessage(
     channel,
@@ -340,6 +368,12 @@ async function startHangmanGame(client?, cfg?) {
     maxMisses,
     rewardExp,
     swBackgroundUrl: hangmanSwBg || null,
+    malusId: hangmanMalus?.malusId || null,
+    malusTitle: hangmanMalus?.def?.title || null,
+    frozenUserIds: Array.isArray(hangmanMalus?.frozenUserIds) ? hangmanMalus.frozenUserIds : [],
+    geoFactionId: hangmanMalus?.geoFactionId || hangmanMalus?.focusFaction || null,
+    geonosianCorrectIds: [],
+    swMalusAttached: Boolean(hangmanMalus),
     startedAt: Date.now(),
     endsAt: Date.now() + durationMs,
     timeout,
@@ -354,6 +388,7 @@ async function startHangmanGame(client?, cfg?) {
       guessedLetters,
       misses: 0,
       maxMisses,
+      malusId: hangmanMalus?.malusId || null,
       userMisses: {},
       swBackgroundUrl: hangmanSwBg || null,
     }),

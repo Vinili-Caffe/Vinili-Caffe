@@ -18,7 +18,7 @@ export default function Page() {
       heroKicker="Serata film"
       heroTitle="Accesso"
       heroAccent="richiesto"
-      heroText="Serve il login Discord (High Staff) per la serata film."
+      heroText="Serve il login Discord come staff per la serata film."
     >
       <SerataBoard />
     </SerataFilmShell>

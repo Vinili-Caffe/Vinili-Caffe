@@ -60,7 +60,7 @@ export function navLinkLocked(
   opts: { highStaff?: boolean; eventoNavOpen?: boolean } = {},
 ): boolean {
   if (l.gate === "highStaff") return !opts.highStaff;
-  if (l.gate === "evento") return !(opts.highStaff || opts.eventoNavOpen);
+  if (l.gate === "evento") return !opts.eventoNavOpen;
   /* Albero / Wrapped / Propositi: pubblici in stagione; fuori stagione solo high staff (link normali, niente SOON). */
   if (l.gate === "albero") return !(opts.highStaff || isAlberoSeason());
   if (l.gate === "wrapped") return !(opts.highStaff || isWrappedSeason());
@@ -265,7 +265,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { labelKey: "nav.quiz", href: page("/quiz/"), hintKey: "nav.hint.quiz", isNew: true },
       { labelKey: "nav.albero", href: page("/albero/"), hintKey: "nav.hint.albero", gate: "albero" },
       { labelKey: "nav.wrapped", href: page("/wrapped/"), hintKey: "nav.hint.wrapped", gate: "wrapped" },
-      { labelKey: "nav.evento", href: page("/evento/"), hintKey: "nav.hint.evento", gate: "evento" },
     ],
   },
   {

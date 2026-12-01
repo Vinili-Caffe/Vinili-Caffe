@@ -8,6 +8,7 @@ import { Check, Diamond, Info, Maximize2, Minimize2, RotateCcw, TriangleAlert } 
 import { SmartLink } from "@/components/SmartLink";
 import { Checkbox, confirmDialog } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { discordPlainText } from "@/lib/discord-plain";
 import { page } from "@/lib/site";
 
 export const fieldClass =
@@ -707,7 +708,7 @@ export function DashToast({ toast }: { toast: { msg: string; err: boolean } | nu
             )}
           >
             <span className={cn("size-2 shrink-0 rounded-full", toast.err ? "bg-[#fff0ec]" : "bg-[#7fc48c]")} aria-hidden />
-            <span className="text-center">{toast.msg}</span>
+            <span className="text-center">{discordPlainText(toast.msg)}</span>
           </motion.div>
         ) : null}
       </AnimatePresence>

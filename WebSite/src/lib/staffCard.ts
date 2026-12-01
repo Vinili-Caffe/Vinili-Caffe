@@ -263,7 +263,24 @@ export const loadPauseReview = (token: string, userId: string) =>
 export const decidePause = (token: string, userId: string, pauseId: string, action: "accept" | "reject" | "cancel") =>
   call<{ message?: string }>("/webhooks/site-staff-workflows", token, { queue: "pause", action, id: pauseId, pauseId, userId });
 
-export const setSerataFilm = (token: string, willAttend: boolean) => call<{ willAttend?: boolean }>("/webhooks/site-staff-seratafilm", token, { willAttend });
+export type SerataFilmAttendance = {
+  saturdayKey?: string | null;
+  willAttend?: boolean;
+  declaredAbsent?: boolean;
+  stubTorn?: boolean;
+  editable?: boolean;
+};
+
+export const loadSerataFilmAttendance = (token: string) =>
+  call<SerataFilmAttendance>("/webhooks/site-staff-seratafilm", token);
+
+/** Stacca la matrice → presente bloccato. */
+export const tearSerataFilmStub = (token: string) =>
+  call<SerataFilmAttendance>("/webhooks/site-staff-seratafilm", token, { tear: true, willAttend: true });
+
+/** @deprecated usa tearSerataFilmStub — la presenza non è più un toggle manuale. */
+export const setSerataFilm = (token: string, willAttend: boolean) =>
+  call<SerataFilmAttendance>("/webhooks/site-staff-seratafilm", token, willAttend ? { tear: true, willAttend: true } : { willAttend: false });
 
 /* ── etichette ── */
 

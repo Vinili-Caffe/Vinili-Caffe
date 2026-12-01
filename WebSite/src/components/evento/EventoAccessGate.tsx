@@ -39,7 +39,7 @@ function setEventoHold() {
 
 type GateVerdict = "loading" | "allow" | "deny";
 
-/** Gate: HS sempre; pubblico dal 1° dic solo su pagine `publicFromOpen`.
+/** Gate: finestra pubblica + pagine `publicFromOpen` (niente anteprima HS).
  *  Non decide “deny” finché auth + staff non sono pronti (anti bounce → home). */
 export function EventoAccessGate({
   pageId,
@@ -98,7 +98,7 @@ export function EventoAccessGate({
       };
     }
 
-    // Evento ancora HS-only: senza login → deny (dopo auth ready)
+    // Fuori finestra pubblica: senza login → deny (dopo auth ready)
     if (!token) {
       finishDeny();
       return () => {

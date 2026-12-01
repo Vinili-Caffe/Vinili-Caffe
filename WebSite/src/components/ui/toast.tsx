@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { discordPlainText } from "@/lib/discord-plain";
 import { createStore } from "./store";
 
 /**
@@ -89,7 +90,7 @@ export function hideLoadLinger(ms = 450) {
 
 export function showToast(message: string, isError = false, opts: ToastOptions = {}) {
   if (typeof window === "undefined") return;
-  const text = String(message ?? "").trim();
+  const text = discordPlainText(String(message ?? ""));
   if (!text) {
     hideToast();
     return;

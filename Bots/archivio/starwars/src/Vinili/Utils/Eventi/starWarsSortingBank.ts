@@ -9,15 +9,15 @@ const FACTIONS = Object.freeze(["repubblica", "separatisti"]);
 const FACTION_META = Object.freeze({
   repubblica: {
     id: "repubblica",
-    label: "Repubblica",
-    motto: "Ordine, senato e flotta della Repubblica Galattica.",
+    label: "Republic",
+    motto: "Order, senate and fleet of the Galactic Republic.",
     primary: "#2f6fed",
     accent: "#f0e6c8",
   },
   separatisti: {
     id: "separatisti",
-    label: "Separatisti",
-    motto: "Indipendenza dei sistemi e potenza dei droidi.",
+    label: "Separatists",
+    motto: "System independence and droid power.",
     primary: "#8b1a1a",
     accent: "#c9a227",
   },

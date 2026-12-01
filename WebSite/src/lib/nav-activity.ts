@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { SeasonNavTone } from "@/components/SeasonLiveNav";
+import type { NavActivityBadgeInfo } from "@/components/NavActivityBadge";
 import { useAuth } from "@/lib/auth";
 import { useLiveRefresh } from "@/lib/use-live-refresh";
 
@@ -22,7 +24,11 @@ export type NavActivityPath = (typeof NAV_ACTIVITY_PATHS)[keyof typeof NAV_ACTIV
 type NavActivitySummary = {
   confessionaleLatestAt: number;
   feedbackLatestAt: number;
+  feedbackUserReplyAt: number;
+  isFeedbackStaff: boolean;
   reviewsLatestAt: number;
+  reviewsUserReplyAt: number;
+  isReviewsStaff: boolean;
   bachecaLatestAt: number;
   quizDayStartAt: number;
   wrappedMonthStartAt: number;
@@ -30,6 +36,7 @@ type NavActivitySummary = {
   compitiMonthStartAt: number;
   voteCanVote: boolean;
   ticketsUnclaimed: number;
+  ticketsUserUnread: number;
   isTicketStaff: boolean;
 };
 
@@ -173,7 +180,11 @@ async function loadActivitySummary(token?: string | null): Promise<NavActivitySu
     return {
       confessionaleLatestAt: Number(j.confessionaleLatestAt) || 0,
       feedbackLatestAt: Number(j.feedbackLatestAt) || 0,
+      feedbackUserReplyAt: Number(j.feedbackUserReplyAt) || 0,
+      isFeedbackStaff: Boolean(j.isFeedbackStaff),
       reviewsLatestAt: Number(j.reviewsLatestAt) || 0,
+      reviewsUserReplyAt: Number(j.reviewsUserReplyAt) || 0,
+      isReviewsStaff: Boolean(j.isReviewsStaff),
       bachecaLatestAt: Number(j.bachecaLatestAt) || 0,
       quizDayStartAt: Number(j.quizDayStartAt) || 0,
       wrappedMonthStartAt: Number(j.wrappedMonthStartAt) || 0,
@@ -181,6 +192,7 @@ async function loadActivitySummary(token?: string | null): Promise<NavActivitySu
       compitiMonthStartAt: Number(j.compitiMonthStartAt) || 0,
       voteCanVote: Boolean(j.voteCanVote),
       ticketsUnclaimed: Math.max(0, Number(j.ticketsUnclaimed) || 0),
+      ticketsUserUnread: Math.max(0, Number(j.ticketsUserUnread) || 0),
       isTicketStaff: Boolean(j.isTicketStaff),
     };
   } catch {
@@ -195,10 +207,14 @@ function isNewer(latestAt: number, seenAt: number) {
 export type NavActivityFlags = {
   ready: boolean;
   byPath: Partial<Record<NavActivityPath, boolean>>;
+  badgeByPath: Partial<Record<NavActivityPath, Exclude<NavActivityBadgeInfo, null>>>;
   hasPath: (href?: string | null) => boolean;
+  badgeFor: (href?: string | null) => NavActivityBadgeInfo;
   hasAnyIn: (hrefs: Array<string | null | undefined>) => boolean;
   /** Prima visita fatta → nasconde isNew «Novità». */
   hasVisited: (href?: string | null) => boolean;
+  /** Ticket: staff unclaimed o messaggi non letti per chi ha aperto. */
+  ticketsAlert: boolean;
 };
 
 export function useNavActivityBadges(): NavActivityFlags {
@@ -253,56 +269,94 @@ export function useNavActivityBadges(): NavActivityFlags {
     topics: ["confessionale", "suggestions", "reviews", "bacheca", "vote", "tickets"],
   });
 
-  const byPath = useMemo(() => {
-    const out: Partial<Record<NavActivityPath, boolean>> = {};
+  const badgeByPath = useMemo(() => {
+    const out: Partial<Record<NavActivityPath, Exclude<NavActivityBadgeInfo, null>>> = {};
     if (!summary) return out;
-    out[NAV_ACTIVITY_PATHS.confessionale] = isNewer(
-      summary.confessionaleLatestAt,
-      Number(seen[NAV_ACTIVITY_PATHS.confessionale]) || 0,
-    );
-    out[NAV_ACTIVITY_PATHS.feedback] = isNewer(
-      summary.feedbackLatestAt,
-      Number(seen[NAV_ACTIVITY_PATHS.feedback]) || 0,
-    );
-    out[NAV_ACTIVITY_PATHS.reviews] = isNewer(
-      summary.reviewsLatestAt,
-      Number(seen[NAV_ACTIVITY_PATHS.reviews]) || 0,
-    );
-    out[NAV_ACTIVITY_PATHS.bacheca] = isNewer(
-      summary.bachecaLatestAt,
-      Number(seen[NAV_ACTIVITY_PATHS.bacheca]) || 0,
-    );
-    /* Giochi del giorno: nuovo giorno Rome 00:00 → ! finché non apri /quiz/ */
-    out[NAV_ACTIVITY_PATHS.quiz] = isNewer(
-      summary.quizDayStartAt,
-      Number(seen[NAV_ACTIVITY_PATHS.quiz]) || 0,
-    );
-    /* Wrapped mensile: 1° del mese Rome 00:00 → ! finché non apri /wrapped/ */
-    out[NAV_ACTIVITY_PATHS.wrapped] = isNewer(
-      summary.wrappedMonthStartAt,
-      Number(seen[NAV_ACTIVITY_PATHS.wrapped]) || 0,
-    );
-    /* Compiti: nuova settimana ISO o nuovo mese Rome → ! finché non apri /staff/compiti/ */
-    {
-      const seenAt = Number(seen[NAV_ACTIVITY_PATHS.compiti]) || 0;
-      out[NAV_ACTIVITY_PATHS.compiti] = Boolean(
-        token &&
-          (isNewer(summary.compitiWeekStartAt, seenAt) || isNewer(summary.compitiMonthStartAt, seenAt)),
-      );
+
+    const put = (path: NavActivityPath, tone: SeasonNavTone, label?: string) => {
+      out[path] = label ? { tone, label } : { tone };
+    };
+
+    if (isNewer(summary.confessionaleLatestAt, Number(seen[NAV_ACTIVITY_PATHS.confessionale]) || 0)) {
+      put(NAV_ACTIVITY_PATHS.confessionale, "new");
     }
-    out[NAV_ACTIVITY_PATHS.vote] = Boolean(token && summary.voteCanVote);
-    out[NAV_ACTIVITY_PATHS.tickets] = Boolean(
-      token && summary.isTicketStaff && summary.ticketsUnclaimed > 0,
-    );
+    if (isNewer(summary.bachecaLatestAt, Number(seen[NAV_ACTIVITY_PATHS.bacheca]) || 0)) {
+      put(NAV_ACTIVITY_PATHS.bacheca, "new");
+    }
+    if (isNewer(summary.quizDayStartAt, Number(seen[NAV_ACTIVITY_PATHS.quiz]) || 0)) {
+      put(NAV_ACTIVITY_PATHS.quiz, "new");
+    }
+    if (isNewer(summary.wrappedMonthStartAt, Number(seen[NAV_ACTIVITY_PATHS.wrapped]) || 0)) {
+      put(NAV_ACTIVITY_PATHS.wrapped, "new");
+    }
+
+    /* Feedback: rosso staff, verde utente con risposta */
+    {
+      const seenAt = Number(seen[NAV_ACTIVITY_PATHS.feedback]) || 0;
+      if (summary.isFeedbackStaff && isNewer(summary.feedbackLatestAt, seenAt)) {
+        put(NAV_ACTIVITY_PATHS.feedback, "live");
+      } else if (!summary.isFeedbackStaff && isNewer(summary.feedbackUserReplyAt, seenAt)) {
+        put(NAV_ACTIVITY_PATHS.feedback, "new");
+      }
+    }
+
+    /* Recensioni: rosso staff, verde autore con risposta server */
+    {
+      const seenAt = Number(seen[NAV_ACTIVITY_PATHS.reviews]) || 0;
+      if (summary.isReviewsStaff && isNewer(summary.reviewsLatestAt, seenAt)) {
+        put(NAV_ACTIVITY_PATHS.reviews, "live");
+      } else if (!summary.isReviewsStaff && isNewer(summary.reviewsUserReplyAt, seenAt)) {
+        put(NAV_ACTIVITY_PATHS.reviews, "new");
+      }
+    }
+
+    /* Compiti: arancione + testo settimana/mese */
+    if (token) {
+      const seenAt = Number(seen[NAV_ACTIVITY_PATHS.compiti]) || 0;
+      const weekNew = isNewer(summary.compitiWeekStartAt, seenAt);
+      const monthNew = isNewer(summary.compitiMonthStartAt, seenAt);
+      if (weekNew || monthNew) {
+        const preferMonth =
+          monthNew && (!weekNew || summary.compitiMonthStartAt >= summary.compitiWeekStartAt);
+        put(NAV_ACTIVITY_PATHS.compiti, "mid", preferMonth ? "Nuovo mese" : "Nuova settimana");
+      }
+    }
+
+    /* Vota: arancione se può votare */
+    if (token && summary.voteCanVote) {
+      put(NAV_ACTIVITY_PATHS.vote, "mid");
+    }
+
+    /* Ticket: rosso — staff unclaimed oppure opener con messaggi non letti */
+    if (
+      token &&
+      ((summary.isTicketStaff && summary.ticketsUnclaimed > 0) || summary.ticketsUserUnread > 0)
+    ) {
+      put(NAV_ACTIVITY_PATHS.tickets, "live");
+    }
+
     return out;
   }, [summary, seen, token]);
 
-  const hasPath = useCallback(
-    (href?: string | null) => {
+  const byPath = useMemo(() => {
+    const out: Partial<Record<NavActivityPath, boolean>> = {};
+    for (const [k, v] of Object.entries(badgeByPath)) {
+      if (v) out[k as NavActivityPath] = true;
+    }
+    return out;
+  }, [badgeByPath]);
+
+  const badgeFor = useCallback(
+    (href?: string | null): NavActivityBadgeInfo => {
       const p = navActivityPathFromHref(href);
-      return Boolean(p && byPath[p]);
+      return p ? badgeByPath[p] || null : null;
     },
-    [byPath],
+    [badgeByPath],
+  );
+
+  const hasPath = useCallback(
+    (href?: string | null) => Boolean(badgeFor(href)),
+    [badgeFor],
   );
 
   const hasAnyIn = useCallback(
@@ -318,5 +372,7 @@ export function useNavActivityBadges(): NavActivityFlags {
     [seen],
   );
 
-  return { ready, byPath, hasPath, hasAnyIn, hasVisited };
+  const ticketsAlert = Boolean(byPath[NAV_ACTIVITY_PATHS.tickets]);
+
+  return { ready, byPath, badgeByPath, hasPath, badgeFor, hasAnyIn, hasVisited, ticketsAlert };
 }

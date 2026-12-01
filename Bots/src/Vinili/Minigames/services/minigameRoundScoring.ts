@@ -237,6 +237,18 @@ async function handleMinigameWin(message?, game?, cfg?) {
   };
   const channelId = String(clearCfg.channelId || "");
 
+  // Malus SW (freeze/geonosiana) su tutti i minigame non-quiz (il quiz ha già il gate proprio)
+  if (game?.malusId && String(game.type || "") !== "starWarsQuiz") {
+    try {
+      const { evaluateStarWarsQuizAnswerGates } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizMalusService");
+      const gate = await evaluateStarWarsQuizAnswerGates(message, game, true);
+      if (gate?.blocked || gate?.pendingTeam) return;
+      if (gate?.teamReady && Array.isArray(gate.correctUserIds)) {
+        game.geonosianCorrectIds = gate.correctUserIds;
+      }
+    } catch (_) {}
+  }
+
   // Claim SINCRONO prima di qualsiasi await: evita multi-vincitori sullo stesso round
   if (game?._roundClosed || game?._claiming) return;
   if (channelId && channelWinClosing.has(channelId)) return;
@@ -297,6 +309,20 @@ async function handleMinigameWin(message?, game?, cfg?) {
       await message.reply(replyPayload).catch(() => { });
       if (award.member) {
         await handleExpReward(client, award.member, award.nextTotal);
+      }
+      if (String(game?.malusId || "") === "geonosiana" && Array.isArray(game?.geonosianCorrectIds) && String(game?.type || "") !== "starWarsQuiz") {
+        try {
+          const { grantStarWarsQuizWinRewards } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizRewards");
+          const winnerId = String(message.author?.id || "");
+          for (const uid of game.geonosianCorrectIds) {
+            if (!uid || String(uid) === winnerId) continue;
+            await grantStarWarsQuizWinRewards(client, {
+              guildId: message.guild?.id,
+              userId: uid,
+              cfg: clearCfg,
+            }).catch(() => null);
+          }
+        } catch (_) {}
       }
     } catch (err) {
       warnMinigame(err);

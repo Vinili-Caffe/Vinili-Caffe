@@ -29,7 +29,7 @@ const STAR_WARS_CUSTOM_GAME_TYPES = Object.freeze(["starWarsQuiz", "starWarsGues
 
 /**
  * Minigame Discord “speciali”: in coda 15′ insieme agli altri quando il calendario li apre.
- * Non contano per la cassa quiz / niente malus.
+ * Non contano per la cassa quiz. Malus: gestiti nel proprio start (oggi scova; gli altri del pool classico sì).
  */
 const STAR_WARS_SPECIAL_DISCORD_TYPES = Object.freeze([
   "podrace",
@@ -177,25 +177,13 @@ function isStarWarsEventLiveForMinigames(client?, nowMs = Date.now(), guildId = 
   return false;
 }
 
-/** Channel chat dove spawnare in staging (test) vs produzione (main). */
-function resolveStarWarsMinigameChannelId(client?) {
+/** Channel chat minigame: sempre canale main (evento pubblico). */
+function resolveStarWarsMinigameChannelId(_client?) {
   try {
     const IDs = require(__eventCoreVinili("Config/ids"));
-    const baseChat = String(IDs.channels?.chat || "").trim();
-    const cfg = resolveStarWarsEventConfig(client);
-    const testId = getTestGuildIdSafe();
-    if (!(cfg?.testGuildForceLive && testId)) return baseChat;
-    const { remapChannelIdForGuild } = require(__eventCoreVinili(
-      "Config/testGuildMirrorRemap",
-    )) as { remapChannelIdForGuild: (guildId: string, channelId: string) => string };
-    return remapChannelIdForGuild(testId, baseChat) || baseChat;
-  } catch (_) {
-    try {
-      const IDs = require(__eventCoreVinili("Config/ids"));
-      return String(IDs.channels?.chat || "").trim();
-    } catch {
-      return "";
-    }
+    return String(IDs.channels?.chat || "").trim();
+  } catch {
+    return "";
   }
 }
 

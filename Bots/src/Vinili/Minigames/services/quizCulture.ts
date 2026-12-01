@@ -299,7 +299,14 @@ async function startCompleteVerseGame(client?, cfg?) {
   const promptTitle = shouldUseHalloweenTheme(cfg) && !shouldUseStarWarsTheme(cfg)
     ? "Completa il verso Halloween"
     : "Completa il verso";
-  const verseLines = [pick.verse, `${pick.song} — ${pick.artist}`];
+  const malus = shouldUseStarWarsTheme(cfg) ? cfg?.__swMalus || null : null;
+  let verseLines = [pick.verse, `${pick.song} — ${pick.artist}`];
+  if (malus?.def?.transformsText) {
+    try {
+      const { applyMalusToTextLines } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizMalusService");
+      verseLines = applyMalusToTextLines(malus, verseLines);
+    } catch (_) {}
+  }
   /* copertina brano/artista come atmosfera (titolo già noto); SW resta sul path tematico */
   let attachment = null;
   let verseSwBg = null;
@@ -319,6 +326,7 @@ async function startCompleteVerseGame(client?, cfg?) {
   const imageUrl = attachment ? `attachment://${attachment.name}` : null;
   const embed = buildCompleteVerseEmbed(rewardExp, durationMs, imageUrl);
   if (shouldUseHalloweenTheme(cfg) && !shouldUseStarWarsTheme(cfg)) embed.setTitle("Completa il verso Halloween 🎃");
+  if (malus?.def?.title) embed.setFooter({ text: `Malus: ${malus.def.title}` });
   const gameMessage = await sendMinigameMessage(
     channel,
     { embeds: [embed], files: attachment ? [attachment] : [] },
@@ -343,6 +351,12 @@ async function startCompleteVerseGame(client?, cfg?) {
     artist: pick.artist,
     rewardExp,
     swBackgroundUrl: verseSwBg || null,
+    malusId: malus?.malusId || null,
+    malusTitle: malus?.def?.title || null,
+    frozenUserIds: Array.isArray(malus?.frozenUserIds) ? malus.frozenUserIds : [],
+    geoFactionId: malus?.geoFactionId || malus?.focusFaction || null,
+    geonosianCorrectIds: [],
+    swMalusAttached: Boolean(malus),
     startedAt: Date.now(),
     endsAt: Date.now() + durationMs,
     timeout,
@@ -351,7 +365,7 @@ async function startCompleteVerseGame(client?, cfg?) {
   });
   const saved = await saveActiveGame(client, cfg, {
     type: "completeVerse",
-    target: JSON.stringify({ verse: pick.verse, answer: pick.answer, song: pick.song, artist: pick.artist }),
+    target: JSON.stringify({ verse: pick.verse, answer: pick.answer, song: pick.song, artist: pick.artist, malusId: malus?.malusId || null }),
     rewardExp,
     startedAt: new Date(),
     endsAt: new Date(Date.now() + durationMs),

@@ -53,7 +53,7 @@ export const STAFF_NAV: StaffNavItem[] = [
     href: "/seratafilm/",
     label: "Serata Film",
     hint: "Serata cinema dello staff",
-    need: "isHighStaff",
+    need: "canCompiti",
     accountMenuOnly: true,
   },
 ];

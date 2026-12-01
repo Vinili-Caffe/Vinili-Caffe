@@ -123,6 +123,18 @@ async function claimChannelReminder(row?, now?) {
   return claimed || null;
 }
 
+async function unclaimChannelReminder(row?) {
+  if (!row?._id) return false;
+  const out = await ChannelReminder.findOneAndUpdate(
+    { _id: row._id, sentAt: { $ne: null } },
+    { $set: { sentAt: null } },
+    { new: true },
+  )
+    .lean()
+    .catch(() => null);
+  return Boolean(out);
+}
+
 function channelLooksUnwritable(channel?) {
   if (!channel || typeof channel.send !== "function") return true;
   try {
@@ -131,7 +143,7 @@ function channelLooksUnwritable(channel?) {
       if (perms && !perms.has?.("SendMessages")) return true;
     }
   } catch {
-    /* ignore */
+    /* ignore — REST client senza me: non bloccare, prova comunque send */
   }
   return false;
 }
@@ -143,32 +155,44 @@ async function runDueChannelReminders(client?) {
   if (!due || !due.length) return;
 
   for (const row of due) {
-    const claimed = await claimChannelReminder(row, now);
-    if (!claimed) continue;
-
+    /* Claim solo dopo send ok: altrimenti canale mancante / REST fail brucia il reminder. */
+    let claimed = null;
     try {
       const channel =
-        client.channels?.cache?.get?.(String(claimed.channelId)) ||
-        (await client.channels?.fetch?.(String(claimed.channelId)).catch(() => null));
+        client.channels?.cache?.get?.(String(row.channelId)) ||
+        (await client.channels?.fetch?.(String(row.channelId)).catch(() => null));
 
+      if (!channel || typeof channel.send !== "function") {
+        global.logger?.warn?.(
+          `[CHANNEL-REMINDER] Channel missing, retry later shortId=${row.shortId} channelId=${row.channelId}`,
+        );
+        continue;
+      }
       if (channelLooksUnwritable(channel)) {
         global.logger?.warn?.(
-          `[CHANNEL-REMINDER] Channel unwritable, marked sent shortId=${claimed.shortId} channelId=${claimed.channelId}`,
+          `[CHANNEL-REMINDER] Channel unwritable, retry later shortId=${row.shortId} channelId=${row.channelId}`,
         );
         continue;
       }
 
-      const reason = String(claimed.reason || "").trim() || "(nessun motivo)";
+      const reason = String(row.reason || "").trim() || "(nessun motivo)";
       await channel.send({
-        content: `<@${claimed.userId}> Reminder: ${reason}`,
-        allowedMentions: { users: [String(claimed.userId)] },
+        content: `<@${row.userId}> Reminder: ${reason}`,
+        allowedMentions: { users: [String(row.userId)] },
       });
+
+      claimed = await claimChannelReminder(row, now);
+      if (!claimed) {
+        global.logger?.warn?.(
+          `[CHANNEL-REMINDER] Sent but claim raced shortId=${row.shortId}`,
+        );
+      }
     } catch (error) {
       global.logger?.error?.(
-        `[CHANNEL-REMINDER] Failed to send shortId=${claimed.shortId}`,
+        `[CHANNEL-REMINDER] Failed to send shortId=${row.shortId}`,
         error,
       );
-      /* already claimed — no infinite retry */
+      if (claimed) await unclaimChannelReminder(row).catch(() => false);
     }
   }
 }

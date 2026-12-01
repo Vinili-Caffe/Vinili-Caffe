@@ -2,6 +2,13 @@ function mountEventoWebhookRoutes(app?, client?) {
   /* starWarsEvento: HS-only finché publicEnabled=false (archivio: non far cadere site-api se il pack è rotto) */
   try {
     const sw = require("../../../../../archivio/starwars/src/Vinili/Web/siteStarWarsEventoApi") as any;
+    /* Backfill ruoli fazione/partecipante su main+test dopo restart (smistati già in DB). */
+    setTimeout(() => {
+      try {
+        const roles = require("../../../../../archivio/starwars/src/Vinili/Services/Community/starWarsFactionTestRoles") as any;
+        void roles.syncStarWarsFactionRolesFromDb(client).catch(() => null);
+      } catch (_) {}
+    }, 8_000);
     app.get("/webhooks/site-evento", (req?, res?) => sw.handleSiteEventoStatusGet(client, req, res));
     app.get("/webhooks/site-evento/avvento", (req?, res?) => sw.handleSiteEventoAvventoGet(client, req, res));
     app.post("/webhooks/site-evento/avvento/claim", (req?, res?) => sw.handleSiteEventoAvventoClaimPost(client, req, res));

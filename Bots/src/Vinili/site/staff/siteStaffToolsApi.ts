@@ -248,8 +248,9 @@ async function handleSiteStaffSerataFilmGet(client?, req?, res?) {
       saturdayKey: sf.saturdayKey || null,
       willAttend: Boolean(sf.willAttend),
       declaredAbsent: Boolean(sf.declaredAbsent),
+      stubTorn: Boolean(sf.stubTorn),
       editable: Boolean(sf.editable),
-      canEditUntilHint: "Puoi segnalare l'assenza fino alle 20:45 di sabato (ora Italia).",
+      canEditUntilHint: "Stacca la matrice sul biglietto entro le 20:45 di sabato (ora Italia) per risultare presente.",
     });
   } catch (err) {
     global.logger?.error?.("[WEBHOOK] site-staff-seratafilm GET:", err);
@@ -284,15 +285,35 @@ async function handleSiteStaffSerataFilmPost(client?, req?, res?) {
       });
     }
     const body = req.body && typeof req.body === "object" ? req.body : {};
-    const willAttend = body.willAttend !== false && body.willAttend !== "false" && body.willAttend !== 0;
-    const guildId = String(IDs.guilds.main || "");
-    const userId = String(access.member.id);
-    const result = await setSerataFilmWillAttend(guildId, userId, willAttend);
-    if (!result?.ok) {
+    /* Solo stacco matrice (presente). Assenza = default senza strappare. */
+    const tear =
+      body.tear === true ||
+      body.tear === "true" ||
+      body.action === "tear" ||
+      body.willAttend === true ||
+      body.willAttend === "true";
+    if (!tear) {
       return res.status(400).json({
         ok: false,
-        error: result?.code || "failed",
-        message: "Impossibile aggiornare la presenza.",
+        error: "ticket_only",
+        message: "La presenza si conferma solo staccando la matrice sul biglietto.",
+      });
+    }
+    const guildId = String(IDs.guilds.main || "");
+    const userId = String(access.member.id);
+    const result = await setSerataFilmWillAttend(guildId, userId, true);
+    if (!result?.ok) {
+      const code = result?.code || "failed";
+      const message =
+        code === "closed"
+          ? "Finestra chiusa: puoi strappare solo fino alle 20:45 di sabato."
+          : code === "ticket_only"
+            ? "La presenza si conferma solo staccando la matrice sul biglietto."
+            : "Impossibile aggiornare la presenza.";
+      return res.status(code === "closed" ? 403 : 400).json({
+        ok: false,
+        error: code,
+        message,
       });
     }
     try {
@@ -301,7 +322,7 @@ async function handleSiteStaffSerataFilmPost(client?, req?, res?) {
     } catch (eCache) {}
     try {
       const { broadcastSiteSerataChanged, broadcastSiteStaffProfileChanged } = require("../suggestions/siteSuggestionsBroadcast") as typeof import("../suggestions/siteSuggestionsBroadcast");
-      broadcastSiteSerataChanged({ action: willAttend ? "attend" : "absent", userId });
+      broadcastSiteSerataChanged({ action: "attend", userId });
       broadcastSiteStaffProfileChanged(userId, { action: "seratafilm" });
     } catch (_) {}
     const doc = await ActivityUserProfile.findOne({ guildId, userId })
@@ -314,7 +335,9 @@ async function handleSiteStaffSerataFilmPost(client?, req?, res?) {
       saturdayKey: sf.saturdayKey || null,
       willAttend: Boolean(sf.willAttend),
       declaredAbsent: Boolean(sf.declaredAbsent),
+      stubTorn: Boolean(sf.stubTorn),
       editable: Boolean(sf.editable),
+      already: Boolean(result?.already),
     });
   } catch (err) {
     global.logger?.error?.("[WEBHOOK] site-staff-seratafilm POST:", err);

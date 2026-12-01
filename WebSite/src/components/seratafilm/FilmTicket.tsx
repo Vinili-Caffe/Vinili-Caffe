@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, motion} from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { Clapperboard, Scissors } from "lucide-react";
+import { showToast } from "@/components/ui";
+import { tearSerataFilmStub } from "@/lib/staffCard";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 
 /** codice a barre finto ma stabile: righe ricavate dal titolo */
@@ -13,16 +15,48 @@ function bars(seed: string) {
 }
 
 /**
- * Il biglietto della serata film (idea: Kokonut «boarding pass»): locandina, titolo, data e ora,
- * con la matrice tratteggiata che si strappa cliccandola, come all'ingresso del cinema.
+ * Il biglietto della serata film: locandina, titolo, data e ora.
+ * Staccando la matrice si conferma la presenza (bloccata) per la settimana.
  */
-export function FilmTicket({ title, poster, atMs }: { title: string; poster: string; atMs: number }) {
+export function FilmTicket({
+  title,
+  poster,
+  atMs,
+  token,
+  stubTorn = false,
+  canTear = false,
+  onTorn,
+}: {
+  title: string;
+  poster: string;
+  atMs: number;
+  token?: string | null;
+  stubTorn?: boolean;
+  canTear?: boolean;
+  onTorn?: () => void;
+}) {
   const reduce = useReducedMotionSafe();
-  const [torn, setTorn] = useState(false);
+  const [torn, setTorn] = useState(Boolean(stubTorn));
+  const [busy, setBusy] = useState(false);
   const d = new Date(atMs);
   const date = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" }).format(d);
   const time = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" }).format(d);
   const code = bars(title);
+  const locked = torn || stubTorn;
+
+  const tear = async () => {
+    if (locked || busy || !canTear || !token) return;
+    setBusy(true);
+    const r = await tearSerataFilmStub(token);
+    setBusy(false);
+    if (!r.ok) {
+      showToast(r.message || "Non posso staccare la matrice.", true);
+      return;
+    }
+    setTorn(true);
+    onTorn?.();
+    showToast("Presente alla serata film. Non puoi più cambiare.");
+  };
 
   return (
     <motion.div
@@ -55,6 +89,9 @@ export function FilmTicket({ title, poster, atMs }: { title: string; poster: str
               <dd className="mt-0.5 text-[0.75rem] font-bold normal-case tracking-normal text-ink">Stage Discord</dd>
             </div>
           </dl>
+          <p className="mt-3 text-[0.7rem] font-semibold text-[#8a4b22]/70">
+            {locked ? "Presente · matrice staccata" : canTear ? "Assente finché non strappi la matrice" : "Presenza chiusa"}
+          </p>
         </div>
         {/* i due mezzi cerchi del taglio */}
         <span aria-hidden className="absolute -right-2.5 -top-2.5 size-5 rounded-full bg-roast" />
@@ -64,14 +101,15 @@ export function FilmTicket({ title, poster, atMs }: { title: string; poster: str
       {/* la matrice: tratteggio, codice a barre, si strappa */}
       <div className="relative w-24 shrink-0 sm:w-28">
         <AnimatePresence>
-          {!torn ? (
+          {!locked ? (
             <motion.button
               key="stub"
               type="button"
-              onClick={() => setTorn(true)}
-              title="Strappa il biglietto"
+              disabled={busy || !canTear || !token}
+              onClick={() => void tear()}
+              title="Strappa il biglietto per risultare presente"
               exit={reduce ? { opacity: 0 } : { x: 60, y: 90, rotate: 28, opacity: 0, transition: { duration: 0.7, ease: [0.4, 0, 0.2, 1] } }}
-              className="group flex size-full flex-col items-center justify-between rounded-r-2xl border-l-2 border-dashed border-ink/25 bg-paper px-2 py-4"
+              className="group flex size-full flex-col items-center justify-between rounded-r-2xl border-l-2 border-dashed border-ink/25 bg-paper px-2 py-4 disabled:opacity-50"
             >
               <span className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-ink/50 [writing-mode:vertical-rl]">Ammesso</span>
               <span aria-hidden className="flex h-10 items-end gap-px">

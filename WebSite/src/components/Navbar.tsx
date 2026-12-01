@@ -28,7 +28,8 @@ import {
   type NavLink,
 } from "@/lib/site";
 import { navLinkSeasonLive } from "@/lib/nav-season";
-import { SeasonLiveNavDot, SeasonLiveNavTag, useNavSeasonTick } from "./SeasonLiveNav";
+import { NavActivityBadge, type NavActivityBadgeInfo } from "./NavActivityBadge";
+import { pickSeasonNavTone, SeasonLiveNavDot, SeasonLiveNavTag, useNavSeasonTick } from "./SeasonLiveNav";
 import { useNavActivityBadges } from "@/lib/nav-activity";
 import { avatarUrl, displayName, useAuth } from "@/lib/auth";
 import { loadStaffAccess, staffAccountNavFor, type StaffAccess } from "@/lib/staff";
@@ -265,6 +266,7 @@ function NavDrop({
   highStaff,
   eventoNavOpen,
   activityHas,
+  activityBadge,
   activityVisited,
 }: {
   labelKey: string;
@@ -272,6 +274,7 @@ function NavDrop({
   highStaff: boolean;
   eventoNavOpen: boolean;
   activityHas: (href?: string | null) => boolean;
+  activityBadge: (href?: string | null) => NavActivityBadgeInfo;
   activityVisited: (href?: string | null) => boolean;
 }) {
   const { t } = useI18n();
@@ -295,6 +298,8 @@ function NavDrop({
     (l) => Boolean(l.isNew) && !linkLocked(l, highStaff, eventoNavOpen) && !activityVisited(l.href),
   );
   const activityGroup = links.some((l) => !linkLocked(l, highStaff, eventoNavOpen) && activityHas(l.href));
+  const activityLiveGroup = links.some((l) => !linkLocked(l, highStaff, eventoNavOpen) && activityBadge(l.href)?.tone === "live");
+  const activityMidGroup = links.some((l) => !linkLocked(l, highStaff, eventoNavOpen) && activityBadge(l.href)?.tone === "mid");
 
   const collapse = useCallback(() => {
     setHover(false);
@@ -355,11 +360,14 @@ function NavDrop({
         <NavIcon labelKey={labelKey} className="size-3.5 shrink-0 opacity-75" />
         {label}
         {links.some((l) => isPromoHref(l.href)) ? <PromoNavDot className="-ml-0.5 self-start mt-1" /> : null}
-        {seasonLiveGroup ? (
-          <SeasonLiveNavDot className="-ml-0.5 self-center" />
-        ) : newGroup || activityGroup ? (
-          <SeasonLiveNavDot className="-ml-0.5 self-center" tone="new" />
-        ) : null}
+        {(() => {
+          const tone = pickSeasonNavTone({
+            live: seasonLiveGroup || activityLiveGroup,
+            mid: newGroup || activityMidGroup,
+            activity: activityGroup,
+          });
+          return tone ? <SeasonLiveNavDot className="-ml-0.5 self-center" tone={tone} /> : null;
+        })()}
         <ChevronDown className={cn("size-3.5 opacity-60 transition-transform", open && "rotate-180")} aria-hidden />
       </button>
       <AnimatePresence>
@@ -402,9 +410,9 @@ function NavDrop({
                         {live ? (
                           <SeasonLiveNavTag className="ml-auto" />
                         ) : fresh ? (
-                          <SeasonLiveNavTag className="ml-auto" label={t("nav.new")} tone="new" />
+                          <SeasonLiveNavTag className="ml-auto" label={t("nav.new")} tone="mid" />
                         ) : activity ? (
-                          <SeasonLiveNavDot className="ml-auto" tone="new" />
+                          <NavActivityBadge badge={activityBadge(l.href)} />
                         ) : null}
                         {!live && isPromoHref(l.href) ? <PromoNavTag className="ml-auto" /> : null}
                       </SmartLink>
@@ -431,9 +439,11 @@ function canOpenDashBacheca(staff: StaffAccess | null, stickyOk: boolean) {
 function MobileDrawerAccount({
   onClose,
   activityHas,
+  activityBadge,
 }: {
   onClose: () => void;
   activityHas: (href?: string | null) => boolean;
+  activityBadge: (href?: string | null) => NavActivityBadgeInfo;
 }) {
   const { t } = useI18n();
   const { ready, user, token, login, logout } = useAuth();
@@ -486,7 +496,7 @@ function MobileDrawerAccount({
   /* 24 ore dopo la chiusura: il link porta alle classifiche finali. */
   const eventoGrace = isEventoClassificheGraceOpen();
   const eventoLive = seasonReady && isEventoPublicWindowOpen();
-  const eventoOpen = isEventoHighStaff(staff) || isEventoPublicWindowOpen() || eventoGrace;
+  const eventoOpen = isEventoPublicWindowOpen() || eventoGrace;
   const links = [
     { href: profileHref, label: t("auth.profile"), icon: <UserRound className="size-4" />, locked: false, live: false },
     {
@@ -527,6 +537,12 @@ function MobileDrawerAccount({
           return { href: x.href, label: x.label, icon: <Icon className="size-4" /> };
         })
       : [];
+  const staffActivity = staffLinks.some((l) => activityHas(l.href));
+  const accountTone = pickSeasonNavTone({
+    live: eventoLive || staffLinks.some((l) => activityBadge(l.href)?.tone === "live"),
+    mid: staffLinks.some((l) => activityBadge(l.href)?.tone === "mid"),
+    activity: staffActivity,
+  });
 
   return (
     <div
@@ -584,9 +600,7 @@ function MobileDrawerAccount({
               <>
                 <p className="mb-1.5 mt-3 px-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-caramel">Area staff</p>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {staffLinks.map((l) => {
-                    const activity = activityHas(l.href);
-                    return (
+                  {staffLinks.map((l) => (
                     <SmartLink
                       key={l.href}
                       href={l.href}
@@ -595,10 +609,9 @@ function MobileDrawerAccount({
                     >
                       {l.icon}
                       <span className="truncate">{l.label}</span>
-                      {activity ? <SeasonLiveNavDot className="ml-auto shrink-0" tone="new" /> : null}
+                      <NavActivityBadge badge={activityBadge(l.href)} />
                     </SmartLink>
-                    );
-                  })}
+                  ))}
                 </div>
               </>
             ) : null}
@@ -636,6 +649,7 @@ function MobileDrawerAccount({
             <p className="truncate text-sm font-semibold text-crema">{displayName(user)}</p>
             <p className="truncate text-xs text-crema/55">@{user.username}</p>
           </div>
+          {accountTone ? <SeasonLiveNavDot className="self-center" tone={accountTone} /> : null}
           <ChevronDown
             className={cn(
               "size-3.5 shrink-0 text-crema/50 transition-transform duration-200",
@@ -808,6 +822,7 @@ export function Navbar() {
                       highStaff={highStaff}
                       eventoNavOpen={eventoNavOpen}
                       activityHas={navActivity.hasPath}
+                      activityBadge={navActivity.badgeFor}
                       activityVisited={navActivity.hasVisited}
                     />
                   </li>
@@ -997,8 +1012,13 @@ export function Navbar() {
                       const locked = linkLocked(l, highStaff, eventoNavOpen);
                       const live = seasonReady && !locked && navLinkSeasonLive(l);
                       const fresh = !locked && Boolean(l.isNew) && !navActivity.hasVisited(l.href);
-                      const activity = !locked && navActivity.hasPath(l.href);
+                      const actBadge = !locked ? navActivity.badgeFor(l.href) : null;
                       const ico = <NavIcon labelKey={l.labelKey} className="size-3.5 shrink-0 opacity-75" />;
+                      const dotTone = live
+                        ? "live"
+                        : fresh
+                          ? "mid"
+                          : actBadge?.tone || (isPromoHref(l.href) ? "mid" : null);
                       return (
                       <li key={l.href}>
                           {locked ? (
@@ -1024,13 +1044,13 @@ export function Navbar() {
                               {ico}
                               {t(l.labelKey)}
                               {/* sul telefono niente etichette: solo un puntino discreto nell'angolo */}
-                              {live || fresh || activity || isPromoHref(l.href) ? (
+                              {dotTone ? (
                                 <span className="absolute right-2 top-2 flex size-2" aria-hidden>
-                                  {live ? <span className="absolute inline-flex size-full animate-ping rounded-full bg-ember/60" /> : null}
+                                  {dotTone === "live" ? <span className="absolute inline-flex size-full animate-ping rounded-full bg-ember/60" /> : null}
                                   <span
                                     className={cn(
                                       "relative inline-flex size-2 rounded-full",
-                                      live ? "bg-ember" : activity && !fresh ? "bg-[#3fbf7f]" : "bg-caramel",
+                                      dotTone === "live" ? "bg-ember" : dotTone === "new" ? "bg-[#3fbf7f]" : "bg-[#e59a3c]",
                                     )}
                                   />
                                 </span>
@@ -1058,7 +1078,11 @@ export function Navbar() {
                 >
                   {t("auth.account")}
                 </h3>
-                <MobileDrawerAccount onClose={() => setOpen(false)} activityHas={navActivity.hasPath} />
+                <MobileDrawerAccount
+                  onClose={() => setOpen(false)}
+                  activityHas={navActivity.hasPath}
+                  activityBadge={navActivity.badgeFor}
+                />
               </motion.div>
               </div>
             </motion.aside>

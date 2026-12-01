@@ -33,6 +33,7 @@ import {
   type CreditsProbe,
 } from "@/lib/serataCreditsDetect";
 import { page } from "@/lib/site";
+import { loadSerataFilmAttendance } from "@/lib/staffCard";
 import { setSerataMuteBgm } from "@/lib/serata-mute-bgm";
 import { cn } from "@/lib/cn";
 import { FilmTicket } from "./FilmTicket";
@@ -139,6 +140,8 @@ export function SerataBoard() {
   const [stream, setStream] = useState("");
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
+  const [stubTorn, setStubTorn] = useState(false);
+  const [canTear, setCanTear] = useState(false);
   const [now, setNow] = useState<number | null>(null);
   const [filmPlaying, setFilmPlaying] = useState(false);
   const [showCredits, setShowCredits] = useState(false);
@@ -305,7 +308,7 @@ export function SerataBoard() {
 
   const pullAccess = useCallback(() => {
     if (!token) return Promise.resolve();
-    return loadSerataAccess(token).then((r) => {
+    return Promise.all([loadSerataAccess(token), loadSerataFilmAttendance(token)]).then(([r, att]) => {
       if (!r.ok) {
         // In proiezione non spegnere lo stream per un 403/rete momentaneo
         if (startedRef.current) return;
@@ -314,6 +317,10 @@ export function SerataBoard() {
         return;
       }
       setErr("");
+      if (att.ok) {
+        setStubTorn(Boolean(att.data.stubTorn || att.data.willAttend));
+        setCanTear(Boolean(att.data.editable));
+      }
       const next = String(r.filmStreamUrl || "").trim();
       if (!next) return;
       setStream((prev) => {
@@ -572,7 +579,20 @@ export function SerataBoard() {
             Prossima serata: <span className="italic text-sand">{title}</span>
           </h2>
           {synopsis ? <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-crema/70 sm:text-base">{synopsis}</p> : null}
-          {now != null && poster ? <FilmTicket title={title} poster={poster} atMs={target} /> : null}
+          {now != null && poster ? (
+            <FilmTicket
+              title={title}
+              poster={poster}
+              atMs={target}
+              token={token}
+              stubTorn={stubTorn}
+              canTear={canTear}
+              onTorn={() => {
+                setStubTorn(true);
+                setCanTear(false);
+              }}
+            />
+          ) : null}
           <div className="mt-8">
             <Countdown now={now} target={target} />
           </div>

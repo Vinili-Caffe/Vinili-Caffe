@@ -12,7 +12,10 @@ const { SiteDocument, SITE_DOCUMENT_TYPE, ActivityUserProfile } = require(__even
 ));
 const IDs = require(__eventCoreVinili("Config/ids"));
 const { listQuizMalus, getQuizMalus, pickRandomQuizMalus } = require("../../Utils/Eventi/starWarsQuizMalusCatalog") as typeof import("../../Utils/Eventi/starWarsQuizMalusCatalog");
-const { applyMalusToQuizDisplay } = require("../../Utils/Eventi/starWarsQuizMalusTransforms") as typeof import("../../Utils/Eventi/starWarsQuizMalusTransforms");
+const {
+  applyMalusToQuizDisplay,
+  applyMalusToDisplayText,
+} = require("../../Utils/Eventi/starWarsQuizMalusTransforms") as typeof import("../../Utils/Eventi/starWarsQuizMalusTransforms");
 const {
   isStarWarsEventLive,
   resolveStarWarsEventConfig,
@@ -24,8 +27,21 @@ const {
   isWithinStarWarsMalusHours,
 } = require("../../Utils/Minigames/starWarsMinigameHooks") as typeof import("../../Utils/Minigames/starWarsMinigameHooks");
 const { MINIGAME_EMBED_COLOR } = require(__eventCoreVinili("Minigames/services/minigameEmbeds"));
-const { sendMinigameMessage } = require(__eventCoreVinili("Minigames/services/minigameDiscord"));
+const {
+  injectMinigameRolePingIntoBody,
+} = require(__eventCoreVinili("Minigames/services/minigameDiscord"));
+const {
+  sendMinigameRolePing,
+  takePendingMinigameRolePing,
+  clearRolePingSentThisStart,
+} = require(__eventCoreVinili("Minigames/services/minigameRolePing"));
+const { getConfig } = require(__eventCoreVinili("Minigames/services/minigameConfig"));
+const { buildVcRichFromClassicFields } = require(__eventCoreVinili("../shared/embeds/vcPageEmbedV2"));
 const { E } = require(__eventCoreVinili("../shared/emojis/emojiCatalog"));
+
+function commemorativeEventRoleId() {
+  return normalizeId(IDs.roles?.StarWarsEventParticipant || "1572319166638194779");
+}
 
 const DOC_TYPE = SITE_DOCUMENT_TYPE.STARWARS_EVENT_STATE;
 const OWNER = "__starwars_quiz_malus__";
@@ -48,9 +64,13 @@ function safeInt(v?, fb = 0) {
 
 function factionLabel(fid?) {
   const f = normalizeId(fid).toLowerCase();
-  if (f === "repubblica") return "Repubblica";
-  if (f === "separatisti") return "Separatisti";
-  return f || "sconosciuta";
+  if (f === "repubblica") return "Republic";
+  if (f === "separatisti") return "Separatists";
+  if (f === "ribellione") return "Rebellion";
+  if (f === "impero") return "Galactic Empire";
+  if (f === "nuova_repubblica") return "New Republic";
+  if (f === "nuovo_ordine") return "First Order";
+  return f || "unknown";
 }
 
 function walletGuildId(client?) {
@@ -61,13 +81,8 @@ function walletGuildId(client?) {
   return normalizeId(IDs.guilds?.main);
 }
 
-function eventDiscordGuildId(client?) {
-  try {
-    if (resolveStarWarsEventConfig(client)?.testGuildForceLive) {
-      const test = normalizeId(getTestGuildIdSafe() || IDs.guilds?.test);
-      if (test) return test;
-    }
-  } catch (_) {}
+/** Guild Discord malus/chat: sempre main (mai dirottare sul test). */
+function eventDiscordGuildId(_client?) {
   return normalizeId(IDs.guilds?.main);
 }
 
@@ -244,17 +259,17 @@ async function isUserFrozenForQuiz(userId?) {
   return isUserFrozenByPayload(active, userId);
 }
 
-function buildMalusAnnounceEmbed(def?, payload?, _durationMs?) {
+function buildMalusAnnounceLines(def?, payload?) {
   const short = String(def?.short || "").trim();
   const lines = [
     `${E.VC_EXP} **Malus attivo:** ${short || def?.title || "effetto speciale"}`,
     String(def?.description || "").trim(),
   ].filter(Boolean);
 
-  if (def.id === "hansicle") {
+  if (def?.id === "hansicle") {
     lines.push(`> ${E.VC_Flame} Ambito: **per fazione**`);
   }
-  if (payload?.focusFaction && (def.id === "sospensione" || def.id === "geonosiana")) {
+  if (payload?.focusFaction && (def?.id === "sospensione" || def?.id === "geonosiana")) {
     lines.push(
       def.id === "sospensione"
         ? `> ${E.VC_Flame} Ambito: **globale**`
@@ -280,16 +295,52 @@ function buildMalusAnnounceEmbed(def?, payload?, _durationMs?) {
   }
 
   lines.push(
-    `> ${E.VC_pixeltime} Vale per **il prossimo minigame**, poi sparisce.`,
-    `> ${E.VC_Winner} Statistiche e premi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+    `> ${E.VC_pixeltime} Vale per **il prossimo minigame** (qualsiasi tipo), poi sparisce.`,
+    `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
   );
+  return lines;
+}
 
+function buildMalusAnnounceEmbed(def?, payload?, _durationMs?) {
+  const lines = buildMalusAnnounceLines(def, payload);
   const embed = new EmbedBuilder()
     .setColor(MINIGAME_EMBED_COLOR)
     .setTitle(`${def.title} ${E.VC_Exclamation}`)
     .setDescription(lines.join("\n"));
   if (def?.artUrl) embed.setImage(String(def.artUrl));
   return embed;
+}
+
+/** Annuncio malus in Components V2 (stesso schema della “sequenza svanita”) + art CDN. */
+async function buildMalusAnnounceV2Payload(def?, payload?, guildId?) {
+  const lines = buildMalusAnnounceLines(def, payload);
+  const artUrl = String(def?.artUrl || "").trim();
+  let imageUrl = artUrl;
+  let files = [];
+  if (artUrl) {
+    try {
+      const { fetchRawImageAttachment } = require(__eventCoreVinili("Minigames/services/minigameImages"));
+      const att = await fetchRawImageAttachment(artUrl, `malus-${def.id}.jpg`);
+      if (att) {
+        files = [att];
+        imageUrl = `attachment://${att.name}`;
+      }
+    } catch (err) {
+      global.logger?.warn?.("[SW Malus] art fetch:", err?.message || err);
+    }
+  } else {
+    global.logger?.warn?.("[SW Malus] missing artUrl for", def?.id);
+  }
+
+  const body = buildVcRichFromClassicFields({
+    guildId: guildId || payload?.guildId || "",
+    color: MINIGAME_EMBED_COLOR,
+    title: `${def.title} ${E.VC_Exclamation}`,
+    description: lines.join("\n"),
+    imageUrl,
+    files,
+  });
+  return body;
 }
 
 async function announceAndActivateMalus(client?, { malusId = null, channelId = null, durationMs = DEFAULT_DURATION_MS, force = false } = {}) {
@@ -350,11 +401,36 @@ async function announceAndActivateMalus(client?, { malusId = null, channelId = n
 
   await setActiveMalus(payload);
 
-  const embed = buildMalusAnnounceEmbed(def, payload, dur);
-
-  const msg = await sendMinigameMessage(channel, {
-    embeds: [embed],
-  }).catch(() => null);
+  let msg = null;
+  try {
+    /* Ping ruolo commemorativo SW (partecipante evento), stesso anti-doppione dei minigiochi. */
+    const cfg = getConfig(client) || {};
+    await sendMinigameRolePing(channel, { ...cfg, guildId }, commemorativeEventRoleId());
+    const ping = takePendingMinigameRolePing(channel.id) || "";
+    let body = await buildMalusAnnounceV2Payload(def, payload, guildId);
+    if (ping) body = injectMinigameRolePingIntoBody(body, ping);
+    msg = await channel.send(body).catch((err?) => {
+      global.logger?.warn?.("[SW Malus] v2 send failed, classic fallback:", err?.message || err);
+      return null;
+    });
+    if (!msg) {
+      /* Fallback classico se V2 fallisce (permessi/API). */
+      const embed = buildMalusAnnounceEmbed(def, payload, dur);
+      const content = ping || undefined;
+      const roles = [...String(ping).matchAll(/<@&(\d{16,22})>/g)].map((m) => m[1]);
+      msg = await channel
+        .send({
+          content,
+          embeds: [embed],
+          allowedMentions: roles.length ? { parse: [], roles } : { parse: [] },
+        })
+        .catch(() => null);
+    }
+  } finally {
+    try {
+      clearRolePingSentThisStart(channel.id);
+    } catch (_) {}
+  }
 
   if (msg?.id) {
     payload.announceMessageId = msg.id;
@@ -364,30 +440,55 @@ async function announceAndActivateMalus(client?, { malusId = null, channelId = n
   return { ok: true, payload, def, messageId: msg?.id || null };
 }
 
-async function resolveMalusForQuizStart(client?) {
+/** Peek senza agganciarsi: per trasformare il display prima dell'invio. */
+async function peekActiveMalus(client?) {
+  void client;
   const active = await getActiveMalusDoc();
   if (!active) return null;
   const def = getQuizMalus(active.malusId);
   if (!def) return null;
+  return { ...active, def };
+}
+
+async function resolveMalusForQuizStart(client?) {
+  const active = await peekActiveMalus(client);
+  if (!active) return null;
   if (!active.attachedToGame) {
     active.attachedToGame = true;
     await setActiveMalus(active);
   }
-  return { ...active, def };
+  return active;
 }
 
 /** Marca il malus come agganciato al minigame appena partito (one-shot). */
 async function attachMalusToStartedGame(client?, gameType?) {
-  const active = await getActiveMalusDoc();
+  const active = await peekActiveMalus(client);
   if (!active) return null;
-  const def = getQuizMalus(active.malusId);
-  if (!def) return null;
   if (!active.attachedToGame) {
     active.attachedToGame = true;
     active.attachedGameType = String(gameType || "");
     await setActiveMalus(active);
+  } else if (gameType && !active.attachedGameType) {
+    active.attachedGameType = String(gameType || "");
+    await setActiveMalus(active);
   }
-  return { ...active, def };
+  return active;
+}
+
+/** Copia i campi malus sullo stato in-memory del minigame. */
+function stampMalusOntoGame(game?, malus?) {
+  if (!game || !malus) return game;
+  game.swMalusAttached = true;
+  game.malusId = game.malusId || malus.malusId || null;
+  game.malusTitle = game.malusTitle || malus.def?.title || malus.title || null;
+  game.frozenUserIds = Array.isArray(malus.frozenUserIds)
+    ? malus.frozenUserIds
+    : Array.isArray(game.frozenUserIds)
+      ? game.frozenUserIds
+      : [];
+  game.geoFactionId = game.geoFactionId || malus.geoFactionId || malus.focusFaction || null;
+  if (!Array.isArray(game.geonosianCorrectIds)) game.geonosianCorrectIds = [];
+  return game;
 }
 
 /** Dopo fine minigame: se il malus era one-shot e agganciato, chiudi. */
@@ -420,6 +521,20 @@ function applyActiveMalusToPrepared(prepared?, malus?) {
     displayChoices: transformed.choices,
     malusId: malus.malusId,
   };
+}
+
+/** Applica malus testo a una o più stringhe di display (risposte canoniche restano intatte). */
+function applyMalusToTextLines(malus?, lines = []) {
+  const id = normalizeId(malus?.malusId || malus?.def?.id).toLowerCase();
+  const transforms = Boolean(malus?.def?.transformsText) || ["yoda", "spotchka", "cortocircuito", "jarjar"].includes(id);
+  if (!transforms || !id) {
+    return Array.isArray(lines) ? lines.map((l) => String(l ?? "")) : [];
+  }
+  return (Array.isArray(lines) ? lines : []).map((l) => applyMalusToDisplayText(id, String(l ?? "")));
+}
+
+function applyMalusToSingleText(malus?, text?) {
+  return applyMalusToTextLines(malus, [text])[0] || String(text || "");
 }
 
 /**
@@ -461,6 +576,7 @@ async function evaluateStarWarsQuizAnswerGates(message?, game?, isCorrect?) {
     }
     const set = new Set((Array.isArray(game.geonosianCorrectIds) ? game.geonosianCorrectIds : []).map(normalizeId).filter(Boolean));
     if (set.has(uid)) {
+      if (set.size >= 3) return { teamReady: true, correctUserIds: [...set] };
       await message.react("👌").catch(() => null);
       return { pendingTeam: true, correctUserIds: [...set] };
     }
@@ -528,10 +644,14 @@ export = {
   getActiveMalusDoc,
   clearActiveMalus,
   announceAndActivateMalus,
+  peekActiveMalus,
   resolveMalusForQuizStart,
   attachMalusToStartedGame,
+  stampMalusOntoGame,
   consumeMalusAfterGame,
   applyActiveMalusToPrepared,
+  applyMalusToTextLines,
+  applyMalusToSingleText,
   evaluateStarWarsQuizAnswerGates,
   isUserFrozenForQuiz,
   startStarWarsQuizMalusLoop,

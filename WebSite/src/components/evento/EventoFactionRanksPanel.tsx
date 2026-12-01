@@ -13,12 +13,7 @@ import { useAuth } from "@/lib/auth";
 import { showToast } from "@/components/ui/toast";
 import { EventoBtn, EventoPanel } from "@/components/evento/EventoUi";
 import { cn } from "@/lib/cn";
-
-function stripMd(s?: string | null) {
-  return String(s || "")
-    .replace(/\*\*/g, "")
-    .trim();
-}
+import { discordPlainText } from "@/lib/discord-plain";
 
 /** Gestione ranghi fazione — solo rango massimo (o claim se vacante). */
 export function EventoFactionRanksPanel({
@@ -56,7 +51,7 @@ export function EventoFactionRanksPanel({
       showToast(out?.message || "Operazione non riuscita.", true);
       return;
     }
-    showToast(stripMd(out.message) || "Fatto.");
+    showToast(discordPlainText(out.message || "") || "Fatto.");
     await reload();
     onChanged?.();
     notifyEventoFactionSync(action);

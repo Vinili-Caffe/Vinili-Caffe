@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Lock } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
-import { useEventoStaffAccess } from "@/components/evento/EventoAccessGate";
 import { fetchEventoMinigames } from "@/lib/evento-api";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
@@ -27,10 +26,9 @@ const HREF_BY_ID: Record<string, string> = Object.fromEntries(
   EVENTO_NAV.filter((n) => n.id !== "hub").map((n) => [n.id, n.href]),
 );
 
-/** Calendario attività: sbloccate nitide, bloccate blur (HS: tutto leggibile / apribile). */
+/** Calendario attività: sbloccate nitide, future blur (si toglie col calendario). */
 export function EventoMinigamesPanel({ embedded = false }: { embedded?: boolean }) {
   const { token, ready } = useAuth();
-  const { highStaff } = useEventoStaffAccess();
   const [items, setItems] = useState<CalItem[]>([]);
   const [meta, setMeta] = useState<{ epoch?: string | null; economyOn?: boolean }>({});
 
@@ -76,9 +74,7 @@ export function EventoMinigamesPanel({ embedded = false }: { embedded?: boolean 
         <div className="mb-4 text-center">
           <EventoKicker>Calendario attività</EventoKicker>
           <p className="mt-1 text-sm text-crema/65">
-            {highStaff
-              ? "Anteprima High Staff — tutte le missioni leggibili"
-              : "Le missioni si sbloccano col calendario"}
+            Le missioni si sbloccano col calendario
             {meta.epoch ? ` · ${meta.epoch}` : ""}
             {meta.economyOn ? " · economia on" : ""}.
           </p>
@@ -98,16 +94,10 @@ export function EventoMinigamesPanel({ embedded = false }: { embedded?: boolean 
           }
           const liveOpen = it.active && it.implemented;
           const href = it.href || HREF_BY_ID[it.id];
-          const canOpen = Boolean(href && it.implemented && (liveOpen || highStaff));
-          const showClear = liveOpen || highStaff;
+          const canOpen = Boolean(href && it.implemented && liveOpen);
+          const showClear = liveOpen;
           const dayBadge = it.adventDay != null ? it.adventDay : null;
-          const footer = canOpen
-            ? highStaff && !liveOpen
-              ? "Anteprima"
-              : "Apri"
-            : highStaff
-              ? "Presto"
-              : "Bloccata";
+          const footer = canOpen ? "Apri" : "Bloccata";
           const inner = (
             <>
               <span className="absolute left-2 top-1.5 text-[0.65rem] font-semibold tabular-nums text-crema/45">

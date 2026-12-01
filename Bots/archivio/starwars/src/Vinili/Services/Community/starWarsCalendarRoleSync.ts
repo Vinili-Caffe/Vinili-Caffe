@@ -1,7 +1,8 @@
 /**
- * Rename + icon automatici ruoli Discord SW (stesso role id):
- * - Hunt: Cacciatore di taglie ↔ Jedi (da Ordine 66)
- * - Fazioni: Repubblica/Separatisti → Ribellione/Impero → Nuova Repubblica/Primo Ordine
+ * Rename + icon automatici ruoli Discord SW (stesso role id).
+ * Evento stagionale: nomi in INGLESE (canali/ruoli Discord).
+ * - Hunt: Bounty Hunter ↔ Jedi (da Ordine 66)
+ * - Fazioni: Republic/Separatists → Rebellion/Galactic Empire → New Republic/First Order
  */
 "use strict";
 
@@ -12,49 +13,65 @@ const IDs = require(__eventCoreVinili("Config/ids"));
 const { FEATURES, EPOCHS, resolveFeatureStateNow, isCalendarFeatureActive } = require("../../Utils/Eventi/starWarsEventCalendar") as typeof import("../../Utils/Eventi/starWarsEventCalendar");
 
 const HUNT_ROLE_TARGET = Object.freeze({
-  bounty: "༄ Cacciatore di taglie",
+  bounty: "༄ Bounty Hunter",
   jedi: "༄ Jedi",
 });
 
 const HUNT_ROLE_ALIASES = Object.freeze([
+  "༄ bounty hunter",
+  "bounty hunter",
   "༄ cacciatore di taglie",
   "cacciatore di taglie",
   "༄ jedi",
   "jedi",
 ]);
 
-/** Slot fazione stabile (linea “blu” / “rossa”) → nomi per epoca. */
+/** Slot fazione stabile (linea “blu” / “rossa”) → nomi EN per epoca. */
 const FACTION_SLOT_NAMES = Object.freeze({
   [EPOCHS.CLONE_WARS]: Object.freeze({
-    left: "༄ Repubblica",
-    right: "༄ Separatisti",
+    left: "༄ Republic",
+    right: "༄ Separatists",
   }),
   [EPOCHS.CIVIL_WAR]: Object.freeze({
-    left: "༄ Ribellione",
-    right: "༄ Impero Galattico",
+    left: "༄ Rebellion",
+    right: "༄ Galactic Empire",
   }),
   [EPOCHS.SEQUEL]: Object.freeze({
-    left: "༄ Nuova Repubblica",
-    right: "༄ Primo Ordine",
+    left: "༄ New Republic",
+    right: "༄ First Order",
   }),
 });
 
 const FACTION_SLOT_ALIASES = Object.freeze({
   left: Object.freeze([
+    "༄ republic",
+    "republic",
     "༄ repubblica",
     "repubblica",
+    "༄ rebellion",
+    "rebellion",
     "༄ ribellione",
     "ribellione",
+    "༄ new republic",
+    "new republic",
     "༄ nuova repubblica",
     "nuova repubblica",
   ]),
   right: Object.freeze([
+    "༄ separatists",
+    "separatists",
     "༄ separatisti",
     "separatisti",
+    "༄ galactic empire",
+    "galactic empire",
     "༄ impero galattico",
     "impero galattico",
+    "༄ empire",
+    "empire",
     "༄ impero",
     "impero",
+    "༄ first order",
+    "first order",
     "༄ primo ordine",
     "primo ordine",
     "༄ nuovo ordine",
@@ -257,8 +274,9 @@ async function syncFactionRoleNamesOnGuild(guild?, now = new Date()) {
   return syncFactionRolesOnGuild(guild, now);
 }
 
+/** Rename/icon ruoli: solo main in produzione pubblica. */
 function eventGuildIds() {
-  return [...new Set([normalizeId(IDs.guilds?.main), normalizeId(IDs.guilds?.test)].filter(Boolean))];
+  return [...new Set([normalizeId(IDs.guilds?.main)].filter(Boolean))];
 }
 
 async function syncStarWarsCalendarRoleNames(client?, now = new Date()) {

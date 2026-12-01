@@ -3,7 +3,13 @@ const fs = require("fs") as typeof import("fs");
 const path = require("path") as typeof import("path");
 const { resolveWebsiteCandidatureMember } = require("../staff/candidature/candidatureApplicationHandlers") as typeof import("../staff/candidature/candidatureApplicationHandlers");
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
-/* Pagina serata film riservata all'High Staff (stesso elenco usato per l'anteprima degli eventi) */
+const {
+  resolveStaffProfileKind,
+  PROFILE_FULL,
+  PROFILE_PM_ONLY,
+  PROFILE_BLOGGER_ONLY,
+} = require("../../Staff/utils/staffProfilePanelRuntime") as typeof import("../../Staff/utils/staffProfilePanelRuntime");
+/* Pagina serata film: staff full (non soli PM/Blogger). */
 const HIGH_STAFF_ACCESS_ROLE_IDS = [IDs.roles?.Founder, IDs.roles?.Admin, IDs.roles?.HighStaff, IDs.roles?.Director]
   .map((id?) => String(id || "").trim())
   .filter(Boolean);
@@ -11,6 +17,12 @@ const HIGH_STAFF_ACCESS_ROLE_IDS = [IDs.roles?.Founder, IDs.roles?.Admin, IDs.ro
 function memberHasHighStaffAccess(member?) {
   if (!member?.roles?.cache) return false;
   return HIGH_STAFF_ACCESS_ROLE_IDS.some((roleId?) => member.roles.cache.has(roleId));
+}
+
+function memberHasSeratafilmPageAccess(member?) {
+  const kind = resolveStaffProfileKind(member);
+  if (kind === PROFILE_PM_ONLY || kind === PROFILE_BLOGGER_ONLY) return false;
+  return kind === PROFILE_FULL || memberHasHighStaffAccess(member);
 }
 const ACCESS_CACHE_TTL_MS = 90_000;
 const ACCESS_CACHE_MAX = 400;
@@ -217,6 +229,7 @@ async function verifySeratafilmHighStaffAccess(client?, accessToken?) {
       return {
         ok: true,
         userId: cached.userId || "",
+        isHighStaff: Boolean(cached.isHighStaff),
         cached: true,
       };
     }
@@ -246,23 +259,24 @@ async function verifySeratafilmHighStaffAccess(client?, accessToken?) {
     };
   }
   const member = resolved.member;
-  if (!memberHasHighStaffAccess(member)) {
+  if (!memberHasSeratafilmPageAccess(member)) {
     writeCachedAccess(accessToken, {
       ok: false,
       status: 403,
       error: "forbidden",
-      message: "Questa pagina è riservata all'High Staff del server.",
+      message: "Questa pagina è riservata allo staff del server.",
     });
     return {
       ok: false,
       status: 403,
       error: "forbidden",
-      message: "Questa pagina è riservata all'High Staff del server.",
+      message: "Questa pagina è riservata allo staff del server.",
     };
   }
   const userId = String(member.user?.id || member.id || "").trim();
-  writeCachedAccess(accessToken, { ok: true, status: 200, userId });
-  return { ok: true, userId };
+  const isHighStaff = memberHasHighStaffAccess(member);
+  writeCachedAccess(accessToken, { ok: true, status: 200, userId, isHighStaff });
+  return { ok: true, userId, isHighStaff };
 }
 
 async function handleSiteSeratafilmAccessGet(client?, req?, res?) {
@@ -287,11 +301,12 @@ async function handleSiteSeratafilmAccessGet(client?, req?, res?) {
       });
     }
     const filmStreamUrl = resolveFilmStreamUrlForUser(verified.userId);
+    const isHighStaff = Boolean(verified.isHighStaff);
     return res.status(200).json({
       ok: true,
       allowed: true,
-      isHighStaff: true,
-      canManage: true,
+      isHighStaff,
+      canManage: isHighStaff,
       filmStreamUrl,
       cached: Boolean(verified.cached),
     });

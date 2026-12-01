@@ -91,12 +91,11 @@ function isHighStaffMember(member?) {
   return Boolean(member && memberIsHighStaffEligible(member));
 }
 
-/** Sito / API: partecipare = HS oppure pubblico aperto. */
-function canParticipateMember(client?, member?) {
+/** Sito / API: partecipare = solo finestra pubblica (niente anteprima HS). */
+function canParticipateMember(client?, _member?) {
   const flags = getRuntimeFlags(client);
   if (!flags.enabled) return false;
-  if (isHighStaffMember(member)) return true;
-  return flags.publicEnabled && flags.publicOpen;
+  return Boolean(flags.publicEnabled && flags.publicOpen);
 }
 
 /** Wallet smistato = ha factionId (quiz smistamento completato). */

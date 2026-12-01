@@ -126,6 +126,74 @@ async function latestBachecaMs(guildId?) {
   return toMs(doc?.createdAt);
 }
 
+/** Risposte staff / decisione su suggerimenti dell’utente. */
+async function latestFeedbackUserReplyMs(userId?) {
+  const uid = String(userId || "").trim();
+  if (!uid) return 0;
+  const docs = await SiteDocument.find({
+    docType: SITE_DOCUMENT_TYPE.SUGGESTION,
+    userId: uid,
+  })
+    .sort({ updatedAt: -1 })
+    .limit(25)
+    .select("decidedAt updatedAt comments.userId comments.createdAt")
+    .lean()
+    .catch(() => []);
+  let max = 0;
+  for (const d of docs || []) {
+    max = Math.max(max, toMs(d?.decidedAt));
+    for (const c of Array.isArray(d?.comments) ? d.comments : []) {
+      if (String(c?.userId || "").trim() === uid) continue;
+      max = Math.max(max, toMs(c?.createdAt));
+    }
+  }
+  return max;
+}
+
+/** Risposta server su recensioni dell’utente. */
+async function latestReviewsUserReplyMs(guildId?, userId?) {
+  const gid = String(guildId || "").trim();
+  const uid = String(userId || "").trim();
+  if (!gid || !uid) return 0;
+  const doc = await SiteDocument.findOne({
+    docType: SITE_DOCUMENT_TYPE.REVIEW,
+    guildId: gid,
+    userId: uid,
+    serverReplyContent: { $exists: true, $nin: ["", null] },
+  })
+    .sort({ serverReplyAt: -1 })
+    .select("serverReplyAt")
+    .lean()
+    .catch(() => null);
+  return toMs(doc?.serverReplyAt);
+}
+
+/** Messaggi staff non letti nei ticket aperti dell’opener. */
+async function countUserUnreadStaffTicketMessages(guildId?, userId?) {
+  const gid = String(guildId || "").trim();
+  const uid = String(userId || "").trim();
+  if (!gid || !uid) return 0;
+  const { WEB_TICKET_STATUS, SiteWebTicket, SiteWebTicketMessage } = require("../../../MultiGuild/tickets/data/siteWebTicketSchemas") as typeof import("../../../MultiGuild/tickets/data/siteWebTicketSchemas");
+  const tickets = await SiteWebTicket.find({
+    guildId: gid,
+    userId: uid,
+    status: { $ne: WEB_TICKET_STATUS.CLOSED },
+    listHidden: { $ne: true },
+  })
+    .select("_id")
+    .limit(40)
+    .lean()
+    .catch(() => []);
+  const ids = (tickets || []).map((t?) => t?._id).filter(Boolean);
+  if (!ids.length) return 0;
+  const n = await SiteWebTicketMessage.countDocuments({
+    ticketId: { $in: ids },
+    authorKind: "staff",
+    readBy: { $not: { $elemMatch: { userId: uid } } },
+  }).catch(() => 0);
+  return Math.max(0, Number(n) || 0);
+}
+
 async function handleSiteNavActivityGet(client?, req?, res?) {
   try {
     const guildId = resolveGuildId(client);
@@ -172,12 +240,19 @@ async function handleSiteNavActivityGet(client?, req?, res?) {
 
     let voteCanVote = false;
     let ticketsUnclaimed = 0;
+    let ticketsUserUnread = 0;
     let isTicketStaff = false;
+    let isFeedbackStaff = false;
+    let isReviewsStaff = false;
+    let feedbackUserReplyAt = 0;
+    let reviewsUserReplyAt = 0;
 
     if (userId) {
-      const personalKey = `nav-act:v1:${guildId}:u:${userId}`;
+      const personalKey = `nav-act:v2:${guildId}:u:${userId}`;
       let personal = cacheGet(personalKey);
       if (!personal) {
+        const { memberCanModerateSuggestions } = require("../suggestions/suggestionFiles") as typeof import("../suggestions/suggestionFiles");
+        const { memberCanReplyAsServer } = require("./siteReviews/helpers") as typeof import("./siteReviews/helpers");
         const leafDoc = await ActivityUserProfile.findOne({ guildId, userId })
           .select("profile.totals.exp.bumpVoteRewards.discadia_vote")
           .lean()
@@ -185,16 +260,40 @@ async function handleSiteNavActivityGet(client?, req?, res?) {
         const leaf = voteLeaf(leafDoc);
         voteCanVote = platformCanVote(client, leaf, "topgg") || platformCanVote(client, leaf, "discadia");
         isTicketStaff = Boolean(member && memberIsWebTicketStaff(member));
+        isFeedbackStaff = Boolean(member && memberCanModerateSuggestions(member));
+        isReviewsStaff = Boolean(member && memberCanReplyAsServer(member));
         if (isTicketStaff) {
           const stats = await countOpenWebTickets(guildId).catch(() => ({ unclaimedTickets: 0 }));
           ticketsUnclaimed = Math.max(0, Number(stats?.unclaimedTickets) || 0);
         }
-        personal = { voteCanVote, ticketsUnclaimed, isTicketStaff };
+        const [fbReply, revReply, unreadTickets] = await Promise.all([
+          isFeedbackStaff ? Promise.resolve(0) : latestFeedbackUserReplyMs(userId),
+          isReviewsStaff ? Promise.resolve(0) : latestReviewsUserReplyMs(guildId, userId),
+          countUserUnreadStaffTicketMessages(guildId, userId),
+        ]);
+        feedbackUserReplyAt = fbReply;
+        reviewsUserReplyAt = revReply;
+        ticketsUserUnread = unreadTickets;
+        personal = {
+          voteCanVote,
+          ticketsUnclaimed,
+          ticketsUserUnread,
+          isTicketStaff,
+          isFeedbackStaff,
+          isReviewsStaff,
+          feedbackUserReplyAt,
+          reviewsUserReplyAt,
+        };
         cacheSet(personalKey, personal);
       } else {
         voteCanVote = Boolean(personal.voteCanVote);
         ticketsUnclaimed = Math.max(0, Number(personal.ticketsUnclaimed) || 0);
+        ticketsUserUnread = Math.max(0, Number(personal.ticketsUserUnread) || 0);
         isTicketStaff = Boolean(personal.isTicketStaff);
+        isFeedbackStaff = Boolean(personal.isFeedbackStaff);
+        isReviewsStaff = Boolean(personal.isReviewsStaff);
+        feedbackUserReplyAt = Number(personal.feedbackUserReplyAt) || 0;
+        reviewsUserReplyAt = Number(personal.reviewsUserReplyAt) || 0;
       }
     }
 
@@ -202,7 +301,11 @@ async function handleSiteNavActivityGet(client?, req?, res?) {
       ok: true,
       confessionaleLatestAt: Number(pub.confessionaleLatestAt) || 0,
       feedbackLatestAt: Number(pub.feedbackLatestAt) || 0,
+      feedbackUserReplyAt,
+      isFeedbackStaff,
       reviewsLatestAt: Number(pub.reviewsLatestAt) || 0,
+      reviewsUserReplyAt,
+      isReviewsStaff,
       bachecaLatestAt: Number(pub.bachecaLatestAt) || 0,
       quizDayStartAt: Number(pub.quizDayStartAt) || 0,
       wrappedMonthStartAt: Number(pub.wrappedMonthStartAt) || 0,
@@ -210,6 +313,7 @@ async function handleSiteNavActivityGet(client?, req?, res?) {
       compitiMonthStartAt: Number(pub.compitiMonthStartAt) || 0,
       voteCanVote,
       ticketsUnclaimed: isTicketStaff ? ticketsUnclaimed : 0,
+      ticketsUserUnread,
       isTicketStaff,
     };
 

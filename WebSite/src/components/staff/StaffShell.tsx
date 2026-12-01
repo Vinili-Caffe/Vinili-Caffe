@@ -6,7 +6,7 @@ import { useSitePathname } from "@/lib/locale-path";
 import { ShieldCheck } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { SmartLink } from "@/components/SmartLink";
-import { SeasonLiveNavDot } from "@/components/SeasonLiveNav";
+import { NavActivityBadge } from "@/components/NavActivityBadge";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { useNavActivityBadges } from "@/lib/nav-activity";
@@ -198,7 +198,6 @@ export function StaffShell({
         >
           {nav.map((item) => {
             const on = isActive(item.href);
-            const activity = navActivity.hasPath(item.href);
             return (
               <SmartLink
                 key={item.href}
@@ -212,7 +211,7 @@ export function StaffShell({
               >
                 <span className="flex items-center gap-1.5">
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  {activity ? <SeasonLiveNavDot className="shrink-0" tone="new" /> : null}
+                  <NavActivityBadge badge={navActivity.badgeFor(item.href)} className="ml-0" />
                 </span>
                 <span className="mt-0.5 hidden text-[0.65rem] font-medium text-crema/40 lg:block">{item.hint}</span>
               </SmartLink>

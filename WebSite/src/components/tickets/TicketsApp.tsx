@@ -13,6 +13,8 @@ import { setChromeOpen } from "@/lib/chrome-open";
 import { readDeepLink } from "@/lib/deeplink";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { Pagination } from "@/components/ui/Pagination";
+import { NavActivityBadge } from "@/components/NavActivityBadge";
+import { useNavActivityBadges } from "@/lib/nav-activity";
 import { NewTicket } from "./NewTicket";
 import { TicketChat } from "./TicketChat";
 
@@ -81,6 +83,7 @@ function ListChrome({
   onSelect,
   listSearch,
   setListSearch,
+  ticketsAlert,
 }: {
   scope: Scope;
   setScope: (s: Scope) => void;
@@ -97,6 +100,7 @@ function ListChrome({
   onSelect: (id: string) => void;
   listSearch: string;
   setListSearch: (q: string) => void;
+  ticketsAlert?: boolean;
 }) {
   const { t } = useI18n();
   const totalPages = Math.max(1, Number(list?.totalPages) || 1);
@@ -107,10 +111,16 @@ function ListChrome({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 space-y-3 border-b border-sand/10 p-4">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-display text-xl font-semibold">{t("tickets.listTitle")}</p>
+          <p className="inline-flex items-center gap-2 font-display text-xl font-semibold">
+            {t("tickets.listTitle")}
+            {ticketsAlert ? <NavActivityBadge badge={{ tone: "live" }} className="ml-0" /> : null}
+          </p>
           {!hasOpenOwn && scope === "mine" && (
-            <button type="button" onClick={onNew} className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-caramel to-ember px-3.5 py-1.5 text-sm font-semibold text-ink">
+            <button type="button" onClick={onNew} className="relative inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-caramel to-ember px-3.5 py-1.5 text-sm font-semibold text-ink">
               <MessageSquarePlus className="size-4" /> {t("tickets.new")}
+              {ticketsAlert ? (
+                <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-[#e24a3b] ring-2 ring-roast" aria-hidden />
+              ) : null}
             </button>
           )}
         </div>
@@ -306,6 +316,7 @@ function PaneBody({
 export function TicketsApp() {
   const { ready, token } = useAuth();
   const { t } = useI18n();
+  const navActivity = useNavActivityBadges();
   const [scope, setScope] = useState<Scope>("mine");
   const [filter, setFilter] = useState("open");
   const [pageNum, setPageNum] = useState(1);
@@ -549,6 +560,7 @@ export function TicketsApp() {
     onSelect: select,
     listSearch,
     setListSearch,
+    ticketsAlert: navActivity.ticketsAlert,
   };
 
   const paneProps = {

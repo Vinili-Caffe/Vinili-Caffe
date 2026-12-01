@@ -312,6 +312,17 @@ async function maybeStartRandomGame(client?, force = false) {
     const tried = new Set();
     let pending = pendingGames.get(cfg.channelId);
 
+    if (cfg.starWarsEventLive) {
+      try {
+        const { peekActiveMalus } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizMalusService");
+        cfg.__swMalus = await peekActiveMalus(client);
+      } catch (_) {
+        cfg.__swMalus = null;
+      }
+    } else {
+      cfg.__swMalus = null;
+    }
+
     while (tried.size < available.length) {
       const gameType = pending?.type || (await getNextGameType(client, cfg));
       if (!gameType) return false;
@@ -339,14 +350,15 @@ async function maybeStartRandomGame(client?, force = false) {
         if (cfg.starWarsEventLive) {
           try {
             const { isStarWarsSpecialDiscordType } = require("../../Minigames/utils/starWarsMinigameHooks");
+            /* Speciali Discord gestiscono il malus nel proprio start (es. scova); qui solo pool classico. */
             if (!isStarWarsSpecialDiscordType(gameType)) {
-              const { attachMalusToStartedGame } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizMalusService");
+              const {
+                attachMalusToStartedGame,
+                stampMalusOntoGame,
+              } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizMalusService");
               const attached = await attachMalusToStartedGame(client, gameType);
               if (attached && cfg.channelId && activeGames.has(cfg.channelId)) {
-                const g = activeGames.get(cfg.channelId);
-                g.swMalusAttached = true;
-                g.malusId = g.malusId || attached.malusId;
-                g.frozenUserIds = Array.isArray(attached.frozenUserIds) ? attached.frozenUserIds : g.frozenUserIds || [];
+                stampMalusOntoGame(activeGames.get(cfg.channelId), attached);
               }
             }
           } catch (_) {}

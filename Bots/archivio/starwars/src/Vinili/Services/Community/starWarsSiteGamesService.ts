@@ -1,6 +1,6 @@
 /**
  * Giochi sito: Accademia (mira), Podracing Championship, Miniera Kyber.
- * HS può giocare con publicEnabled=false.
+ * Sblocco feature = calendario + finestra pubblica (niente anteprima HS).
  */
 "use strict";
 
@@ -64,10 +64,11 @@ function garaSlot(d = new Date()) {
   return `${d.toISOString().slice(0, 10)}T${String(h).padStart(2, "0")}`;
 }
 
-function featurePlayable(client?, featureKey?, highStaff = false) {
+function featurePlayable(client?, featureKey?, _highStaff = false) {
   const flags = getRuntimeFlags(client);
   if (!flags.enabled) return false;
-  if (highStaff || !flags.publicEnabled) return true; /* HS / anteprima: tutte le feature */
+  /* Stessi orari per tutti: niente unlock anticipato HS. */
+  if (!(flags.publicEnabled && flags.publicOpen)) return false;
   const state = resolveFeatureStateNow(new Date());
   return Boolean(state.features?.includes(featureKey));
 }
@@ -345,14 +346,14 @@ function minieraEventDocKey(eventKey?) {
 function factionLabelFallback(factionId?) {
   const f = normalizeId(factionId).toLowerCase();
   const map: Record<string, string> = {
-    repubblica: "Repubblica",
-    separatisti: "Separatisti",
-    ribellione: "Ribellione",
-    impero: "Impero",
-    nuova_repubblica: "Nuova Repubblica",
-    nuovo_ordine: "Primo Ordine",
+    repubblica: "Republic",
+    separatisti: "Separatists",
+    ribellione: "Rebellion",
+    impero: "Galactic Empire",
+    nuova_repubblica: "New Republic",
+    nuovo_ordine: "First Order",
   };
-  return map[f] || (f ? f.replace(/_/g, " ") : "Fazione");
+  return map[f] || (f ? f.replace(/_/g, " ") : "Faction");
 }
 
 async function readMinieraEventStandings(client?) {

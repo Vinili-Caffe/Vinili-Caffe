@@ -1,6 +1,6 @@
 /**
  * API sito evento Star Wars.
- * Accesso: High Staff sempre; pubblico SOLO se starWarsEvent.publicEnabled=true.
+ * Accesso: solo finestra pubblica (publicEnabled + publicOpen). Niente anteprima HS.
  *
  * GET  /webhooks/site-evento
  * GET  /webhooks/site-evento/avvento
@@ -149,9 +149,9 @@ function accessFlags(client?, auth?) {
   const publicOpen = isStarWarsPublicWindowOpen(client);
   const live = isStarWarsEventLive(client);
   const highStaff = Boolean(auth?.member && memberIsHighStaffEligible(auth.member));
-  /* Dopo endDate (28 feb 21:00): chiusura totale, anche anteprima HS. */
-  const canPreview = highStaff && live;
-  const canParticipate = live && (publicOpen || canPreview);
+  /* Niente anteprima HS: stessi orari della finestra pubblica. */
+  const canPreview = false;
+  const canParticipate = Boolean(live && publicOpen);
   return {
     publicEnabled: Boolean(cfg.publicEnabled),
     publicOpen,
@@ -169,9 +169,7 @@ function denyNotOpen(access?) {
     error: access?.ended ? "event_ended" : "not_open",
     message: access?.ended
       ? "L'evento Star Wars è terminato."
-      : access.publicEnabled
-        ? "L'evento non è ancora aperto al pubblico."
-        : "Evento in anteprima High Staff — non pubblico.",
+      : "L'evento non è ancora aperto al pubblico.",
     publicEnabled: access.publicEnabled,
     publicOpen: access.publicOpen,
     highStaff: access.highStaff,
@@ -324,8 +322,7 @@ async function handleSiteEventoAvventoGet(client?, req?, res?) {
     if (!requireParticipate(access, res)) return;
 
     const todayAdvent = adventSlotForRomeDate(new Date());
-    /* Fuori stagione: chiuso al pubblico; High Staff tiene anteprima illimitata. */
-    if (todayAdvent == null && !access.highStaff) {
+    if (todayAdvent == null) {
       return res.status(410).json({
         ok: false,
         error: "advent_closed",
@@ -342,21 +339,17 @@ async function handleSiteEventoAvventoGet(client?, req?, res?) {
 
     const days = adventPublicCatalog().map((d?) => {
       const isClaimed = Boolean(claimed[String(d.day)]);
-      const isPast = todayAdvent != null && d.day < todayAdvent;
-      const isToday = todayAdvent != null && d.day === todayAdvent;
-      const missed = isPast && !isClaimed && !access.highStaff;
-      let canClaim = false;
-      if (auth?.userId && !isClaimed) {
-        if (access.highStaff) canClaim = true;
-        else if (isToday) canClaim = true;
-      }
+      const isPast = d.day < todayAdvent;
+      const isToday = d.day === todayAdvent;
+      const missed = isPast && !isClaimed;
+      const canClaim = Boolean(auth?.userId && !isClaimed && isToday);
       return {
         ...d,
         claimed: isClaimed,
         claimedAt: claimed[String(d.day)] || null,
         canClaim,
         missed,
-        unlocked: access.highStaff || (todayAdvent != null && d.day <= todayAdvent),
+        unlocked: d.day <= todayAdvent,
         activity: activityPayloadForAdvent(d.day),
       };
     });
@@ -393,7 +386,7 @@ async function handleSiteEventoAvventoClaimPost(client?, req?, res?) {
     const walletClaim = await getStarWarsWallet(mainGuildId(client), auth.userId, cfg.eventKey);
     if (!requireSmistato(walletClaim, res)) return;
 
-    if (adventSlotForRomeDate(new Date()) == null && !access.highStaff) {
+    if (adventSlotForRomeDate(new Date()) == null) {
       return res.status(410).json({
         ok: false,
         error: "advent_closed",
@@ -407,8 +400,7 @@ async function handleSiteEventoAvventoClaimPost(client?, req?, res?) {
       guildId: mainGuildId(client),
       userId: auth.userId,
       day,
-      /* HS: qualsiasi giorno, anche fuori stagione. */
-      staffPreview: access.highStaff,
+      staffPreview: false,
     });
     return res.status(Number(out.status) || (out.ok ? 200 : 500)).json(out);
   } catch (err) {
@@ -1058,8 +1050,8 @@ async function handleSiteEventoCollezioniGet(client?, req?, res?) {
     const now = new Date();
     const featureState = resolveFeatureStateNow(now);
     const active = new Set(featureState.features || []);
-    const pgUnlocked = Boolean(access.highStaff || isFeatureUnlockedPersistent(FEATURES.GAME_COLLEZIONA_PG, now));
-    const relicUnlocked = Boolean(access.highStaff || isFeatureUnlockedPersistent(FEATURES.GAME_RELIQUIE, now));
+    const pgUnlocked = Boolean(isFeatureUnlockedPersistent(FEATURES.GAME_COLLEZIONA_PG, now));
+    const relicUnlocked = Boolean(isFeatureUnlockedPersistent(FEATURES.GAME_RELIQUIE, now));
 
     if (!pgUnlocked && !relicUnlocked) {
       return res.status(200).json({

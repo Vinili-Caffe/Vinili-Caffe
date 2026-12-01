@@ -384,6 +384,7 @@ export = {
   MINIGAME_CORRECT_FALLBACK_EMOJI,
   MINIGAME_WRONG_EMOJI,
   sendMinigameMessage,
+  injectMinigameRolePingIntoBody,
   editMinigameRoundImage,
   replaceV2AttachmentMedia,
   stripMinigameGameMessage,

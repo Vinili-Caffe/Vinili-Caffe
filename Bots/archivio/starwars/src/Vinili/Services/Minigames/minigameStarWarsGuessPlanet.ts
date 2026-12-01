@@ -69,18 +69,32 @@ async function startStarWarsGuessPlanetGame(client?, cfg?) {
   const answers = buildPlanetAnswers(pick);
   if (!answers.length) return false;
 
+  const malus = cfg?.__swMalus || null;
+  let displayHint = hint;
+  let promptLines = [hint ? `Hint: ${hint}` : "Osserva il pianeta", "Scrivi il nome in chat"];
+  if (malus?.def?.transformsText) {
+    try {
+      const { applyMalusToTextLines, applyMalusToSingleText } = require("../Community/starWarsQuizMalusService") as typeof import("../Community/starWarsQuizMalusService");
+      displayHint = applyMalusToSingleText(malus, hint);
+      promptLines = applyMalusToTextLines(malus, promptLines);
+    } catch (_) {}
+  }
+
   await sendMinigameRolePing(channel, cfg);
   const { attachment, backgroundUrl } = await resolveMinigamePromptAttachment(
     cfg,
     "Indovina il pianeta",
-    [hint ? `Hint: ${hint}` : "Osserva il pianeta", "Scrivi il nome in chat"],
+    promptLines,
     "guess_planet",
     client,
     { forceStarWars: true, heroImageUrl: pick.imageUrl },
   );
-  const embed = buildGuessPlanetEmbed(rewardExp, durationMs, hint);
+  const embed = buildGuessPlanetEmbed(rewardExp, durationMs, displayHint);
   if (attachment) embed.setImage(`attachment://${attachment.name}`);
   else if (pick.imageUrl) embed.setImage(String(pick.imageUrl));
+  if (malus?.def?.title) {
+    embed.setFooter({ text: `Malus: ${malus.def.title}` });
+  }
 
   /* con il tipo: ping ruolo minigiochi, messaggio della dashboard e premi evento come gli altri giochi */
   const gameMessage = await sendMinigameMessage(
@@ -100,7 +114,7 @@ async function startStarWarsGuessPlanetGame(client?, cfg?) {
     `Pianeta: ${buildRevealHint(pick.name, 0.45, false)}`,
   );
 
-  activeGames.set(channelId, {
+  const gameState: Record<string, any> = {
     type: "starWarsGuessPlanet",
     planetId: pick.id,
     planetName: pick.name,
@@ -108,15 +122,23 @@ async function startStarWarsGuessPlanetGame(client?, cfg?) {
     answers,
     displayAnswer: pick.name,
     hint,
+    displayHint,
     imageUrl: pick.imageUrl,
     swBackgroundUrl: backgroundUrl || null,
     rewardExp,
+    malusId: malus?.malusId || null,
+    malusTitle: malus?.def?.title || null,
+    frozenUserIds: Array.isArray(malus?.frozenUserIds) ? malus.frozenUserIds : [],
+    geoFactionId: malus?.geoFactionId || malus?.focusFaction || null,
+    geonosianCorrectIds: [],
     startedAt: Date.now(),
     endsAt: Date.now() + durationMs,
     timeout,
     hintTimeout,
     gameMessageId: gameMessage?.id || null,
-  });
+  };
+  if (malus) gameState.swMalusAttached = true;
+  activeGames.set(channelId, gameState);
 
   await saveActiveGame(client, cfg, {
     type: "starWarsGuessPlanet",
@@ -125,8 +147,13 @@ async function startStarWarsGuessPlanetGame(client?, cfg?) {
       planetName: pick.name,
       answers,
       hint,
+      displayHint,
       imageUrl: pick.imageUrl,
       swBackgroundUrl: backgroundUrl || null,
+      malusId: gameState.malusId,
+      malusTitle: gameState.malusTitle,
+      frozenUserIds: gameState.frozenUserIds,
+      geoFactionId: gameState.geoFactionId,
     }),
     rewardExp,
     startedAt: new Date(),
