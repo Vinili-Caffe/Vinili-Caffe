@@ -248,8 +248,12 @@ module.exports = {
     ensurePm2App(
       "bot-workers",
       "Vinili/site/workers/backgroundWorkersApp.js",
-      "700M",
+      /* 900M: il JS usa ~200 MB, ma canvas (immagini dei minigiochi) e l'allocatore di sistema tengono
+         altri ~500 MB fuori dal JS; con 700M pm2 lo riavviava di continuo, soprattutto di notte */
+      "900M",
       {
+        /* meno «arene» di memoria di glibc: con i thread di canvas/libuv la memoria nativa si frammentava */
+        MALLOC_ARENA_MAX: "2",
         VOTE_QUEUE_WORKER: "1",
         PARTNERSHIP_MIGRATION_WORKER: "1",
         BOT_SCHEDULER_WORKER: "1",
