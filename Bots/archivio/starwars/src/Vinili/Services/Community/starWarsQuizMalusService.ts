@@ -46,10 +46,13 @@ function commemorativeEventRoleId() {
 const DOC_TYPE = SITE_DOCUMENT_TYPE.STARWARS_EVENT_STATE;
 const OWNER = "__starwars_quiz_malus__";
 const DEDUPE = "sw_quiz_malus_active";
+const LOOP_DEDUPE = "sw_quiz_malus_loop";
 const SW_FACTION_PATH = "profile.events.starwars.factionId";
 /** Safety cap: se nessun minigame parte, scade comunque. */
 const DEFAULT_DURATION_MS = 20 * 60 * 1000;
 const MALUS_INTERVAL_MS = SW_MALUS_INTERVAL_MS;
+/** Se il due è scaduto durante un restart, non flood: aspetta almeno 1s poi un tick. */
+const MALUS_LOOP_MIN_DELAY_MS = 1_000;
 
 const loopState = new WeakSet();
 
@@ -143,6 +146,57 @@ async function clearActiveMalus(reason = "cleared") {
       },
     },
   ).catch(() => null);
+}
+
+async function getMalusLoopState() {
+  const doc = await SiteDocument.findOne({ docType: DOC_TYPE, ownerId: OWNER, dedupeKey: LOOP_DEDUPE })
+    .lean()
+    .catch(() => null);
+  const payload = doc?.payload && typeof doc.payload === "object" ? doc.payload : null;
+  return payload;
+}
+
+async function setMalusNextDueAt(nextDueAtMs?) {
+  const ms = Number(nextDueAtMs);
+  if (!Number.isFinite(ms) || ms <= 0) return;
+  const guildId = eventDiscordGuildId() || normalizeId(IDs.guilds?.main) || "0";
+  await SiteDocument.findOneAndUpdate(
+    { docType: DOC_TYPE, ownerId: OWNER, dedupeKey: LOOP_DEDUPE },
+    {
+      $set: {
+        payload: {
+          nextDueAt: new Date(ms).toISOString(),
+          intervalMs: MALUS_INTERVAL_MS,
+          updatedAt: new Date().toISOString(),
+        },
+        updatedAt: new Date(),
+        guildId,
+      },
+      $setOnInsert: { docType: DOC_TYPE, ownerId: OWNER, dedupeKey: LOOP_DEDUPE },
+    },
+    { upsert: true },
+  ).catch(() => null);
+}
+
+/** Attesa residua dal due persistito (restart-safe). Overdue → delay minimo. */
+async function resolveMalusLoopDelayMs() {
+  const now = Date.now();
+  const state = await getMalusLoopState();
+  let due = Date.parse(String(state?.nextDueAt || ""));
+  if (!Number.isFinite(due) || due <= 0) {
+    /* Bootstrap: continua la cadenza dall'ultimo spawn, non riparti da 45m pieni. */
+    const last = await SiteDocument.findOne({ docType: DOC_TYPE, ownerId: OWNER, dedupeKey: DEDUPE })
+      .lean()
+      .catch(() => null);
+    const lastStart = Date.parse(String(last?.payload?.startedAt || ""));
+    if (Number.isFinite(lastStart) && lastStart > 0) {
+      due = lastStart + MALUS_INTERVAL_MS;
+    } else {
+      due = now + MALUS_INTERVAL_MS;
+    }
+    await setMalusNextDueAt(due);
+  }
+  return Math.max(MALUS_LOOP_MIN_DELAY_MS, due - now);
 }
 
 async function listFactionMembers(client?, factionIds = ["repubblica", "separatisti"]) {
@@ -295,7 +349,7 @@ function buildMalusAnnounceLines(def?, payload?) {
   }
 
   lines.push(
-    `> ${E.VC_pixeltime} Vale per **il prossimo minigame** (qualsiasi tipo), poi sparisce.`,
+    `> ${E.VC_pixeltime} Vale per **il prossimo minigame**, poi sparisce.`,
     `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
   );
   return lines;
@@ -622,16 +676,30 @@ function startStarWarsQuizMalusLoop(client?) {
   if (!client || loopState.has(client)) return;
   loopState.add(client);
   const schedule = () => {
-    const wait = MALUS_INTERVAL_MS;
-    const t = setTimeout(async () => {
+    void (async () => {
+      let wait = MALUS_INTERVAL_MS;
       try {
-        await maybeAnnounceRandomMalus(client);
+        wait = await resolveMalusLoopDelayMs();
       } catch (err) {
-        global.logger?.warn?.("[SW Quiz Malus] tick:", err?.message || err);
+        global.logger?.warn?.("[SW Quiz Malus] schedule read:", err?.message || err);
+        wait = MALUS_INTERVAL_MS;
       }
-      schedule();
-    }, wait);
-    t.unref?.();
+      const t = setTimeout(async () => {
+        /* Persisti subito il prossimo due: un restart a metà tick non azzera i 45m. */
+        try {
+          await setMalusNextDueAt(Date.now() + MALUS_INTERVAL_MS);
+        } catch (err) {
+          global.logger?.warn?.("[SW Quiz Malus] schedule write:", err?.message || err);
+        }
+        try {
+          await maybeAnnounceRandomMalus(client);
+        } catch (err) {
+          global.logger?.warn?.("[SW Quiz Malus] tick:", err?.message || err);
+        }
+        schedule();
+      }, wait);
+      t.unref?.();
+    })();
   };
   schedule();
 }

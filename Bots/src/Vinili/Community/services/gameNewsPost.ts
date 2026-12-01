@@ -64,7 +64,7 @@ function resolveConfig(client?) {
     translateToItalian: raw.translateToItalian !== false,
     crosspost: raw.crosspost === true,
     maxPostsPerPoll: Math.max(1, Math.min(8, Number(raw.maxPostsPerPoll) || 3)),
-    maxNoPingPostsPerPoll: Math.max(0, Math.min(6, Number(raw.maxNoPingPostsPerPoll) || 2)),
+    maxNoPingPostsPerPoll: Math.max(0, Math.min(3, Number(raw.maxNoPingPostsPerPoll) || 1)),
     generalNews,
     storeDeals,
     games: [...games, ...noPingFeeds],

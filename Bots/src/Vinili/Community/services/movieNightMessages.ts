@@ -81,7 +81,7 @@ function buildMovieNightStaffCommunicationMessage({ title, dateLabel }) {
     "",
     `> ${E.VC_Rocket} Vi ricordo anche che in vocale gli **XP** sono **doppi**. Questo è da tenere in considerazione per futuri eventi.`,
     "",
-    `> ${E.VC_OfflineStatus} Ricordo a tutti che potete segnalare la vostra assenza alla serata film fino alle 20:45 di Sabato sul **sito staff** (<${siteWorkflowUrl("staff")}>), ciò per evitare valutazioni negative errate.`,
+    `> ${E.VC_OfflineStatus} Ricordo a tutti che potete segnalare la vostra assenza alla serata film fino alle 20:45 di Sabato sulla **pagina serata film** (<${siteWorkflowUrl("seratafilm")}>), ciò per evitare valutazioni negative errate.`,
     "",
     `${E.VC_Ping}・<@&${STAFF_COMMUNICATION_ROLE_ID}>`,
   ].join("\n");

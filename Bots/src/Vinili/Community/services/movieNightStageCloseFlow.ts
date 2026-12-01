@@ -16,7 +16,8 @@ const {
   isSerataFilmStageLive,
   isSerataFilmScheduledEventActive,
 } = require("./movieNightStage") as typeof import("./movieNightStage");
-const MOVIE_NIGHT_MIN_RUNTIME_BEFORE_RECOVERY_MS = 75 * 60 * 1000;
+/* Recovery post-mezzanotte: evita chiusure premature se l'inizio era tardi. */
+const MOVIE_NIGHT_MIN_RUNTIME_BEFORE_RECOVERY_MS = 3 * 60 * 60 * 1000;
 const { COMPACT_BOTSTATE_KEY } = BotState;
 const { getBotState, setBotState } = require("../../../shared/botState/botStateStore") as typeof import("../../../shared/botState/botStateStore");
 const { isMongoReady } = require("../../../shared/db/mongoConnect") as typeof import("../../../shared/db/mongoConnect");

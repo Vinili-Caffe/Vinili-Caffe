@@ -259,14 +259,26 @@ async function startFindBotGame(client?, cfg?) {
 
   const customId = `minigame_findbot:${Date.now()}`;
   let findBotNearImage = null;
+  let findBotNearFiles = [];
   if (shouldUseStarWarsTheme(cfg)) {
     try {
       const { STAR_WARS_CLASSIC_EMBED_ART } = require("../utils/starWarsMinigameHooks") as typeof import("../utils/starWarsMinigameHooks");
       findBotNearImage = STAR_WARS_CLASSIC_EMBED_ART?.findBotNear || null;
     } catch (_) {}
+    if (findBotNearImage) {
+      try {
+        const { fetchRawImageAttachment } = require("./minigameImages") as typeof import("./minigameImages");
+        const att = await fetchRawImageAttachment(findBotNearImage, "findbot_near.jpg");
+        if (att) {
+          findBotNearFiles = [att];
+          findBotNearImage = `attachment://${att.name}`;
+        }
+      } catch (_) {}
+    }
   }
   const gameMessage = await sendMinigameMessage(targetChannel, {
     embeds: [buildFindBotButtonEmbed(rewardExp, durationMs, findBotNearImage)],
+    files: findBotNearFiles,
   }).catch((err?) => {
     global.logger?.error?.("[MINIGAMES] FindBot: send to target channel failed", { channelId: targetChannel.id, channelName: targetChannel.name, err: err?.message || err });
     return null;

@@ -635,7 +635,9 @@ export function SerataBoard() {
             />
           ) : err ? (
             <div className="rounded-2xl bg-ember/10 p-6 text-center ring-1 ring-ember/25">
-              <p className="font-semibold text-ember">Accesso negato</p>
+              <p className="font-semibold text-ember">
+                {/20:45|fine serata|chiusura dell|serata film/i.test(err) ? "Pagina chiusa per la serata" : "Accesso negato"}
+              </p>
               <p className="mt-2 text-sm text-crema/70">{err}</p>
             </div>
           ) : showPlayer ? (

@@ -19,12 +19,36 @@ const { shuffleArray } = require("./minigameText") as typeof import("./minigameT
 const { lastSentAtByChannel } = require("./minigameActivity") as typeof import("./minigameActivity");
 const { lastPlayedGameTypesByChannel, lastPlayedAtByChannelAndType, hydrateRecentQuestionKeys, snapshotRecentQuestionKeys } = require("./minigameState") as typeof import("./minigameState");
 
-let rotationDate = null;
-let rotationQueue = [];
-/** Quanti tipi recenti escludere: ~metà pool, min 6 / max 12 (prima erano solo 3). */
+/** Coda/giorno per canale: globale = al restart/multi-canale si mischiano e si perdono. */
+const rotationDateByChannel = new Map();
+const rotationQueueByChannel = new Map();
+/** Quanti tipi recenti escludere sul pool classico. */
 const LAST_PLAYED_ROTATION_SIZE = 8;
-/** Cooldown per tipo: 2h ≈ 8 spawn a 15m (prima 30m ≈ 2 spawn). */
+/** Cooldown per tipo (classico): 2h ≈ 8 spawn a 15m. */
 const GAME_TYPE_COOLDOWN_MS = 2 * 60 * 60 * 1000;
+/** Durante SW il pool è piccolo (~9): cooldown più corto ma > 0, altrimenti riparte sempre uguale. */
+const SW_GAME_TYPE_COOLDOWN_MS = 45 * 60 * 1000;
+
+function lastPlayedLimitForPool(poolSize?) {
+  const n = Math.max(0, Math.floor(Number(poolSize) || 0));
+  if (n <= 2) return 1;
+  if (n <= 6) return Math.max(2, Math.floor(n / 2));
+  if (n <= 12) return Math.min(LAST_PLAYED_ROTATION_SIZE, Math.max(3, Math.floor(n / 2)));
+  return LAST_PLAYED_ROTATION_SIZE;
+}
+
+function getChannelRotationQueue(channelId?) {
+  const id = String(channelId || "");
+  if (!id) return [];
+  if (!rotationQueueByChannel.has(id)) rotationQueueByChannel.set(id, []);
+  return rotationQueueByChannel.get(id);
+}
+
+function setChannelRotationQueue(channelId?, queue?) {
+  const id = String(channelId || "");
+  if (!id) return;
+  rotationQueueByChannel.set(id, Array.isArray(queue) ? queue : []);
+}
 
 function applyDashboardMinigameScoring(base?) {
   if (!base || typeof base !== "object") return base;
@@ -210,7 +234,8 @@ function expandGameTypesByRotationWeight(cfg?, types?) {
 }
 
 function getGameTypeCooldownMs(type?, cfg?) {
-  if (cfg?.starWarsEventLive) return 0;
+  void type;
+  if (cfg?.starWarsEventLive || shouldUseStarWarsTheme(cfg)) return SW_GAME_TYPE_COOLDOWN_MS;
   return GAME_TYPE_COOLDOWN_MS;
 }
 
@@ -284,18 +309,22 @@ async function loadRotationState(client?, cfg?, guildIdOverride = null) {
   const dateKey = getRomeDateKey(new Date());
   const doc = await minigameRotationFindOneLean({ guildId, channelId }).catch(() => null);
   if (doc?.lastSentAt) {
-    const t = Number(new Date(doc.lastSentAt).getTime());
+    const t = Number(doc.lastSentAt) || Number(new Date(doc.lastSentAt).getTime());
     if (Number.isFinite(t) && t > 0) lastSentAtByChannel.set(channelId, t);
   }
   hydrateLastPlayedFromDoc(channelId, doc);
   if (doc && Array.isArray(doc.queue) && doc.dateKey === dateKey) {
-    rotationDate = doc.dateKey;
+    rotationDateByChannel.set(channelId, doc.dateKey);
     /* NON reshuffle: altrimenti lo stesso tipo torna in testa dopo pochi pick */
-    rotationQueue = doc.queue.map((t?) => String(t || "")).filter(Boolean);
+    setChannelRotationQueue(
+      channelId,
+      doc.queue.map((t?) => String(t || "")).filter(Boolean),
+    );
     return;
   }
-  rotationDate = dateKey;
-  rotationQueue = [];
+  rotationDateByChannel.set(channelId, dateKey);
+  setChannelRotationQueue(channelId, []);
+  /* Solo coda/giorno: non toccare lastPlayed/lastSent (altrimenti al cambio giorno/restart si azzera la rotazione). */
   await (minigameRotationFindOneAndUpdate as any)(
     { guildId, channelId },
     { $set: { dateKey, queue: [] } },
@@ -308,20 +337,46 @@ async function saveRotationState(client?, cfg?, guildIdOverride = null) {
   if (!channelId) return;
   const guildId = guildIdOverride ?? cfg?.guildId ?? (await getChannelCached(client, channelId))?.guild?.id ?? null;
   if (!guildId) return;
-  const dateKey = rotationDate || getRomeDateKey(new Date());
-  const lastPlayedTypes = lastPlayedGameTypesByChannel.get(channelId) || [];
+  const existing = await minigameRotationFindOneLean({ guildId, channelId }).catch(() => null);
+  const dateKey = rotationDateByChannel.get(channelId) || existing?.dateKey || getRomeDateKey(new Date());
+  const memLastPlayed = lastPlayedGameTypesByChannel.get(channelId) || [];
+  const existingLastPlayed = Array.isArray(existing?.lastPlayedTypes)
+    ? existing.lastPlayedTypes.map((t?) => String(t || "")).filter(Boolean)
+    : [];
+  /* Mai sovrascrivere con [] se in DB c’è già storia (race getNext/save vs start/save). */
+  const lastPlayedTypes = memLastPlayed.length ? memLastPlayed : existingLastPlayed;
+  if (lastPlayedTypes.length && !memLastPlayed.length) {
+    lastPlayedGameTypesByChannel.set(channelId, lastPlayedTypes.slice(-LAST_PLAYED_ROTATION_SIZE));
+  }
   const atMap = lastPlayedAtByChannelAndType.get(channelId) || new Map();
-  const lastPlayedAt = Object.fromEntries([...atMap.entries()].map(([k, v]) => [k, Number(v) || 0]));
+  const mergedAt = { ...(existing?.lastPlayedAt && typeof existing.lastPlayedAt === "object" ? existing.lastPlayedAt : {}) };
+  for (const [k, v] of atMap.entries()) {
+    const t = Number(v) || 0;
+    if (k && t > 0) mergedAt[String(k)] = t;
+  }
+  if (Object.keys(mergedAt).length && !atMap.size) {
+    const map = new Map();
+    for (const [k, v] of Object.entries(mergedAt)) {
+      const t = Number(v);
+      if (k && Number.isFinite(t) && t > 0) map.set(String(k), t);
+    }
+    if (map.size) lastPlayedAtByChannelAndType.set(channelId, map);
+  }
+  const memSent = Number(lastSentAtByChannel.get(channelId) || 0);
+  const existingSent = Number(existing?.lastSentAt || 0) || 0;
+  const lastSentAt = Math.max(memSent, existingSent);
+  if (lastSentAt > 0) lastSentAtByChannel.set(channelId, lastSentAt);
   const recentQuestionKeys = snapshotRecentQuestionKeys(channelId);
+  const queue = getChannelRotationQueue(channelId);
   await (minigameRotationFindOneAndUpdate as any)(
     { guildId, channelId },
     {
       $set: {
         dateKey,
-        queue: rotationQueue,
-        lastSentAt: lastSentAtByChannel.get(channelId) || 0,
+        queue,
+        lastSentAt,
         lastPlayedTypes,
-        lastPlayedAt,
+        lastPlayedAt: mergedAt,
         recentQuestionKeys,
       },
     },
@@ -332,22 +387,26 @@ async function saveRotationState(client?, cfg?, guildIdOverride = null) {
 async function getNextGameType(client?, cfg?) {
   const available = getAvailableGameTypes(cfg);
   if (available.length === 0) return null;
-  const guildId = cfg?.guildId ?? (cfg?.channelId ? (await getChannelCached(client, cfg.channelId))?.guild?.id ?? null : null);
+  const channelId = cfg?.channelId;
+  const guildId = cfg?.guildId ?? (channelId ? (await getChannelCached(client, channelId))?.guild?.id ?? null : null);
   await loadRotationState(client, cfg, guildId);
   const todayKey = getRomeDateKey(new Date());
   const availableSet = new Set(available);
-  /* coda valida se non vuota e contiene solo tipi ancora disponibili (non serve che sia completa) */
-  const queueOk =
-    rotationQueue.length > 0 &&
-    rotationQueue.every((t?) => availableSet.has(t)) &&
-    rotationDate === todayKey;
-  if (!queueOk) {
-    rotationDate = todayKey;
-    rotationQueue = shuffleArray(expandGameTypesByRotationWeight(cfg, available.slice()));
+  let queue = getChannelRotationQueue(channelId);
+  const dateOk = rotationDateByChannel.get(channelId) === todayKey;
+  /* Togli tipi non più disponibili: non reshuffle l’intera coda al minimo cambio pool SW. */
+  if (dateOk && queue.length) {
+    queue = queue.filter((t?) => availableSet.has(t));
+    setChannelRotationQueue(channelId, queue);
   }
-  const channelId = cfg?.channelId;
+  if (!dateOk || queue.length === 0) {
+    rotationDateByChannel.set(channelId, todayKey);
+    queue = shuffleArray(expandGameTypesByRotationWeight(cfg, available.slice()));
+    setChannelRotationQueue(channelId, queue);
+  }
   const now = Date.now();
-  const lastPlayedArr = channelId ? (lastPlayedGameTypesByChannel.get(channelId) || []) : [];
+  const excludeLimit = lastPlayedLimitForPool(available.length);
+  const lastPlayedArr = channelId ? (lastPlayedGameTypesByChannel.get(channelId) || []).slice(-excludeLimit) : [];
   const excludeSet = new Set(lastPlayedArr);
   const cooldownUntilByType = channelId ? (lastPlayedAtByChannelAndType.get(channelId) || new Map()) : new Map();
   const isOnCooldown = (type?) => {
@@ -357,8 +416,8 @@ async function getNextGameType(client?, cfg?) {
 
   const tried = new Set();
   let next = null;
-  while (rotationQueue.length > 0) {
-    const cand = rotationQueue.shift();
+  while (queue.length > 0) {
+    const cand = queue.shift();
     if (!cand || !availableSet.has(cand)) continue;
     if (tried.has(cand)) {
       /* ciclo completo sulla coda: nessun candidato libero → spezza anti-repeat */
@@ -367,20 +426,24 @@ async function getNextGameType(client?, cfg?) {
     }
     tried.add(cand);
     if (excludeSet.has(cand) || isOnCooldown(cand)) {
-      rotationQueue.push(cand);
+      queue.push(cand);
       continue;
     }
     next = cand;
     break;
   }
+  setChannelRotationQueue(channelId, queue);
   if (!next) {
     const others = available.filter((t?) => !excludeSet.has(t) && !isOnCooldown(t));
     next = others.length ? others[randomBetween(0, others.length - 1)] : available[0];
   }
   /* NON rimettere `next` in coda: la rotazione si esaurisce e poi si ricostruisce */
-  if (rotationQueue.length === 0) {
-    rotationDate = todayKey;
-    rotationQueue = shuffleArray(expandGameTypesByRotationWeight(cfg, available.filter((t?) => t !== next)));
+  if (getChannelRotationQueue(channelId).length === 0) {
+    rotationDateByChannel.set(channelId, todayKey);
+    setChannelRotationQueue(
+      channelId,
+      shuffleArray(expandGameTypesByRotationWeight(cfg, available.filter((t?) => t !== next))),
+    );
   }
   await saveRotationState(client, cfg, guildId);
   return next;
@@ -390,10 +453,22 @@ async function requeueGameType(client?, cfg?, gameType?) {
   if (!gameType) return;
   const available = getAvailableGameTypes(cfg);
   if (!available.includes(gameType)) return;
-  if (!rotationDate) rotationDate = getRomeDateKey(new Date());
-  rotationQueue = rotationQueue.filter((type?) => type !== gameType);
-  rotationQueue.push(gameType);
+  const channelId = cfg?.channelId;
+  if (!channelId) return;
+  if (!rotationDateByChannel.get(channelId)) rotationDateByChannel.set(channelId, getRomeDateKey(new Date()));
+  const queue = getChannelRotationQueue(channelId).filter((type?) => type !== gameType);
+  queue.push(gameType);
+  setChannelRotationQueue(channelId, queue);
   await saveRotationState(client, cfg);
 }
 
-export = { LAST_PLAYED_ROTATION_SIZE, getConfig, getAvailableGameTypes, loadRotationState, saveRotationState, getNextGameType, requeueGameType };
+export = {
+  LAST_PLAYED_ROTATION_SIZE,
+  lastPlayedLimitForPool,
+  getConfig,
+  getAvailableGameTypes,
+  loadRotationState,
+  saveRotationState,
+  getNextGameType,
+  requeueGameType,
+};

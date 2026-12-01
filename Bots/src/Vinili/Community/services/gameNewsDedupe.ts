@@ -9,6 +9,31 @@ const JUNK_TITLE_RE =
 const UPDATEISH_RE =
   /\b(update|patch|snapshot|release|stagione|season|title\s*update|manutenzione|maintenance|hotfix|changelog|notes|aggiornamento|versione|version|brawl\s*talk|mid[- ]?season|content\s*update|novit[aà]|disponibile|arriva|ritorna|returns|event(?:o)?|collab|crossover|launch|lancio|trailer)\b/i;
 
+/** Tech/casa/lifestyle: non sono notizie videoludiche (Tom's HW / filler Everyeye). */
+const NON_GAMING_TOPIC_RE =
+  /\b(aspirapolver|lavatrice|lavastovigl|frigorifer|condizionator|climatizzator|phon\b|asciugacapelli|ferro\s*da\s*stiro|robot\s*(?:da\s*)?(?:cucina|pulizie)|smartphone(?!\s*gaming)|iphone|ipad(?!\s*arcade)|samsung\s*galaxy(?!\s*(?:book|chromebook)\s*gaming)|pixel\s*\d|huawei|xiaomi(?!\s*gaming)|oneplus|tv\s*(?:oled|qled|smart)|soundbar|cuffie\s*(?:bluetooth|anc)(?!\s*gaming)|auricolari(?!\s*gaming)|amazon\s*music|spotify|netflix(?!\s*(?:game|games|gaming))|disney\+|prime\s*video|tiffany|bitty\s*pop|calendario\s*dell['’]?avvento(?!\s*.{0,40}?(?:gioc|gaming|videogioc|steam|playstation|xbox|nintendo))|prova\s*gratuita.{0,40}?music|abbonamento\s*music|router\s*wifi|nas\b|scheda\s*madre(?!\s*.{0,20}?gaming)|alimentatore\s*pc(?!\s*.{0,20}?gaming)|ssd\s*da\s*ufficio|monitor\s*(?:ufficio|ufficio|lavoro)|pc\s*(?:ufficio|aziendale|portatile\s*ufficio))\b/i;
+
+/** Segnale minimo che parla di giochi / piattaforme di gioco. */
+const GAMING_SIGNAL_RE =
+  /\b(videogioc|video\s*games?|gaming|gioco|giochi|gamer|playstation|xbox|nintendo|switch\s*2|steam|epic\s*games|pc\s*gaming|console|esport|multiplayer|single[- ]?player|open\s*world|battle\s*royale|dlc|gameplay|patch\s*(?:note|notes)|remaster|remake|indie\s*game|rpg\b|fps\b|gta|fortnite|minecraft|zelda|assassin'?s?\s*creed|call\s*of\s*duty|valorant|league\s*of\s*legends|\blol\b|roblox|overwatch|genshin|brawl\s*stars|pok[eé]mon|mario\b|sonic\b|resident\s*evil|final\s*fantasy|elden\s*ring|cyberpunk|witchzone|rocket\s*league|osu!|among\s*us|ubisoft|rockstar|riot\s*games|activision|blizzard|supercell|mojang|kojima|bioware)\b/i;
+
+function isGeneralNoPingFeed(item?) {
+  const key = String(item?.gameKey || "").toLowerCase();
+  if (key === "deals") return false;
+  if (item?.keepNoPing) return false;
+  if (key === "general") return true;
+  return Boolean(item?.noPing) && !String(item?.roleId || "").trim();
+}
+
+/** Feed “Gaming” generico: solo se parla davvero di giochi, niente tech/casa. */
+function isOffTopicGeneralNews(item?) {
+  if (!isGeneralNoPingFeed(item)) return false;
+  const blob = `${item?.title || ""} ${item?.summary || ""} ${item?.url || ""}`;
+  if (NON_GAMING_TOPIC_RE.test(blob)) return true;
+  if (!GAMING_SIGNAL_RE.test(blob)) return true;
+  return false;
+}
+
 function isStaleOrJunkItem(item?, maxAgeMs?, nowMs = Date.now()) {
   const title = String(item?.title || "");
   const summary = String(item?.summary || "");
@@ -18,9 +43,13 @@ function isStaleOrJunkItem(item?, maxAgeMs?, nowMs = Date.now()) {
   const isGoogle = String(item?.sourceType || "") === "google_news" || /:gnews:/i.test(sourceKind);
 
   if (JUNK_TITLE_RE.test(blob)) return { reject: true, reason: "junk" };
+  if (isOffTopicGeneralNews(item)) return { reject: true, reason: "non-gaming" };
   if (hasDisallowedScript(blob)) return { reject: true, reason: "foreign-script" };
   if (BLOCKED_NEWS_HOST_RE.test(String(item?.url || "")) || BLOCKED_NEWS_HOST_RE.test(blob)) {
     return { reject: true, reason: "blocked-host" };
+  }
+  if (/\btomshw\.it\b/i.test(String(item?.url || "")) || /\btomshw\.it\b/i.test(blob)) {
+    return { reject: true, reason: "blocked-host-tomshw" };
   }
   if (isGoogle && !UPDATEISH_RE.test(blob)) return { reject: true, reason: "not-update" };
 
@@ -316,4 +345,20 @@ function isNearTitleDuplicate(title?, body?) {
   return tokenJaccard(titleStoryTokens(t), titleStoryTokens(b)) >= 0.72;
 }
 
-export = { BLOCKED_NEWS_HOST_RE, JUNK_TITLE_RE, isStaleOrJunkItem, hasDisallowedScript, normComparable, storyFingerprint, rememberStory, matchesRecentStory, isSameNewsStory, dedupePreferOfficial, stripSourceSuffix, isNearTitleDuplicate };
+export = {
+  BLOCKED_NEWS_HOST_RE,
+  JUNK_TITLE_RE,
+  NON_GAMING_TOPIC_RE,
+  GAMING_SIGNAL_RE,
+  isOffTopicGeneralNews,
+  isStaleOrJunkItem,
+  hasDisallowedScript,
+  normComparable,
+  storyFingerprint,
+  rememberStory,
+  matchesRecentStory,
+  isSameNewsStory,
+  dedupePreferOfficial,
+  stripSourceSuffix,
+  isNearTitleDuplicate,
+};

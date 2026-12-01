@@ -1,7 +1,9 @@
 const { ActivityUserProfile } = require("../../Community/schemas/communitySchemas") as typeof import("../../Community/schemas/communitySchemas");
 const { isValidGuildUserId } = require("../../../shared/db/validateWriteIds") as typeof import("../../../shared/db/validateWriteIds");
+const { getBotState } = require("../../../shared/botState/botStateStore") as typeof import("../../../shared/botState/botStateStore");
 const TIME_ZONE = "Europe/Rome";
 const TARGET_WEEKDAY = 6;
+const MOVIE_NIGHT_STATE_KEY = "movieNightAnnouncement.v1";
 const ROME_PARTS_FORMATTER = new Intl.DateTimeFormat("en-GB", {
   timeZone: TIME_ZONE,
   year: "numeric",
@@ -37,6 +39,9 @@ function toDateKey(year?, month?, day?) {
 
 const ATTENDANCE_DEADLINE_HOUR = 20;
 const ATTENDANCE_DEADLINE_MINUTE = 45;
+/** Fallback se lo stage non chiude: domenica 04:00 Rome (fine recovery). */
+const SERATA_HARD_UNLOCK_HOUR = 4;
+const SERATA_HARD_UNLOCK_MINUTE = 0;
 
 function getRomeOffsetMs(utcDate?) {
   const dtf = new Intl.DateTimeFormat("en-US", {
@@ -74,6 +79,20 @@ function getSerataFilmAttendanceDeadlineMs(saturdayKey?) {
   );
 }
 
+/** Domenica 04:00 Rome della settimana del sabato: sblocco di sicurezza se lo stage non chiude. */
+function getSerataFilmHardUnlockMs(saturdayKey?) {
+  const sundayKey = addDaysToDateKey(saturdayKey, 1);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(sundayKey || "").trim());
+  if (!m) return 0;
+  return createUtcFromRomeLocal(
+    Number(m[1]),
+    Number(m[2]),
+    Number(m[3]),
+    SERATA_HARD_UNLOCK_HOUR,
+    SERATA_HARD_UNLOCK_MINUTE,
+  );
+}
+
 function addDaysToDateKey(key?, days?) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || "").trim());
   if (!m) return "";
@@ -90,16 +109,75 @@ function getRomeSaturdayKeyForWeek(date = new Date()) {
   return toDateKey(saturday.getUTCFullYear(), saturday.getUTCMonth() + 1, saturday.getUTCDate());
 }
 
+function saturdayKeyToMondayWeekKey(saturdayKey?) {
+  return addDaysToDateKey(saturdayKey, -5);
+}
+
 function canEditSerataFilmAttendance(now = new Date(), saturdayKey = null) {
   const key = saturdayKey || getActiveSerataFilmAttendanceSaturdayKey(now);
   const deadlineMs = getSerataFilmAttendanceDeadlineMs(key);
   return Number.isFinite(deadlineMs) && deadlineMs > 0 && now.getTime() < deadlineMs;
 }
 
+function isMovieNightStateClosed(state?) {
+  if (!state || typeof state !== "object") return false;
+  const closeId = String(state.stageCloseMessageId || "").trim();
+  if (closeId && closeId !== "pending") return true;
+  return Boolean(String(state.stageClosedAt || "").trim());
+}
+
+/** True se lo stage della serata di questo sabato (o extra con weekKey = data) risulta chiuso. */
+async function isSerataFilmEventClosed(now = new Date()) {
+  const weekSat = getRomeSaturdayKeyForWeek(now);
+  const weekKey = saturdayKeyToMondayWeekKey(weekSat);
+  const parts = getRomeParts(now);
+  const todayKey = toDateKey(parts.year, parts.month, parts.day);
+  const state = await getBotState(MOVIE_NIGHT_STATE_KEY, null);
+  if (!isMovieNightStateClosed(state)) return false;
+  const sk = String(state?.weekKey || "").trim();
+  if (!sk) return false;
+  return sk === weekKey || sk === weekSat || sk === todayKey;
+}
+
+/**
+ * Sabato 20:45 → chiusura evento serata film: pagina chiusa (matrice già non strappabile).
+ * Fallback domenica 04:00 se lo stage non chiude.
+ */
+async function canAccessSerataFilmPage(now = new Date()) {
+  const weekSat = getRomeSaturdayKeyForWeek(now);
+  const lockFromMs = getSerataFilmAttendanceDeadlineMs(weekSat);
+  if (!Number.isFinite(lockFromMs) || lockFromMs <= 0) return true;
+  const t = now.getTime();
+  if (t < lockFromMs) return true;
+  const hardUnlockMs = getSerataFilmHardUnlockMs(weekSat);
+  if (Number.isFinite(hardUnlockMs) && hardUnlockMs > 0 && t >= hardUnlockMs) return true;
+  if (await isSerataFilmEventClosed(now)) return true;
+  return false;
+}
+
+/**
+ * Stream: resta attivo durante la serata e si spegne con la chiusura evento (non a orario fisso).
+ * Prima delle 20:45 e dopo lo sblocco soft/hard torna disponibile con la pagina.
+ */
+async function canServeSerataFilmStream(now = new Date()) {
+  const weekSat = getRomeSaturdayKeyForWeek(now);
+  const lockFromMs = getSerataFilmAttendanceDeadlineMs(weekSat);
+  if (!Number.isFinite(lockFromMs) || lockFromMs <= 0) return true;
+  const t = now.getTime();
+  if (t < lockFromMs) return true;
+  const hardUnlockMs = getSerataFilmHardUnlockMs(weekSat);
+  if (Number.isFinite(hardUnlockMs) && hardUnlockMs > 0 && t >= hardUnlockMs) return true;
+  /* In serata: stream ok finché l'evento non è chiuso; alla chiusura si spegne. */
+  if (await isSerataFilmEventClosed(now)) return false;
+  return true;
+}
+
 function getActiveSerataFilmAttendanceSaturdayKey(now = new Date()) {
   const weekSat = getRomeSaturdayKeyForWeek(now);
-  const deadlineMs = getSerataFilmAttendanceDeadlineMs(weekSat);
-  if (Number.isFinite(deadlineMs) && deadlineMs > 0 && now.getTime() < deadlineMs) {
+  /* Resta la settimana corrente fino allo sblocco hard (dom 04:00): dopo le 20:45
+   * non si apre subito lo strappo della settimana successiva a metà serata. */
+  const hardUnlockMs = getSerataFilmHardUnlockMs(weekSat);
+  if (Number.isFinite(hardUnlockMs) && hardUnlockMs > 0 && now.getTime() < hardUnlockMs) {
     return weekSat;
   }
   return addDaysToDateKey(weekSat, 7) || weekSat;
@@ -181,6 +259,9 @@ export = {
   getRomeSaturdayKeyForWeek,
   getSerataFilmSaturdayKeyForSession,
   canEditSerataFilmAttendance,
+  canAccessSerataFilmPage,
+  canServeSerataFilmStream,
+  isSerataFilmEventClosed,
   resolveSerataFilmAttendanceForWeek,
   isSerataFilmAbsentExcused,
   setSerataFilmWillAttend,

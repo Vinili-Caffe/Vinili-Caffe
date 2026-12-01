@@ -159,7 +159,7 @@ function Block({ title, icon, link, children }: { title: string; icon: React.Rea
 export function StaffCardView({
   token,
   userId,
-  access: _access,
+  access,
   onNavigate,
   onTenure,
   extraFlags,

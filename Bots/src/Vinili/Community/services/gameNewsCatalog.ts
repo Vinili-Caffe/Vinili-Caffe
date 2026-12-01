@@ -200,13 +200,13 @@ function defaultNoPingFeeds() {
       noPing: true,
       color: 0x5865f2,
       sources: [
+        /* Niente Tom's Hardware: mixa tech/casa (aspirapolveri, PC ufficio…) col gaming. */
         { type: "rss", url: "https://www.everyeye.it/feed/" },
-        { type: "rss", url: "https://www.tomshw.it/feed/" },
         { type: "rss", url: "https://www.eurogamer.net/feed" },
         { type: "rss", url: "https://www.gamespot.com/feeds/news/" },
         {
           type: "google_news",
-          query: "(videogioco OR videogiochi OR gaming) (annuncio OR trailer OR lancio OR uscita OR remaster OR sequel) when:3d",
+          query: "(videogioco OR videogiochi OR \"video game\" OR \"video games\") (annuncio OR trailer OR lancio OR uscita OR remaster OR sequel OR patch OR update) when:3d",
         },
       ],
     },
@@ -389,6 +389,14 @@ function reconcileGameIdentity(item?, gamesByKey?) {
   const id = GAME_IDENTITY[claimed];
   const blob = newsContentBlob(item);
   const host = newsHost(item);
+
+  /* Feed generico “Gaming”: niente tech/casa/lifestyle. */
+  if (isNoPingFeed && !keepNoPing && claimed !== "deals") {
+    try {
+      const { isOffTopicGeneralNews } = require("./gameNewsDedupe") as typeof import("./gameNewsDedupe");
+      if (isOffTopicGeneralNews(item)) return { item, reject: true, reason: "non-gaming" };
+    } catch (_) {}
+  }
 
   /* Offerte store: mai ping, anche se il titolo cita un gioco del catalogo. */
   if (keepNoPing || claimed === "deals") {

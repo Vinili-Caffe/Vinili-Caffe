@@ -25,7 +25,11 @@ const { fetchItalianMovieDescription } = require("./movieNightDescriptions") as 
 const { ensureMovieNightScheduledEventPoster } = require("./movieNightEventPoster") as typeof import("./movieNightEventPoster");
 const { ANNOUNCEMENT_CHANNEL_ID } = require("./movieNightVotes") as typeof import("./movieNightVotes");
 const { fetchAnnouncementChannel, fetchStaffCommunicationChannel } = require("./movieNightStatus") as typeof import("./movieNightStatus");
-const { openMovieNightStagePermissions, isSerataFilmStageLive } = require("./movieNightStage") as typeof import("./movieNightStage");
+const {
+  openMovieNightStagePermissions,
+  isSerataFilmStageLive,
+  isSerataFilmScheduledEventActive,
+} = require("./movieNightStage") as typeof import("./movieNightStage");
 const { getClientGuildCached, getGuildChannelCached } = require("../../../shared/discord/interactionEntityCache") as typeof import("../../../shared/discord/interactionEntityCache");
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 const { startSerataFilmSession } = require("../../Staff/services/staffAutoValutazioniService") as typeof import("../../Staff/services/staffAutoValutazioniService");
@@ -193,6 +197,9 @@ async function runExtraMovieNightStageCloseCheck(client?, opts: Record<string, a
   if (!guild) return { skipped: true, reason: "guild_unavailable" };
   if (!opts.force && (await isSerataFilmStageLive(guild))) {
     return { skipped: true, reason: "stage_still_live" };
+  }
+  if (!opts.force && (await isSerataFilmScheduledEventActive(guild))) {
+    return { skipped: true, reason: "event_still_active" };
   }
   /* Se la chiusura vera è già in canale (dedupe per data), solo allinea lo stato EXTRA. */
   try {

@@ -45,14 +45,25 @@ async function closeMovieNightStagePermissions(guild?) {
 
 async function isSerataFilmStageLive(guild?) {
   if (!guild) return false;
-  const channel = guild.channels.cache.get(MOVIE_NIGHT_EVENT_CHANNEL_ID)
-    || (await getGuildChannelCached(guild, MOVIE_NIGHT_EVENT_CHANNEL_ID).catch(() => null));
+  const channelId = String(MOVIE_NIGHT_EVENT_CHANNEL_ID || "");
+  if (!channelId) return false;
+  const channel = guild.channels.cache.get(channelId)
+    || (await getGuildChannelCached(guild, channelId).catch(() => null));
   if (channel?.stageInstance) return true;
-  const cached = guild.stageInstances?.cache?.find?.((row?) => String(row?.channelId || "") === MOVIE_NIGHT_EVENT_CHANNEL_ID);
+  const cached = guild.stageInstances?.cache?.find?.((row?) => String(row?.channelId || "") === channelId);
   if (cached) return true;
   const fetched = await guild.stageInstances?.fetch?.().catch(() => null);
-  if (fetched?.find?.((row?) => String(row?.channelId || "") === MOVIE_NIGHT_EVENT_CHANNEL_ID)) return true;
-  // Serata spesso senza Stage Instance API: se c'è gente in canale, è ancora in corso.
+  if (fetched?.find?.((row?) => String(row?.channelId || "") === channelId)) return true;
+  /* Serata spesso senza Stage Instance: voce ancora occupata = serata in corso. */
+  const voiceStates = guild.voiceStates?.cache;
+  if (voiceStates?.size) {
+    for (const vs of voiceStates.values()) {
+      if (String(vs?.channelId || "") !== channelId) continue;
+      const user = vs.member?.user || vs.guild?.members?.cache?.get(String(vs.id || ""))?.user;
+      if (user && !user.bot) return true;
+      if (!user && vs.id) return true; /* member non in cache: meglio non chiudere */
+    }
+  }
   const members = channel?.members;
   if (members?.size) {
     for (const member of members.values()) {

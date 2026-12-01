@@ -1,7 +1,10 @@
 /** Minigiochi: invio dei messaggi e reazioni di risposta giusta/sbagliata. */
 const { MessageFlags } = require("discord.js") as typeof import("discord.js");
 const { applyDefaultFooterToEmbeds } = require("../../../shared/embeds/defaultFooter") as typeof import("../../../shared/embeds/defaultFooter");
-const { isComponentsV2Message } = require("../../../shared/embeds/vcPageEmbedV2") as typeof import("../../../shared/embeds/vcPageEmbedV2");
+const {
+  isComponentsV2Message,
+  buildVcRichFromClassicFields,
+} = require("../../../shared/embeds/vcPageEmbedV2") as typeof import("../../../shared/embeds/vcPageEmbedV2");
 const { warnMinigame } = require("./minigameLog") as typeof import("./minigameLog");
 
 const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
@@ -9,6 +12,59 @@ const MINIGAME_WIN_EMOJI = E.VC_Events;
 const MINIGAME_CORRECT_FALLBACK_EMOJI = "\u2714";
 const MINIGAME_WRONG_EMOJI = E.VC_Cross;
 const V2_FLAG = Number(MessageFlags?.IsComponentsV2 || 1 << 15);
+const DEFAULT_MG_FOOTER = "© 2026 Vinili & Caffè. Tutti i diritti riservati.";
+
+function embedToPlainJson(embed?) {
+  if (!embed) return null;
+  try {
+    if (typeof embed.toJSON === "function") return embed.toJSON();
+  } catch (_) {}
+  return embed?.data && typeof embed.data === "object" ? embed.data : embed;
+}
+
+/**
+ * Se il payload è ancora un embed classico, lo porta a Components V2
+ * (sequenza svanita, find-bot near, SW senza draft V2, ecc.).
+ */
+function upgradeClassicEmbedPayloadToComponentsV2(payload?, guild?) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return payload;
+  if (isComponentsV2Message(payload) || (Number(payload.flags) & V2_FLAG) !== 0) return payload;
+  const embeds = Array.isArray(payload.embeds) ? payload.embeds : [];
+  if (!embeds.length) return payload;
+  const e0 = embedToPlainJson(embeds[0]) || {};
+  const fields = Array.isArray(e0.fields)
+    ? e0.fields.map((f?) => ({
+        name: String(f?.name || ""),
+        value: String(f?.value || ""),
+        inline: Boolean(f?.inline),
+      }))
+    : [];
+  const rows = (Array.isArray(payload.components) ? payload.components : [])
+    .map((c?) => (typeof c?.toJSON === "function" ? c.toJSON() : c))
+    .filter(Boolean);
+  const footerText = String(e0.footer?.text || "").trim() || DEFAULT_MG_FOOTER;
+  try {
+    const v2 = buildVcRichFromClassicFields({
+      guildId: String(guild?.id || "").trim(),
+      color: e0.color,
+      title: String(e0.title || "").trim(),
+      description: String(e0.description || "").trim(),
+      fields,
+      imageUrl: String(e0.image?.url || "").trim(),
+      thumbnailUrl: String(e0.thumbnail?.url || "").trim(),
+      footerText,
+      rows,
+      files: payload.files,
+      content: String(payload.content || "").trim(),
+      allowedMentions: payload.allowedMentions || payload.allowed_mentions,
+    });
+    if (payload.allowedMentions && !v2.allowedMentions) v2.allowedMentions = payload.allowedMentions;
+    return v2;
+  } catch (err) {
+    warnMinigame(err);
+    return payload;
+  }
+}
 
 function mergeRoleAllowedMentions(body?, ping?) {
   const text = String(ping || "");
@@ -140,10 +196,15 @@ async function sendMinigameMessage(channel?, payload?, opts: { type?: string; ki
     if (ping) body = injectMinigameRolePingIntoBody(body, ping);
     if (kind === "start" && opts?.type) body = appendStarWarsStartRewardLine(body, channel, opts.type);
 
-    const outgoing =
+    let outgoing =
       body && typeof body === "object" && !Array.isArray(body)
         ? applyDefaultFooterToEmbeds(body, channel.guild)
         : body;
+    /* Draft V2 della dashboard copre gli start “primi”; i secondi (recall, find-bot near, …)
+       e gli SW senza draft restano classici → upgrade centrale a Components V2. */
+    if (outgoing && typeof outgoing === "object" && !Array.isArray(outgoing)) {
+      outgoing = upgradeClassicEmbedPayloadToComponentsV2(outgoing, channel.guild);
+    }
     return await channel.send(outgoing);
   } catch (err) {
     warnMinigame(err);

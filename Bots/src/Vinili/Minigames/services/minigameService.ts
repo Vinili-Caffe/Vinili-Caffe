@@ -8,7 +8,7 @@ const { nextGameHook, activeGames, channelWinClosing, blockMinigameRehydrate, pe
 const { clearRolePingSentThisStart } = require("./minigameRolePing") as typeof import("./minigameRolePing");
 const { sendMinigameMessage } = require("./minigameDiscord") as typeof import("./minigameDiscord");
 const { resolveMinigameGuildIdAsync, purgeExpiredMinigameDbState, leaveFindBotVoiceChannel } = require("./minigameRound") as typeof import("./minigameRound");
-const { LAST_PLAYED_ROTATION_SIZE, getConfig, getAvailableGameTypes, saveRotationState, getNextGameType, requeueGameType } = require("./minigameConfig") as typeof import("./minigameConfig");
+const { LAST_PLAYED_ROTATION_SIZE, lastPlayedLimitForPool, getConfig, getAvailableGameTypes, saveRotationState, getNextGameType, requeueGameType } = require("./minigameConfig") as typeof import("./minigameConfig");
 const { suppressMinigameSnipe, pickSnipeEntryForChannel, shouldSkipStoringSnipe, redactSnipeContentForMinigame } = require("./minigameSnipe") as typeof import("./minigameSnipe");
 const { startTreasureHuntGame } = require("./minigameTreasureHunt") as typeof import("./minigameTreasureHunt");
 const { startStandardMemoryEmojiGame } = require("./minigameMemory") as typeof import("./minigameMemory");
@@ -338,7 +338,9 @@ async function maybeStartRandomGame(client?, force = false) {
       if (started) {
         if (cfg.channelId) {
           const prev = lastPlayedGameTypesByChannel.get(cfg.channelId) || [];
-          const next = [...prev.filter((t?) => t !== gameType), gameType].slice(-LAST_PLAYED_ROTATION_SIZE);
+          const poolSize = getAvailableGameTypes(cfg).length || LAST_PLAYED_ROTATION_SIZE;
+          const keep = lastPlayedLimitForPool(poolSize);
+          const next = [...prev.filter((t?) => t !== gameType), gameType].slice(-keep);
           lastPlayedGameTypesByChannel.set(cfg.channelId, next);
           let atMap = lastPlayedAtByChannelAndType.get(cfg.channelId);
           if (!atMap) {

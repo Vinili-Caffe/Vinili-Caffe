@@ -9,6 +9,10 @@ const {
   PROFILE_PM_ONLY,
   PROFILE_BLOGGER_ONLY,
 } = require("../../Staff/utils/staffProfilePanelRuntime") as typeof import("../../Staff/utils/staffProfilePanelRuntime");
+const {
+  canAccessSerataFilmPage,
+  canServeSerataFilmStream,
+} = require("../../Staff/utils/serataFilmAttendanceUtils") as typeof import("../../Staff/utils/serataFilmAttendanceUtils");
 /* Pagina serata film: staff full (non soli PM/Blogger). */
 const HIGH_STAFF_ACCESS_ROLE_IDS = [IDs.roles?.Founder, IDs.roles?.Admin, IDs.roles?.HighStaff, IDs.roles?.Director]
   .map((id?) => String(id || "").trim())
@@ -222,7 +226,20 @@ function pipeVideoRange(req?, res?, filePath?) {
   });
 }
 
+const SERATA_LOCKED_MESSAGE =
+  "Pagina chiusa dalle 20:45 fino alla chiusura dell’evento serata film. Torna dopo la serata.";
+
 async function verifySeratafilmHighStaffAccess(client?, accessToken?) {
+  /* Lock sabato 20:45 → chiusura stage/evento: prima della cache staff. */
+  if (!(await canAccessSerataFilmPage(new Date()))) {
+    return {
+      ok: false,
+      status: 403,
+      error: "serata_locked",
+      message: SERATA_LOCKED_MESSAGE,
+    };
+  }
+
   const cached = readCachedAccess(accessToken);
   if (cached) {
     if (cached.ok) {
@@ -318,13 +335,32 @@ async function handleSiteSeratafilmAccessGet(client?, req?, res?) {
 
 async function handleSiteSeratafilmFilmGet(client?, req?, res?) {
   try {
+    /* Stream indipendente dal lock pagina: resta su fino alla chiusura evento. */
+    if (!(await canServeSerataFilmStream(new Date()))) {
+      return res.status(403).type("text/plain").send("serata_locked");
+    }
     const st = String(req.query?.st || "").trim();
     let allowed = Boolean(verifyFilmStreamToken(st));
     if (!allowed) {
       const accessToken = normalizeHeaderSecret(req.headers.authorization);
       if (accessToken) {
-        const verified = await verifySeratafilmHighStaffAccess(client, accessToken);
-        allowed = Boolean(verified.ok);
+        /* Solo auth staff: non riusare verify completo (quel path applica il lock pagina). */
+        const cached = readCachedAccess(accessToken);
+        if (cached?.ok) {
+          allowed = true;
+        } else {
+          const resolved: any = await resolveWebsiteCandidatureMember(client, accessToken);
+          if (resolved?.ok && memberHasSeratafilmPageAccess(resolved.member)) {
+            const userId = String(resolved.member.user?.id || resolved.member.id || "").trim();
+            writeCachedAccess(accessToken, {
+              ok: true,
+              status: 200,
+              userId,
+              isHighStaff: memberHasHighStaffAccess(resolved.member),
+            });
+            allowed = true;
+          }
+        }
       }
     }
     if (!allowed) {
