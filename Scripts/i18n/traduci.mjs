@@ -775,9 +775,13 @@ function costruisci() {
     /* sito: testi dell'interfaccia (chiave = italiano) */
     const ui = {};
     for (const s of [...sito].sort()) if (c[s] != null && c[s] !== s) ui[s] = c[s];
+    const prev = readJson(path.join(SITE, "src", "lib", "i18n", `ui-${lang}.json`), {});
     if (CURATED.includes(lang)) {
-      const prev = readJson(path.join(SITE, "src", "lib", "i18n", `ui-${lang}.json`), {});
       Object.assign(ui, prev);
+    } else {
+      /* frasi del sito che l'estrattore qui non vede (etichette brevi, testi presi da scripts/extract-ui-texts.mjs):
+         si tengono, se no ogni «costruisci» le cancellava */
+      for (const [k, v] of Object.entries(prev)) if (!(k in ui) && v && v !== k) ui[k] = v;
     }
     writeJson(path.join(SITE, "src", "lib", "i18n", `ui-${lang}.json`), ui, false);
     /* sito: dizionario della testata per le lingue non curate (chiave → testo) */
