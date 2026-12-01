@@ -39,7 +39,8 @@ export function Sheet({ title, kicker, onClose, children, wide }: { title: strin
         animate={{ x: 0 }}
         exit={{ x: "100%" }}
         transition={{ type: "tween", duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-        className={`relative z-10 flex h-full w-full flex-col overflow-y-auto bg-roast shadow-2xl ring-1 ring-sand/15 ${wide ? "max-w-3xl" : "max-w-xl"}`}
+        data-lenis-prevent
+        className={`relative z-10 flex h-full w-full flex-col overflow-y-auto overscroll-contain bg-roast shadow-2xl ring-1 ring-sand/15 ${wide ? "max-w-3xl" : "max-w-xl"}`}
       >
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-sand/10 bg-roast px-5 py-4 sm:px-7">
           <div className="min-w-0">

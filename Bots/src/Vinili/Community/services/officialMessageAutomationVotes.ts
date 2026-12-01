@@ -140,8 +140,12 @@ async function processDiscadiaVote(guild?, user?, client?, options: Record<strin
       if (wallet?.factionId) {
         const swVote = await addStarWarsVoteReward(client, { guildId: walletGuild, userId });
         if (swVote?.ok) {
+          /* numeri veri del premio (prima: «+100 exp» fisso e crediti letti da un campo che non esiste → sempre 2500) */
+          const swExp = Number(swVote?.granted?.exp ?? swVote?.grant?.exp ?? 100) || 0;
+          const swCredits = Number(swVote?.granted?.credits ?? swVote?.grant?.credits ?? 2500) || 0;
+          const fest = swVote?.festivalApplied ? " · ×2 **Festival Ancestors**" : "";
           voteRewardExtras.push(
-            `${E.VC_EXP} Star Wars: **+100 exp** evento · ${E.VC_crediti} **+${Number(swVote?.credits || 2500).toLocaleString("it-IT")}** crediti`,
+            `${E.VC_EXP} Star Wars: **+${swExp.toLocaleString("it-IT")} exp** evento · ${E.VC_crediti} **+${swCredits.toLocaleString("it-IT")}** crediti${fest}`,
           );
         }
       }

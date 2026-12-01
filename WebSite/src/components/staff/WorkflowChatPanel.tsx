@@ -133,7 +133,7 @@ export function WorkflowChatPanel({ token, dedupeKey }: { token: string; dedupeK
         ) : null}
       </div>
 
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-3">
+      <div data-lenis-prevent className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-3">
         {messages.map((m) => {
           const mine = m.authorId && m.authorId === data.viewerId;
           const system = m.authorKind === "system";

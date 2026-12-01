@@ -325,17 +325,21 @@ async function grantStarWarsMinigameWinReward(client?, opts: Record<string, any>
 async function addStarWarsVoteReward(client, { guildId, userId }) {
   /* Smistato: 1 voto = 2500 crediti + 100 exp evento + 0,2 PEI voto (+×2 se Festival Ancestors) */
   let grant = { credits: 2500, exp: 100, votes: 1 };
+  let festivalApplied = false;
   try {
     const { applyFestivalAncestorsToVoteGrant } = require("./starWarsUtilityItemsService") as typeof import("./starWarsUtilityItemsService");
     const fest = await applyFestivalAncestorsToVoteGrant(guildId, userId, grant);
     grant = fest.grant;
+    festivalApplied = Boolean(fest.buffApplied);
   } catch (_) {}
-  return grantStarWarsReward(client, {
+  const out: any = await grantStarWarsReward(client, {
     guildId,
     userId,
     reason: "vote",
     grant,
   });
+  /* il messaggio del voto mostra i numeri veri (anche raddoppiati dal Festival Ancestors) */
+  return out && typeof out === "object" ? { ...out, festivalApplied, grant } : out;
 }
 
 export = {

@@ -35,10 +35,12 @@ export function SmoothScroll({ children, disabled = false }: Props) {
 
   if (disabled) return <>{children}</>;
 
+  /* allowNestedScroll: la rotella dentro pannelli e liste che scorrono (es. pannello laterale con la chat pratica)
+     scorre loro, non la pagina (che con il pannello aperto è bloccata, quindi non scorreva niente) */
   return (
     <ReactLenis
       root
-      options={{ autoRaf: false, lerp: 0.12, smoothWheel: !softOff }}
+      options={{ autoRaf: false, lerp: 0.12, smoothWheel: !softOff, allowNestedScroll: true }}
       ref={lenisRef}
     >
       {children}
