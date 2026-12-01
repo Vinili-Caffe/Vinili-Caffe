@@ -77,48 +77,6 @@ const STAR_WARS_MOVIE_NIGHT_SCHEDULE = new Map<string, FixedMovieNightEntry>([
   [
     "2026-12-05",
     {
-      title: "Star Wars: La minaccia fantasma",
-      event: "starwars",
-      poster: swPoster("la-minaccia-fantasma"),
-      description:
-        "Due Jedi indagano su una crisi commerciale e incontrano Anakin Skywalker, un bambino con un destino legato alla Forza. Inizia l’ascesa di Darth Sidious e delle Guerre dei Cloni.",
-    },
-  ],
-  [
-    "2026-12-12",
-    {
-      title: "Star Wars: L'attacco dei cloni",
-      event: "starwars",
-      poster: swPoster("lattacco-dei-cloni"),
-      description:
-        "Dieci anni dopo, la Repubblica è sull’orlo della guerra civile. Anakin e Padmé si avvicinano mentre Obi-Wan scopre un esercito di cloni e un complotto che cambia la galassia.",
-    },
-  ],
-  [
-    "2026-12-19",
-    {
-      title: "Star Wars: La vendetta dei Sith",
-      event: "starwars",
-      poster: swPoster("la-vendetta-dei-sith"),
-      description:
-        "La Guerra dei Cloni volge al termine. Anakin cade nel Lato Oscuro, l’Ordine Jedi viene tradito e nasce Darth Vader: la Repubblica diventa Impero.",
-    },
-  ],
-  /* 26 dic: serata Natale extra (Mamma ho perso l'aereo) — niente SW / niente thread voto */
-  ["2026-12-26", { skip: true, event: "starwars" }],
-  [
-    "2027-01-02",
-    {
-      title: "Star Wars: Rogue One",
-      event: "starwars",
-      poster: swPoster("rogue-one"),
-      description:
-        "Un gruppo di ribelli rischia tutto per rubare i piani della Morte Nera. Una missione disperata che rende possibile Una nuova speranza.",
-    },
-  ],
-  [
-    "2027-01-09",
-    {
       title: "Star Wars: Una nuova speranza",
       event: "starwars",
       poster: swPoster("una-nuova-speranza"),
@@ -127,7 +85,7 @@ const STAR_WARS_MOVIE_NIGHT_SCHEDULE = new Map<string, FixedMovieNightEntry>([
     },
   ],
   [
-    "2027-01-16",
+    "2026-12-12",
     {
       title: "Star Wars: L'impero colpisce ancora",
       event: "starwars",
@@ -137,13 +95,55 @@ const STAR_WARS_MOVIE_NIGHT_SCHEDULE = new Map<string, FixedMovieNightEntry>([
     },
   ],
   [
-    "2027-01-23",
+    "2026-12-19",
     {
       title: "Star Wars: Il ritorno dello Jedi",
       event: "starwars",
       poster: swPoster("il-ritorno-dello-jedi"),
       description:
         "Luke affronta Vader e l’Imperatore mentre i Ribelli attaccano la nuova Morte Nera. Redenzione, sacrificio e la fine della Guerra Civile Galattica.",
+    },
+  ],
+  /* 26 dic: serata Natale extra (Mamma ho perso l'aereo) — niente SW / niente thread voto */
+  ["2026-12-26", { skip: true, event: "starwars" }],
+  [
+    "2027-01-02",
+    {
+      title: "Star Wars: La minaccia fantasma",
+      event: "starwars",
+      poster: swPoster("la-minaccia-fantasma"),
+      description:
+        "Due Jedi indagano su una crisi commerciale e incontrano Anakin Skywalker, un bambino con un destino legato alla Forza. Inizia l’ascesa di Darth Sidious e delle Guerre dei Cloni.",
+    },
+  ],
+  [
+    "2027-01-09",
+    {
+      title: "Star Wars: L'attacco dei cloni",
+      event: "starwars",
+      poster: swPoster("lattacco-dei-cloni"),
+      description:
+        "Dieci anni dopo, la Repubblica è sull’orlo della guerra civile. Anakin e Padmé si avvicinano mentre Obi-Wan scopre un esercito di cloni e un complotto che cambia la galassia.",
+    },
+  ],
+  [
+    "2027-01-16",
+    {
+      title: "Star Wars: La vendetta dei Sith",
+      event: "starwars",
+      poster: swPoster("la-vendetta-dei-sith"),
+      description:
+        "La Guerra dei Cloni volge al termine. Anakin cade nel Lato Oscuro, l’Ordine Jedi viene tradito e nasce Darth Vader: la Repubblica diventa Impero.",
+    },
+  ],
+  [
+    "2027-01-23",
+    {
+      title: "Star Wars: Rogue One",
+      event: "starwars",
+      poster: swPoster("rogue-one"),
+      description:
+        "Un gruppo di ribelli rischia tutto per rubare i piani della Morte Nera. Una missione disperata che rende possibile Una nuova speranza.",
     },
   ],
   [
@@ -165,7 +165,7 @@ const STAR_WARS_MOVIE_NIGHT_SCHEDULE = new Map<string, FixedMovieNightEntry>([
       event: "starwars",
       poster: swPoster("gli-ultimi-jedi"),
       description:
-        "Rey cerca di convincere Luke a tornare. Mentre la Resistenza fugge dal Primo Ordine, Kylo Ren e Snoke mettono alla prova lealià e speranza.",
+        "Rey cerca di convincere Luke a tornare. Mentre la Resistenza fugge dal Primo Ordine, Kylo Ren e Snoke mettono alla prova lealtà e speranza.",
     },
   ],
   [
@@ -383,18 +383,17 @@ function shouldAttemptMovieNightEventStartRecovery(now = new Date()) {
   return false;
 }
 
-/** Recovery chiusura: solo tardi (dopo il film), non alle 21:00 all'inizio serata.
- *  La chiusura primaria resta stageInstanceDelete; lo sweep è un fallback notturno. */
-const MOVIE_NIGHT_STAGE_CLOSE_RECOVERY_HOUR = 23;
-const MOVIE_NIGHT_STAGE_CLOSE_RECOVERY_MINUTE = 30;
-
+/**
+ * Recovery chiusura annuncio: mai durante la serata (niente taglio alle 23:30).
+ * Finestra solo dopo mezzanotte → 04:00 Rome, quando la serata è di fatto finita.
+ * La chiusura vera resta stageInstanceDelete (o canale vuoto / evento spento nei guard).
+ */
 function shouldAttemptMovieNightStageCloseRecovery(now = new Date()) {
   const parts = getRomeParts(now);
   const hm = parts.hour * 60 + parts.minute;
-  const recoveryFrom = MOVIE_NIGHT_STAGE_CLOSE_RECOVERY_HOUR * 60 + MOVIE_NIGHT_STAGE_CLOSE_RECOVERY_MINUTE;
-  if (parts.weekday === TARGET_WEEKDAY) return hm >= recoveryFrom;
-  if (parts.weekday === 7) return hm < 4 * 60;
-  if (getExtraFixedMovieNight(now) && hm >= recoveryFrom) return true;
+  /* Domenica 00:00–04:00: recovery del sabato. */
+  if (parts.weekday === 7 && hm < 4 * 60) return true;
+  /* Extra (es. Natale): solo dopo mezzanotte del giorno dopo, non alle 23:30 della serata. */
   if (parts.hour < 4) {
     const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
     if (getExtraFixedMovieNight(yesterday)) return true;

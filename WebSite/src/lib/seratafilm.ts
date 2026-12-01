@@ -121,58 +121,58 @@ export const SERATA_SW_NIGHTS: SerataNight[] = [
   {
     id: "2026-12-05",
     date: "2026-12-05",
-    title: "La minaccia fantasma",
-    synopsis:
-      "Due Jedi indagano su una crisi commerciale e incontrano Anakin Skywalker, un bambino con un destino legato alla Forza. Inizia l’ascesa di Darth Sidious e delle Guerre dei Cloni.",
-    poster: swFilmPosterUrl("la-minaccia-fantasma"),
-  },
-  {
-    id: "2026-12-12",
-    date: "2026-12-12",
-    title: "L'attacco dei cloni",
-    synopsis:
-      "Dieci anni dopo, la Repubblica è sull’orlo della guerra civile. Anakin e Padmé si avvicinano mentre Obi-Wan scopre un esercito di cloni e un complotto che cambia la galassia.",
-    poster: swFilmPosterUrl("lattacco-dei-cloni"),
-  },
-  {
-    id: "2026-12-19",
-    date: "2026-12-19",
-    title: "La vendetta dei Sith",
-    synopsis:
-      "La Guerra dei Cloni volge al termine. Anakin cade nel Lato Oscuro, l’Ordine Jedi viene tradito e nasce Darth Vader: la Repubblica diventa Impero.",
-    poster: swFilmPosterUrl("la-vendetta-dei-sith"),
-  },
-  {
-    id: "2027-01-02",
-    date: "2027-01-02",
-    title: "Rogue One",
-    synopsis:
-      "Un gruppo di ribelli rischia tutto per rubare i piani della Morte Nera. Una missione disperata che rende possibile Una nuova speranza.",
-    poster: swFilmPosterUrl("rogue-one"),
-  },
-  {
-    id: "2027-01-09",
-    date: "2027-01-09",
     title: "Una nuova speranza",
     synopsis:
       "Luke Skywalker lascia Tatooine, si unisce alla Ribellione e, con Han Solo e la Principessa Leia, affronta l’Impero per distruggere la Morte Nera.",
     poster: swFilmPosterUrl("una-nuova-speranza"),
   },
   {
-    id: "2027-01-16",
-    date: "2027-01-16",
+    id: "2026-12-12",
+    date: "2026-12-12",
     title: "L'impero colpisce ancora",
     synopsis:
       "L’Impero insegue i Ribelli. Luke si allena con Yoda su Dagobah, mentre Han e Leia fuggono da Vader: un confronto che rivela una verità devastante.",
     poster: swFilmPosterUrl("limpero-colpisce-ancora"),
   },
   {
-    id: "2027-01-23",
-    date: "2027-01-23",
+    id: "2026-12-19",
+    date: "2026-12-19",
     title: "Il ritorno dello Jedi",
     synopsis:
       "Luke affronta Vader e l’Imperatore mentre i Ribelli attaccano la nuova Morte Nera. Redenzione, sacrificio e la fine della Guerra Civile Galattica.",
     poster: swFilmPosterUrl("il-ritorno-dello-jedi"),
+  },
+  {
+    id: "2027-01-02",
+    date: "2027-01-02",
+    title: "La minaccia fantasma",
+    synopsis:
+      "Due Jedi indagano su una crisi commerciale e incontrano Anakin Skywalker, un bambino con un destino legato alla Forza. Inizia l’ascesa di Darth Sidious e delle Guerre dei Cloni.",
+    poster: swFilmPosterUrl("la-minaccia-fantasma"),
+  },
+  {
+    id: "2027-01-09",
+    date: "2027-01-09",
+    title: "L'attacco dei cloni",
+    synopsis:
+      "Dieci anni dopo, la Repubblica è sull’orlo della guerra civile. Anakin e Padmé si avvicinano mentre Obi-Wan scopre un esercito di cloni e un complotto che cambia la galassia.",
+    poster: swFilmPosterUrl("lattacco-dei-cloni"),
+  },
+  {
+    id: "2027-01-16",
+    date: "2027-01-16",
+    title: "La vendetta dei Sith",
+    synopsis:
+      "La Guerra dei Cloni volge al termine. Anakin cade nel Lato Oscuro, l’Ordine Jedi viene tradito e nasce Darth Vader: la Repubblica diventa Impero.",
+    poster: swFilmPosterUrl("la-vendetta-dei-sith"),
+  },
+  {
+    id: "2027-01-23",
+    date: "2027-01-23",
+    title: "Rogue One",
+    synopsis:
+      "Un gruppo di ribelli rischia tutto per rubare i piani della Morte Nera. Una missione disperata che rende possibile Una nuova speranza.",
+    poster: swFilmPosterUrl("rogue-one"),
   },
   {
     id: "2027-01-30",
@@ -187,7 +187,7 @@ export const SERATA_SW_NIGHTS: SerataNight[] = [
     date: "2027-02-13",
     title: "Gli ultimi Jedi",
     synopsis:
-      "Rey cerca di convincere Luke a tornare. Mentre la Resistenza fugge dal Primo Ordine, Kylo Ren e Snoke mettono alla prova lealià e speranza.",
+      "Rey cerca di convincere Luke a tornare. Mentre la Resistenza fugge dal Primo Ordine, Kylo Ren e Snoke mettono alla prova lealtà e speranza.",
     poster: swFilmPosterUrl("gli-ultimi-jedi"),
   },
   {
