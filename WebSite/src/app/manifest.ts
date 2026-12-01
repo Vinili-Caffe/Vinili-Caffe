@@ -1,5 +1,4 @@
 import type { MetadataRoute } from "next";
-import { cdnUrl } from "@/lib/site";
 export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
@@ -20,27 +19,28 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
     prefer_related_applications: false,
+    /* icone servite dal sito: sulla CDN la 512 e la 192 maskable mancavano (404) e il popup «installa» mostrava un'immagine rotta */
     icons: [
       {
-        src: cdnUrl("/images/pwa-icon-192.png?v=20261029logo1"),
+        src: "/pwa-icon-192.png?v=20261201icon1",
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: cdnUrl("/images/pwa-icon-512.png?v=20261029logo1"),
+        src: "/pwa-icon-512.png?v=20261201icon1",
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: cdnUrl("/images/pwa-icon-192-maskable.png?v=20261029logo1"),
+        src: "/pwa-icon-192-maskable.png?v=20261201icon1",
         sizes: "192x192",
         type: "image/png",
         purpose: "maskable",
       },
       {
-        src: cdnUrl("/images/pwa-icon-512-maskable.png?v=20261029logo1"),
+        src: "/pwa-icon-512-maskable.png?v=20261201icon1",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",

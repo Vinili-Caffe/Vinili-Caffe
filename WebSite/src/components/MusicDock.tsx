@@ -52,6 +52,12 @@ export function MusicDock({
   const [mutedUi, setMutedUi] = useState(false);
   const volBeforeMute = useRef(volume > 0 ? volume : 0.5);
   const pastHero = usePastHero();
+  /* iPhone/iPad: Safari non lascia cambiare il volume dei video dal sito (solo coi tasti) */
+  const [ios, setIos] = useState(false);
+  useEffect(() => {
+    const ua = navigator.userAgent || "";
+    setIos(/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1));
+  }, []);
 
   useEffect(() => listenChromeOpen(setChromeOpen), []);
 
@@ -159,6 +165,11 @@ export function MusicDock({
         {/* manopola da stereo al posto della barra */}
         <VolumeKnob value={volPct} onChange={(n) => onVolume(n / 100)} className="-my-0.5" />
       </div>
+      {ios ? (
+        <p className="px-2.5 pb-2 text-[0.6rem] leading-snug text-crema/40">
+          Su iPhone e iPad il volume si regola con i tasti del telefono: qui puoi solo togliere o rimettere l’audio.
+        </p>
+      ) : null}
     </div>
   );
 

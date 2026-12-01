@@ -54,7 +54,9 @@ function readOn(): boolean {
 
 function readVol(): number {
   try {
-    const n = Number(localStorage.getItem(EVENTO_BGM_VOL_KEY));
+    /* volume mai salvato → null: Number(null) è 0 e il player partiva muto con la manopola a zero */
+    const raw = localStorage.getItem(EVENTO_BGM_VOL_KEY);
+    const n = raw == null || raw === "" ? NaN : Number(raw);
     if (Number.isFinite(n)) return Math.min(1, Math.max(0, n));
   } catch {
     /* ignore */
@@ -482,8 +484,12 @@ export function EventoMusic() {
     if (!ready || !p) return;
     try {
       p.setVolume(Math.round(volume * 100));
-      if (on) {
+      /* volume a zero = muto (su iPhone YouTube ignora setVolume: così almeno azzerarlo funziona) */
+      if (on && volume > 0.001) {
         p.unMute?.();
+        p.playVideo();
+      } else if (on) {
+        p.mute?.();
         p.playVideo();
       } else {
         p.pauseVideo();
