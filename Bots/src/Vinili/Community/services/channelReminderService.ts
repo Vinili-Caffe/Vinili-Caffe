@@ -168,18 +168,41 @@ async function runDueChannelReminders(client?) {
         );
         continue;
       }
-      if (channelLooksUnwritable(channel)) {
-        global.logger?.warn?.(
-          `[CHANNEL-REMINDER] Channel unwritable, retry later shortId=${row.shortId} channelId=${row.channelId}`,
-        );
-        continue;
-      }
-
       const reason = String(row.reason || "").trim() || "(nessun motivo)";
-      await channel.send({
-        content: `<@${row.userId}> Reminder: ${reason}`,
-        allowedMentions: { users: [String(row.userId)] },
-      });
+      /* Canale dove il bot non può più scrivere (es. canale comandi diventato di sola lettura): prima il
+         reminder restava in coda per sempre («retry later» a ogni giro) e non arrivava mai. Ora si prova
+         comunque il canale e, se Discord rifiuta, il reminder arriva in privato. */
+      /* il controllo permessi è solo un indizio (nei worker può sbagliare): si prova sempre il canale */
+      if (channelLooksUnwritable(channel)) {
+        global.logger?.info?.(`[CHANNEL-REMINDER] Canale forse non scrivibile, provo comunque shortId=${row.shortId}`);
+      }
+      let sentInChannel = false;
+      {
+        sentInChannel = await channel
+          .send({
+            content: `<@${row.userId}> Reminder: ${reason}`,
+            allowedMentions: { users: [String(row.userId)] },
+          })
+          .then(() => true)
+          .catch((err?) => {
+            const code = Number(err?.code || err?.rawError?.code || 0);
+            /* 50001 accesso mancante, 50013 permessi mancanti: si passa ai DM; altri errori → riprova al giro dopo */
+            if (code === 50001 || code === 50013) return false;
+            throw err;
+          });
+      }
+      if (!sentInChannel) {
+        const user = await client.users?.fetch?.(String(row.userId)).catch(() => null);
+        const where = row.channelId ? ` (impostato in <#${row.channelId}>)` : "";
+        const dm = user
+          ? await user.send({ content: `⏰ Reminder${where}: ${reason}` }).then(() => true).catch(() => false)
+          : false;
+        if (!dm) {
+          global.logger?.warn?.(
+            `[CHANNEL-REMINDER] Canale non scrivibile e DM chiusi, segnato come inviato shortId=${row.shortId} channelId=${row.channelId}`,
+          );
+        }
+      }
 
       claimed = await claimChannelReminder(row, now);
       if (!claimed) {
