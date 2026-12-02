@@ -28,6 +28,12 @@ function registerStarWarsPlugin(client?) {
   } catch (err) {
     global.logger?.warn?.("[EventPlugin:starwars] economy channel lock:", err?.message || err);
   }
+  try {
+    const { startStarWarsAdventRemindLoop } = require("../../Services/Community/starWarsAdventRemindService") as typeof import("../../Services/Community/starWarsAdventRemindService");
+    startStarWarsAdventRemindLoop(client);
+  } catch (err) {
+    global.logger?.warn?.("[EventPlugin:starwars] advent remind:", err?.message || err);
+  }
   if (String(process.env.BOOT_VERBOSE || "").trim() === "1") {
     global.logger?.info?.("[EventPlugin:starwars] registered");
   }

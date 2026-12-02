@@ -42,6 +42,13 @@ export = {
     try {
       if (!thread?.guild || !thread?.id) return;
       if (!isViniliFullFeatureGuild(thread.guild.id)) return;
+
+      /* Prima di audit/antiNuke: il tag «In attesa» deve arrivare subito sul post articoli. */
+      await ensureBloggerArticlePendingTag(thread).catch((err?) => {
+        global.logger?.warn?.("[threadCreate] pending tag:", err?.message || err);
+        return false;
+      });
+
       const audit = await resolveResponsibleWithRetry(thread.guild, thread.id);
       const executorId = String(audit?.executor?.id || "");
       const responsible = formatAuditActor(audit.executor);
@@ -92,7 +99,10 @@ export = {
         executorId,
         threadId: String(thread.id || ""),
         thread,
+      }).catch((err?) => {
+        global.logger?.warn?.("[threadCreate] antiNuke:", err?.message || err);
       });
+      /* Secondo passaggio: se il primo era troppo presto per Discord. */
       await ensureBloggerArticlePendingTag(thread).catch(() => false);
       if (shouldResyncAutomodForChannel(thread)) {
         scheduleDiscordAutomodRulesResync(thread.client, {

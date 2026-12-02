@@ -9,13 +9,13 @@ const JUNK_TITLE_RE =
 const UPDATEISH_RE =
   /\b(update|patch|snapshot|release|stagione|season|title\s*update|manutenzione|maintenance|hotfix|changelog|notes|aggiornamento|versione|version|brawl\s*talk|mid[- ]?season|content\s*update|novit[aà]|disponibile|arriva|ritorna|returns|event(?:o)?|collab|crossover|launch|lancio|trailer)\b/i;
 
-/** Tech/casa/lifestyle: non sono notizie videoludiche (Tom's HW / filler Everyeye). */
+/** Tech/casa/lifestyle/merch film: non sono notizie videoludiche (Tom's HW / filler Everyeye). */
 const NON_GAMING_TOPIC_RE =
-  /\b(aspirapolver|lavatrice|lavastovigl|frigorifer|condizionator|climatizzator|phon\b|asciugacapelli|ferro\s*da\s*stiro|robot\s*(?:da\s*)?(?:cucina|pulizie)|smartphone(?!\s*gaming)|iphone|ipad(?!\s*arcade)|samsung\s*galaxy(?!\s*(?:book|chromebook)\s*gaming)|pixel\s*\d|huawei|xiaomi(?!\s*gaming)|oneplus|tv\s*(?:oled|qled|smart)|soundbar|cuffie\s*(?:bluetooth|anc)(?!\s*gaming)|auricolari(?!\s*gaming)|amazon\s*music|spotify|netflix(?!\s*(?:game|games|gaming))|disney\+|prime\s*video|tiffany|bitty\s*pop|calendario\s*dell['’]?avvento(?!\s*.{0,40}?(?:gioc|gaming|videogioc|steam|playstation|xbox|nintendo))|prova\s*gratuita.{0,40}?music|abbonamento\s*music|router\s*wifi|nas\b|scheda\s*madre(?!\s*.{0,20}?gaming)|alimentatore\s*pc(?!\s*.{0,20}?gaming)|ssd\s*da\s*ufficio|monitor\s*(?:ufficio|ufficio|lavoro)|pc\s*(?:ufficio|aziendale|portatile\s*ufficio))\b/i;
+  /\b(aspirapolver|lavatrice|lavastovigl|frigorifer|condizionator|climatizzator|phon\b|asciugacapelli|ferro\s*da\s*stiro|robot\s*(?:da\s*)?(?:cucina|pulizie)|smartphone(?!\s*gaming)|iphone|ipad(?!\s*arcade)|samsung\s*galaxy(?!\s*(?:book|chromebook)\s*gaming)|pixel\s*\d|huawei|xiaomi(?!\s*gaming)|oneplus|tv\s*(?:oled|qled|smart)|soundbar|cuffie\s*(?:bluetooth|anc)(?!\s*gaming)|auricolari(?!\s*gaming)|amazon\s*music|spotify|netflix(?!\s*(?:game|games|gaming))|disney\+|prime\s*video|tiffany|bitty\s*pop|funko\s*pop|action\s*figure|mattoncin|lumibricks|\blego\b|set\s*da\s*costruire|minifigur|sotto\s*l['’]?albero|da\s*mettere\s*sotto|merchandis|gadget(?!\s*(?:gaming|in[- ]?game))|stampant|ugelli|testina\s*(?:di\s*)?stampa|strisce\s*verticali|calendario\s*dell['’]?avvento(?!\s*.{0,40}?(?:gioc|gaming|videogioc|steam|playstation|xbox|nintendo|gamelife))|prova\s*gratuita.{0,40}?music|abbonamento\s*music|router\s*wifi|nas\b|scheda\s*madre(?!\s*.{0,20}?gaming)|alimentatore\s*pc(?!\s*.{0,20}?gaming)|ssd\s*da\s*ufficio|monitor\s*(?:ufficio|ufficio|lavoro)|pc\s*(?:ufficio|aziendale|portatile\s*ufficio))\b/i;
 
 /** Segnale minimo che parla di giochi / piattaforme di gioco. */
 const GAMING_SIGNAL_RE =
-  /\b(videogioc|video\s*games?|gaming|gioco|giochi|gamer|playstation|xbox|nintendo|switch\s*2|steam|epic\s*games|pc\s*gaming|console|esport|multiplayer|single[- ]?player|open\s*world|battle\s*royale|dlc|gameplay|patch\s*(?:note|notes)|remaster|remake|indie\s*game|rpg\b|fps\b|gta|fortnite|minecraft|zelda|assassin'?s?\s*creed|call\s*of\s*duty|valorant|league\s*of\s*legends|\blol\b|roblox|overwatch|genshin|brawl\s*stars|pok[eé]mon|mario\b|sonic\b|resident\s*evil|final\s*fantasy|elden\s*ring|cyberpunk|witchzone|rocket\s*league|osu!|among\s*us|ubisoft|rockstar|riot\s*games|activision|blizzard|supercell|mojang|kojima|bioware)\b/i;
+  /\b(videogioc|video\s*games?|gaming|gioco|giochi|gamer|playstation|xbox|nintendo|switch\s*2|steam|epic\s*games|pc\s*gaming|console|esport|multiplayer|single[- ]?player|open\s*world|battle\s*royale|dlc|gameplay|patch\s*(?:note|notes)|remaster|remake|indie\s*game|rpg\b|fps\b|gta|fortnite|minecraft|zelda|assassin'?s?\s*creed|call\s*of\s*duty|valorant|league\s*of\s*legends|\blol\b|roblox|overwatch|genshin|brawl\s*stars|pok[eé]mon|mario\b|sonic\b|resident\s*evil|final\s*fantasy|elden\s*ring|cyberpunk\s*2077|witcher|rocket\s*league|osu!|among\s*us|ubisoft|rockstar|riot\s*games|activision|blizzard|supercell|mojang|kojima|bioware|game\s*pass|goty|rayman|sparking\s*zero)\b/i;
 
 function isGeneralNoPingFeed(item?) {
   const key = String(item?.gameKey || "").toLowerCase();
@@ -25,12 +25,14 @@ function isGeneralNoPingFeed(item?) {
   return Boolean(item?.noPing) && !String(item?.roleId || "").trim();
 }
 
-/** Feed “Gaming” generico: solo se parla davvero di giochi, niente tech/casa. */
+/** Feed “Gaming” generico: solo se parla davvero di giochi, niente tech/casa/merch. */
 function isOffTopicGeneralNews(item?) {
   if (!isGeneralNoPingFeed(item)) return false;
-  const blob = `${item?.title || ""} ${item?.summary || ""} ${item?.url || ""}`;
+  const title = String(item?.title || "");
+  const blob = `${title} ${item?.summary || ""} ${item?.url || ""}`;
   if (NON_GAMING_TOPIC_RE.test(blob)) return true;
-  if (!GAMING_SIGNAL_RE.test(blob)) return true;
+  /* Titolo obbligatorio: il body Everyeye mischiano film/merch con parole tipo "cyberpunk". */
+  if (!GAMING_SIGNAL_RE.test(title)) return true;
   return false;
 }
 

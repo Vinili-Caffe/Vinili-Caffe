@@ -480,7 +480,7 @@ function assertWrappedAccess(resolved?) {
     ok: false,
     status: 503,
     error: "wrapped_disabled",
-    message: "Vinili Wrapped non è aperto in questo periodo.",
+    message: "Vinili Rewind non è aperto in questo periodo.",
   };
 }
 
@@ -543,7 +543,7 @@ async function completeSiteWrapped(client?, payload?) {
   }
 
   if (!roleId) {
-    return { ok: false, status: 500, error: "misconfigured", message: "Ruolo Wrapped non risolto." };
+    return { ok: false, status: 500, error: "misconfigured", message: "Ruolo Rewind non risolto." };
   }
 
   const year = period.year || wrappedYear();
@@ -571,7 +571,7 @@ async function completeSiteWrapped(client?, payload?) {
         roleGranted = true;
       } else {
         roleGranted = await member.roles
-          .add(roleId, `Vinili Wrapped ${year} completato`)
+          .add(roleId, `Vinili Rewind ${year} completato`)
           .then(() => true)
           .catch(() => false);
       }
@@ -676,7 +676,7 @@ async function getSiteWrapped(client?, payload?) {
         ok: false,
         status: 400,
         error: "month_not_available",
-        message: "Il Wrapped mensile pubblico è solo quello del mese precedente.",
+        message: "Il Rewind mensile pubblico è solo quello del mese precedente.",
       };
     }
   }

@@ -29,7 +29,7 @@ const STAR_WARS_CUSTOM_GAME_TYPES = Object.freeze(["starWarsQuiz", "starWarsGues
 
 /**
  * Minigame Discord “speciali”: in coda 15′ insieme agli altri quando il calendario li apre.
- * Non contano per la cassa quiz. Malus: gestiti nel proprio start (oggi scova; gli altri del pool classico sì).
+ * Non contano per la cassa quiz. Malus: bind/gate/consume nel proprio start/claim (tutti i tipi).
  */
 const STAR_WARS_SPECIAL_DISCORD_TYPES = Object.freeze([
   "podrace",

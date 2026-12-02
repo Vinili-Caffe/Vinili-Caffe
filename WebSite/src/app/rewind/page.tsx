@@ -7,8 +7,8 @@ import { pageSocialMeta } from "@/lib/og";
 
 export const metadata: Metadata = {
   ...pageSocialMeta({
-    path: "/wrapped/",
-    title: "Vinili Wrapped",
+    path: "/rewind/",
+    title: "Vinili Rewind",
     description: "Il tuo disco community su Vinili & Caffè.",
   }),
 };
@@ -17,10 +17,10 @@ export const metadata: Metadata = {
 export default function WrappedPage() {
   return (
     <SiteShell>
-      <NavActivitySeen path="/wrapped" />
+      <NavActivitySeen path="/rewind" />
       <DiscordComponentEmbed
-        path="/wrapped/"
-        title="Vinili Wrapped"
+        path="/rewind/"
+        title="Vinili Rewind"
         description="Il tuo disco community su Vinili & Caffè."
       />
       <WrappedBoard />

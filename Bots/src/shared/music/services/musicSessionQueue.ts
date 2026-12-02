@@ -597,6 +597,9 @@ function attachEndHandler(client?, player?, guildId?) {
       session.repeatEncoded = null;
       session.repeatQueue = false;
       session.repeatQueueSnapshot = null;
+      /* coda utente finita: sblocca resume radio (owner/takeover residui) */
+      session.musicSessionOwnerId = null;
+      session._userTakeoverAt = null;
       musicIdleSince.set(guildId, Date.now());
       persistMusicQueueSnapshotNow(client);
       try {
@@ -636,6 +639,8 @@ function attachEndHandler(client?, player?, guildId?) {
       clearSessionCurrentRequester(session);
       if (stillLeft <= 0) {
         session.tracks = [];
+        session.musicSessionOwnerId = null;
+        session._userTakeoverAt = null;
         musicIdleSince.set(guildId, Date.now());
         persistMusicQueueSnapshotNow(client);
         try {

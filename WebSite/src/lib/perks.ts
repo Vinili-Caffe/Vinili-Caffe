@@ -282,9 +282,9 @@ export const EVENT_ROLES: EventRole[] = [
   },
   {
     role: "༄ Commemorativo 1° Anniversario",
-    event: "Wrapped del 1° anniversario",
+    event: "Rewind del 1° anniversario",
     period: "1° anniversario del server",
-    how: "Apri il tuo **Wrapped** sul [[sito|/wrapped/]] per festeggiare il primo anno del server.",
+    how: "Apri il tuo **Rewind** sul [[sito|/rewind/]] per festeggiare il primo anno del server.",
     status: "soon",
     theme: "anniversario",
     secret: true,

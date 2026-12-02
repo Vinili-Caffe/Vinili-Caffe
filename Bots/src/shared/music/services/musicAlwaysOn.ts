@@ -36,13 +36,23 @@ function alwaysOnKey(source?, radioId?) {
   return `radio:${String(radioId || "").trim().toLowerCase() || "rtl1025"}`;
 }
 
+function isFreshUserTakeover(session?, maxAgeMs = 90_000) {
+  const takeoverAt = Number(session?._userTakeoverAt || 0);
+  return Boolean(takeoverAt && Date.now() - takeoverAt < Math.max(5_000, Number(maxAgeMs) || 90_000));
+}
+
 function sessionHasUserMusic(session?) {
   if (!session) return false;
   if (session.alwaysOn) return false;
   /* coda o richiedente = sessione utente. nowPlaying da solo = spesso resume dello stream 24/7 senza flag. */
   if (Array.isArray(session.tracks) && session.tracks.length > 0) return true;
   if (String(session.currentRequesterUserId || "").trim()) return true;
-  if (String(session.musicSessionOwnerId || "").trim()) return true;
+  /*
+   * Takeover fresco (resolve/+play dopo stop radio): blocca il resume 24/7.
+   * Owner stale a coda vuota NON deve bloccare per sempre — altrimenti la radio non riparte.
+   */
+  if (isFreshUserTakeover(session) && String(session.musicSessionOwnerId || "").trim()) return true;
+  if (String(session.nowPlaying || "").trim() && String(session.musicSessionOwnerId || "").trim()) return true;
   return false;
 }
 
@@ -298,6 +308,22 @@ async function tryResumeAlwaysOnAfterQueueEmpty(client?, guildId?) {
   /* sempre getConfig fresh: getConfigSync sul processo musica può non avere ancora la cache dashboard */
   if (!(await guildAlwaysOnEnabled(gid))) return false;
   const session = guildQueues.get(gid);
+  const hasQueue = Array.isArray(session?.tracks) && session.tracks.length > 0;
+  const hasNow = Boolean(String(session?.nowPlaying || "").trim());
+  /*
+   * Skip solo se c’è ancora musica utente attiva, o takeover fresco (stop radio → start +play).
+   * A coda vuota con owner stale: riparti la 24/7.
+   */
+  if (hasQueue || hasNow || sessionHasUserMusic(session)) {
+    logMusic("alwaysOn resume skipped: user music/takeover", {
+      guildId: gid,
+      takeoverAgeMs: session?._userTakeoverAt ? Date.now() - Number(session._userTakeoverAt) : null,
+      owner: Boolean(session?.musicSessionOwnerId),
+      queue: hasQueue ? session.tracks.length : 0,
+      nowPlaying: hasNow,
+    });
+    return false;
+  }
   if (session) {
     session.alwaysOn = false;
     session.alwaysOnKey = null;
@@ -305,10 +331,10 @@ async function tryResumeAlwaysOnAfterQueueEmpty(client?, guildId?) {
     session.nowPlaying = null;
     session.playingEncoded = null;
     session.tracks = [];
-    /* +play lascia musicSessionOwnerId: sessionHasUserMusic lo legge e blocca ensureAlwaysOn */
     session.musicSessionOwnerId = null;
     session.currentRequesterUserId = null;
     session.currentRequesterUserTag = null;
+    session._userTakeoverAt = null;
   }
   lastEnsureAt.delete(gid);
   return ensureAlwaysOnForGuild(client, gid, { force: true });

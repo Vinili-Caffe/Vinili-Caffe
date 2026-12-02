@@ -13,7 +13,7 @@ export const NAV_ACTIVITY_PATHS = {
   reviews: "/recensioni",
   bacheca: "/bacheca",
   quiz: "/quiz",
-  wrapped: "/wrapped",
+  wrapped: "/rewind",
   vote: "/vote",
   tickets: "/tickets",
   compiti: "/staff/compiti",

@@ -290,7 +290,7 @@ export function WrappedBoard() {
           onAction={startWrapped}
           periodSwitch={
             canYearly && canMonthly ? (
-              <div className="inline-flex rounded-full bg-[#f4e9d8]/10 p-1 ring-1 ring-[#f4e9d8]/15" role="group" aria-label="Periodo Wrapped">
+              <div className="inline-flex rounded-full bg-[#f4e9d8]/10 p-1 ring-1 ring-[#f4e9d8]/15" role="group" aria-label="Periodo Rewind">
                 {([
                   ["yearly", "Anno"],
                   ["monthly", "Mese"],
@@ -356,7 +356,7 @@ export function WrappedBoard() {
       style={{ background: field.mood.paper, color: ink }}
       role="dialog"
       aria-modal="true"
-      aria-label="Vinili & Caffè Wrapped"
+      aria-label="Vinili & Caffè Rewind"
     >
       <AnimatePresence mode="sync">
         <motion.div

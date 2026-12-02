@@ -238,7 +238,7 @@ async function handleMinigameWin(message?, game?, cfg?) {
   const channelId = String(clearCfg.channelId || "");
 
   // Malus SW (freeze/geonosiana) su tutti i minigame non-quiz (il quiz ha già il gate proprio)
-  if (game?.malusId && String(game.type || "") !== "starWarsQuiz") {
+  if ((game?.malusId || game?.swMalusAttached) && String(game.type || "") !== "starWarsQuiz") {
     try {
       const { evaluateStarWarsQuizAnswerGates } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizMalusService");
       const gate = await evaluateStarWarsQuizAnswerGates(message, game, true);

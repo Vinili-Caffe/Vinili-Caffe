@@ -11,6 +11,26 @@
   },
   "redirects": [
     {
+      "source": "/wrapped",
+      "destination": "/rewind/",
+      "permanent": true
+    },
+    {
+      "source": "/wrapped/(.*)",
+      "destination": "/rewind/$1",
+      "permanent": true
+    },
+    {
+      "source": "/(it|en|es|fr|de|pt|ru|zh|ja|ko|ar|nl|pl|tr|hi|id|uk|vi|ro|sv)/wrapped",
+      "destination": "/$1/rewind/",
+      "permanent": true
+    },
+    {
+      "source": "/(it|en|es|fr|de|pt|ru|zh|ja|ko|ar|nl|pl|tr|hi|id|uk|vi|ro|sv)/wrapped/(.*)",
+      "destination": "/$1/rewind/$2",
+      "permanent": true
+    },
+    {
       "source": "/quiz/angolo",
       "destination": "/quiz/angle/",
       "permanent": true

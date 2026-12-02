@@ -53,7 +53,7 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
   const cards: StoryCard[] = [
     {
       key: "hello",
-      kicker: `Vinili Wrapped · ${label}`,
+      kicker: `Vinili Rewind · ${label}`,
       title: `Ciao, ${name}`,
       body: monthly
         ? `Il tuo mese su Vinili & Caffè: ${label}.`

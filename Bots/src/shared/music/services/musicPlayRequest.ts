@@ -55,6 +55,65 @@ function isMusicPlayingNow(player?, session?) {
   return Boolean(enc && label);
 }
 
+function playerTrackInfo(player?) {
+  const t = player?.track;
+  if (!t) return null;
+  if (t.info && typeof t.info === "object") return t.info;
+  if (t.track?.info && typeof t.track.info === "object") return t.track.info;
+  return null;
+}
+
+/** Stream radio/live Lavalink: non “finisce”, non va messo in coda dietro. */
+function playerLooksLikeLiveStream(player?) {
+  const info = playerTrackInfo(player);
+  if (!info) return false;
+  if (info.isStream === true) return true;
+  if (info.isSeekable === false) return true;
+  const len = Number(info.length);
+  if (!Number.isFinite(len) || len <= 0) return true;
+  /* Lavalink a volte marca gli stream con length enorme */
+  if (len >= 2_147_483_000) return true;
+  return false;
+}
+
+function guildAlwaysOnEnabledSync(guildId?) {
+  try {
+    const { getConfigSync } = require("../../../MultiGuild/services/voiceRuntime") as typeof import("../../../MultiGuild/services/voiceRuntime");
+    const a = getConfigSync(guildId)?.music?.alwaysOn;
+    return Boolean(a?.enabled && a?.voiceChannelId);
+  } catch (_) {
+    return false;
+  }
+}
+
+/** Prende possesso sulla sessione così watcher/end della radio non la ripristinano durante resolve/+play. */
+function claimUserMusicTakeover(session?, requesterUser?) {
+  if (!session) return;
+  session.alwaysOn = false;
+  session.alwaysOnKey = null;
+  session.alwaysOnLabel = null;
+  session._userTakeoverAt = Date.now();
+  setSessionCurrentRequesterFromUser(session, requesterUser);
+  if (requesterUser?.id) session.musicSessionOwnerId = String(requesterUser.id);
+}
+
+/**
+ * True solo se c’è già musica UTENTE in corso (coda dietro ok).
+ * Radio 24/7 / stream live / alwaysOn → false (si sostituisce).
+ */
+function isUserMusicPlayingNow(player?, session?) {
+  if (!isMusicPlayingNow(player, session)) return false;
+  if (session?.alwaysOn || session?.alwaysOnKey || session?.alwaysOnLabel) return false;
+  if (playerLooksLikeLiveStream(player)) return false;
+  const hasRequester =
+    Boolean(String(session?.currentRequesterUserId || "").trim()) ||
+    Boolean(String(session?.musicSessionOwnerId || "").trim());
+  const hasQueue = Array.isArray(session?.tracks) && session.tracks.length > 0;
+  /* owner senza coda/requester “vero” su stream = spesso takeover fallito / radio orfana */
+  if (!hasQueue && playerLooksLikeLiveStream(player)) return false;
+  return hasRequester || hasQueue;
+}
+
 async function playMusicRequest(ctx?, query?) {
   const client = ctx.client;
   const guild = ctx.guild;
@@ -187,6 +246,39 @@ async function playMusicRequest(ctx?, query?) {
     };
   }
 
+  const session = getSession(guildId);
+  session.textChannelId = textChannelId;
+  session.voiceChannelId = voiceChannel.id;
+  /*
+   * Claim takeover PRIMA del resolve (può durare molti secondi): altrimenti un end/stuck
+   * della radio richiama tryResumeAlwaysOn e riparte lo stream mentre +play sta ancora cercando.
+   */
+  const earlyPlayer = shoukaku.players.get(guildId);
+  const alwaysOnCfgOn = guildAlwaysOnEnabledSync(guildId);
+  const earlyHasUserQueue = Array.isArray(session.tracks) && session.tracks.length > 0;
+  const earlyUserPlaying = isUserMusicPlayingNow(earlyPlayer, session);
+  const hadAlwaysOn = Boolean(session.alwaysOn || session.alwaysOnKey || session.alwaysOnLabel);
+  const earlyRadioLike =
+    !earlyUserPlaying &&
+    !earlyHasUserQueue &&
+    (
+      hadAlwaysOn ||
+      playerLooksLikeLiveStream(earlyPlayer) ||
+      (alwaysOnCfgOn && Boolean(earlyPlayer?.track || encodedFromPlayerTrack(earlyPlayer?.track))) ||
+      (
+        Boolean(String(session.nowPlaying || "").trim()) &&
+        !String(session.currentRequesterUserId || "").trim()
+      )
+    );
+  let replaceLiveStream = false;
+  if (earlyRadioLike) {
+    claimUserMusicTakeover(session, requesterUser);
+    session.nowPlaying = null;
+    session.playingEncoded = null;
+    replaceLiveStream = true;
+    logMusic("play takeover radio/live", { guildId, alwaysOnCfgOn, hadAlwaysOn });
+  }
+
   let resolved;
   let tracks;
   try {
@@ -221,16 +313,17 @@ async function playMusicRequest(ctx?, query?) {
     };
   }
 
-  const session = getSession(guildId);
-  session.textChannelId = textChannelId;
-  session.voiceChannelId = voiceChannel.id;
-  /* 24/7 radio/chill: +play prende il posto subito (stream live non “finisce” da solo) */
-  if (session.alwaysOn) {
-    session.alwaysOn = false;
-    session.alwaysOnKey = null;
-    session.alwaysOnLabel = null;
+  /* refresh takeover dopo resolve (session flags possono essere stati toccati dal watcher) */
+  if (
+    replaceLiveStream ||
+    Boolean(session.alwaysOn) ||
+    Boolean(session.alwaysOnKey) ||
+    Boolean(session.alwaysOnLabel)
+  ) {
+    claimUserMusicTakeover(session, requesterUser);
     session.nowPlaying = null;
     session.playingEncoded = null;
+    replaceLiveStream = true;
   }
   await musicPurgeTts(guildId, client).catch(() => {});
 
@@ -309,7 +402,20 @@ async function playMusicRequest(ctx?, query?) {
     }
   }
 
-  const playing = isMusicPlayingNow(player, session);
+  /* Radio/live/alwaysOn: mai accodare dietro lo stream — sostituisci. */
+  if (
+    !replaceLiveStream &&
+    (Boolean(session.alwaysOn) ||
+      Boolean(session.alwaysOnKey) ||
+      playerLooksLikeLiveStream(player) ||
+      (alwaysOnCfgOn && Boolean(encodedFromPlayerTrack(player?.track)) && !isUserMusicPlayingNow(player, session)))
+  ) {
+    claimUserMusicTakeover(session, requesterUser);
+    session.nowPlaying = null;
+    session.playingEncoded = null;
+    replaceLiveStream = true;
+  }
+  const playing = !replaceLiveStream && isUserMusicPlayingNow(player, session);
   if (playing) {
     const beforeLen = session.tracks.length;
     let remainingCurrent = 0;
@@ -398,13 +504,24 @@ async function playMusicRequest(ctx?, query?) {
   const [first, ...rest] = normalized;
   session.tracks.push(...rest);
   session.nowPlaying = describeTrack(first);
-  setSessionCurrentRequesterFromUser(session, requesterUser);
+  claimUserMusicTakeover(session, requesterUser);
   session.repeatOne = false;
   session.repeatEncoded = null;
   session.repeatQueue = false;
   session.repeatQueueSnapshot = null;
   session.history = [];
   cancelPendingQueueEndedEmbed(guildId);
+  /* ferma lo stream radio prima del mirror: evita end “finished” che riattacca la 24/7 */
+  if (replaceLiveStream && player && typeof player.stopTrack === "function") {
+    try {
+      session.suppressQueueEndUntil = Date.now() + 20_000;
+      session._suppressQueueEndedUntil = Date.now() + 20_000;
+      await player.stopTrack();
+    } catch (_) {}
+    /* stopTrack → end handler può azzerare requester/nowPlaying: rivalidiamo il takeover */
+    claimUserMusicTakeover(session, requesterUser);
+    session.nowPlaying = describeTrack(first);
+  }
   const started = await playWithMirrorFallbacks(player, session, node, first);
   if (started.interrupted) {
     return {
@@ -417,7 +534,13 @@ async function playMusicRequest(ctx?, query?) {
     session.nowPlaying = null;
     session.playingEncoded = null;
     session.musicSessionOwnerId = null;
+    session._userTakeoverAt = null;
     clearSessionCurrentRequester(session);
+    /* +play fallito: ridai la radio 24/7 se attiva in dashboard */
+    try {
+      const { tryResumeAlwaysOnAfterQueueEmpty } = require("./musicAlwaysOn") as typeof import("./musicAlwaysOn");
+      await tryResumeAlwaysOnAfterQueueEmpty(client, guildId);
+    } catch (_) {}
     return {
       ok: false,
       message:
@@ -426,6 +549,8 @@ async function playMusicRequest(ctx?, query?) {
   }
   const playingTrack = started.track;
   session._suppressQueueEndedUntil = 0;
+  /* brano utente partito: il takeover non serve più (altrimenti blocca il resume radio a fine coda) */
+  session._userTakeoverAt = null;
   persistMusicQueueSnapshotNow(client);
   session.musicSessionOwnerId = requesterUser?.id ? String(requesterUser.id) : null;
   const label = describeTrack(playingTrack);

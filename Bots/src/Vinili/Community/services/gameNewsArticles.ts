@@ -492,7 +492,9 @@ async function httpGet(url?, opts: Record<string, any> = {}) {
       return res.data;
     } catch (err) {
       lastErr = err;
-      if (!isTransientHttpError(err) || attempt >= HTTP_RETRIES) break;
+      const status = Number(err?.response?.status || 0);
+      /* 429: non ritentare subito (soprattutto Google News) — peggiora il ban temporaneo */
+      if (status === 429 || !isTransientHttpError(err) || attempt >= HTTP_RETRIES) break;
       await new Promise((r?) => setTimeout(r, 700 * (attempt + 1)));
     }
   }

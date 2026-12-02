@@ -400,11 +400,49 @@ async function startFindBotVoiceGame(client?, cfg?) {
   return true;
 }
 
+async function applyFindBotMalusGate(client?, user?, game?, guild?) {
+  if (!game?.malusId && !game?.swMalusAttached) return { ok: true };
+  try {
+    const {
+      evaluateStarWarsQuizAnswerGates,
+    } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizMalusService");
+    const messageLike = {
+      author: user,
+      client,
+      guildId: guild?.id || null,
+      react: async () => null,
+      reply: async () => null,
+    };
+    const gate = await evaluateStarWarsQuizAnswerGates(messageLike, game, true);
+    if (gate?.blocked || gate?.pendingTeam) return { ok: false, gate };
+    if (gate?.teamReady && Array.isArray(gate.correctUserIds)) {
+      game.geonosianCorrectIds = gate.correctUserIds;
+    }
+    return { ok: true, gate };
+  } catch (_) {
+    return { ok: true };
+  }
+}
+
+async function consumeFindBotMalus(game?) {
+  try {
+    const { consumeMalusAfterGame } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizMalusService");
+    await consumeMalusAfterGame(game);
+  } catch (_) {}
+}
+
 async function handleFindBotClaimWin(client?, guild?, user?, game?, cfg?, { ephemeralReply = null } = {}) {
   if (!guild || !user || user.bot || !game || game.type !== "findBot") return false;
   const winCfg = { ...cfg, guildId: String(guild.id || cfg?.guildId || "") };
   const channelId = String(winCfg.channelId || "");
   if (!channelId) return false;
+  const malusGate = await applyFindBotMalusGate(client, user, game, guild);
+  if (!malusGate.ok) {
+    if (typeof ephemeralReply === "function") {
+      await ephemeralReply(`${E.cancel} Malus attivo: non puoi reclamare ora.`).catch?.(() => null);
+    }
+    return false;
+  }
   clearNoParticipationDelay(channelId);
   const closed = await beginMinigameWinClose(client, winCfg, game);
   if (!closed) {
@@ -463,6 +501,7 @@ async function handleFindBotClaimWin(client?, guild?, user?, game?, cfg?, { ephe
     } catch (err) {
       warnMinigame(err);
     }
+    await consumeFindBotMalus(game);
     return true;
   } catch (err) {
     warnMinigame(err);
@@ -516,6 +555,8 @@ async function handleFindBotVoiceWin(client?, guild?, member?, game?, cfg?) {
   const winCfg = { ...cfg, guildId: String(guild?.id || cfg?.guildId || "") };
   const channelId = String(winCfg.channelId || "");
   if (!channelId || !member?.user || member.user.bot) return false;
+  const malusGate = await applyFindBotMalusGate(client, member.user, game, guild);
+  if (!malusGate.ok) return false;
   clearNoParticipationDelay(channelId);
   const closed = await beginMinigameWinClose(client, winCfg, game);
   if (!closed) return false;
@@ -568,6 +609,7 @@ async function handleFindBotVoiceWin(client?, guild?, member?, game?, cfg?) {
     if (award.member) {
       await handleExpReward(client, award.member, award.nextTotal);
     }
+    await consumeFindBotMalus(game);
     return true;
   } catch (err) {
     warnMinigame(err);

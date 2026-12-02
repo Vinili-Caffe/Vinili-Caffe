@@ -129,7 +129,7 @@ export async function loadWrapped(token: string, opts: LoadWrappedOpts = {}): Pr
     const j = await r.json().catch(() => null);
     if (r.status === 503 || j?.error === "wrapped_disabled") return { status: "disabled" };
     if (!r.ok || !j?.ok) {
-      return { status: "error", message: String(j?.message || "Errore caricamento Wrapped.") };
+      return { status: "error", message: String(j?.message || "Errore caricamento Rewind.") };
     }
     return { status: "ok", data: j as WrappedPayload };
   } catch {
@@ -176,12 +176,12 @@ export function buildShareText(data: WrappedPayload): string {
   const name = data.user.displayName || data.user.username || "io";
   const label = wrappedPeriodLabel(data);
   return [
-    `✦ Vinili Wrapped · ${label}`,
+    `✦ Vinili Rewind · ${label}`,
     `${name} · ${data.archetype.label}`,
     `Lv.${a.level} (#${a.allTimeRank}) · top ${a.betterThanPct}%`,
     `${fmt(a.messagesTotal)} msg · ${hours(a.voiceTotalSeconds)} in call`,
     a.votesTotal ? `${fmt(a.votesTotal)} voti` : null,
-    `viniliecaffe.it/wrapped`,
+    `viniliecaffe.it/rewind`,
   ]
     .filter(Boolean)
     .join("\n");

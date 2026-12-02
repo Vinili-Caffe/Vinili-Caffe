@@ -72,7 +72,7 @@ export function WrappedLanding({ mode, name, userId, avatarUrl, periodLabel, mon
           >
             Il tuo
             <br />
-            <span className="italic text-[#f0b46e]">Wrapped</span>
+            <span className="italic text-[#f0b46e]">Rewind</span>
           </motion.h1>
           {/* il nome resta piccolo, senza emoji: il titolo grande è uguale per tutti */}
           {ready && plainName ? (
@@ -187,7 +187,7 @@ export function WrappedLanding({ mode, name, userId, avatarUrl, periodLabel, mon
               aria-hidden
             />
             <div className="relative flex items-start justify-between text-[0.62rem] font-bold uppercase tracking-[0.25em] text-[#1b1410]/70">
-              <span>Vinili Wrapped</span>
+              <span>Vinili Rewind</span>
               <span>{periodLabel || "Lato A"}</span>
             </div>
             <div className="relative">

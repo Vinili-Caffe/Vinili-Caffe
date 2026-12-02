@@ -4,8 +4,9 @@ const { stripHtml, decodeXml, classifyImportance } = require("./gameNewsText") a
 const { isTransientHttpError, isBareGoogleNewsHome, httpGet } = require("./gameNewsArticles") as typeof import("./gameNewsArticles");
 
 const SOURCE_FAIL_LOG_COOLDOWN_MS = 15 * 60 * 1000;
-const GOOGLE_NEWS_GAP_MS = 1200;
-const GOOGLE_NEWS_429_COOLDOWN_MS = 20 * 60 * 1000;
+/* ~17 query gnews/poll: 1.2s era troppo aggressivo → HTTP 429 a raffica */
+const GOOGLE_NEWS_GAP_MS = 5_000;
+const GOOGLE_NEWS_429_COOLDOWN_MS = 45 * 60 * 1000;
 const lastSourceFailLogAt = new Map();
 let googleNewsNextAt = 0;
 let googleNewsCooldownUntil = 0;
@@ -248,9 +249,17 @@ async function fetchFromSource(source?) {
     const status = Number(err?.response?.status || 0);
     if (source?.type === "google_news" && status === 429) {
       googleNewsCooldownUntil = Date.now() + GOOGLE_NEWS_429_COOLDOWN_MS;
+      googleNewsNextAt = Math.max(googleNewsNextAt, googleNewsCooldownUntil);
+      /* un solo warn globale, non uno per ogni query (Minecraft, LoL, …) */
+      warnSourceFailThrottled(
+        { type: "google_news", query: "cooldown" },
+        `HTTP 429 — pausa ${Math.round(GOOGLE_NEWS_429_COOLDOWN_MS / 60000)}m su tutte le query`,
+        true,
+      );
+      return [];
     }
-    /* 429/403/404/5xx tipici su feed terziari flaky: warn soft, no error spam */
-    if (status === 429 || status === 403 || status === 404 || status === 502 || status === 503 || status === 504) {
+    /* 403/404/5xx tipici su feed terziari flaky: warn soft, no error spam */
+    if (status === 403 || status === 404 || status === 502 || status === 503 || status === 504) {
       warnSourceFailThrottled(source, `HTTP ${status}`, true);
       return [];
     }

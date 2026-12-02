@@ -9,6 +9,7 @@ export type NotifKind =
   | "vote"
   | "vote_reminder"
   | "wordle_reminder"
+  | "advent_reminder"
   | "review"
   | "mod"
   | "staff"
@@ -244,7 +245,7 @@ export function personalCategory(n: SiteNotification): PersonalCatId {
   const kind = String(n.kind || "info").toLowerCase();
   const key = String(n.dedupeKey || n.id || "").toLowerCase();
   if (kind === "vote" || kind === "vote_reminder") return "votes";
-  if (kind === "wordle_reminder") return "community";
+  if (kind === "wordle_reminder" || kind === "advent_reminder") return "community";
   if (kind === "web_ticket" || kind === "web_ticket_mention") return "tickets";
   if (kind === "web_ticket_mention" || kind === "workflow_mention" || /^web_ticket:mention:/.test(key) || /^wfc:mention:/.test(key)) {
     return "tickets";
@@ -277,6 +278,7 @@ export const KIND_LABEL: Record<string, string> = {
   vote: "Voto",
   vote_reminder: "Promemoria",
   wordle_reminder: "Wordle",
+  advent_reminder: "Avvento",
   success: "Successo",
   review: "Recensione",
   mod: "Moderazione",
@@ -292,6 +294,7 @@ export const KIND_LABEL: Record<string, string> = {
 /** Chiavi i18n per kind noti (fallback a KIND_LABEL). */
 export function kindLabelKey(kind: string): string | null {
   if (kind === "wordle_reminder") return "notif.kind.wordle_reminder";
+  if (kind === "advent_reminder") return "notif.kind.advent_reminder";
   return null;
 }
 
@@ -303,15 +306,19 @@ export function localizedNotifCopy(
   if (String(n.kind || "").toLowerCase() === "wordle_reminder") {
     return { title: t("wordle.remindNotifTitle"), body: t("wordle.remindNotifBody") };
   }
+  if (String(n.kind || "").toLowerCase() === "advent_reminder") {
+    return { title: n.title || t("advent.remindNotifTitle"), body: n.body || t("advent.remindNotifBody") };
+  }
   return { title: n.title, body: n.body };
 }
 
 export const VOTE_DM_KEYS = new Set(["bump", "vote_topgg"]);
-export const DISCORD_DM_KEYS = new Set(["broadcast", "invites", "perks", "wordle"]);
+export const DISCORD_DM_KEYS = new Set(["broadcast", "invites", "perks", "wordle", "advent"]);
 export const DM_LABEL_OVERRIDE: Record<string, string> = {
   bump: "Discadia",
   vote_topgg: "Top.gg",
   wordle: "Wordle",
+  advent: "Avvento",
   broadcast: "Avvisi staff",
   invites: "Inviti",
   perks: "Livelli e perk",
@@ -320,11 +327,13 @@ export const DM_LABEL_OVERRIDE: Record<string, string> = {
 /** Override i18n per label preferenze DM/sito. */
 export function prefLabelKey(section: "dm" | "site", key: string): string | null {
   if (key === "wordle") return section === "dm" ? "notif.dm.wordle" : "notif.pref.wordle";
+  if (key === "advent") return section === "dm" ? "notif.dm.advent" : "notif.pref.advent";
   return null;
 }
 
 export function prefHintKey(section: "dm" | "site", key: string): string | null {
   if (section === "site" && key === "wordle") return "notif.pref.wordleHint";
+  if (section === "site" && key === "advent") return "notif.pref.adventHint";
   return null;
 }
 export const STAFF_ONLY_SITE_KEYS = new Set(["staff", "ticket_sla", "confessionale"]);

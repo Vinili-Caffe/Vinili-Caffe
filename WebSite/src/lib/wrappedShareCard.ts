@@ -286,7 +286,7 @@ async function makeCard(
   y += story ? 86 : 64;
   ctx.fillStyle = "#f0b46e";
   ctx.font = `italic 600 ${story ? 96 : 72}px ${FONT_DISPLAY}`;
-  ctx.fillText("Wrapped", titleX, y);
+  ctx.fillText("Rewind", titleX, y);
 
   /* la busta: in basso a destra nel quadrato, al centro nella storia */
   const sleeve = story ? 400 : 300;
@@ -412,7 +412,7 @@ async function makeCard(
   ctx.font = `600 ${story ? 20 : 14}px ${FONT_BODY}`;
   ctx.textAlign = story ? "center" : "left";
   ctx.textBaseline = "bottom";
-  ctx.fillText("viniliecaffe.it/wrapped", story ? width / 2 : pad, height - (story ? 40 : 18));
+  ctx.fillText("viniliecaffe.it/rewind", story ? width / 2 : pad, height - (story ? 40 : 18));
 
   const blob = await canvasToJpegBlob(canvas);
   const slug = data.period === "monthly" ? String(data.monthKey || data.year) : String(data.year);
@@ -521,7 +521,7 @@ export async function shareWrappedCard(
   try {
     if (canShareFiles([card.file])) {
       await navigator.share({
-        title: "Vinili Wrapped",
+        title: "Vinili Rewind",
         text,
         files: [card.file],
       });

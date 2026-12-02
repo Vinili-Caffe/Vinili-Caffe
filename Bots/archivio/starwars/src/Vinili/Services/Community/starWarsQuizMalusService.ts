@@ -529,18 +529,49 @@ async function attachMalusToStartedGame(client?, gameType?) {
   return active;
 }
 
+/** Campi da mergeare su payload round speciali / game state. */
+function buildMalusPayloadFields(malus?) {
+  if (!malus) return {};
+  return {
+    malusId: malus.malusId || null,
+    malusTitle: malus.def?.title || malus.title || null,
+    frozenUserIds: Array.isArray(malus.frozenUserIds) ? malus.frozenUserIds.map(normalizeId).filter(Boolean) : [],
+    geoFactionId: malus.geoFactionId || malus.focusFaction || null,
+    geonosianCorrectIds: Array.isArray(malus.geonosianCorrectIds) ? malus.geonosianCorrectIds : [],
+    swMalusAttached: true,
+  };
+}
+
+/** Peek + attach one-shot per qualsiasi minigame (classici e speciali Discord). */
+async function bindActiveMalus(client?, gameType?) {
+  const malus = await peekActiveMalus(client);
+  if (!malus) return null;
+  await attachMalusToStartedGame(client, gameType);
+  return malus;
+}
+
+function malusGameFromPayload(payload?) {
+  if (!payload || typeof payload !== "object") return null;
+  if (!payload.malusId && !payload.swMalusAttached) return null;
+  return {
+    malusId: payload.malusId || null,
+    malusTitle: payload.malusTitle || null,
+    frozenUserIds: Array.isArray(payload.frozenUserIds) ? payload.frozenUserIds : [],
+    geoFactionId: payload.geoFactionId || payload.focusFaction || null,
+    geonosianCorrectIds: Array.isArray(payload.geonosianCorrectIds) ? payload.geonosianCorrectIds : [],
+    swMalusAttached: Boolean(payload.swMalusAttached || payload.malusId),
+  };
+}
+
 /** Copia i campi malus sullo stato in-memory del minigame. */
 function stampMalusOntoGame(game?, malus?) {
   if (!game || !malus) return game;
+  const fields = buildMalusPayloadFields(malus);
   game.swMalusAttached = true;
-  game.malusId = game.malusId || malus.malusId || null;
-  game.malusTitle = game.malusTitle || malus.def?.title || malus.title || null;
-  game.frozenUserIds = Array.isArray(malus.frozenUserIds)
-    ? malus.frozenUserIds
-    : Array.isArray(game.frozenUserIds)
-      ? game.frozenUserIds
-      : [];
-  game.geoFactionId = game.geoFactionId || malus.geoFactionId || malus.focusFaction || null;
+  game.malusId = game.malusId || fields.malusId || null;
+  game.malusTitle = game.malusTitle || fields.malusTitle || null;
+  game.frozenUserIds = Array.isArray(fields.frozenUserIds) ? fields.frozenUserIds : Array.isArray(game.frozenUserIds) ? game.frozenUserIds : [];
+  game.geoFactionId = game.geoFactionId || fields.geoFactionId || null;
   if (!Array.isArray(game.geonosianCorrectIds)) game.geonosianCorrectIds = [];
   return game;
 }
@@ -715,6 +746,9 @@ export = {
   peekActiveMalus,
   resolveMalusForQuizStart,
   attachMalusToStartedGame,
+  bindActiveMalus,
+  buildMalusPayloadFields,
+  malusGameFromPayload,
   stampMalusOntoGame,
   consumeMalusAfterGame,
   applyActiveMalusToPrepared,

@@ -68,6 +68,12 @@ const SITE_NOTIF_GROUPS = Object.freeze([
     kinds: Object.freeze(["wordle_reminder"]),
   },
   {
+    key: "advent",
+    label: "Calendario Avvento",
+    hint: "Promemoria a mezzanotte (e se non hai ancora ritirato la casella del giorno)",
+    kinds: Object.freeze(["advent_reminder"]),
+  },
+  {
     key: "general",
     label: "Altri avvisi sito",
     hint: "",

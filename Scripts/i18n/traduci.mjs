@@ -263,7 +263,7 @@ You receive a JSON array of {"id", "text"} items: buttons, labels, short message
 
 Rules:
 - Keep these exactly as they are, same characters and same count: placeholders like {0}, {1}, {name}, {user}; Discord mentions and emoji like <@{0}>, <#{0}>, <@&{0}>, <:name:123>, <a:name:123>, <t:{0}:R>; text inside backticks; URLs; "\\n" line breaks; Markdown markers (**, __, *, ~~, >, #, -, ||).
-- Never translate brand and product names: Vinili & Caffè, Vinili, Caffè, Groove, Discord, Discadia, Top.gg, Disboard, Twitch, YouTube, Kick, TikTok, Instagram, PayPal, Nitro, Premium, EXP, XP, High Staff, Partner Manager, Helper, Wordle, Wrapped. Command names (+rank, /bump, +help…) stay as they are.
+- Never translate brand and product names: Vinili & Caffè, Vinili, Caffè, Groove, Discord, Discadia, Top.gg, Disboard, Twitch, YouTube, Kick, TikTok, Instagram, PayPal, Nitro, Premium, EXP, XP, High Staff, Partner Manager, Helper, Wordle, Wrapped, Rewind. Command names (+rank, /bump, +help…) stay as they are.
 - Write like a friendly community website: natural, informal (address the reader informally where the language allows it), never stiff or word-for-word. Keep about the same length; buttons and labels stay short.
 - Italian words that are role, channel or genre names written in a decorated style (e.g. with ༄ or special Unicode letters) stay unchanged.
 - If an item is not Italian, is a proper name, or should not be translated, return it unchanged.`;
@@ -359,7 +359,7 @@ function isBrandOrProper(s) {
   if (/^bg-\[|#(?:[0-9a-f]{3,8})$/i.test(t)) return true;
   if (/\|/.test(t) && /com\|net\|org/i.test(t)) return true;
   if (/^(atl[eé]tico madrid|counter del|damage per second)$/i.test(t)) return true;
-  return /Vinili|Caff[eè]|Groove|Radio |Rai |Wrapped|AutoMod|Premium|Discord|Discadia|Disboard|Top\.gg|Ed Sheeran|Leonardo|Lucio |Sin[eé]ad|Hilal|Nassr|La Liga|La Land|Beyonc|Castel del|Ho Chi|Maril[uù]|Techet[eè]|Studio Pi[uù]|Rossobl[uù]|Adivina|Hasta la vista|Terima kasih|Par où|Pseudo du|cr[eé]dits|Anime &|guildId required|Tidak bisa|Spanish La|Al Hilal|Al Nassr|Completa la frase|Explora la comunidad|Nada con estos|Paga con PayPal|Todo lo que necesitas|Términos|en el chat de la comunidad|música\|café|créditos|Atlético|Fontana di Trevi|Gomorra|Gracias por contactar|Kylian Mbapp|Memoria con emoji|San José|📷 una foto|con EXP|EXP base del segmento|counter del|damage per second|Céline Dion|Avatar du bot|Bannière du bot|Ce que tu débloques|Crédits utilisés|Merci d'avoir contacté/i.test(
+  return /Vinili|Caff[eè]|Groove|Radio |Rai |Wrapped|Rewind|AutoMod|Premium|Discord|Discadia|Disboard|Top\.gg|Ed Sheeran|Leonardo|Lucio |Sin[eé]ad|Hilal|Nassr|La Liga|La Land|Beyonc|Castel del|Ho Chi|Maril[uù]|Techet[eè]|Studio Pi[uù]|Rossobl[uù]|Adivina|Hasta la vista|Terima kasih|Par où|Pseudo du|cr[eé]dits|Anime &|guildId required|Tidak bisa|Spanish La|Al Hilal|Al Nassr|Completa la frase|Explora la comunidad|Nada con estos|Paga con PayPal|Todo lo que necesitas|Términos|en el chat de la comunidad|música\|café|créditos|Atlético|Fontana di Trevi|Gomorra|Gracias por contactar|Kylian Mbapp|Memoria con emoji|San José|📷 una foto|con EXP|EXP base del segmento|counter del|damage per second|Céline Dion|Avatar du bot|Bannière du bot|Ce que tu débloques|Crédits utilisés|Merci d'avoir contacté/i.test(
     t,
   );
 }
@@ -495,7 +495,7 @@ async function scarica() {
 
 /* codici di Google per le nostre lingue */
 const GT = { zh: "zh-CN", pt: "pt" };
-const BRANDS = ["Vinili & Caffè", "Vinili &amp; Caffè", "Partner Manager", "High Staff", "Top.gg", "Discadia", "Disboard", "Discord", "Premium", "Wrapped", "Wordle", "Groove", "Vinili", "Caffè", "Nitro", "PayPal", "Twitch", "YouTube", "TikTok", "Instagram", "Kick", "EXP", "XP"];
+const BRANDS = ["Vinili & Caffè", "Vinili &amp; Caffè", "Partner Manager", "High Staff", "Top.gg", "Discadia", "Disboard", "Discord", "Premium", "Wrapped", "Rewind", "Wordle", "Groove", "Vinili", "Caffè", "Nitro", "PayPal", "Twitch", "YouTube", "TikTok", "Instagram", "Kick", "EXP", "XP"];
 const PROTECT = new RegExp(
   [
     ...BRANDS.map((b) => b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),

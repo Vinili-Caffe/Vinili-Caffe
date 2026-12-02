@@ -502,6 +502,79 @@ async function setRound(kind?, payload?) {
   ).catch(() => null);
 }
 
+/** Aggancia malus attivo a qualsiasi speciale Discord (freeze / testo / geonosiana). */
+async function mergeActiveMalusIntoPayload(client?, kind?, payload?) {
+  const base = payload && typeof payload === "object" ? { ...payload } : {};
+  try {
+    const {
+      bindActiveMalus,
+      buildMalusPayloadFields,
+    } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
+    const malus = await bindActiveMalus(client, kind);
+    if (!malus) return { payload: base, malus: null };
+    return { payload: { ...base, ...buildMalusPayloadFields(malus) }, malus };
+  } catch (_) {
+    return { payload: base, malus: null };
+  }
+}
+
+function applyMalusTextToString(malus?, text?) {
+  const raw = String(text ?? "");
+  if (!malus?.def?.transformsText || !raw) return raw;
+  try {
+    const { applyMalusToSingleText } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
+    return applyMalusToSingleText(malus, raw);
+  } catch (_) {
+    return raw;
+  }
+}
+
+function asMalusMessageLike(source?, extras = {}) {
+  const author = source?.author || source?.user || extras.author || extras.user || null;
+  const client = source?.client || extras.client || null;
+  const guildId = normalizeId(source?.guildId || source?.guild?.id || extras.guildId) || null;
+  return {
+    author,
+    client,
+    guildId,
+    react: typeof extras.react === "function" ? extras.react : (emoji?) => source?.react?.(emoji).catch?.(() => null),
+    reply:
+      typeof extras.reply === "function"
+        ? extras.reply
+        : (payload?) => source?.reply?.(payload).catch?.(() => null),
+  };
+}
+
+async function guardSpecialMalusAttempt(messageLike?, payload?, isCorrect = true) {
+  if (!payload?.malusId && !payload?.swMalusAttached) return { ok: true, payload, game: null, gate: null };
+  try {
+    const {
+      malusGameFromPayload,
+      evaluateStarWarsQuizAnswerGates,
+    } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
+    const game = malusGameFromPayload(payload);
+    if (!game) return { ok: true, payload, game: null, gate: null };
+    const msg = asMalusMessageLike(messageLike);
+    const gate = await evaluateStarWarsQuizAnswerGates(msg, game, isCorrect);
+    const next = { ...payload, geonosianCorrectIds: game.geonosianCorrectIds };
+    if (gate?.blocked || gate?.pendingTeam) return { ok: false, payload: next, game, gate };
+    if (gate?.teamReady && Array.isArray(gate.correctUserIds)) {
+      next.geonosianCorrectIds = gate.correctUserIds;
+      game.geonosianCorrectIds = gate.correctUserIds;
+    }
+    return { ok: true, payload: next, game, gate };
+  } catch (_) {
+    return { ok: true, payload, game: null, gate: null };
+  }
+}
+
+async function consumeSpecialMalus(payload?) {
+  try {
+    const { consumeMalusAfterGame, malusGameFromPayload } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
+    await consumeMalusAfterGame(malusGameFromPayload(payload) || payload);
+  } catch (_) {}
+}
+
 async function claimRound(kind?, userId?) {
   const now = new Date();
   return SiteDocument.findOneAndUpdate(
@@ -550,32 +623,35 @@ async function spawnReactGame(client?, kind?, { channelId = null, force = false 
     await pingMinigamesRole(client, channel);
     await playF1StartLights(channel);
 
-  const embed = new EmbedBuilder()
+    const { payload: malusPayload, malus } = await mergeActiveMalusIntoPayload(client, kind, {});
+    let description = `<a:VC_Events:1482706144953897223> **VIA!**\nPrimo a reagire con ${meta.emoji} vince ${formatCrateMention(meta.crate)} + **${meta.exp} exp**.`;
+    description = applyMalusTextToString(malus, description);
+    const embed = new EmbedBuilder()
       .setColor(0x22c55e)
       .setTitle(meta.title)
-      .setDescription(
-        `<a:VC_Events:1482706144953897223> **VIA!**\nPrimo a reagire con ${meta.emoji} vince ${formatCrateMention(meta.crate)} + **${meta.exp} exp**.`,
-      );
+      .setDescription(description);
     if (meta.startImage) embed.setImage(meta.startImage);
-  const msg = await sendSwStart(channel, kind, { embeds: [embed] }, { durationMs: REACT_DURATION_MS }).catch(() => null);
+    if (malus?.def?.title) embed.setFooter({ text: `Malus: ${malus.def.title}` });
+    const msg = await sendSwStart(channel, kind, { embeds: [embed] }, { durationMs: REACT_DURATION_MS }).catch(() => null);
     if (!msg) {
       await setRound(kind, { status: "aborted", kind, guildId, channelId: channel.id });
       return { ok: false, error: "send_failed" };
     }
-  await msg.react(meta.emoji).catch(() => null);
+    await msg.react(meta.emoji).catch(() => null);
 
-  await setRound(kind, {
-    status: "active",
-    kind,
-    messageId: msg.id,
-    channelId: channel.id,
-    guildId,
-    emoji: meta.emoji,
-    createdAt: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + REACT_DURATION_MS).toISOString(),
-  });
-  scheduleReactTimeout(client, kind, REACT_DURATION_MS);
-  return { ok: true, messageId: msg.id, channelId: channel.id };
+    await setRound(kind, {
+      status: "active",
+      kind,
+      messageId: msg.id,
+      channelId: channel.id,
+      guildId,
+      emoji: meta.emoji,
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + REACT_DURATION_MS).toISOString(),
+      ...malusPayload,
+    });
+    scheduleReactTimeout(client, kind, REACT_DURATION_MS);
+    return { ok: true, messageId: msg.id, channelId: channel.id };
   } catch (err) {
     await setRound(kind, {
       status: "aborted",
@@ -609,6 +685,7 @@ async function finalizeReactTimeout(client?, kind?) {
   if (!round?.payload || round.payload.status !== "active") return;
   const payload = round.payload;
   await setRound(kind, { ...payload, status: "expired", expiredAt: new Date().toISOString() });
+  await consumeSpecialMalus(payload);
   const meta = REACT_GAMES[kind];
   const channelId = normalizeId(payload.channelId);
   if (!client || !channelId || !meta) return;
@@ -646,13 +723,7 @@ async function finalizeScovaTimeout(client?) {
   if (!round?.payload || round.payload.status !== "active") return;
   const payload = round.payload;
   await setRound("scova", { ...payload, status: "expired", expiredAt: new Date().toISOString() });
-  try {
-    const { consumeMalusAfterGame } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
-    await consumeMalusAfterGame({
-      malusId: payload.malusId || null,
-      swMalusAttached: Boolean(payload.swMalusAttached || payload.malusId),
-    });
-  } catch (_) {}
+  await consumeSpecialMalus(payload);
   await deleteSwChannelMessage(client, payload.channelId, payload.rolePingMessageId);
   const channelId = normalizeId(payload.channelId);
   if (!client || !channelId) return;
@@ -694,6 +765,7 @@ async function finalizeDeckTimeout(client?, kind?) {
   if (!round?.payload || round.payload.status !== "active") return;
   const payload = round.payload;
   await setRound(kind, { ...payload, status: "expired", expiredAt: new Date().toISOString() });
+  await consumeSpecialMalus(payload);
   const channelId = normalizeId(payload.channelId);
   if (!client || !channelId) return;
   const channel = client.channels.cache.get(channelId) || (await client.channels.fetch(channelId).catch(() => null));
@@ -781,6 +853,7 @@ async function finalizeConquistaTimeout(client?) {
     winner,
     winGrant,
   });
+  await consumeSpecialMalus(payload);
   const hubId = normalizeId(payload.hubChannelId);
   if (!client || !hubId) return;
   const hub = client.channels.cache.get(hubId) || (await client.channels.fetch(hubId).catch(() => null));
@@ -859,6 +932,7 @@ async function finalizeHuntTimeout(client?, kind?) {
   if (!round?.payload || round.payload.status !== "active") return;
   const payload = round.payload;
   await setRound(kind, { ...payload, status: "expired", expiredAt: new Date().toISOString() });
+  await consumeSpecialMalus(payload);
   await deleteHuntHiddenMessage(client, payload);
   await deleteSwChannelMessage(client, payload.hubChannelId || payload.channelId, payload.rolePingMessageId);
   await deleteSwChannelMessage(client, payload.hubChannelId || payload.channelId, payload.mainMessageId || payload.hubMessageId);
@@ -921,19 +995,23 @@ async function spawnHuntGame(client?, kind?, { channelId = null, force = false }
   const durationMs = HUNT_DURATION_MS;
   const customId = `sw_mg:${kind}:${Date.now().toString(36)}`;
   const pingMsg = await pingMinigamesRole(client, hub);
+  const { payload: malusPayload, malus } = await mergeActiveMalusIntoPayload(client, kind, {});
+  let hubDescription = `${meta.blurb}\n\nPremio: ${formatCrateMention(meta.crate)} + **${meta.exp} exp**.\nHai **${Math.round(durationMs / 60000)} minuti**.`;
+  hubDescription = applyMalusTextToString(malus, hubDescription);
   const hubEmbed = new EmbedBuilder()
     .setColor(0x2f6fed)
     .setTitle(`${meta.emoji}  ${meta.title}`)
-    .setDescription(
-      `${meta.blurb}\n\nPremio: ${formatCrateMention(meta.crate)} + **${meta.exp} exp**.\nHai **${Math.round(durationMs / 60000)} minuti**.`,
-    );
+    .setDescription(hubDescription);
   if (meta.hubImage) hubEmbed.setImage(meta.hubImage);
+  if (malus?.def?.title) hubEmbed.setFooter({ text: `Malus: ${malus.def.title}` });
   const hubMsg = await sendSwStart(hub, kind, { embeds: [hubEmbed] }, { durationMs }).catch(() => null);
 
+  let hiddenDescription = `${meta.hiddenBlurb}\n\nReagisci con ${meta.emoji} per reclamare!`;
+  hiddenDescription = applyMalusTextToString(malus, hiddenDescription);
   const hiddenEmbed = new EmbedBuilder()
     .setColor(0xc9a227)
     .setTitle(`${meta.emoji}  ${meta.title}`)
-    .setDescription(`${meta.hiddenBlurb}\n\nReagisci con ${meta.emoji} per reclamare!`);
+    .setDescription(hiddenDescription);
   if (meta.hiddenImage) hiddenEmbed.setImage(meta.hiddenImage);
   const hiddenMsg = await hidden.send({ embeds: [hiddenEmbed] }).catch(() => null);
   if (!hiddenMsg) {
@@ -956,6 +1034,7 @@ async function spawnHuntGame(client?, kind?, { channelId = null, force = false }
     customId,
     createdAt: new Date().toISOString(),
     expiresAt: new Date(Date.now() + durationMs).toISOString(),
+    ...malusPayload,
   });
   scheduleHuntTimeout(client, kind, durationMs);
   return { ok: true, messageId: hiddenMsg.id, channelId: hidden.id, hubChannelId };
@@ -984,6 +1063,19 @@ async function handleStarWarsReaction(client?, reaction?, user?) {
     if (claimLocks.has(lock)) return true;
     claimLocks.add(lock);
     try {
+      const messageLike = {
+        author: user,
+        client,
+        guildId,
+        react: (emoji?) => reaction.message?.react?.(emoji).catch(() => null),
+        reply: (payload?) => reaction.message?.reply?.(payload).catch(() => null),
+      };
+      const gate = await guardSpecialMalusAttempt(messageLike, round.payload, true);
+      if (!gate.ok) {
+        await setRound(kind, gate.payload).catch(() => null);
+        return true;
+      }
+      if (gate.payload !== round.payload) await setRound(kind, gate.payload).catch(() => null);
       const claimed = await claimRound(kind, user.id);
       if (!claimed) return true;
       clearReactTimeout(kind);
@@ -1003,6 +1095,7 @@ async function handleStarWarsReaction(client?, reaction?, user?) {
       });
       await reaction.message?.reply?.(winPayload).catch(() => null);
       await reactSwWin(reaction.message).catch(() => null);
+      await consumeSpecialMalus(gate.payload || claimed.payload || round.payload);
       return true;
     } finally {
       claimLocks.delete(lock);
@@ -1109,6 +1202,21 @@ async function handleStarWarsButton(interaction?) {
     await interaction.editReply({ content: "<a:VC_Alert:1482706673176150077> Questo messaggio non è più valido." }).catch(() => null);
     return true;
   }
+  const gate = await guardSpecialMalusAttempt(
+    asMalusMessageLike(interaction, {
+      reply: (payload?) =>
+        interaction.followUp?.({ ...(typeof payload === "string" ? { content: payload } : payload), flags: 1 << 6 }).catch(() => null),
+      react: (emoji?) => interaction.message?.react?.(emoji).catch(() => null),
+    }),
+    round.payload,
+    true,
+  );
+  if (!gate.ok) {
+    await setRound(kind, gate.payload).catch(() => null);
+    await interaction.editReply({ content: "<a:VC_Alert:1482706673176150077> Malus attivo: non puoi reclamare ora." }).catch(() => null);
+    return true;
+  }
+  if (gate.payload !== round.payload) await setRound(kind, gate.payload).catch(() => null);
   const claimed = await claimRound(kind, interaction.user.id);
   if (!claimed) {
     await interaction.editReply({ content: "<a:VC_Alert:1482706673176150077> Qualcun altro è stato più veloce." }).catch(() => null);
@@ -1146,6 +1254,7 @@ async function handleStarWarsButton(interaction?) {
       await hub.send(winPayload).catch(() => null);
     }
   }
+  await consumeSpecialMalus(gate.payload || claimed.payload || round.payload);
   return true;
 }
 
@@ -1226,6 +1335,7 @@ async function finalizeOrdine66Timeout(client?) {
   if (!round?.payload || round.payload.status !== "active") return;
   const payload = round.payload;
   await setRound("ordine66", { ...payload, status: "expired", expiredAt: new Date().toISOString() });
+  await consumeSpecialMalus(payload);
   const guildId = normalizeId(payload.guildId);
   const guild = client?.guilds?.cache?.get(guildId) || (await client?.guilds?.fetch?.(guildId).catch(() => null));
   const role = resolveJediRole(guild);
@@ -1315,18 +1425,16 @@ async function startOrdine66(client?, { channelId = null, force = false } = {}) 
   const expiresAt = new Date(Date.now() + ORDINE66_DURATION_MS).toISOString();
   scheduleOrdine66Timeout(client, ORDINE66_DURATION_MS);
   const pingMsg = await pingMinigamesRole(client, channel);
-  const hubMsg = await sendSwStart(channel, "ordine66", {
-      embeds: [
-        new EmbedBuilder()
-          .setColor(0x8b1a1a)
-          .setTitle("Ordine 66")
-          .setDescription(
-            `Un Jedi è tra gli utenti **smistati online**… **Pingalo** in chat per eseguire l'Ordine 66.\nVince chi lo menziona per primo.\nHai **${Math.round(ORDINE66_DURATION_MS / 60000)} minuti**.`,
-          )
-          .setImage(ORDINE66_HUB_IMAGE),
-      ],
-    })
-    .catch(() => null);
+  const { payload: malusPayload, malus } = await mergeActiveMalusIntoPayload(client, "ordine66", {});
+  let ordineDesc = `Un Jedi è tra gli utenti **smistati online**… **Pingalo** in chat per eseguire l'Ordine 66.\nVince chi lo menziona per primo.\nHai **${Math.round(ORDINE66_DURATION_MS / 60000)} minuti**.`;
+  ordineDesc = applyMalusTextToString(malus, ordineDesc);
+  const ordineEmbed = new EmbedBuilder()
+    .setColor(0x8b1a1a)
+    .setTitle("Ordine 66")
+    .setDescription(ordineDesc)
+    .setImage(ORDINE66_HUB_IMAGE);
+  if (malus?.def?.title) ordineEmbed.setFooter({ text: `Malus: ${malus.def.title}` });
+  const hubMsg = await sendSwStart(channel, "ordine66", { embeds: [ordineEmbed] }).catch(() => null);
   await setRound("ordine66", {
     status: "active",
     kind: "ordine66",
@@ -1338,6 +1446,7 @@ async function startOrdine66(client?, { channelId = null, force = false } = {}) 
     rolePingMessageId: pingMsg?.id || null,
     createdAt: new Date().toISOString(),
     expiresAt,
+    ...malusPayload,
   });
   return { ok: true, targetId: target.id, roleId: jediRole.id };
 }
@@ -1373,6 +1482,13 @@ async function tryOrdine66Mention(message?, client?) {
     return true;
   }
 
+  const gate = await guardSpecialMalusAttempt(message, round.payload, true);
+  if (!gate.ok) {
+    await setRound("ordine66", gate.payload).catch(() => null);
+    return true;
+  }
+  if (gate.payload !== round.payload) await setRound("ordine66", gate.payload).catch(() => null);
+
   const claimed = await claimRound("ordine66", message.author.id);
   if (!claimed) {
     await reactSwWrong(message);
@@ -1406,6 +1522,7 @@ async function tryOrdine66Mention(message?, client?) {
       }),
     )
     .catch(() => null);
+  await consumeSpecialMalus(gate.payload || claimed.payload || round.payload);
   return true;
 }
 
@@ -1479,6 +1596,7 @@ async function finalizeCacciatoreTimeout(client?) {
   if (!round?.payload || round.payload.status !== "active") return;
   const payload = round.payload;
   await setRound("cacciatore", { ...payload, status: "expired", expiredAt: new Date().toISOString() });
+  await consumeSpecialMalus(payload);
   const guildId = normalizeId(payload.guildId);
   const guild = client?.guilds?.cache?.get(guildId) || (await client?.guilds?.fetch?.(guildId).catch(() => null));
   const role = resolveJediRole(guild);
@@ -1547,18 +1665,16 @@ async function startCacciatoreTaglie(client?, { channelId = null, force = false 
   const expiresAt = new Date(Date.now() + CACCIATORE_DURATION_MS).toISOString();
   scheduleCacciatoreTimeout(client, CACCIATORE_DURATION_MS);
   const pingMsg = await pingMinigamesRole(client, channel);
-  const hubMsg = await sendSwStart(channel, "cacciatore", {
-      embeds: [
-        new EmbedBuilder()
-          .setColor(0xb45309)
-          .setTitle("Cacciatore di taglie")
-          .setDescription(
-            `Un bersaglio è tra gli utenti **smistati online**… taggalo in chat per riscuotere la taglia.\nAvete **${Math.round(CACCIATORE_DURATION_MS / 60000)} minuti** per trovare l'obiettivo. Vince chi lo menziona per primo.\n\n<a:VC_Events:1482706144953897223> Premio: ${formatCrateMention("alpha", 1, { open: true })} + 100 exp + ${cacciatorePower1PrizeBlurb()}.`,
-          )
-          .setImage(CACCIATORE_HUB_IMAGE),
-      ],
-    })
-    .catch(() => null);
+  const { payload: malusPayload, malus } = await mergeActiveMalusIntoPayload(client, "cacciatore", {});
+  let cacciatoreDesc = `Un bersaglio è tra gli utenti **smistati online**… taggalo in chat per riscuotere la taglia.\nAvete **${Math.round(CACCIATORE_DURATION_MS / 60000)} minuti** per trovare l'obiettivo. Vince chi lo menziona per primo.\n\n<a:VC_Events:1482706144953897223> Premio: ${formatCrateMention("alpha", 1, { open: true })} + 100 exp + ${cacciatorePower1PrizeBlurb()}.`;
+  cacciatoreDesc = applyMalusTextToString(malus, cacciatoreDesc);
+  const cacciatoreEmbed = new EmbedBuilder()
+    .setColor(0xb45309)
+    .setTitle("Cacciatore di taglie")
+    .setDescription(cacciatoreDesc)
+    .setImage(CACCIATORE_HUB_IMAGE);
+  if (malus?.def?.title) cacciatoreEmbed.setFooter({ text: `Malus: ${malus.def.title}` });
+  const hubMsg = await sendSwStart(channel, "cacciatore", { embeds: [cacciatoreEmbed] }).catch(() => null);
   await setRound("cacciatore", {
     status: "active",
     kind: "cacciatore",
@@ -1570,6 +1686,7 @@ async function startCacciatoreTaglie(client?, { channelId = null, force = false 
     rolePingMessageId: pingMsg?.id || null,
     createdAt: new Date().toISOString(),
     expiresAt,
+    ...malusPayload,
   });
   return { ok: true, targetId: target.id, roleId: huntRole.id };
 }
@@ -1607,6 +1724,13 @@ async function tryCacciatoreMention(message?, client?) {
     await reactSwWrong(message);
     return true;
   }
+
+  const gate = await guardSpecialMalusAttempt(message, round.payload, true);
+  if (!gate.ok) {
+    await setRound("cacciatore", gate.payload).catch(() => null);
+    return true;
+  }
+  if (gate.payload !== round.payload) await setRound("cacciatore", gate.payload).catch(() => null);
 
   const claimed = await claimRound("cacciatore", message.author.id);
   if (!claimed) {
@@ -1648,6 +1772,7 @@ async function tryCacciatoreMention(message?, client?) {
       }),
     )
     .catch(() => null);
+  await consumeSpecialMalus(gate.payload || claimed.payload || round.payload);
   return true;
 }
 
@@ -1757,19 +1882,9 @@ async function startScovaPianeta(client?, { channelId = null, force = false } = 
   if (!channel?.isTextBased?.()) return { ok: false, error: "bad_channel" };
 
   const pingMsg = await pingMinigamesRole(client, channel);
-  let malus = null;
-  try {
-    const { peekActiveMalus, attachMalusToStartedGame } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
-    malus = await peekActiveMalus(client);
-    if (malus) await attachMalusToStartedGame(client, "scova");
-  } catch (_) {}
+  const { payload: malusPayload, malus } = await mergeActiveMalusIntoPayload(client, "scova", {});
   let description = `La mappa galattica non risulta aggiornata. Cerca il pianeta nel settore **\`${coord}\`** alle coordinate \`${numericCoords}\`\nConsulta la mappa e scrivi in chat il nome del pianeta.\nHai **${Math.round(SCOVA_DURATION_MS / 60000)} minuti**.`;
-  if (malus?.def?.transformsText) {
-    try {
-      const { applyMalusToSingleText } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
-      description = applyMalusToSingleText(malus, description);
-    } catch (_) {}
-  }
+  description = applyMalusTextToString(malus, description);
   const embed = new EmbedBuilder()
     .setColor(0x2f6fed)
     .setTitle("Scova il pianeta")
@@ -1790,12 +1905,7 @@ async function startScovaPianeta(client?, { channelId = null, force = false } = 
     rolePingMessageId: pingMsg?.id || null,
     createdAt: new Date().toISOString(),
     expiresAt: new Date(Date.now() + SCOVA_DURATION_MS).toISOString(),
-    malusId: malus?.malusId || null,
-    malusTitle: malus?.def?.title || null,
-    frozenUserIds: Array.isArray(malus?.frozenUserIds) ? malus.frozenUserIds : [],
-    geoFactionId: malus?.geoFactionId || malus?.focusFaction || null,
-    geonosianCorrectIds: [],
-    swMalusAttached: Boolean(malus),
+    ...malusPayload,
   });
   scheduleScovaTimeout(client, SCOVA_DURATION_MS);
   return { ok: true, planetId: planet.id, coord, numericCoords };
@@ -1806,20 +1916,12 @@ async function tryScovaMessage(message?, client?) {
   if (!round?.payload || round.payload.status !== "active") return false;
   if (normalizeId(message.channelId) !== normalizeId(round.payload.channelId)) return false;
 
-  const malusGame = {
-    malusId: round.payload.malusId || null,
-    frozenUserIds: Array.isArray(round.payload.frozenUserIds) ? round.payload.frozenUserIds : [],
-    geoFactionId: round.payload.geoFactionId || null,
-    geonosianCorrectIds: Array.isArray(round.payload.geonosianCorrectIds) ? round.payload.geonosianCorrectIds : [],
-    swMalusAttached: Boolean(round.payload.swMalusAttached || round.payload.malusId),
-  };
-  if (malusGame.malusId) {
-    try {
-      const { evaluateStarWarsQuizAnswerGates } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
-      /* freeze anche su tentativi sbagliati / non ancora corretti */
-      const freezeGate = await evaluateStarWarsQuizAnswerGates(message, malusGame, false);
-      if (freezeGate?.blocked) return true;
-    } catch (_) {}
+  if (round.payload.malusId || round.payload.swMalusAttached) {
+    const freezeGate = await guardSpecialMalusAttempt(message, round.payload, false);
+    if (!freezeGate.ok && freezeGate.gate?.blocked) {
+      await setRound("scova", freezeGate.payload).catch(() => null);
+      return true;
+    }
   }
 
   const guessPlanet = findScovaPlanetByGuess(message.content);
@@ -1834,21 +1936,12 @@ async function tryScovaMessage(message?, client?) {
     return true;
   }
 
-  if (malusGame.malusId) {
-    try {
-      const { evaluateStarWarsQuizAnswerGates } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
-      const gate = await evaluateStarWarsQuizAnswerGates(message, malusGame, true);
-      if (gate?.blocked || gate?.pendingTeam) {
-        round.payload.geonosianCorrectIds = malusGame.geonosianCorrectIds;
-        await setRound("scova", round.payload).catch(() => null);
-        return true;
-      }
-      if (gate?.teamReady) {
-        malusGame.geonosianCorrectIds = gate.correctUserIds;
-        round.payload.geonosianCorrectIds = gate.correctUserIds;
-      }
-    } catch (_) {}
+  const gate = await guardSpecialMalusAttempt(message, round.payload, true);
+  if (!gate.ok) {
+    await setRound("scova", gate.payload).catch(() => null);
+    return true;
   }
+  if (gate.payload !== round.payload) await setRound("scova", gate.payload).catch(() => null);
 
   const claimed = await claimRound("scova", message.author.id);
   if (!claimed) {
@@ -1923,10 +2016,7 @@ async function tryScovaMessage(message?, client?) {
       }),
     )
     .catch(() => null);
-  try {
-    const { consumeMalusAfterGame } = require("./starWarsQuizMalusService") as typeof import("./starWarsQuizMalusService");
-    await consumeMalusAfterGame(malusGame);
-  } catch (_) {}
+  await consumeSpecialMalus(gate.payload || claimed.payload || round.payload);
   return true;
 }
 /* ——— Attacca la base ——— */
@@ -2076,9 +2166,12 @@ async function startAttaccaBase(client?, { channelId = null, force = false } = {
 
   const hp = ATTACCA_MAX_HP;
   const skinKey = resolveFeatureStateNow().epoch === EPOCHS.SEQUEL ? "sequel" : "civil";
+  const { payload: malusPayload, malus } = await mergeActiveMalusIntoPayload(client, "attacca_base", {});
   const boardPayload = { hpYavin: hp, hpDeathStar: hp, skin: skinKey };
   const pingMsg = await pingMinigamesRole(client, channel);
-  const boardMsg = await sendSwStart(channel, "attacca_base", { embeds: [attaccaBaseBoardEmbed(boardPayload)] }, { keepLayout: true }).catch(() => null);
+  const boardEmbed = attaccaBaseBoardEmbed(boardPayload);
+  if (malus?.def?.title) boardEmbed.setFooter({ text: `Malus: ${malus.def.title}` });
+  const boardMsg = await sendSwStart(channel, "attacca_base", { embeds: [boardEmbed] }, { keepLayout: true }).catch(() => null);
   if (!boardMsg) return { ok: false, error: "send_failed" };
   const expiresAt = new Date(Date.now() + ATTACCA_DURATION_MS).toISOString();
   const payload = {
@@ -2095,6 +2188,7 @@ async function startAttaccaBase(client?, { channelId = null, force = false } = {
     rolePingMessageId: pingMsg?.id || null,
     createdAt: new Date().toISOString(),
     expiresAt,
+    ...malusPayload,
   };
   await setRound("attacca_base", payload);
   scheduleAttaccaTimeout(client, ATTACCA_DURATION_MS);
@@ -2114,6 +2208,7 @@ async function finalizeAttaccaTimeout(client?) {
   if (!round?.payload || round.payload.status !== "active") return;
   const payload = { ...round.payload, status: "expired", expiredAt: new Date().toISOString() };
   await setRound("attacca_base", payload);
+  await consumeSpecialMalus(payload);
   await deleteSwChannelMessage(client, payload.channelId, payload.rolePingMessageId);
   const skin = attaccaSkinFromPayload(payload);
   await editAttaccaBaseBoard(client, payload, { finished: true, lastHit: { winnerLabel: "Tempo scaduto" } });
@@ -2170,6 +2265,13 @@ async function applyAttaccaBaseHit(message?, client?) {
   const round = await getActiveRound("attacca_base");
   if (!round?.payload || round.payload.status !== "active") return true;
   const uid = normalizeId(message.author.id);
+
+  const freezeGate = await guardSpecialMalusAttempt(message, round.payload, false);
+  if (!freezeGate.ok && freezeGate.gate?.blocked) {
+    await setRound("attacca_base", freezeGate.payload).catch(() => null);
+    return true;
+  }
+
   const hitsByUser = { ...(round.payload.hitsByUser && typeof round.payload.hitsByUser === "object" ? round.payload.hitsByUser : {}) };
   const used = Math.max(0, Math.floor(Number(hitsByUser[uid]) || 0));
   if (used >= ATTACCA_MAX_HITS_PER_USER) {
@@ -2184,10 +2286,10 @@ async function applyAttaccaBaseHit(message?, client?) {
   const next = Math.max(0, before - ATTACCA_DAMAGE);
   hitsByUser[uid] = used + 1;
 
-  const payload = {
+  let basePayload = {
     ...round.payload,
+    ...(freezeGate.payload || {}),
     skin: round.payload.skin || (skin === ATTACCA_SKINS.sequel ? "sequel" : "civil"),
-    [target]: next,
     hitsByUser,
     lastHitAt: new Date().toISOString(),
     lastHitUserId: uid,
@@ -2195,11 +2297,25 @@ async function applyAttaccaBaseHit(message?, client?) {
   };
 
   let winner = null;
+  let payload = basePayload;
   if (next <= 0) {
-    payload.status = "completed";
-    payload.winnerId = uid;
-    payload.completedAt = new Date().toISOString();
+    const winGate = await guardSpecialMalusAttempt(message, basePayload, true);
+    if (!winGate.ok) {
+      /* geonosiana: niente kill finché non è teamReady; HP invariati */
+      await setRound("attacca_base", { ...basePayload, ...(winGate.payload || {}) });
+      return true;
+    }
+    payload = {
+      ...basePayload,
+      ...(winGate.payload || {}),
+      [target]: next,
+      status: "completed",
+      winnerId: uid,
+      completedAt: new Date().toISOString(),
+    };
     winner = label;
+  } else {
+    payload = { ...basePayload, [target]: next };
   }
   await setRound("attacca_base", payload);
 
@@ -2227,6 +2343,7 @@ async function applyAttaccaBaseHit(message?, client?) {
         }),
       )
       .catch(() => null);
+    await consumeSpecialMalus(payload);
   } else {
     await message.react("💥").catch(() => null);
   }
@@ -2398,21 +2515,20 @@ async function startConvoglio(client?, { channelId = null, force = false } = {})
   const durationMs = CONVOGLIO_DURATION_MS;
   const escortLabel = convoglioFactionLabel(escort);
   const pingMsg = await pingMinigamesRole(client, hub);
-  const hubMsg = await sendSwStart(hub, "convoglio", {
-      embeds: [
-        new EmbedBuilder()
-          .setColor(0x8b1a1a)
-          .setTitle("Proteggi convoglio")
-          .setDescription(
-            `Un convoglio della **${escortLabel}** è in viaggio.\n` +
-              `Le tappe appaiono a caso nei canali **Community** e **Pinned** — scortalo o intercettalo.\n` +
-              `Reazioni: ${CONVOGLIO_CONTINUE_REACT} Continua (solo scorta) · ${CONVOGLIO_INTERCEPT_REACT} Intercetta (fazione opposta).\n` +
-              `Hai **${Math.round(durationMs / 60000)} minuti**.`,
-          )
-          .setImage(CONVOGLIO_HUB_IMAGE),
-      ],
-    })
-    .catch(() => null);
+  const { payload: malusPayload, malus } = await mergeActiveMalusIntoPayload(client, "convoglio", {});
+  let convoglioDesc =
+    `Un convoglio della **${escortLabel}** è in viaggio.\n` +
+    `Le tappe appaiono a caso nei canali **Community** e **Pinned** — scortalo o intercettalo.\n` +
+    `Reazioni: ${CONVOGLIO_CONTINUE_REACT} Continua (solo scorta) · ${CONVOGLIO_INTERCEPT_REACT} Intercetta (fazione opposta).\n` +
+    `Hai **${Math.round(durationMs / 60000)} minuti**.`;
+  convoglioDesc = applyMalusTextToString(malus, convoglioDesc);
+  const convoglioHubEmbed = new EmbedBuilder()
+    .setColor(0x8b1a1a)
+    .setTitle("Proteggi convoglio")
+    .setDescription(convoglioDesc)
+    .setImage(CONVOGLIO_HUB_IMAGE);
+  if (malus?.def?.title) convoglioHubEmbed.setFooter({ text: `Malus: ${malus.def.title}` });
+  const hubMsg = await sendSwStart(hub, "convoglio", { embeds: [convoglioHubEmbed] }).catch(() => null);
   if (!hubMsg) return { ok: false, error: "hub_send_failed" };
 
   const msg = await hideChannel
@@ -2446,6 +2562,7 @@ async function startConvoglio(client?, { channelId = null, force = false } = {})
     customIntercept: actionIds.customIntercept,
     createdAt: new Date().toISOString(),
     expiresAt,
+    ...malusPayload,
   });
   scheduleConvoglioTimeout(client, durationMs);
   return { ok: true, hop, channelId: hideChannel.id, hubChannelId };
@@ -2464,6 +2581,7 @@ async function finalizeConvoglioTimeout(client?) {
   if (!round?.payload || round.payload.status !== "active") return;
   const payload = round.payload;
   await setRound("convoglio", { ...payload, status: "expired", expiredAt: new Date().toISOString() });
+  await consumeSpecialMalus(payload);
   /* timeout: togli solo la tappa attiva nei canali; l'hub resta in chat */
   await deleteSwChannelMessage(client, payload.channelId, payload.messageId);
   await deleteSwChannelMessage(client, payload.hubChannelId || payload.channelId, payload.rolePingMessageId);
@@ -2514,6 +2632,27 @@ async function handleConvoglioButtonLocked(interaction?, parts?) {
     return true;
   }
 
+  const gate = await guardSpecialMalusAttempt(
+    asMalusMessageLike(interaction, {
+      reply: (payload?) =>
+        interaction.reply?.({ ...(typeof payload === "string" ? { content: payload } : payload), flags: 1 << 6 }).catch(() => null),
+      react: (emoji?) => interaction.message?.react?.(emoji).catch(() => null),
+    }),
+    round.payload,
+    true,
+  );
+  if (!gate.ok) {
+    await setRound("convoglio", gate.payload).catch(() => null);
+    if (!interaction.replied && !interaction.deferred) {
+      await interaction.reply({ content: "<a:VC_Alert:1482706673176150077> Malus attivo: azione bloccata.", flags: 1 << 6 }).catch(() => null);
+    }
+    return true;
+  }
+  if (gate.payload !== round.payload) {
+    round.payload = gate.payload;
+    await setRound("convoglio", gate.payload).catch(() => null);
+  }
+
   const factionRaw = await resolveStarWarsFactionId(interaction.client, interaction.guildId, interaction.user.id);
   const faction = normalizeConvoglioSide(factionRaw);
   if (!faction) {
@@ -2536,6 +2675,7 @@ async function handleConvoglioButtonLocked(interaction?, parts?) {
       interceptedBy: interaction.user.id,
       completedAt: new Date().toISOString(),
     });
+    await consumeSpecialMalus(round.payload);
     const hopMsg = interaction.message;
     await hopMsg?.delete?.().catch(() => null);
     await deleteSwChannelMessage(
@@ -2590,6 +2730,7 @@ async function handleConvoglioButtonLocked(interaction?, parts?) {
         reason: "convoglio_escort",
         grant: { crateId: "omega", crateQty: 1, exp: 100 },
       });
+      await consumeSpecialMalus(round.payload);
       await deleteSwChannelMessage(
         interaction.client,
         round.payload.hubChannelId,
@@ -2952,6 +3093,7 @@ async function maybeFinalizeConquista(client?, payload?) {
     winner,
     winGrant,
   });
+  await consumeSpecialMalus(payload);
 
   const guildId = normalizeId(payload.guildId);
   const hubId = normalizeId(payload.hubChannelId) || chatChannelId(client, guildId);
@@ -2998,22 +3140,21 @@ async function startConquista(client?, { channelId = null, force = false } = {})
   if (!pairCount) return { ok: false, error: "no_planets" };
 
   const pingMsg = await pingMinigamesRole(client, hub);
-  const hubMsg = await sendSwStart(hub, "conquista", {
-      embeds: [
-        new EmbedBuilder()
-          .setColor(0xc2410c)
-          .setTitle("Conquista il sistema")
-          .setDescription(
-            "I sistemi sono apparsi nei canali **Community** e **Pinned**.\n" +
-              `Repubblica e Separatisti: reagite con ${CONQUISTA_CLAIM_REACT} per rivendicarli.\n` +
-              `Ogni sistema vale **100 exp**. Max **${CONQUISTA_MAX_PER_USER}** a testa.\n` +
-              `Hai **${Math.round(CONQUISTA_DURATION_MS / 60000)} minuti**.\n` +
-              `La fazione vincente riceve **+${CONQUISTA_WIN_UNIT_QTY} Cloni/Droidi** nell'esercito di fazione.`,
-          )
-          .setImage(CONQUISTA_HUB_IMAGE),
-      ],
-    })
-    .catch(() => null);
+  const { payload: malusPayload, malus } = await mergeActiveMalusIntoPayload(client, "conquista", {});
+  let conquistaDesc =
+    "I sistemi sono apparsi nei canali **Community** e **Pinned**.\n" +
+    `Repubblica e Separatisti: reagite con ${CONQUISTA_CLAIM_REACT} per rivendicarli.\n` +
+    `Ogni sistema vale **100 exp**. Max **${CONQUISTA_MAX_PER_USER}** a testa.\n` +
+    `Hai **${Math.round(CONQUISTA_DURATION_MS / 60000)} minuti**.\n` +
+    `La fazione vincente riceve **+${CONQUISTA_WIN_UNIT_QTY} Cloni/Droidi** nell'esercito di fazione.`;
+  conquistaDesc = applyMalusTextToString(malus, conquistaDesc);
+  const conquistaHubEmbed = new EmbedBuilder()
+    .setColor(0xc2410c)
+    .setTitle("Conquista il sistema")
+    .setDescription(conquistaDesc)
+    .setImage(CONQUISTA_HUB_IMAGE);
+  if (malus?.def?.title) conquistaHubEmbed.setFooter({ text: `Malus: ${malus.def.title}` });
+  const hubMsg = await sendSwStart(hub, "conquista", { embeds: [conquistaHubEmbed] }).catch(() => null);
   if (!hubMsg) return { ok: false, error: "hub_send_failed" };
 
   const systems = {};
@@ -3058,6 +3199,7 @@ async function startConquista(client?, { channelId = null, force = false } = {})
     systems,
     createdAt: new Date().toISOString(),
     expiresAt: new Date(Date.now() + CONQUISTA_DURATION_MS).toISOString(),
+    ...malusPayload,
   });
   scheduleConquistaTimeout(client, CONQUISTA_DURATION_MS);
   return { ok: true, spawned, hubChannelId: hub.id };
@@ -3107,7 +3249,23 @@ async function handleConquistaButton(interaction?, parts?) {
       await interaction.reply({ content: "Round di conquista già chiuso.", flags: 1 << 6 }).catch(() => null);
       return true;
     }
-    const freshSystems = { ...(fresh.payload.systems || {}) };
+    const gate = await guardSpecialMalusAttempt(
+      asMalusMessageLike(interaction, {
+        reply: (payload?) =>
+          interaction.reply?.({ ...(typeof payload === "string" ? { content: payload } : payload), flags: 1 << 6 }).catch(() => null),
+        react: (emoji?) => interaction.message?.react?.(emoji).catch(() => null),
+      }),
+      fresh.payload,
+      true,
+    );
+    if (!gate.ok) {
+      await setRound("conquista", gate.payload).catch(() => null);
+      if (!interaction.replied && !interaction.deferred) {
+        await interaction.reply({ content: "<a:VC_Alert:1482706673176150077> Malus attivo: non puoi conquistare ora.", flags: 1 << 6 }).catch(() => null);
+      }
+      return true;
+    }
+    const freshSystems = { ...(gate.payload?.systems || fresh.payload.systems || {}) };
     const target = freshSystems[systemKey];
     if (!target || normalizeId(target.claimedBy)) {
       await interaction.reply({ content: "Sistema già conquistato.", flags: 1 << 6 }).catch(() => null);
@@ -3128,7 +3286,7 @@ async function handleConquistaButton(interaction?, parts?) {
     target.claimedFaction = faction;
     target.claimedAt = new Date().toISOString();
     freshSystems[systemKey] = target;
-    const nextPayload = { ...fresh.payload, systems: freshSystems };
+    const nextPayload = { ...(gate.payload || fresh.payload), systems: freshSystems };
     await setRound("conquista", nextPayload);
 
     await grantStarWarsMinigameWinReward(interaction.client, {
@@ -3212,13 +3370,15 @@ async function spawnDeckDrop(client?, kind?, { channelId = null, force = false }
   const roundKind = isPg ? "deck_pg" : "deck_relic";
   const image = isPg ? pgImageUrl(item.id) : reliquieImageUrl(item.id);
   await pingMinigamesRole(client, channel);
+  const { payload: malusPayload, malus } = await mergeActiveMalusIntoPayload(client, isPg ? "pg" : "reliquie", {});
+  let deckDesc = `Scrivi per primo in chat **${item.name}** per aggiungerlo al deck: ${formatCrateMention("solare", 1, { open: true })} + **100 exp**.`;
+  deckDesc = applyMalusTextToString(malus, deckDesc);
   const embed = new EmbedBuilder()
     .setColor(isPg ? 0x2f6fed : 0xc9a227)
     .setTitle(isPg ? `Colleziona PG — ${item.name}` : `Colleziona reliquie — ${item.name}`)
-    .setDescription(
-      `Scrivi per primo in chat **${item.name}** per aggiungerlo al deck: ${formatCrateMention("solare", 1, { open: true })} + **100 exp**.`,
-    );
+    .setDescription(deckDesc);
   if (image) embed.setImage(image);
+  if (malus?.def?.title) embed.setFooter({ text: `Malus: ${malus.def.title}` });
 
   const msg = await sendSwStart(channel, isPg ? "pg" : "reliquie", { embeds: [embed] }, { durationMs: DECK_DURATION_MS }).catch(() => null);
   if (!msg) return { ok: false, error: "send_failed" };
@@ -3233,6 +3393,7 @@ async function spawnDeckDrop(client?, kind?, { channelId = null, force = false }
     guildId,
     createdAt: new Date().toISOString(),
     expiresAt: new Date(Date.now() + DECK_DURATION_MS).toISOString(),
+    ...malusPayload,
   });
   scheduleDeckTimeout(client, roundKind, DECK_DURATION_MS);
   return { ok: true, itemId: item.id, name: item.name };
@@ -3258,6 +3419,13 @@ async function tryDeckMessage(message?, client?) {
       await reactSwWrong(message);
       return true;
     }
+
+    const gate = await guardSpecialMalusAttempt(message, round.payload, true);
+    if (!gate.ok) {
+      await setRound(kind, gate.payload).catch(() => null);
+      return true;
+    }
+    if (gate.payload !== round.payload) await setRound(kind, gate.payload).catch(() => null);
 
     const claimed = await claimRound(kind, message.author.id);
     if (!claimed) {
@@ -3342,6 +3510,7 @@ async function tryDeckMessage(message?, client?) {
     } catch (err) {
       global.logger?.warn?.("[SW MG] deck win message:", err?.message || err);
     }
+    await consumeSpecialMalus(gate.payload || claimed.payload || round.payload);
     return true;
   }
   return false;

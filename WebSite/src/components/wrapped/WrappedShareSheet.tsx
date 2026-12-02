@@ -132,7 +132,7 @@ export function WrappedShareSheet({ open, data, onClose }: Props) {
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label="Condividi Wrapped"
+            aria-label="Condividi Rewind"
             initial={{ y: 40, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 24, opacity: 0, scale: 0.98 }}

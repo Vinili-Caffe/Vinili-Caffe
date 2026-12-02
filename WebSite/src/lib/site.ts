@@ -133,7 +133,7 @@ export const REACT_PAGES = new Set([
   "/regole/",
   "/wiki/",
   "/classifiche/",
-  "/wrapped/",
+  "/rewind/",
   "/albero/",
   "/status/",
   "/perks/",
@@ -264,7 +264,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { labelKey: "nav.confessionale", href: page("/confessionale/"), hintKey: "nav.hint.confessionale" },
       { labelKey: "nav.quiz", href: page("/quiz/"), hintKey: "nav.hint.quiz", isNew: true },
       { labelKey: "nav.albero", href: page("/albero/"), hintKey: "nav.hint.albero", gate: "albero" },
-      { labelKey: "nav.wrapped", href: page("/wrapped/"), hintKey: "nav.hint.wrapped", gate: "wrapped" },
+      { labelKey: "nav.wrapped", href: page("/rewind/"), hintKey: "nav.hint.wrapped", gate: "wrapped" },
     ],
   },
   {

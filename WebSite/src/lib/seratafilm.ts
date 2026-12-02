@@ -31,15 +31,15 @@ export const SERATA_EVENT: SerataEvent = {
   recurring: { weekday: 6, hour: 21, minute: 0 },
   /** Vuoto = sabato 21:00 Europe/Rome (recurring). Imposta ISO solo per una data fissa. */
   overrideIso: "",
-  filmTitle: "Mia",
+  filmTitle: "Star Wars: Una nuova speranza",
   nextFilmTitle: "",
   filmSynopsis:
-    "In una famiglia semplice e felice entra un ragazzo manipolatore che stravolge la vita di Mia, quindicenne. Quando lei, con l’aiuto del padre, riesce ad allontanarsi, lui decide di distruggerla: al padre resta la vendetta.",
+    "Luke Skywalker lascia Tatooine, si unisce alla Ribellione e, con Han Solo e la Principessa Leia, affronta l’Impero per distruggere la Morte Nera.",
 };
 
 /** Locandina default (sabato ricorrente) — CDN (`vc-media`). */
 export const FILM_POSTER =
-  "https://cdn.viniliecaffe.it/images/seratafilm/mia-poster.jpg?v=20261128mia1";
+  "https://cdn.viniliecaffe.it/images/starwars/posters/una-nuova-speranza.jpg?v=20261128sw1";
 
 const POSTER_V = "20261128mia1";
 

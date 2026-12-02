@@ -230,6 +230,21 @@ async function handlePruneAction({ guild, executorId, removedCount = 0 }) {
 }
 
 async function handleThreadCreationAction({ guild, executorId, threadId = "", thread = null }) {
+  /* Post forum = thread sotto GuildForum, non creazione canale: non passare dal filtro channel-create
+     (altrimenti heat/panic possono cancellare articoli Blogger prima del tag «In attesa»). */
+  try {
+    const { ChannelType } = require("discord.js") as typeof import("discord.js");
+    let parentType = thread?.parent?.type;
+    if (parentType == null && thread?.parentId && guild?.channels?.fetch) {
+      const parent = await guild.channels.fetch(String(thread.parentId)).catch(() => null);
+      parentType = parent?.type;
+    }
+    if (parentType === ChannelType.GuildForum) return;
+    const { approvazioneArticoliForumId } = require("../../Community/services/bloggerArticlesForumService") as typeof import("../../Community/services/bloggerArticlesForumService");
+    if (String(thread?.parentId || "") === String(approvazioneArticoliForumId() || "")) return;
+  } catch {
+    /* in dubbio continua con il filtro generico */
+  }
   return handleChannelCreationAction({
     guild,
     executorId,
