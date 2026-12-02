@@ -535,6 +535,9 @@ const activityUserProfileSchema = new Schema(
       countingRestoreLastDayKey: { type: String, default: null },
       countingChannelBanUntil: { type: Date, default: null },
       serverBoostAnnouncedSlotCount: { type: Number, default: null, min: 0 },
+      /* boost fatti per mese ("YYYY-MM" → n), dai messaggi di Discord: servono al Rewind (prima contava solo i boost attivi) */
+      boostsByMonth: { type: Schema.Types.Mixed, default: undefined },
+      boostMessageIds: { type: [String], default: undefined },
             muteRoleSnapshot: {
         roleIds: { type: [String], default: [] },
         at: { type: Date, default: null },

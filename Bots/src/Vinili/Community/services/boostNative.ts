@@ -66,6 +66,45 @@ function noteNativeBoostSeen(guildId?, userId?, slotCount = 1, messageId = "", k
   if (slotsIncreased) clearBoostAnnounceHandled(key);
 }
 
+/** Mese (Roma) "YYYY-MM" di un istante. */
+function romeMonthKeyOf(ms?) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit" }).formatToParts(
+      new Date(Number(ms) || Date.now()),
+    );
+    const y = parts.find((p) => p.type === "year")?.value;
+    const m = parts.find((p) => p.type === "month")?.value;
+    return y && m ? `${y}-${m}` : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Rewind: conta ogni boost nel mese in cui arriva il messaggio di Discord. Una volta sola per messaggio
+ * (anche se il bot lo rivede dopo un riavvio): l'id finisce in boostMessageIds e il filtro lo esclude.
+ */
+async function recordBoostForRewind(guildId?, userId?, message?, count = 1, kind = "boost") {
+  try {
+    if (String(kind || "") === "tier") return;
+    const mid = String(message?.id || "").trim();
+    const mk = romeMonthKeyOf(message?.createdTimestamp || Date.now());
+    const n = Math.max(1, Math.min(2, Math.floor(Number(count) || 1)));
+    if (!mid || !mk) return;
+    const { ActivityUserProfile } = require("../schemas/communitySchemas") as typeof import("../schemas/communitySchemas");
+    await ActivityUserProfile.updateOne(
+      { guildId: String(guildId), userId: String(userId), "profile.boostMessageIds": { $ne: mid } },
+      {
+        $inc: { [`profile.boostsByMonth.${mk}`]: n },
+        $push: { "profile.boostMessageIds": { $each: [mid], $slice: -60 } },
+      },
+      { upsert: false },
+    );
+  } catch (err) {
+    global.logger?.warn?.("[BOOST] conteggio Rewind:", err?.message || err);
+  }
+}
+
 function handleNativeBoostSystemMessage(message?) {
   const guildId = String(message?.guild?.id || "").trim();
   const mainId = String(IDs.guilds?.main || "").trim();
@@ -75,6 +114,7 @@ function handleNativeBoostSystemMessage(message?) {
   const slots = parseNativeBoostSlotCount(message);
   const kind = nativeBoostSystemKind(message);
   noteNativeBoostSeen(guildId, userId, slots, message?.id, kind);
+  void recordBoostForRewind(guildId, userId, message, kind === "multi" ? 2 : slots, kind);
   const accumulated = nativeBoostSeenSince(guildId, userId, Date.now() - NATIVE_BOOST_ACCUMULATE_MS);
   return {
     guildId,

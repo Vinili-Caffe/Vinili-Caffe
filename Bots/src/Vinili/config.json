@@ -489,12 +489,13 @@
   "gameNewsAlerts": {
     "enabled": true,
     "channelId": "1553533004591276122",
-    "pollIntervalMs": 1200000,
+    "pollIntervalMs": 3600000,
     "maxAgeMs": 604800000,
     "translateToItalian": true,
     "crosspost": false,
     "maxPostsPerPoll": 3,
-    "maxNoPingPostsPerPoll": 2,
+    "maxNoPingPostsPerPoll": 1,
+    "perGameCooldownMs": 21600000,
     "generalNews": true,
     "storeDeals": true
   },

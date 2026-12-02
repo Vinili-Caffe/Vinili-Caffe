@@ -321,15 +321,23 @@ function daysInMonthKey(monthKey?) {
  * Boost count senza scan history Discord (era fino a 25 round-trip → Wrapped lentissimo).
  * Usa il counter persistito + premiumSince del member.
  */
-function resolveYearBoostCount(member?, year?, storedSlotCount?) {
+function resolveYearBoostCount(member?, year?, storedSlotCount?, byMonth?, monthKey?) {
   const y = Math.max(1970, Math.floor(Number(year) || wrappedYear()));
-  const sinceMs = yearStartMsRome(y);
   const fromStored = Math.max(0, Math.min(50, nInt(storedSlotCount)));
   const premiumTs = Number(member?.premiumSinceTimestamp || member?.premiumSince?.getTime?.() || 0);
   const isBoosting = premiumTs > 0 || Boolean(member?.premiumSince);
-  const startedThisYear = premiumTs > 0 && premiumTs >= sinceMs;
-  const boosts = Math.max(fromStored, startedThisYear ? 1 : 0);
-  return { boosts, isBoosting, fromChannel: fromStored, startedThisYear };
+  /* boost registrati mese per mese (messaggi di Discord): se ci sono per il periodo, sono il dato vero */
+  const months = byMonth && typeof byMonth === "object" ? byMonth : {};
+  const mk = String(monthKey || "").trim();
+  const logged = mk
+    ? nInt(months[mk])
+    : Object.entries(months).reduce((s, [k, v]) => (String(k).startsWith(`${y}-`) ? s + nInt(v) : s), 0);
+  /* senza registro (boost di prima): si contano i boost attivi solo se sono iniziati in questo periodo,
+     prima c'erano sempre i boost attivi di oggi (es. «2 boost» anche nell'annuale) */
+  const premiumKey = premiumTs > 0 ? romeDayKey(new Date(premiumTs)).slice(0, mk ? 7 : 4) : "";
+  const startedInPeriod = Boolean(premiumKey) && premiumKey === (mk || String(y));
+  const boosts = logged > 0 ? logged : startedInPeriod ? Math.max(1, fromStored) : 0;
+  return { boosts, isBoosting, fromChannel: fromStored, startedThisYear: startedInPeriod };
 }
 
 const POOL_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -642,6 +650,7 @@ async function getSiteWrapped(client?, payload?) {
           "profile.totals.emojiUses",
           "profile.stanzaVoiceTotalSeconds",
           "profile.serverBoostAnnouncedSlotCount",
+          "profile.boostsByMonth",
         ].join(" "),
       )
       .lean()
@@ -730,7 +739,13 @@ async function getSiteWrapped(client?, payload?) {
   const votesTotal = isMonthly
     ? sumMonthVotesFromLeaf(voteLeaf, period.monthKey)
     : sumYearVotesFromLeaf(voteLeaf, year);
-  const boostYear = resolveYearBoostCount(member, year, doc?.profile?.serverBoostAnnouncedSlotCount);
+  const boostYear = resolveYearBoostCount(
+    member,
+    year,
+    doc?.profile?.serverBoostAnnouncedSlotCount,
+    doc?.profile?.boostsByMonth,
+    isMonthly ? period.monthKey : "",
+  );
   const boosts = nInt(boostYear.boosts);
   const isBoosting = Boolean(boostYear.isBoosting);
 

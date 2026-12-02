@@ -9,7 +9,9 @@ const { trimBriefAtSentence, cleanArticleBrief, translateToItalian } = require("
 const { ARTICLE_BRIEF_MIN, resolveArticleBrief, resolveArticleUrl } = require("./gameNewsArticles") as typeof import("./gameNewsArticles");
 
 const STATE_KEY = "gameNewsAlert.v1";
-const DEFAULT_POLL_MS = 20 * 60 * 1000;
+const DEFAULT_POLL_MS = 60 * 60 * 1000;
+/* stesso gioco al massimo una volta ogni 6 ore: più varietà nel canale */
+const DEFAULT_PER_GAME_COOLDOWN_MS = 6 * 60 * 60 * 1000;
 const DEFAULT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 function resolveConfig(client?) {
@@ -65,6 +67,7 @@ function resolveConfig(client?) {
     crosspost: raw.crosspost === true,
     maxPostsPerPoll: Math.max(1, Math.min(8, Number(raw.maxPostsPerPoll) || 3)),
     maxNoPingPostsPerPoll: Math.max(0, Math.min(3, Number(raw.maxNoPingPostsPerPoll) || 1)),
+    perGameCooldownMs: Math.max(0, Math.min(7 * 24 * 60 * 60 * 1000, Number(raw.perGameCooldownMs ?? DEFAULT_PER_GAME_COOLDOWN_MS) || 0)),
     generalNews,
     storeDeals,
     games: [...games, ...noPingFeeds],
@@ -74,7 +77,7 @@ function resolveConfig(client?) {
 async function loadState() {
   const raw = await getBotState(STATE_KEY, null);
   if (!raw || typeof raw !== "object") {
-    return { initialized: false, noPingSeeded: false, seen: {}, recentStories: [], lastPollAt: null };
+    return { initialized: false, noPingSeeded: false, seen: {}, recentStories: [], lastPollAt: null, lastPostByGame: {} };
   }
   const recentStories = Array.isArray(raw.recentStories)
     ? raw.recentStories.filter((s?) => s && s.title && s.gameKey).slice(0, 120)
@@ -85,6 +88,7 @@ async function loadState() {
     seen: raw.seen && typeof raw.seen === "object" ? raw.seen : {},
     recentStories,
     lastPollAt: raw.lastPollAt || null,
+    lastPostByGame: raw.lastPostByGame && typeof raw.lastPostByGame === "object" ? raw.lastPostByGame : {},
   };
 }
 
@@ -103,6 +107,7 @@ async function saveState(state?) {
     seen: state.seen || {},
     recentStories,
     lastPollAt: state.lastPollAt || new Date().toISOString(),
+    lastPostByGame: state.lastPostByGame && typeof state.lastPostByGame === "object" ? state.lastPostByGame : {},
   });
 }
 

@@ -278,7 +278,7 @@ async function makeCard(
   let y = story ? 120 : 92;
   ctx.fillStyle = "#f0b46e";
   ctx.font = `700 ${story ? 20 : 15}px ${FONT_BODY}`;
-  ctx.fillText(`VINILI & CAFFÈ · WRAPPED ${period.toUpperCase()}`, titleX, y);
+  ctx.fillText(`VINILI & CAFFÈ · REWIND ${period.toUpperCase()}`, titleX, y);
   y += story ? 92 : 72;
   ctx.fillStyle = "#f4e9d8";
   ctx.font = `600 ${story ? 96 : 72}px ${FONT_DISPLAY}`;
@@ -311,7 +311,7 @@ async function makeCard(
   ctx.fillStyle = "rgba(27,20,16,0.7)";
   ctx.font = `700 ${story ? 17 : 12}px ${FONT_BODY}`;
   ctx.textAlign = "left";
-  ctx.fillText("VINILI WRAPPED", sx + ip, sy + ip + (story ? 14 : 10));
+  ctx.fillText("VINILI REWIND", sx + ip, sy + ip + (story ? 14 : 10));
   ctx.textAlign = "right";
   ctx.fillText(period.toUpperCase(), sx + sleeve - ip, sy + ip + (story ? 14 : 10));
 

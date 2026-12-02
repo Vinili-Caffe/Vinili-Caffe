@@ -388,7 +388,7 @@ export function WrappedBoard() {
 
       <div className="absolute inset-x-3 top-[max(1.4rem,env(safe-area-inset-top))] z-30 flex items-center justify-between gap-2">
         <p className="text-[0.65rem] font-bold uppercase tracking-[0.25em]" style={{ opacity: 0.7 }}>
-          Vinili Wrapped · {wrappedPeriodLabel(data)}
+          Vinili Rewind · {wrappedPeriodLabel(data)}
         </p>
         <div className="flex gap-1.5">
           <button type="button" onClick={toggleSound} className={iconBtn} style={{ background: `${ink}1a` }} aria-label={soundOn ? "Disattiva suoni" : "Attiva suoni"}>

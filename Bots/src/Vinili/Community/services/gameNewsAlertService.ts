@@ -170,9 +170,29 @@ async function runGameNewsPoll(client?) {
       skippedDupStory += 1;
     }
 
+    /* Varietà: al massimo un articolo per gioco a giro, e lo stesso gioco non torna prima di perGameCooldownMs.
+       Le altre notizie di quel gioco si scartano (segnate come viste), così non resta una coda da smaltire. */
+    const lastByGame = (state.lastPostByGame = state.lastPostByGame || {});
+    const takenGames = new Set();
+    const varied = [];
+    for (const it of deduped) {
+      const gk = String(it.gameKey || it.feedKey || "").trim() || "_";
+      const last = Number(lastByGame[gk] || 0);
+      /* la pausa (6 ore) vale per i giochi (con ping), non per notizie generali e offerte */
+      const isGame = Boolean(String(it.roleId || "").trim());
+      const inCooldown = isGame && cfg.perGameCooldownMs > 0 && last > 0 && nowMs - last < cfg.perGameCooldownMs;
+      if (takenGames.has(gk) || inCooldown) {
+        state.seen[it.id] = nowMs;
+        rememberStory(state, it, nowMs);
+        continue;
+      }
+      takenGames.add(gk);
+      varied.push(it);
+    }
+
     /* Prima i giochi con ping, poi general/deals senza menzione. */
-    const withPing = deduped.filter((it?) => String(it.roleId || "").trim());
-    const noPing = deduped.filter((it?) => !String(it.roleId || "").trim());
+    const withPing = varied.filter((it?) => String(it.roleId || "").trim());
+    const noPing = varied.filter((it?) => !String(it.roleId || "").trim());
     const toPost = [
       ...withPing.slice(0, cfg.maxPostsPerPoll),
       ...noPing.slice(0, cfg.maxNoPingPostsPerPoll || 0),
@@ -183,6 +203,7 @@ async function runGameNewsPoll(client?) {
       try {
         const res = await postItem(client, cfg, item);
         state.seen[item.id] = Date.now();
+        if (res?.ok) lastByGame[String(item.gameKey || item.feedKey || "").trim() || "_"] = Date.now();
         rememberStory(state, item, Date.now());
         posted.push({
           id: item.id,
