@@ -177,17 +177,48 @@ function matchTags(text?, tags?) {
   return { tags: [...found.values()], unknown };
 }
 
-/** per ogni tag il ruolo con lo stesso nome (es. tag «Gaming» → ruolo «༄ Gaming») */
+/**
+ * Gli unici ruoli che si pingano: i 10 ruoli hobby (self roles). I tag del blog sono in italiano, i ruoli in inglese.
+ * Ogni voce: parole del tag (già «normalizzate»: minuscole, senza spazi né simboli) → ruoli da pingare,
+ * ciascuno per id e, se l'id non c'è più (ruolo ricreato), per nome attuale.
+ */
+const RUOLI_HOBBY: { tag: string[]; ruoli: { id: string; nome: string }[] }[] = [
+  { tag: ["musica", "music"], ruoli: [{ id: "1544830688686247946", nome: "Music" }] },
+  { tag: ["gaming", "games", "giochi", "videogiochi", "videogames", "game"], ruoli: [{ id: "1544830686840496158", nome: "Gaming" }] },
+  { tag: ["cucina", "cooking", "cucinare", "food", "ricette", "recipes"], ruoli: [{ id: "1544830681195221074", nome: "Cooking" }] },
+  { tag: ["fotografia", "photograph", "photography", "foto", "photo"], ruoli: [{ id: "1544830677348913222", nome: "Photograph" }] },
+  { tag: ["disegno", "drawing", "arte", "art", "illustrazione"], ruoli: [{ id: "1544830685179543693", nome: "Drawing" }] },
+  { tag: ["sport", "sports"], ruoli: [{ id: "1544830690795847733", nome: "Sports" }] },
+  {
+    tag: ["filmserietv", "filmeserietv", "filmeserie", "filmserie", "film", "serietv", "serie", "filmsseries", "moviesseries", "movies", "series", "cinema"],
+    ruoli: [{ id: "1544830693857689601", nome: "Films & Series" }],
+  },
+  { tag: ["scrittura", "writing", "scrivere"], ruoli: [{ id: "1544830695854313488", nome: "Writing" }] },
+  { tag: ["lettura", "reading", "libri", "books", "leggere"], ruoli: [{ id: "1544830698664239244", nome: "Reading" }] },
+  /* Anime & Manga: anche Films & Series */
+  {
+    tag: ["animemanga", "anime", "manga"],
+    ruoli: [
+      { id: "1544830701042405459", nome: "Anime & Manga" },
+      { id: "1544830693857689601", nome: "Films & Series" },
+    ],
+  },
+];
+
+/** per ogni tag i suoi ruoli hobby (nessuno se il tag non è un hobby) */
 async function rolesForTags(rest?, guildId?, tags?) {
   const roles: any[] = (await rest.get(Routes.guildRoles(guildId)).catch(() => [])) || [];
   const out: { tag: any; roleId: string }[] = [];
   for (const t of tags) {
     const n = norm(t.name);
-    if (!n) continue;
-    let r = roles.find((x?) => norm(x.name) === n);
-    /* nome del ruolo con qualcosa davanti (es. «Game Minecraft» per il tag «Minecraft») */
-    if (!r && n.length >= 4) r = roles.find((x?) => norm(x.name).endsWith(n));
-    out.push({ tag: t, roleId: r ? String(r.id) : "" });
+    const voce = RUOLI_HOBBY.find((v) => v.tag.includes(n));
+    const ids: string[] = [];
+    for (const r of voce?.ruoli || []) {
+      const found = roles.find((x?) => String(x.id) === r.id) || roles.find((x?) => norm(x.name) === norm(r.nome));
+      if (found) ids.push(String(found.id));
+    }
+    if (ids.length) for (const id of ids) out.push({ tag: t, roleId: id });
+    else out.push({ tag: t, roleId: "" });
   }
   return out;
 }
@@ -329,7 +360,7 @@ async function handleBlogScheduleMessage(message?, client?) {
     `${E.VC_DoubleReply || "↳"} Tag: ${tags.map((t?) => `**${t.name}**`).join(", ")}`,
     roleIds.length ? `${E.VC_DoubleReply || "↳"} Ping: ${roleIds.map((r) => `<@&${r}>`).join(" ")}` : `${E.VC_DoubleReply || "↳"} Nessun ruolo da pingare.`,
   ];
-  if (senzaRuolo.length) lines.push(`-# Nessun ruolo con lo stesso nome per: ${senzaRuolo.join(", ")} (niente ping per questi).`);
+  if (senzaRuolo.length) lines.push(`-# Nessun ruolo hobby per: ${senzaRuolo.join(", ")} (niente ping per questi).`);
   if (current?.status === "pending") lines.push("-# Ha sostituito la programmazione di prima.");
   lines.push("-# Per toglierla: `@Vinili programma annulla`");
   await reply(lines.join("\n"));
@@ -414,7 +445,18 @@ async function publishOne(client?, row?) {
   const { files, links } = await downloadFiles(starter?.attachments);
 
   const authorId = String(row.authorId || starter?.author?.id || "");
-  const roleIds: string[] = (row.roleIds || []).map(String);
+  /* ruoli ricalcolati adesso dai tag (se nel frattempo i ruoli o la tabella sono cambiati vale la versione nuova) */
+  let roleIds: string[] = (row.roleIds || []).map(String);
+  try {
+    const wanted = new Set((row.tagIds || []).map(String));
+    const tags = (await loadBlogTags(rest)).filter((t?) => wanted.has(t.id));
+    if (tags.length && row.guildId) {
+      const fresh = [...new Set((await rolesForTags(rest, String(row.guildId), tags)).map((p) => p.roleId).filter(Boolean))];
+      if (fresh.length) roleIds = fresh;
+    }
+  } catch (err) {
+    global.logger?.warn?.("[BLOG SCHEDULE] ruoli al momento della pubblicazione", err?.message || err);
+  }
   const footer: string[] = [];
   if (authorId) footer.push(`__Articolo a cura di <@${authorId}>__`);
   if (roleIds.length) footer.push(`${E.VC_Ping} ︲${roleIds.map((r) => `<@&${r}>`).join(" ")}`);
