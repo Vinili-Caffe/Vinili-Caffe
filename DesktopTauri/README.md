@@ -25,6 +25,31 @@ aggiornamenti automatici, link `viniliecaffe://`, pagina senza connessione.
 Nota: dalla cartella «Vinili & Caffè Bots» `npx`/`npm run` non funzionano per via della `&` nel nome: si chiama
 la CLI con `node` come sopra.
 
+## Microsoft Store (gratis, firma di Microsoft)
+
+Dallo Store l'app arriva come pacchetto MSIX: la firma la mette Microsoft (niente certificato da comprare) e
+sparisce l'avviso «Windows ha protetto il PC». È lo stesso eseguibile del sito: quando si accorge di venire dallo
+Store lascia gli aggiornamenti allo Store, toglie «Avvia con Windows» dal menu (si accende da Impostazioni → App →
+Avvio) e usa l'ID del pacchetto per le notifiche.
+
+Una volta sola:
+
+1. Account sviluppatore gratuito su https://storedeveloper.microsoft.com (individuale).
+2. Partner Center → App e giochi → Nuovo prodotto → **App MSIX o PWA** → prenota il nome «Vinili & Caffè».
+3. Partner Center → l'app → Gestione prodotto → **Identità del prodotto**: copia i tre valori in `store.json`
+   (`Package/Identity/Name`, `Package/Identity/Publisher`, `Package/Properties/PublisherDisplayName`).
+
+A ogni versione:
+
+```powershell
+node .\node_modules\@tauri-apps\cli\tauri.js build --no-bundle
+node scripts/pacchetto-store.mjs
+```
+
+Poi Partner Center → nuovo invio → Pacchetti → carica `dist-store/Vinili-e-Caffe_<versione>.0.msix`, compila
+scheda (descrizione, screenshot, età) e invia alla certificazione. Il permesso «runFullTrust» va motivato: è
+un'app desktop (Tauri/WebView2) che mostra il sito e usa icona nell'area di notifica e notifiche.
+
 ## Mac e Linux
 
 GitHub → Actions → «App per computer» → Run workflow (`.github/workflows/app-desktop.yml`). Gli installabili

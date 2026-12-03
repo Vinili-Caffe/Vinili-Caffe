@@ -39,13 +39,20 @@ fn suono(gruppo: &str) -> tauri_winrt_notification::Sound {
 }
 
 #[cfg(windows)]
-fn mostra_windows(app: &AppHandle, title: &str, body: &str, path: &str, gruppo: &str, suoni: bool) -> Result<(), ()> {
+fn mostra_windows(
+    app: &AppHandle,
+    title: &str,
+    body: &str,
+    path: &str,
+    gruppo: &str,
+    suoni: bool,
+) -> Result<(), ()> {
     use std::sync::Mutex;
     use tauri::Manager;
     use tauri_winrt_notification::Toast;
 
     /* le notifiche vanno tenute in vita, se no il clic non arriva più all'app.
-       Si tengono soltanto (non si usano da altri thread): gli oggetti WinRT delle notifiche sono «agili». */
+    Si tengono soltanto (non si usano da altri thread): gli oggetti WinRT delle notifiche sono «agili». */
     struct Tenuta(#[allow(dead_code)] Toast);
     unsafe impl Send for Tenuta {}
     unsafe impl Sync for Tenuta {}
@@ -54,8 +61,13 @@ fn mostra_windows(app: &AppHandle, title: &str, body: &str, path: &str, gruppo: 
         app.manage(Vive(Mutex::new(Vec::new())));
     }
 
-    let id = app.config().identifier.clone();
-    let destinazione = if path.starts_with('/') { path.to_string() } else { "/notifications/".to_string() };
+    /* dallo Store: l'ID del pacchetto; installabile del sito: l'identificativo dell'app */
+    let id = crate::store::id_notifiche().unwrap_or_else(|| app.config().identifier.clone());
+    let destinazione = if path.starts_with('/') {
+        path.to_string()
+    } else {
+        "/notifications/".to_string()
+    };
     let app2 = app.clone();
     let costruisci = |app_id: &str| {
         let app3 = app2.clone();

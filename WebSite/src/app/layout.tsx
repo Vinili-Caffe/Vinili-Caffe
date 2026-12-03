@@ -8,6 +8,7 @@ import { ThemeProvider, THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { SiteTrackers } from "@/components/SiteTrackers";
 import { SwRegister } from "@/components/SwRegister";
+import { ShellRoot } from "@/components/ShellRoot";
 import { SPONSOR_AD_BOOT } from "@/lib/sponsor-ad";
 import { SOURCE_GUARD_BOOT } from "@/lib/source-guard-boot";
 import { BOOT_GATE_BOOT } from "@/lib/boot-gate-boot";
@@ -117,7 +118,7 @@ export default function RootLayout({
           <I18nFromAuth>
             <ThemeProvider>
               <SwRegister />
-              {children}
+              <ShellRoot>{children}</ShellRoot>
               {/* Vercel + Google Analytics + Clarity + AdSense (dopo consenso cookie); niente Tag Manager né Pixel */}
               <Analytics />
               <GoogleAnalytics />

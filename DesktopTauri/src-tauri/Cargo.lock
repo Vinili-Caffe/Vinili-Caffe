@@ -4756,6 +4756,7 @@ dependencies = [
  "tauri-winrt-notification",
  "tokio",
  "url",
+ "windows",
 ]
 
 [[package]]

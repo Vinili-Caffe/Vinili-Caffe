@@ -42,7 +42,10 @@ pub fn avvia() -> Presenza {
 }
 
 fn ciclo(rx: Receiver<Msg>) {
-    let inizio = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+    let inizio = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
     let mut client: Option<DiscordIpcClient> = None;
     let mut ultimo_tentativo: Option<Instant> = None;
     let mut ultima: Option<(String, String)> = None;
@@ -64,11 +67,16 @@ fn ciclo(rx: Receiver<Msg>) {
             Some(Msg::Pagina { titolo, percorso }) => ultima = Some((titolo, percorso)),
             None => {}
         }
-        let Some((titolo, percorso)) = ultima.clone() else { continue };
+        let Some((titolo, percorso)) = ultima.clone() else {
+            continue;
+        };
 
         /* connessione a Discord (aperto sul PC); se non c'è si riprova al massimo ogni 30 secondi */
         if client.is_none() {
-            if ultimo_tentativo.map(|t| t.elapsed() < Duration::from_secs(30)).unwrap_or(false) {
+            if ultimo_tentativo
+                .map(|t| t.elapsed() < Duration::from_secs(30))
+                .unwrap_or(false)
+            {
                 continue;
             }
             ultimo_tentativo = Some(Instant::now());
@@ -83,7 +91,14 @@ fn ciclo(rx: Receiver<Msg>) {
         }
 
         let pagina = nome_pagina(&titolo);
-        let link = format!("{SITE}{}", if percorso.starts_with('/') { percorso.as_str() } else { "/" });
+        let link = format!(
+            "{SITE}{}",
+            if percorso.starts_with('/') {
+                percorso.as_str()
+            } else {
+                "/"
+            }
+        );
         let attivita = activity::Activity::new()
             .details("Su Vinili & Caffè")
             .state(&pagina)
@@ -94,7 +109,10 @@ fn ciclo(rx: Receiver<Msg>) {
                     .large_text("Vinili & Caffè"),
             )
             .buttons(vec![activity::Button::new("Apri la pagina", &link)]);
-        let ok = client.as_mut().map(|c| c.set_activity(attivita).is_ok()).unwrap_or(false);
+        let ok = client
+            .as_mut()
+            .map(|c| c.set_activity(attivita).is_ok())
+            .unwrap_or(false);
         if !ok {
             /* Discord chiuso nel frattempo: si riconnette al prossimo giro */
             client = None;

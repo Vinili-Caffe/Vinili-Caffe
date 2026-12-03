@@ -31,6 +31,8 @@ tokio = { version = "1", features = ["time"] }
 
 [target."cfg(windows)".dependencies]
 tauri-winrt-notification = "0.8"
+# versione dello Store: nome del pacchetto MSIX (notifiche, niente aggiornamenti da sé)
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Storage_Packaging_Appx"] }
 
 [profile.release]
 # installabile il più leggero possibile

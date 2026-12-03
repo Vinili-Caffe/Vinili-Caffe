@@ -13,7 +13,6 @@ import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { BTN_GHOST, BTN_PRIMARY_LG, PANEL } from "@/lib/ui";
 import { cn } from "@/lib/cn";
-import { cdnUrl } from "@/lib/site";
 import {
   confirmPwaInstalledByUser,
   detectInstallSurface,
@@ -119,7 +118,7 @@ export function InstallAppBoard() {
         <div className="flex flex-wrap items-center gap-3">
           { }
           <img
-            src={cdnUrl("/images/pwa-icon-192.png")}
+            src="/pwa-icon-192.png?v=20261201icon1"
             alt=""
             width={64}
             height={64}

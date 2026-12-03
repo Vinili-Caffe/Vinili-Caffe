@@ -8,6 +8,7 @@ mod aggiornamenti;
 mod notifiche;
 mod preferenze;
 mod presenza;
+mod store;
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
@@ -15,7 +16,10 @@ use std::sync::Mutex;
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, PhysicalSize, UserAttentionType, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{
+    AppHandle, LogicalSize, Manager, PhysicalPosition, PhysicalSize, UserAttentionType, WebviewUrl,
+    WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
@@ -154,7 +158,11 @@ fn hide_main(app: &AppHandle) {
 
 /// Apre una pagina del sito nell'app (usata anche dal clic sulle notifiche).
 pub(crate) fn apri_pagina(app: &AppHandle, path: &str) {
-    let clean = if path.starts_with('/') { path.to_string() } else { format!("/{}", path) };
+    let clean = if path.starts_with('/') {
+        path.to_string()
+    } else {
+        format!("/{}", path)
+    };
     if let (Some(w), Ok(u)) = (main_window(app), url::Url::parse(&format!("{SITE}{clean}"))) {
         let _ = w.navigate(u);
     }
@@ -171,7 +179,8 @@ fn open_deep_link(app: &AppHandle, link: &str) {
 /// Play/pausa della musica del sito (la barra della musica ascolta questo evento).
 fn musica_play_pausa(app: &AppHandle) {
     if let Some(w) = main_window(app) {
-        let _ = w.eval("window.dispatchEvent(new CustomEvent('vc-desktop-media',{detail:'toggle'}))");
+        let _ =
+            w.eval("window.dispatchEvent(new CustomEvent('vc-desktop-media',{detail:'toggle'}))");
     }
 }
 
@@ -222,7 +231,11 @@ fn red_dot() -> Image<'static> {
             let d = ((x as f32 - c).powi(2) + (y as f32 - c).powi(2)).sqrt();
             let i = ((y * size + x) * 4) as usize;
             if d <= 14.5 {
-                let a = if d > 13.5 { ((14.5 - d) * 255.0) as u8 } else { 255 };
+                let a = if d > 13.5 {
+                    ((14.5 - d) * 255.0) as u8
+                } else {
+                    255
+                };
                 rgba[i] = 0xe0;
                 rgba[i + 1] = 0x48;
                 rgba[i + 2] = 0x3a;
@@ -236,7 +249,11 @@ fn red_dot() -> Image<'static> {
 fn refresh_tray(app: &AppHandle) {
     let n = UNREAD.load(Ordering::Relaxed);
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
-        let tip = if n > 0 { format!("Vinili & Caffè — {n} notifiche") } else { "Vinili & Caffè".to_string() };
+        let tip = if n > 0 {
+            format!("Vinili & Caffè — {n} notifiche")
+        } else {
+            "Vinili & Caffè".to_string()
+        };
         let _ = tray.set_tooltip(Some(tip));
         if let Ok(menu) = build_tray_menu(app) {
             let _ = tray.set_menu(Some(menu));
@@ -277,39 +294,96 @@ fn set_activity(app: AppHandle, title: String, path: String) {
         return;
     }
     if let Some(p) = app.try_state::<presenza::Presenza>() {
-        let _ = p.0.lock().unwrap().send(presenza::Msg::Pagina { titolo: title, percorso: path });
+        let _ = p.0.lock().unwrap().send(presenza::Msg::Pagina {
+            titolo: title,
+            percorso: path,
+        });
     }
 }
 
 fn build_tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let n = UNREAD.load(Ordering::Relaxed);
     let pref: Preferenze = preferenze::leggi(app);
-    let autostart_on = app.autolaunch().is_enabled().unwrap_or(false);
+    let autostart_on = !store::da_store() && app.autolaunch().is_enabled().unwrap_or(false);
 
     let open = MenuItem::with_id(app, "apri", "Apri Vinili & Caffè", true, Some("Ctrl+Alt+V"))?;
-    let musica = MenuItem::with_id(app, "musica", "Musica: play / pausa", true, Some("Ctrl+Alt+M"))?;
+    let musica = MenuItem::with_id(
+        app,
+        "musica",
+        "Musica: play / pausa",
+        true,
+        Some("Ctrl+Alt+M"),
+    )?;
     let giochi = MenuItem::with_id(app, "pag:/quiz/", "Giochi del giorno", true, None::<&str>)?;
     let serata = MenuItem::with_id(app, "pag:/seratafilm/", "Serata film", true, None::<&str>)?;
     let rewind = MenuItem::with_id(app, "pag:/rewind/", "Rewind", true, None::<&str>)?;
-    let notif_label = if n > 0 { format!("Notifiche ({n})") } else { "Notifiche".to_string() };
+    let notif_label = if n > 0 {
+        format!("Notifiche ({n})")
+    } else {
+        "Notifiche".to_string()
+    };
     let notif = MenuItem::with_id(app, "pag:/notifications/", notif_label, true, None::<&str>)?;
 
     /* quali notifiche ricevere, suoni e Discord */
     let mut scelte: Vec<CheckMenuItem<tauri::Wry>> = Vec::new();
     for (id, label) in GRUPPI {
-        scelte.push(CheckMenuItem::with_id(app, format!("pref:{id}"), label, true, pref.gruppo(id), None::<&str>)?);
+        scelte.push(CheckMenuItem::with_id(
+            app,
+            format!("pref:{id}"),
+            label,
+            true,
+            pref.gruppo(id),
+            None::<&str>,
+        )?);
     }
-    let suoni = CheckMenuItem::with_id(app, "pref:suoni", "Suoni delle notifiche", true, pref.suoni, None::<&str>)?;
+    let suoni = CheckMenuItem::with_id(
+        app,
+        "pref:suoni",
+        "Suoni delle notifiche",
+        true,
+        pref.suoni,
+        None::<&str>,
+    )?;
     let sep_n = PredefinedMenuItem::separator(app)?;
-    let mut voci: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = scelte.iter().map(|c| c as &dyn tauri::menu::IsMenuItem<tauri::Wry>).collect();
+    let mut voci: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = scelte
+        .iter()
+        .map(|c| c as &dyn tauri::menu::IsMenuItem<tauri::Wry>)
+        .collect();
     voci.push(&sep_n);
     voci.push(&suoni);
     let sotto = Submenu::with_items(app, "Notifiche da ricevere", true, &voci)?;
 
-    let discord = CheckMenuItem::with_id(app, "pref:discord", "Mostra su Discord cosa guardi", true, pref.discord, None::<&str>)?;
-    let mini = CheckMenuItem::with_id(app, "mini", "Modalità mini (sempre in primo piano)", true, MINI.load(Ordering::Relaxed), None::<&str>)?;
-    let auto = CheckMenuItem::with_id(app, "avvio", "Avvia con Windows", true, autostart_on, None::<&str>)?;
-    let aggiorna = MenuItem::with_id(app, "aggiorna", "Controlla aggiornamenti", true, None::<&str>)?;
+    let discord = CheckMenuItem::with_id(
+        app,
+        "pref:discord",
+        "Mostra su Discord cosa guardi",
+        true,
+        pref.discord,
+        None::<&str>,
+    )?;
+    let mini = CheckMenuItem::with_id(
+        app,
+        "mini",
+        "Modalità mini (sempre in primo piano)",
+        true,
+        MINI.load(Ordering::Relaxed),
+        None::<&str>,
+    )?;
+    let auto = CheckMenuItem::with_id(
+        app,
+        "avvio",
+        "Avvia con Windows",
+        true,
+        autostart_on,
+        None::<&str>,
+    )?;
+    let aggiorna = MenuItem::with_id(
+        app,
+        "aggiorna",
+        "Controlla aggiornamenti",
+        true,
+        None::<&str>,
+    )?;
     let reload = MenuItem::with_id(app, "ricarica", "Ricarica", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "esci", "Esci", true, None::<&str>)?;
     let s1 = PredefinedMenuItem::separator(app)?;
@@ -318,7 +392,46 @@ fn build_tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let s4 = PredefinedMenuItem::separator(app)?;
     Menu::with_items(
         app,
-        &[&open, &musica, &s1, &giochi, &serata, &rewind, &notif, &s2, &sotto, &discord, &mini, &auto, &s3, &aggiorna, &reload, &s4, &quit],
+        &if store::da_store() {
+            /* dallo Store: aggiornamenti dello Store, avvio con Windows da Impostazioni → App → Avvio */
+            vec![
+                &open as &dyn tauri::menu::IsMenuItem<tauri::Wry>,
+                &musica,
+                &s1,
+                &giochi,
+                &serata,
+                &rewind,
+                &notif,
+                &s2,
+                &sotto,
+                &discord,
+                &mini,
+                &s3,
+                &reload,
+                &s4,
+                &quit,
+            ]
+        } else {
+            vec![
+                &open as &dyn tauri::menu::IsMenuItem<tauri::Wry>,
+                &musica,
+                &s1,
+                &giochi,
+                &serata,
+                &rewind,
+                &notif,
+                &s2,
+                &sotto,
+                &discord,
+                &mini,
+                &auto,
+                &s3,
+                &aggiorna,
+                &reload,
+                &s4,
+                &quit,
+            ]
+        },
     )
 }
 
@@ -433,8 +546,11 @@ pub fn run() {
             }
 
             /* link viniliecaffe:// (registrati anche quando si prova senza installabile) */
+            /* (dallo Store li registra il pacchetto) */
             #[cfg(windows)]
-            let _ = app.deep_link().register_all();
+            if !store::da_store() {
+                let _ = app.deep_link().register_all();
+            }
             let dl = handle.clone();
             app.deep_link().on_open_url(move |event| {
                 if let Some(u) = event.urls().first() {
@@ -457,8 +573,9 @@ pub fn run() {
                 })
                 .build(app)?;
 
-            /* aggiornamenti: un controllo poco dopo l'avvio, poi ogni 6 ore */
+            /* aggiornamenti: un controllo poco dopo l'avvio, poi ogni 6 ore (dallo Store aggiorna lo Store) */
             let up = handle.clone();
+            if !store::da_store() {
             tauri::async_runtime::spawn(async move {
                 tokio_sleep(20).await;
                 loop {
@@ -466,6 +583,7 @@ pub fn run() {
                     tokio_sleep(6 * 60 * 60).await;
                 }
             });
+            }
             Ok(())
         })
         .on_window_event(|window, event| match event {

@@ -28,7 +28,15 @@ pub struct Preferenze {
 
 impl Default for Preferenze {
     fn default() -> Self {
-        Self { ticket: true, menzioni: true, voti: true, eventi: true, altro: true, suoni: true, discord: true }
+        Self {
+            ticket: true,
+            menzioni: true,
+            voti: true,
+            eventi: true,
+            altro: true,
+            suoni: true,
+            discord: true,
+        }
     }
 }
 
@@ -59,7 +67,10 @@ impl Preferenze {
 pub struct StatoPreferenze(pub Mutex<Preferenze>);
 
 fn percorso(app: &AppHandle) -> Option<PathBuf> {
-    app.path().app_config_dir().ok().map(|d| d.join("preferenze.json"))
+    app.path()
+        .app_config_dir()
+        .ok()
+        .map(|d| d.join("preferenze.json"))
 }
 
 pub fn carica(app: &AppHandle) -> Preferenze {
@@ -79,7 +90,9 @@ pub fn salva(app: &AppHandle, p: &Preferenze) {
 }
 
 pub fn leggi(app: &AppHandle) -> Preferenze {
-    app.try_state::<StatoPreferenze>().map(|s| s.0.lock().unwrap().clone()).unwrap_or_default()
+    app.try_state::<StatoPreferenze>()
+        .map(|s| s.0.lock().unwrap().clone())
+        .unwrap_or_default()
 }
 
 /// Gruppo di una notifica del sito, dal suo tipo (kind).
@@ -87,11 +100,28 @@ pub fn gruppo_da_tipo(kind: &str) -> &'static str {
     let k = kind.to_lowercase();
     if k.contains("ticket") || k.contains("appell") || k.contains("candidatur") {
         "ticket"
-    } else if k.contains("mention") || k.contains("menzion") || k.contains("reply") || k.contains("rispost") || k.contains("ping") || k.contains("comment") {
+    } else if k.contains("mention")
+        || k.contains("menzion")
+        || k.contains("reply")
+        || k.contains("rispost")
+        || k.contains("ping")
+        || k.contains("comment")
+    {
         "menzioni"
-    } else if k.contains("vote") || k.contains("voto") || k.contains("reward") || k.contains("premi") || k.contains("level") || k.contains("livell") {
+    } else if k.contains("vote")
+        || k.contains("voto")
+        || k.contains("reward")
+        || k.contains("premi")
+        || k.contains("level")
+        || k.contains("livell")
+    {
         "voti"
-    } else if k.contains("event") || k.contains("serata") || k.contains("film") || k.contains("giveaway") || k.contains("starwars") {
+    } else if k.contains("event")
+        || k.contains("serata")
+        || k.contains("film")
+        || k.contains("giveaway")
+        || k.contains("starwars")
+    {
         "eventi"
     } else {
         "altro"
