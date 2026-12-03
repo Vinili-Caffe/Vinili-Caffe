@@ -162,6 +162,9 @@ export function VinylMusicRoot() {
           if (!shell) return;
           shell.querySelectorAll("iframe").forEach((frame) => {
             const el = frame as HTMLIFrameElement;
+            /* ogni iframe una volta sola: se no la sistemazione stessa riaccende l'osservatore (giro infinito, pagina bloccata) */
+            if (el.dataset.vcNascosto === "1") return;
+            el.dataset.vcNascosto = "1";
             el.setAttribute("tabindex", "-1");
             el.setAttribute("aria-hidden", "true");
             /* 1 px trasparente e chiuso nel contenitore ritagliato: invisibile ma «vivo»
@@ -180,7 +183,8 @@ export function VinylMusicRoot() {
         }
         const mo = new MutationObserver(hideYtChrome);
         ytMo.current = mo;
-        mo.observe(host.current, { childList: true, subtree: true, attributes: true });
+        /* solo iframe aggiunti (non gli attributi: li cambiamo noi stessi) */
+        mo.observe(host.current, { childList: true, subtree: true });
         new YT.Player(slot, {
           videoId: track.id,
           width: 1,

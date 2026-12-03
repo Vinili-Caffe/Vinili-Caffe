@@ -1,11 +1,11 @@
 {
-  "version": "0.3.0",
-  "notes": "Numero delle notifiche sull'icona, tasti musica sotto l'anteprima nella barra, menu col tasto destro, mini lettore, notifiche con Apri e Segna come letta, orario silenzioso, riapertura dall'ultima pagina",
-  "pub_date": "2026-12-03T15:14:58.520Z",
+  "version": "0.3.1",
+  "notes": "Sistemati i caratteri sbagliati nel nome della finestra e nei menu",
+  "pub_date": "2026-12-03T19:47:35.770Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUVFjZUZRbFAyelhoTjgyaFJuSGdTQkxvT0cxeXBHOXoxNWl1RmFFWFlMdm13azF2N1ZTdkNUS2VXalpiOXFwZ1U4WHE2VFYzcUNxS1FPVUdYNldwb0FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MzEwODU2CWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuMy4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjMuMApRWVA5UlVtRHgrcWRJbVdxT2tabkNCWnlqRk1Mam91QVhpVDZTVWhJZE5nYldJWWx1M0lyMU1tN2d6WCtqR25TRkI1U1FLb0x0SlhhR0xzTHFjdUtDQT09Cg==",
-      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.3.0_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUVpFTlZseEhZZG55a3ZLdnZ1NzhkZkF0enpQcjlpeGdxY0dLUzNpQTJoOWo5cDZjT2lyU0pjL1Y0aVpRUG9qSXpuakI5ajVQUDBUS1lETjh6R2x4cEFFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MzI3MTg2CWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuMy4xX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjMuMQpIMWpsVSs1dlNXQXN2SXF0alBqK3RweXdLLzRmVjB1RHV2QThzQ2FWNktlZml3L0hWTVdkbjB4R2lZTmpOQlRDQUpVRVRqekRianZBeUJRZ3MxVzJBUT09Cg==",
+      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.3.1_x64-setup.exe"
     }
   }
 }

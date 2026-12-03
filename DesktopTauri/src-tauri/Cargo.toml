@@ -1,6 +1,6 @@
 [package]
 name = "vinili-e-caffe"
-version = "0.3.0"
+version = "0.3.1"
 description = "Vinili & Caffè per computer"
 authors = ["Vinili & Caffè"]
 edition = "2021"
