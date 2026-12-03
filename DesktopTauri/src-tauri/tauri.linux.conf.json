@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Vinili e Caffe",
+  "bundle": {
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/vinili-e-caffe.desktop"
+      }
+    }
+  }
+}
