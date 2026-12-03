@@ -333,8 +333,10 @@ async function handleSiteWebTicketsCreatePost(client?, req?, res?) {
       });
     }
   }
-  /* ticketPushApi1 / apiWarmSwr1: utenti devono avere push attiva (staff skip) */
-  if (!openerIsStaff) {
+  /* ticketPushApi1 / apiWarmSwr1: utenti devono avere push attiva (staff skip).
+     Dall'app per computer niente push del browser: le risposte arrivano come notifiche di Windows dall'app. */
+  const fromDesktopApp = req.body?.desktopApp === true;
+  if (!openerIsStaff && !fromDesktopApp) {
     try {
       const { userHasActiveWebPush, isPushEnabled } = require("../http/siteWebPushService") as typeof import("../http/siteWebPushService");
       if (isPushEnabled()) {

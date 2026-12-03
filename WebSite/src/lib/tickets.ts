@@ -1,4 +1,5 @@
 import { subscribeSiteRealtime, type SiteRealtimePing } from "./site-realtime";
+import { isDesktopApp } from "@/lib/desktop-app";
 
 // Tickets: /webhooks/site-web-tickets — handler Vinili/Utils/Web/siteWebTicketsApi.js
 // Ogni azione risponde con il ticket aggiornato (e i suoi `permissions`): l'interfaccia mostra solo
@@ -145,7 +146,8 @@ export const createTicket = (
 ) =>
   call<{ ticket: Ticket; messages: Message[] }>(base, token, {
     method: "POST",
-    body: { category, content, images, turnstileToken: opts.turnstileToken || "" },
+    /* desktopApp: aperto dall'app per computer, che avvisa con le notifiche di Windows (lì le push del browser non ci sono) */
+    body: { category, content, images, turnstileToken: opts.turnstileToken || "", desktopApp: isDesktopApp() },
   });
 
 export const sendMessage = (token: string, id: string, content: string, images: string[], replyToId?: string) =>

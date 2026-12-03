@@ -1,3 +1,4 @@
+import { isDesktopApp } from "@/lib/desktop-app";
 // Notifiche push del sito: un solo service worker (/sw.js, registrato da SwRegister) e le API del bot
 // /webhooks/site-notifications/push/{vapid-public-key,subscribe,unsubscribe,test} (siteInAppNotificationsApi.ts).
 // L'iscrizione si ripara da sola: a ogni apertura (PushSync) si controlla che esista, che usi la chiave
@@ -13,8 +14,14 @@ const b64ToBytes = (b64: string) => {
   const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 };
+/* nell'app per computer le push del browser non ci sono (il servizio push di Edge incorporato non risponde e
+   l'iscrizione resta appesa): lì le notifiche le manda l'app stessa come notifiche di Windows */
 export const pushSupported = () =>
-  typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  typeof window !== "undefined" &&
+  !isDesktopApp() &&
+  "serviceWorker" in navigator &&
+  "PushManager" in window &&
+  "Notification" in window;
 
 function deviceClass(): "phone" | "desktop" {
   return /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "phone" : "desktop";
@@ -66,6 +73,8 @@ async function registration() {
 }
 
 export async function pushIsOn(): Promise<boolean> {
+  /* nell'app per computer le notifiche le manda l'app (notifiche di Windows): contano come attive */
+  if (isDesktopApp()) return true;
   if (!pushSupported() || Notification.permission !== "granted") return false;
   const reg = await navigator.serviceWorker.getRegistration("/");
   return !!(await reg?.pushManager.getSubscription());

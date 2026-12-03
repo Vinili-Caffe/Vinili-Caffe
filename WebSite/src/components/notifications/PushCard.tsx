@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { BatteryCharging, BellOff, BellRing, ChevronDown, Loader2, Send } from "lucide-react";
 import { disablePush, enablePush, pushIsOn, pushSupported, testPush } from "@/lib/push";
 import { cn } from "@/lib/cn";
+import { desktopNotify, isDesktopApp } from "@/lib/desktop-app";
 
 type AndroidKind = "samsung" | "xiaomi" | "brave" | "other";
 
@@ -69,6 +70,43 @@ type Props = {
 
 /** Attiva/disattiva le notifiche push su questo dispositivo (ticket, risposte, menzioni…). */
 export function PushCard({ token, compact = false, className }: Props) {
+  /* nell'app per computer: notifiche di Windows dall'app, niente push del browser */
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => setDesktop(isDesktopApp()), []);
+  if (desktop) return <DesktopNotifCard compact={compact} className={className} />;
+  return <BrowserPushCard token={token} compact={compact} className={className} />;
+}
+
+function DesktopNotifCard({ compact = false, className }: { compact?: boolean; className?: string }) {
+  const [sent, setSent] = useState(false);
+  const prova = () => {
+    desktopNotify("Vinili & Caffè", "Le notifiche dell'app funzionano.", "/notifications/");
+    setSent(true);
+  };
+  return (
+    <div className={cn("rounded-2xl bg-crema/[0.04] ring-1 ring-sand/12", compact ? "px-3 py-2.5" : "p-5", className)}>
+      <div className="flex items-center gap-2.5">
+        <BellRing className="size-4 shrink-0 text-ember" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-crema">Notifiche dell&apos;app attive</p>
+          <p className="text-[0.7rem] leading-snug text-crema/50">
+            Arrivano come notifiche di Windows, anche a finestra chiusa (l&apos;app resta vicino all&apos;orologio).
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={prova}
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-crema/80 ring-1 ring-sand/25 hover:bg-crema/8"
+        >
+          <Send className="size-3.5" /> Prova
+        </button>
+      </div>
+      {sent ? <p className="mt-1.5 text-xs leading-snug text-crema/65">Inviata: guarda in basso a destra sullo schermo.</p> : null}
+    </div>
+  );
+}
+
+function BrowserPushCard({ token, compact = false, className }: Props) {
   const [on, setOn] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
