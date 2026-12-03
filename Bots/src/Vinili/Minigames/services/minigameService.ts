@@ -8,7 +8,7 @@ const { nextGameHook, activeGames, channelWinClosing, blockMinigameRehydrate, pe
 const { clearRolePingSentThisStart } = require("./minigameRolePing") as typeof import("./minigameRolePing");
 const { sendMinigameMessage } = require("./minigameDiscord") as typeof import("./minigameDiscord");
 const { resolveMinigameGuildIdAsync, purgeExpiredMinigameDbState, leaveFindBotVoiceChannel } = require("./minigameRound") as typeof import("./minigameRound");
-const { LAST_PLAYED_ROTATION_SIZE, lastPlayedLimitForPool, getConfig, getAvailableGameTypes, saveRotationState, getNextGameType, requeueGameType } = require("./minigameConfig") as typeof import("./minigameConfig");
+const { LAST_PLAYED_ROTATION_SIZE, lastPlayedLimitForPool, getConfig, getAvailableGameTypes, saveRotationState, ensureAvailableTypesInQueue, getNextGameType, requeueGameType } = require("./minigameConfig") as typeof import("./minigameConfig");
 const { suppressMinigameSnipe, pickSnipeEntryForChannel, shouldSkipStoringSnipe, redactSnipeContentForMinigame } = require("./minigameSnipe") as typeof import("./minigameSnipe");
 const { startTreasureHuntGame } = require("./minigameTreasureHunt") as typeof import("./minigameTreasureHunt");
 const { startStandardMemoryEmojiGame } = require("./minigameMemory") as typeof import("./minigameMemory");
@@ -214,7 +214,7 @@ async function maybeStartRandomGame(client?, force = false) {
       if (ch?.guild?.id) cfg.guildId = String(ch.guild.id);
     }
   }
-  if (startingChannels.has(cfg.channelId)) {
+    if (startingChannels.has(cfg.channelId)) {
     logMinigameDebug("skip: already-starting", { channelId: cfg.channelId });
     logMaybeStartSkip(cfg, client, "already_starting");
     return false;
@@ -314,8 +314,18 @@ async function maybeStartRandomGame(client?, force = false) {
       logMaybeStartSkip(cfg, client, "no_available_game_types");
       return false;
     }
+    /*
+     * Inject SOLO dopo i gate (cooldown/active/…): altrimenti consumiamo tipi dalla coda
+     * e un restart con keepPending li brucia (podrace sparito dal DB).
+     */
+    await ensureAvailableTypesInQueue(client, cfg).catch(() => { });
     const tried = new Set();
     let pending = pendingGames.get(cfg.channelId);
+    let isSpecialType = (t?) => false;
+    try {
+      const { isStarWarsSpecialDiscordType } = require("../../Minigames/utils/starWarsMinigameHooks");
+      isSpecialType = (t?) => Boolean(isStarWarsSpecialDiscordType(t));
+    } catch (_) {}
 
     if (cfg.starWarsEventLive) {
       try {
@@ -329,16 +339,33 @@ async function maybeStartRandomGame(client?, force = false) {
     }
 
     while (tried.size < available.length) {
-      const gameType = pending?.type || (await getNextGameType(client, cfg));
+      if (pending?.type && tried.has(pending.type)) pending = null;
+      const gameType = pending?.type || (await getNextGameType(client, cfg, { excludeTypes: tried }));
       if (!gameType) return false;
       if (tried.has(gameType)) {
         pending = null;
         continue;
       }
       tried.add(gameType);
+      if (isSpecialType(gameType) || String(process.env.MINIGAME_SPAWN_LOG || "") === "1") {
+        console.warn("[MINIGAMES] attempting start", {
+          gameType,
+          special: isSpecialType(gameType),
+          channelId: cfg.channelId,
+          force,
+        });
+      }
 
       const result = await safeStartGameByType(client, cfg, gameType);
       const started = result === true || (result && result.started);
+      if (isSpecialType(gameType)) {
+        console.warn("[MINIGAMES] special start result", {
+          gameType,
+          started,
+          result: result === true ? true : result,
+          channelId: cfg.channelId,
+        });
+      }
 
       if (started) {
         if (cfg.channelId) {
@@ -356,9 +383,8 @@ async function maybeStartRandomGame(client?, force = false) {
         }
         if (cfg.starWarsEventLive) {
           try {
-            const { isStarWarsSpecialDiscordType } = require("../../Minigames/utils/starWarsMinigameHooks");
             /* Speciali Discord gestiscono il malus nel proprio start (es. scova); qui solo pool classico. */
-            if (!isStarWarsSpecialDiscordType(gameType)) {
+            if (!isSpecialType(gameType)) {
               const {
                 attachMalusToStartedGame,
                 stampMalusOntoGame,
@@ -377,16 +403,22 @@ async function maybeStartRandomGame(client?, force = false) {
         startedOk = true;
         return true;
       }
+      const requeueOpts = isSpecialType(gameType) ? { head: true } : undefined;
       if (result && result.skipToNext) {
-        /* Non bruciare il tipo: altrimenti speciali (es. podrace) spariscono dalla coda del giorno. */
-        logMinigameSpawn("retry: game skipped to next type (requeue)", { channelId: cfg.channelId, gameType });
-        await requeueGameType(client, cfg, gameType);
+        /* Non bruciare il tipo: speciali restano in testa per il prossimo tentativo/slot. */
+        logMinigameSpawn("retry: game skipped to next type (requeue)", { channelId: cfg.channelId, gameType, head: Boolean(requeueOpts?.head) });
+        global.logger?.warn?.("[MINIGAMES] skipToNext requeue", {
+          gameType,
+          channelId: cfg.channelId,
+          head: Boolean(requeueOpts?.head),
+        });
+        await requeueGameType(client, cfg, gameType, requeueOpts);
         pendingGames.delete(cfg.channelId);
         pending = null;
         continue;
       }
       logMinigameDebug("retry: game failed, requeue type", { channelId: cfg.channelId, gameType });
-      await requeueGameType(client, cfg, gameType);
+      await requeueGameType(client, cfg, gameType, requeueOpts);
       pendingGames.delete(cfg.channelId);
       pending = null;
     }
@@ -400,7 +432,12 @@ async function maybeStartRandomGame(client?, force = false) {
       const pending = pendingGames.get(cfg.channelId);
       /* Slot tick può aver già consumato il tipo: se non siamo partiti, rimettilo in coda. */
       if (pending?.type) {
-        await requeueGameType(client, cfg, pending.type).catch(() => { });
+        let head = false;
+        try {
+          const { isStarWarsSpecialDiscordType } = require("../../Minigames/utils/starWarsMinigameHooks");
+          head = Boolean(isStarWarsSpecialDiscordType(pending.type));
+        } catch (_) {}
+        await requeueGameType(client, cfg, pending.type, head ? { head: true } : undefined).catch(() => { });
       }
       pendingGames.delete(cfg.channelId);
     }
@@ -472,16 +509,20 @@ async function consumeMinigameSpawnRequests(client?) {
     return false;
   }
   await setBotState(MINIGAME_SPAWN_REQUEST_KEY, null);
-  const cfg = getConfig(client);
   try {
-    if (!pendingGames.has(cfg?.channelId) && cfg?.channelId) {
-      const type = await getNextGameType(client, cfg);
-      if (type) pendingGames.set(cfg.channelId, { type, createdAt: Date.now() });
-    }
-    const started = await maybeStartRandomGame(client, false);
+    /*
+     * NON pre-pickare il tipo qui: getNextGameType consuma la coda. Se maybeStart
+     * esce su cooldown/active/activity con keepPending e poi il processo riparte,
+     * il tipo (es. podrace) sparisce dal DB senza essere mai spawnato.
+     * force=true: lo slot Rome :00/:15 è la schedule — non bloccare sull’interval.
+     */
+    console.warn("[MINIGAMES] consume slot request", { slotKey });
+    const started = await maybeStartRandomGame(client, true);
+    console.warn("[MINIGAMES] consume slot done", { slotKey, started });
     if (started) lastMinigameSlotKey = slotKey;
     return Boolean(started);
   } catch (err) {
+    console.error("[MINIGAMES] consume spawn failed", err?.message || err);
     global.logger?.error?.("[MINIGAMES] consume spawn failed", err?.message || err);
     return false;
   }
@@ -582,10 +623,7 @@ async function bootstrapMinigameScheduler(client?) {
       (lastSent > 0 && Date.now() - lastSent < MINIGAME_CATCHUP_RECENT_MS);
     if (forceOnce || recentlyInterrupted) {
       try {
-        if (!pendingGames.has(channelId)) {
-          const type = await getNextGameType(client, cfg);
-          if (type) pendingGames.set(channelId, { type, createdAt: Date.now() });
-        }
+        /* Niente pre-pick: stesso bug dello slot consumer (tipo bruciato se start fallisce/restart). */
         catchUpStarted = Boolean(await maybeStartRandomGame(client, true));
         if (catchUpStarted) {
           global.logger?.warn?.("[MINIGAMES] catch-up start after restart", {
@@ -593,6 +631,7 @@ async function bootstrapMinigameScheduler(client?) {
             forceOnce,
             needsCatchUp: Boolean(restoreResult?.needsCatchUp),
             lastSentAt: lastSent || null,
+            startedType: channelId ? activeGames.get(channelId)?.type || null : null,
           });
         }
       } catch (err) {

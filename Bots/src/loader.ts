@@ -79,7 +79,11 @@ function resolveBotWorkingDir(bot?) {
     if (botEntryExists(directPath)) {
         return directPath;
     }
-    const exactCandidates=[`Vinili & CaffÃƒÂ¨ ${bot.folderSuffix}`,`Vinili & Caffe ${bot.folderSuffix}`,`Vinili & CaffÃƒÆ’Ã‚Â¨ ${bot.folderSuffix}`,`Vinili & CaffÃ¯Â¿Â½ ${bot.folderSuffix}`];
+    /* UTF-8 corretto + ASCII senza accento (cartelle legacy / FS strani). */
+    const exactCandidates = [
+      `Vinili & Caffè ${bot.folderSuffix}`,
+      `Vinili & Caffe ${bot.folderSuffix}`,
+    ];
 
     for (const folderName of exactCandidates) {
         const fullPath = path.join(baseDir, folderName);

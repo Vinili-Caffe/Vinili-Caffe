@@ -120,6 +120,12 @@ export function sampleVars(data: CommunityData | null, extra: Record<string, str
     membercount: String(data?.guild.memberCount ?? 128),
     channel: "#generale",
     args: "",
+    /* default anteprima voti/bump: le tab possono azzerarli fuori dal main */
+    exp: "150",
+    streak: "3",
+    bonus: "🔥 Streak 3 **+20 exp**",
+    level: "42",
+    fast: "0",
     ...extra,
   } as Record<string, string>;
 }
@@ -453,22 +459,38 @@ export function DraftEditor({
 
 /* ───────────── anteprima stile Discord ───────────── */
 
+/** Segnaposto premio: se vuoti/assenti spariscono (niente `{exp}` letterale in anteprima). */
+const STRIP_EMPTY_PLACEHOLDERS = new Set(["bonus", "exp", "streak", "level", "fast", "role"]);
+
 const fillVars = (text: string, vars: Record<string, string>) => {
   let s = String(text || "");
+  /* {bonus} può portare newline: gestito a parte come gli altri strip. */
+  for (const key of STRIP_EMPTY_PLACEHOLDERS) {
+    if (!Object.prototype.hasOwnProperty.call(vars, key)) continue;
+    const raw = String(vars[key] ?? "");
+    if (raw.trim()) continue;
+    const reLine = new RegExp(`\\n[ \\t]*\\{${key}\\}[ \\t]*(?=\\n|$)`, "g");
+    const reLead = new RegExp(`\\{${key}\\}[ \\t]*\\n`, "g");
+    const reBare = new RegExp(`\\{${key}\\}`, "g");
+    s = s.replace(reLine, "").replace(reLead, "").replace(reBare, "");
+  }
   if (Object.prototype.hasOwnProperty.call(vars, "bonus")) {
     const bonusRaw = String(vars.bonus ?? "");
-    if (!bonusRaw.trim()) {
-      s = s
-        .replace(/\n[ \t]*\{bonus\}[ \t]*(?=\n|$)/g, "")
-        .replace(/\{bonus\}[ \t]*\n/g, "")
-        .replace(/\{bonus\}/g, "");
-    } else {
+    if (bonusRaw.trim()) {
       const bonusBody = bonusRaw.replace(/^\n+/, "").replace(/\n+$/, "");
       s = s.replace(/\n[ \t]*\{bonus\}/g, `\n${bonusBody}`);
       s = s.replace(/\{bonus\}/g, bonusRaw);
     }
   }
-  return s.replace(/\{([a-zA-Z_.]+)\}/g, (m, k: string) => (k === "bonus" ? m : vars[k] ?? m));
+  return s.replace(/\{([a-zA-Z_.]+)\}/g, (m, k: string) => {
+    if (k === "bonus") return m;
+    if (!Object.prototype.hasOwnProperty.call(vars, k)) {
+      /* Chiavi premio note senza sample: togli, non lasciare il token grezzo. */
+      if (STRIP_EMPTY_PLACEHOLDERS.has(k)) return "";
+      return m;
+    }
+    return vars[k] ?? m;
+  });
 };
 
 export type PreviewRow =

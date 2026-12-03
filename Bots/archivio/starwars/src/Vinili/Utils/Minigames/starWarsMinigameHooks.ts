@@ -255,7 +255,10 @@ function getStarWarsExclusiveAvailableTypes(cfg?) {
     types.push(t);
   }
   for (const t of getStarWarsSpecialAvailableTypes()) {
-    if (cfg?.[t] === false) continue;
+    /*
+     * Calendario SW = source of truth per gli speciali Discord.
+     * La dashboard spesso li lascia enabled:false nel seed scoring: non devono restare muti.
+     */
     if (!types.includes(t)) types.push(t);
   }
   return types;

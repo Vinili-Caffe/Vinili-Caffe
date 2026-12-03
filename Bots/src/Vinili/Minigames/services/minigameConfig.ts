@@ -198,7 +198,7 @@ function getConfig(client?) {
   const swQuizDuration = { durationMs: SW_MINIGAME_DURATION_MS, rewardExp: swRewardExp };
   const swPlanetDuration = { durationMs: SW_MINIGAME_DURATION_MS, rewardExp: swPlanetExp };
   const swClassicDuration = { durationMs: SW_MINIGAME_DURATION_MS };
-  return {
+  const out: any = {
     ...base,
     intervalMs: SW_MINIGAME_INTERVAL_MS,
     noParticipationIntervalMs: SW_MINIGAME_INTERVAL_MS,
@@ -216,6 +216,19 @@ function getConfig(client?) {
     findBot: { ...base.findBot, ...(cfg.findBot || {}), ...swClassicDuration },
     findBotVoice: { ...base.findBotVoice, ...(cfg.findBotVoice || {}), ...swClassicDuration },
   };
+  /*
+   * Dashboard scoring spesso lascia gli speciali SW su enabled:false (seed).
+   * Il calendario evento è la source of truth: se la feature è on, non restano muti.
+   */
+  try {
+    const { getStarWarsSpecialAvailableTypes } = require("../../Minigames/utils/starWarsMinigameHooks") as typeof import("../../Minigames/utils/starWarsMinigameHooks");
+    for (const type of getStarWarsSpecialAvailableTypes()) {
+      if (out[type] === false) delete out[type];
+    }
+    if (out.starWarsQuiz === false) delete out.starWarsQuiz;
+    if (out.starWarsGuessPlanet === false) delete out.starWarsGuessPlanet;
+  } catch (_) {}
+  return out;
 }
 
 function getGameTypeRotationWeight(cfg?, type?) {
@@ -384,14 +397,81 @@ async function saveRotationState(client?, cfg?, guildIdOverride = null) {
   ).catch(() => { });
 }
 
-async function getNextGameType(client?, cfg?) {
+async function resolveRotationGuildIdAsync(client?, cfg?, channelId?) {
+  const fromCfg = String(cfg?.guildId || "").trim();
+  if (fromCfg) return fromCfg;
+  if (channelId) {
+    const ch = await getChannelCached(client, channelId).catch(() => null);
+    const gid = String(ch?.guild?.id || "").trim();
+    if (gid) return gid;
+  }
+  return String(IDs.guilds?.main || "").trim() || null;
+}
+
+function partitionMissingForInject(missing?) {
+  const list = Array.isArray(missing) ? missing : [];
+  let isSpecial = (t?) => false;
+  try {
+    const hooks = require("../../Minigames/utils/starWarsMinigameHooks") as typeof import("../../Minigames/utils/starWarsMinigameHooks");
+    isSpecial = (t?) => Boolean(hooks.isStarWarsSpecialDiscordType?.(t));
+    const order = Array.isArray(hooks.STAR_WARS_SPECIAL_DISCORD_TYPES)
+      ? hooks.STAR_WARS_SPECIAL_DISCORD_TYPES
+      : [];
+    const specials = order.filter((t?) => list.includes(t));
+    const others = list.filter((t?) => !isSpecial(t));
+    return { specials, others };
+  } catch (_) {
+    return { specials: [], others: list };
+  }
+}
+
+/** Inietta tipi sbloccati a metà giornata (es. podrace) senza consumare lo slot. */
+async function ensureAvailableTypesInQueue(client?, cfg?) {
   const available = getAvailableGameTypes(cfg);
-  if (available.length === 0) return null;
+  if (!available.length) return;
   const channelId = cfg?.channelId;
-  const guildId = cfg?.guildId ?? (channelId ? (await getChannelCached(client, channelId))?.guild?.id ?? null : null);
+  if (!channelId) return;
+  const guildId = await resolveRotationGuildIdAsync(client, cfg, channelId);
+  if (!guildId) return;
   await loadRotationState(client, cfg, guildId);
   const todayKey = getRomeDateKey(new Date());
   const availableSet = new Set(available);
+  let queue = getChannelRotationQueue(channelId).filter((t?) => availableSet.has(t));
+  const dateOk = rotationDateByChannel.get(channelId) === todayKey;
+  if (!dateOk) {
+    rotationDateByChannel.set(channelId, todayKey);
+    queue = [];
+  }
+  const inQueue = new Set(queue);
+  const missing = available.filter((t?) => !inQueue.has(t));
+  if (!missing.length) {
+    setChannelRotationQueue(channelId, queue);
+    return;
+  }
+  const { specials, others } = partitionMissingForInject(missing);
+  /*
+   * Speciali Discord (podrace, …) in testa fissi; altri missing shuffle.
+   * Così uno sblocco 12:00 non resta sepolto dietro la coda del mattino.
+   */
+  const inject = [
+    ...expandGameTypesByRotationWeight(cfg, specials),
+    ...shuffleArray(expandGameTypesByRotationWeight(cfg, others)),
+  ];
+  queue = [...inject, ...queue];
+  setChannelRotationQueue(channelId, queue);
+  await saveRotationState(client, cfg, guildId);
+}
+
+async function getNextGameType(client?, cfg?, opts?) {
+  const available = getAvailableGameTypes(cfg);
+  if (available.length === 0) return null;
+  const channelId = cfg?.channelId;
+  const guildId = await resolveRotationGuildIdAsync(client, cfg, channelId);
+  if (guildId && cfg && !cfg.guildId) cfg.guildId = guildId;
+  await loadRotationState(client, cfg, guildId);
+  const todayKey = getRomeDateKey(new Date());
+  const availableSet = new Set(available);
+  const skipTypes = opts?.excludeTypes instanceof Set ? opts.excludeTypes : null;
   let queue = getChannelRotationQueue(channelId);
   const dateOk = rotationDateByChannel.get(channelId) === todayKey;
   /* Togli tipi non più disponibili: non reshuffle l’intera coda al minimo cambio pool SW. */
@@ -403,16 +483,24 @@ async function getNextGameType(client?, cfg?) {
       /*
        * Feature sbloccata a metà giornata (es. podrace 12:00): la coda del mattino
        * non li conteneva e, finché non si svuotava, non entravano mai in rotazione.
-       * Inietta i nuovi in testa così escono al prossimo slot.
+       * Speciali missing in testa (ordine calendario); resto missing shuffle.
        */
-      const inject = shuffleArray(expandGameTypesByRotationWeight(cfg, missing));
+      const { specials, others } = partitionMissingForInject(missing);
+      const inject = [
+        ...expandGameTypesByRotationWeight(cfg, specials),
+        ...shuffleArray(expandGameTypesByRotationWeight(cfg, others)),
+      ];
       queue = [...inject, ...queue];
     }
     setChannelRotationQueue(channelId, queue);
   }
   if (!dateOk || queue.length === 0) {
     rotationDateByChannel.set(channelId, todayKey);
-    queue = shuffleArray(expandGameTypesByRotationWeight(cfg, available.slice()));
+    const { specials, others } = partitionMissingForInject(available.slice());
+    queue = [
+      ...expandGameTypesByRotationWeight(cfg, specials),
+      ...shuffleArray(expandGameTypesByRotationWeight(cfg, others)),
+    ];
     setChannelRotationQueue(channelId, queue);
   }
   const now = Date.now();
@@ -430,6 +518,15 @@ async function getNextGameType(client?, cfg?) {
   while (queue.length > 0) {
     const cand = queue.shift();
     if (!cand || !availableSet.has(cand)) continue;
+    if (skipTypes?.has(cand)) {
+      queue.push(cand);
+      if (tried.has(cand)) {
+        /* ciclo completo con excludeTypes: nessun candidato nuovo */
+        break;
+      }
+      tried.add(cand);
+      continue;
+    }
     if (tried.has(cand)) {
       /* ciclo completo sulla coda: nessun candidato libero → spezza anti-repeat */
       next = cand;
@@ -445,32 +542,43 @@ async function getNextGameType(client?, cfg?) {
   }
   setChannelRotationQueue(channelId, queue);
   if (!next) {
-    const others = available.filter((t?) => !excludeSet.has(t) && !isOnCooldown(t));
-    next = others.length ? others[randomBetween(0, others.length - 1)] : available[0];
+    const others = available.filter(
+      (t?) => !excludeSet.has(t) && !isOnCooldown(t) && !skipTypes?.has(t),
+    );
+    next = others.length ? others[randomBetween(0, others.length - 1)] : null;
+    if (!next) {
+      const fallback = available.filter((t?) => !skipTypes?.has(t));
+      next = fallback.length ? fallback[0] : available[0];
+    }
   }
   /* NON rimettere `next` in coda: la rotazione si esaurisce e poi si ricostruisce */
   if (getChannelRotationQueue(channelId).length === 0) {
     rotationDateByChannel.set(channelId, todayKey);
-    setChannelRotationQueue(
-      channelId,
-      shuffleArray(expandGameTypesByRotationWeight(cfg, available.filter((t?) => t !== next))),
-    );
+    const rest = available.filter((t?) => t !== next);
+    const { specials, others } = partitionMissingForInject(rest);
+    setChannelRotationQueue(channelId, [
+      ...expandGameTypesByRotationWeight(cfg, specials),
+      ...shuffleArray(expandGameTypesByRotationWeight(cfg, others)),
+    ]);
   }
   await saveRotationState(client, cfg, guildId);
   return next;
 }
 
-async function requeueGameType(client?, cfg?, gameType?) {
+async function requeueGameType(client?, cfg?, gameType?, opts?) {
   if (!gameType) return;
   const available = getAvailableGameTypes(cfg);
   if (!available.includes(gameType)) return;
   const channelId = cfg?.channelId;
   if (!channelId) return;
+  const guildId = await resolveRotationGuildIdAsync(client, cfg, channelId);
+  if (guildId && cfg && !cfg.guildId) cfg.guildId = guildId;
   if (!rotationDateByChannel.get(channelId)) rotationDateByChannel.set(channelId, getRomeDateKey(new Date()));
   const queue = getChannelRotationQueue(channelId).filter((type?) => type !== gameType);
-  queue.push(gameType);
+  if (opts?.head) queue.unshift(gameType);
+  else queue.push(gameType);
   setChannelRotationQueue(channelId, queue);
-  await saveRotationState(client, cfg);
+  await saveRotationState(client, cfg, guildId);
 }
 
 export = {
@@ -480,6 +588,7 @@ export = {
   getAvailableGameTypes,
   loadRotationState,
   saveRotationState,
+  ensureAvailableTypesInQueue,
   getNextGameType,
   requeueGameType,
 };

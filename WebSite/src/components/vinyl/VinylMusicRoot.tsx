@@ -57,7 +57,10 @@ export function VinylMusicRoot() {
   const [hint, setHint] = useState(false);
   const [suppress, setSuppress] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
+  /** Seek di ripresa: dopo il primo PLAYING, non prima (altrimenti VOD lunghe restano in buffer). */
+  const pendingSeekRef = useRef<number | null>(null);
   const trackTitle = resolveVinylYt().title;
 
   useEffect(() => listenSocialPhoneOpen(setPhoneOpen), []);
@@ -138,12 +141,14 @@ export function VinylMusicRoot() {
     const shell = host.current;
     if (!shell) return;
     booting.current = true;
+    if (wantPlay.current) setLoading(true);
     const track = resolveVinylYt();
     const saved = readVinylMusic();
     loadYtApi()
       .then((YT) => {
         if (!host.current) {
           booting.current = false;
+          setLoading(false);
           return;
         }
         /* YT rimpiazza il nodo: non passare mai un ref React diretto */
@@ -177,7 +182,8 @@ export function VinylMusicRoot() {
                 if (dur > 0) setDuration(dur);
                 const sameTrack = !saved.trackId || saved.trackId === track.id;
                 const t = sameTrack ? resumeTimeFromSaved(saved, dur) : 0;
-                if (t > 0.4) e.target.seekTo(t, true);
+                /* Non seek subito: su VOD multi-ora blocca il primo frame. Dopo PLAYING. */
+                pendingSeekRef.current = t > 0.4 ? t : null;
                 if (dur > 0) setSeek(Math.min(1, t / dur));
               } catch {
                 /* ignore */
@@ -187,8 +193,11 @@ export function VinylMusicRoot() {
                 try {
                   e.target.playVideo();
                 } catch {
+                  setLoading(false);
                   setHint(true);
                 }
+              } else {
+                setLoading(false);
               }
               notifyVinylMusic();
             },
@@ -201,16 +210,33 @@ export function VinylMusicRoot() {
                   /* ignore */
                 }
               }
+              if (e.data === YT.PlayerState.BUFFERING && wantPlay.current) {
+                setLoading(true);
+              }
               if (e.data === YT.PlayerState.PLAYING) {
+                const seekTo = pendingSeekRef.current;
+                if (seekTo != null && seekTo > 0.4) {
+                  pendingSeekRef.current = null;
+                  try {
+                    e.target.seekTo(seekTo, true);
+                  } catch {
+                    /* ignore */
+                  }
+                }
                 setOn(true);
+                setLoading(false);
                 setFailed(false);
                 setHint(false);
                 wantPlay.current = true;
                 notifyVinylMusic();
               }
+              if (e.data === YT.PlayerState.PAUSED) {
+                setLoading(false);
+              }
             },
             onError: () => {
               booting.current = false;
+              setLoading(false);
               setFailed(true);
               setOn(false);
               notifyVinylMusic();
@@ -220,6 +246,7 @@ export function VinylMusicRoot() {
       })
       .catch(() => {
         booting.current = false;
+        setLoading(false);
         setFailed(true);
       });
   }, [applyPlayState]);
@@ -230,7 +257,6 @@ export function VinylMusicRoot() {
     setVolumeState(saved.vol);
     wantPlay.current = saved.wantPlay;
     if (saved.wantPlay) setHint(true);
-    // YT iframe solo se già in play (o al prossimo play) — non montarlo idle
     let saveData = false;
     try {
       saveData = Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
@@ -244,7 +270,27 @@ export function VinylMusicRoot() {
       /* ignore */
     }
     if (saved.wantPlay && !saveData && online) ensureYt();
+    /* Warm idle: carica API + player in pausa dopo idle/pointer, senza autoplay. */
+    const timers: number[] = [];
+    let armed = false;
+    const warm = () => {
+      if (saveData || !online || yt.current || booting.current) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      ensureYt();
+    };
+    const armWarm = () => {
+      if (armed || saved.wantPlay) return;
+      armed = true;
+      timers.push(window.setTimeout(warm, 1800));
+    };
+    const onIntent = () => armWarm();
+    window.addEventListener("pointerdown", onIntent, { once: true, passive: true });
+    window.addEventListener("keydown", onIntent, { once: true });
+    timers.push(window.setTimeout(armWarm, 2500));
     return () => {
+      for (const id of timers) window.clearTimeout(id);
+      window.removeEventListener("pointerdown", onIntent);
+      window.removeEventListener("keydown", onIntent);
       try {
         yt.current?.destroy();
       } catch {
@@ -269,11 +315,21 @@ export function VinylMusicRoot() {
         /* ignore */
       }
       setOn(false);
+      setLoading(false);
       notifyVinylMusic();
       return;
     }
     applyPlayState();
-    if (wantPlay.current) setOn(true);
+    /* non forzare on=true: lo fa solo onStateChange PLAYING */
+    if (wantPlay.current && readyRef.current) {
+      try {
+        const st = yt.current?.getPlayerState();
+        if (st === 1) setOn(true);
+        else if (st === 3) setLoading(true);
+      } catch {
+        /* ignore */
+      }
+    }
     notifyVinylMusic();
   }, [suppress, applyPlayState]);
 
@@ -330,8 +386,23 @@ export function VinylMusicRoot() {
   const setPlaying = useCallback(
     (next: boolean) => {
       wantPlay.current = next;
-      setOn(next);
       setHint(false);
+      if (next) {
+        /* UI “in play” solo a audio reale; finché YT parte → loading */
+        if (!readyRef.current || !yt.current) setLoading(true);
+        else {
+          try {
+            const st = yt.current.getPlayerState();
+            if (st !== 1) setLoading(true);
+            else setOn(true);
+          } catch {
+            setLoading(true);
+          }
+        }
+      } else {
+        setLoading(false);
+        setOn(false);
+      }
       ensureYt();
       applyPlayState();
       if (!next) {
@@ -462,7 +533,13 @@ export function VinylMusicRoot() {
           onSeek={seekRatio}
           seekEnabled
           duration={duration}
-          hint={hint && !on ? "Tocca play per riprendere" : null}
+          hint={
+            loading && !on
+              ? "Caricamento…"
+              : hint && !on
+                ? "Tocca play per riprendere"
+                : null
+          }
           failed={failed && !on ? "Musica non disponibile" : null}
         />
       ) : null}

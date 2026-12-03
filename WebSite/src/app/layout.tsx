@@ -98,6 +98,11 @@ export default function RootLayout({
         <link rel="preconnect" href="https://cdn.viniliecaffe.it" />
         {/* WS realtime + eventuali media API: preconnect anche con fetch same-origin */}
         <link rel="preconnect" href="https://api.viniliecaffe.it" crossOrigin="" />
+        {/* BGM giradischi: API + iframe + CDN thumb YouTube (primo play senza cold DNS/TLS) */}
+        <link rel="preconnect" href="https://www.youtube.com" />
+        <link rel="preconnect" href="https://www.youtube-nocookie.com" />
+        <link rel="dns-prefetch" href="https://s.ytimg.com" />
+        <link rel="dns-prefetch" href="https://i.ytimg.com" />
         {/* AdSense: claim account (lo script adsbygoogle parte dopo consenso cookie) */}
         <meta name="google-adsense-account" content={ADSENSE_CLIENT_ID} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
