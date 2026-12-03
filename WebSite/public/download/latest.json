@@ -1,11 +1,11 @@
 {
-  "version": "0.3.1",
-  "notes": "Sistemati i caratteri sbagliati nel nome della finestra e nei menu",
-  "pub_date": "2026-12-03T19:47:35.770Z",
+  "version": "0.4.0",
+  "notes": "Mini lettore con volume e avanzamento, Discord mostra la canzone, modalità gioco, notifiche raggruppate, segnalazione automatica degli errori",
+  "pub_date": "2026-12-03T22:44:39.068Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUVpFTlZseEhZZG55a3ZLdnZ1NzhkZkF0enpQcjlpeGdxY0dLUzNpQTJoOWo5cDZjT2lyU0pjL1Y0aVpRUG9qSXpuakI5ajVQUDBUS1lETjh6R2x4cEFFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MzI3MTg2CWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuMy4xX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjMuMQpIMWpsVSs1dlNXQXN2SXF0alBqK3RweXdLLzRmVjB1RHV2QThzQ2FWNktlZml3L0hWTVdkbjB4R2lZTmpOQlRDQUpVRVRqekRianZBeUJRZ3MxVzJBUT09Cg==",
-      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.3.1_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUWZ6b1A1bVZ4bEMwcVpGQVR0WHBCdUdDQkhnVjczZGxGVkpPbHJPL0F4dVh5ZldFL3JOVi9HL25OTGN0VVFSeElQTGdXWE01elI2TTMydDdvY1plNHc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MzM3Nzg2CWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuNC4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjQuMApFR0Q0Nm83ZzY2Wi8vdTM4QmdubnBUdG1lL1pEZnIwV1hzNFh4UVYwWW1HbzFacktUay9abi9JeWw2VmNwU2orWWF2WFVLQzd6bjVnWVpxek5DdjRDZz09Cg==",
+      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.4.0_x64-setup.exe"
     }
   }
 }

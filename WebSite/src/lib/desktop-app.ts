@@ -7,6 +7,10 @@ type VcDesktop = {
   platform?: string;
   setUnread?: (n: number) => void;
   notify?: (payload: { title?: string; body?: string; path?: string; kind?: string; id?: string }) => void;
+  /** dalla 0.3.2: apre il mini lettore dell'app (finestrella sempre in primo piano) */
+  openMiniPlayer?: () => void;
+  /** dalla 0.4.0: errore grave dell'app dall'ultima apertura (testo) o null */
+  takeCrash?: () => Promise<string | null>;
 };
 
 function bridge(): VcDesktop | null {
@@ -17,6 +21,37 @@ function bridge(): VcDesktop | null {
 
 export function isDesktopApp(): boolean {
   return Boolean(bridge());
+}
+
+/** Se l'app si era chiusa per un errore, lo manda nel log del sito (una volta). */
+export async function desktopReportCrash(report: (kind: string, message: string, detail?: Record<string, unknown>) => void) {
+  const d = bridge();
+  if (typeof d?.takeCrash !== "function") return;
+  try {
+    const testo = await d.takeCrash();
+    if (!testo) return;
+    const w = window as Window & { __vcDesktopVersion?: string; __vcDesktopOs?: string };
+    report("desktop-crash", String(testo).slice(0, 400), { versione: w.__vcDesktopVersion, sistema: w.__vcDesktopOs, completo: testo });
+  } catch {
+    /* ignore */
+  }
+}
+
+/** L'app per computer ha il suo mini lettore? */
+export function desktopHasMiniPlayer(): boolean {
+  return typeof bridge()?.openMiniPlayer === "function";
+}
+
+/** Apre il mini lettore dell'app; false se non c'è (sito nel browser o app vecchia). */
+export function desktopOpenMiniPlayer(): boolean {
+  const d = bridge();
+  if (typeof d?.openMiniPlayer !== "function") return false;
+  try {
+    d.openMiniPlayer();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Pallino con il numero di notifiche non lette sull'icona dell'app (barra delle applicazioni e vicino all'orologio). */

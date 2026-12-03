@@ -12,6 +12,11 @@ pub fn controlla(app: AppHandle, a_mano: bool) {
     if crate::store::da_store() {
         return;
     }
+    /* Linux: si aggiorna da sola solo la versione AppImage (il pacchetto .deb si riscarica dal sito) */
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("APPIMAGE").is_none() {
+        return;
+    }
     tauri::async_runtime::spawn(async move {
         let updater = match app.updater() {
             Ok(u) => u,

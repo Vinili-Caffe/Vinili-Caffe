@@ -1513,6 +1513,9 @@ function readStoredLocale(): Locale | "" {
 function systemLocale(): Locale {
   try {
     const list = navigator.languages?.length ? navigator.languages : [navigator.language];
+    /* community italiana: se l'italiano c'è da qualche parte nella lista, vince lui
+       (Chrome mette spesso l'inglese in cima anche con Windows in italiano) */
+    if (list.some((l) => normalizeLocale(l) === "it")) return "it" as Locale;
     for (const l of list) {
       const n = normalizeLocale(l);
       if (n) return n;

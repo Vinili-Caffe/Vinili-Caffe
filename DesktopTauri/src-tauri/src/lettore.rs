@@ -19,7 +19,7 @@ pub fn apri(app: &AppHandle) {
 fn crea(app: &AppHandle) {
     let Ok(w) = WebviewWindowBuilder::new(app, ETICHETTA, WebviewUrl::App("lettore.html".into()))
         .title("Vinili & Caffè · lettore")
-        .inner_size(340.0, 112.0)
+        .inner_size(400.0, 150.0)
         .resizable(false)
         .decorations(false)
         .always_on_top(true)

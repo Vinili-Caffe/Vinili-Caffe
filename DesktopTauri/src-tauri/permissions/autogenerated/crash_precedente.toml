@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-crash-precedente"
+description = "Enables the crash_precedente command without any pre-configured scope."
+commands.allow = ["crash_precedente"]
+
+[[permission]]
+identifier = "deny-crash-precedente"
+description = "Denies the crash_precedente command without any pre-configured scope."
+commands.deny = ["crash_precedente"]

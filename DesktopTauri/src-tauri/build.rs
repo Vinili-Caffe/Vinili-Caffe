@@ -11,7 +11,10 @@ fn main() {
             "media_stato",
             "media_toggle",
             "apri_app",
+            "apri_lettore",
             "lettore_chiudi",
+            "media_volume",
+            "crash_precedente",
         ]),
     ))
     .expect("build di Tauri");

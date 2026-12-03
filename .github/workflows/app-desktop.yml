@@ -61,9 +61,19 @@ jobs:
 
       - run: npm ci
 
-      # gli aggiornamenti automatici per ora sono solo per Windows (firmati in locale): qui niente file di aggiornamento
+      # aggiornamenti automatici: Mac e Linux firmati qui con la chiave nei «secrets» del repository
+      # (TAURI_SIGNING_PRIVATE_KEY); Windows è firmato in locale. Senza chiave: build senza aggiornamenti.
       - name: Build
-        run: npx tauri build ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ "${{ matrix.platform }}" != "windows-latest" ] && [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            npx tauri build ${{ matrix.args }}
+          else
+            npx tauri build ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          fi
 
       # nomi fissi (senza versione): il sito li linka sempre uguali
       - name: Nomi fissi
@@ -74,6 +84,28 @@ jobs:
           find src-tauri/target -path '*release/bundle/dmg/*' -name '*.dmg' -exec cp {} "../pronti/Vinili-e-Caffe-${{ matrix.nome }}.dmg" \;
           find src-tauri/target -path '*release/bundle/deb/*' -name '*.deb' -exec cp {} "../pronti/Vinili-e-Caffe-${{ matrix.nome }}.deb" \;
           find src-tauri/target -path '*release/bundle/appimage/*' -name '*.AppImage' -exec cp {} "../pronti/Vinili-e-Caffe-${{ matrix.nome }}.AppImage" \;
+          # file per gli aggiornamenti automatici (solo se la build li ha firmati)
+          find src-tauri/target -path '*release/bundle/appimage/*' -name '*.AppImage.sig' -exec cp {} "../pronti/Vinili-e-Caffe-${{ matrix.nome }}.AppImage.sig" \;
+          find src-tauri/target -path '*release/bundle/macos/*' -name '*.app.tar.gz' -exec cp {} "../pronti/Vinili-e-Caffe-${{ matrix.nome }}.app.tar.gz" \;
+          find src-tauri/target -path '*release/bundle/macos/*' -name '*.app.tar.gz.sig' -exec cp {} "../pronti/Vinili-e-Caffe-${{ matrix.nome }}.app.tar.gz.sig" \;
+          node -e '
+            const fs = require("fs");
+            const nome = process.argv[1], tag = process.argv[2];
+            const conf = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8"));
+            const piatt = { "Mac-Apple": ["darwin-aarch64", ".app.tar.gz"], "Mac-Intel": ["darwin-x86_64", ".app.tar.gz"], "Linux": ["linux-x86_64", ".AppImage"] }[nome];
+            if (!piatt) process.exit(0);
+            const file = `Vinili-e-Caffe-${nome}${piatt[1]}`;
+            const sig = `../pronti/${file}.sig`;
+            if (!fs.existsSync(sig)) { console.log("niente firma: niente aggiornamento automatico per", nome); process.exit(0); }
+            const json = {
+              version: conf.version,
+              notes: `Vinili & Caffè ${conf.version}`,
+              pub_date: new Date().toISOString(),
+              platforms: { [piatt[0]]: { signature: fs.readFileSync(sig, "utf8").trim(), url: `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/${tag}/${file}` } },
+            };
+            fs.writeFileSync(`../pronti/latest-${piatt[0]}.json`, JSON.stringify(json, null, 2));
+            console.log("aggiornamento pronto:", piatt[0]);
+          ' "${{ matrix.nome }}" "${{ github.ref_name }}"
           ls -la ../pronti
 
       - uses: actions/upload-artifact@v4

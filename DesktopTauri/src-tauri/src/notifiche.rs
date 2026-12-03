@@ -17,6 +17,12 @@ pub fn mostra(app: &AppHandle, title: &str, body: &str, path: &str, kind: &str, 
     let title: String = title.chars().take(120).collect();
     let body: String = body.chars().take(300).collect();
 
+    /* modalità gioco: gioco a schermo intero, presentazione o «occupato» → niente finestrella né suono
+       (la notifica resta nella campanella del sito e la ritrovi dopo) */
+    if utente_occupato() {
+        return;
+    }
+
     #[cfg(windows)]
     {
         let suoni = pref.suoni && !pref.in_silenzio();
@@ -27,6 +33,18 @@ pub fn mostra(app: &AppHandle, title: &str, body: &str, path: &str, kind: &str, 
     let _ = (path, id);
     use tauri_plugin_notification::NotificationExt;
     let _ = app.notification().builder().title(title).body(body).show();
+}
+
+/// Gioco a schermo intero, presentazione o app «occupata» (lo dice Windows).
+fn utente_occupato() -> bool {
+    #[cfg(windows)]
+    {
+        use windows::Win32::UI::Shell::{SHQueryUserNotificationState, QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN};
+        if let Ok(s) = unsafe { SHQueryUserNotificationState() } {
+            return s == QUNS_BUSY || s == QUNS_RUNNING_D3D_FULL_SCREEN || s == QUNS_PRESENTATION_MODE;
+        }
+    }
+    false
 }
 
 #[cfg(windows)]

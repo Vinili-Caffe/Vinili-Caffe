@@ -23,6 +23,9 @@ import { EVENTO_CHROME_BYPASS } from "@/lib/evento-starwars";
 import { GuildMentionsProvider } from "./GuildMentionsProvider";
 import { isDiscordActivity } from "@/lib/discordActivity";
 import { markNavigation } from "@/lib/device-fx";
+import { desktopReportCrash } from "@/lib/desktop-app";
+import { reportSiteEvent } from "@/lib/site-report";
+import { CommandPalette } from "./CommandPalette";
 import { useSitePathname } from "@/lib/locale-path";
 
 const CookieConsent = dynamic(() => import("./CookieConsent").then((m) => m.CookieConsent), { ssr: false });
@@ -71,6 +74,8 @@ export function ShellRoot({ children }: { children: ReactNode }) {
   const [activityHost, setActivityHost] = useState(false);
   useEffect(() => {
     setActivityHost(isDiscordActivity());
+    /* app per computer: errore grave dell'ultima volta → log del sito */
+    void desktopReportCrash(reportSiteEvent);
     /* indietro/avanti del browser: anche quello è un cambio pagina */
     window.addEventListener("popstate", markNavigation, { capture: true });
     return () => window.removeEventListener("popstate", markNavigation, { capture: true });
@@ -137,6 +142,8 @@ export function ShellRoot({ children }: { children: ReactNode }) {
                     {/* easter egg: "It's time" 1×/giorno alla prima pagina, poi stop */}
                     {!evento && !bare ? <ItsTimeIntro /> : null}
                     {!activity ? <SiteEffects /> : null}
+                    {/* ricerca veloce Ctrl+K */}
+                    {!activity ? <CommandPalette /> : null}
                   </EventoChromeProvider>
                 ) : null}
               </ViewAsProvider>

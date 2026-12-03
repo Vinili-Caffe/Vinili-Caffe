@@ -13,6 +13,8 @@ const SITE: &str = "https://www.viniliecaffe.it";
 
 pub enum Msg {
     Pagina { titolo: String, percorso: String },
+    /// musica del sito: titolo del brano e se sta suonando
+    Musica { titolo: String, suona: bool },
     Spegni,
 }
 
@@ -49,6 +51,7 @@ fn ciclo(rx: Receiver<Msg>) {
     let mut client: Option<DiscordIpcClient> = None;
     let mut ultimo_tentativo: Option<Instant> = None;
     let mut ultima: Option<(String, String)> = None;
+    let mut in_ascolto: Option<String> = None;
     loop {
         let msg = match rx.recv_timeout(Duration::from_secs(30)) {
             Ok(m) => Some(m),
@@ -65,6 +68,12 @@ fn ciclo(rx: Receiver<Msg>) {
                 continue;
             }
             Some(Msg::Pagina { titolo, percorso }) => ultima = Some((titolo, percorso)),
+            Some(Msg::Musica { titolo, suona }) => {
+                in_ascolto = if suona && !titolo.trim().is_empty() { Some(titolo) } else { None };
+                if ultima.is_none() {
+                    ultima = Some((String::new(), "/".to_string()));
+                }
+            }
             None => {}
         }
         let Some((titolo, percorso)) = ultima.clone() else {
@@ -99,9 +108,15 @@ fn ciclo(rx: Receiver<Msg>) {
                 "/"
             }
         );
+        /* se la musica suona: «🎵 Ascolta: …» e sotto la pagina */
+        let dettagli = match &in_ascolto {
+            Some(t) => format!("🎵 Ascolta: {}", t.chars().take(110).collect::<String>()),
+            None => "Su Vinili & Caffè".to_string(),
+        };
+        let stato = if in_ascolto.is_some() { format!("Su Vinili & Caffè · {pagina}") } else { pagina.clone() };
         let attivita = activity::Activity::new()
-            .details("Su Vinili & Caffè")
-            .state(&pagina)
+            .details(&dettagli)
+            .state(&stato)
             .timestamps(activity::Timestamps::new().start(inizio))
             .assets(
                 activity::Assets::new()

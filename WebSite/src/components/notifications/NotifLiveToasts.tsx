@@ -108,6 +108,24 @@ export function NotifLiveToasts() {
        ogni notifica nuova diventa anche una notifica di Windows */
     const desktopAlert = (list: SiteNotification[]) => {
       if (!isDesktopApp() || !desktopWindowAway()) return;
+      /* tante insieme: una sola notifica riassuntiva invece di una raffica */
+      if (list.length >= 3) {
+        const labels = [
+          ...new Set(
+            list.map((n) => {
+              const kindKey = kindLabelKey(String(n.kind));
+              return (kindKey ? tRef.current(kindKey) : null) || KIND_LABEL[String(n.kind)] || "Notifica";
+            }),
+          ),
+        ].slice(0, 4);
+        desktopNotify(
+          `${list.length} nuove notifiche`,
+          labels.join(" · "),
+          page("/notifications/"),
+          String(list[0]?.kind || ""),
+        );
+        return;
+      }
       for (const n of list.slice(0, MAX_TOASTS)) {
         const kindKey = kindLabelKey(String(n.kind));
         const label = (kindKey ? tRef.current(kindKey) : null) || KIND_LABEL[String(n.kind)] || "Notifica";

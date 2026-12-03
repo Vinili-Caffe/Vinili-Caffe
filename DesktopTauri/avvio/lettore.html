@@ -26,8 +26,8 @@
       .disco {
         position: relative;
         flex: none;
-        width: 76px;
-        height: 76px;
+        width: 112px;
+        height: 112px;
         border-radius: 50%;
         background: repeating-radial-gradient(circle, #151110 0 2px, #1d1715 2px 4px);
         box-shadow: 0 0 26px rgba(217, 154, 91, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
@@ -91,8 +91,45 @@
       }
       .tasti {
         display: flex;
+        align-items: center;
         gap: 8px;
         margin-top: 8px;
+      }
+      .barra {
+        margin-top: 7px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(244, 233, 216, 0.1);
+        overflow: hidden;
+      }
+      .barra > i {
+        display: block;
+        height: 100%;
+        width: 0;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #d99a5b, #c2603f);
+        box-shadow: 0 0 10px rgba(217, 154, 91, 0.6);
+        transition: width 0.9s linear;
+      }
+      .tempi {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 3px;
+        font-size: 10px;
+        color: rgba(244, 233, 216, 0.45);
+        font-variant-numeric: tabular-nums;
+      }
+      .vol {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+        color: rgba(244, 233, 216, 0.6);
+      }
+      .vol input {
+        width: 78px;
+        accent-color: #d99a5b;
+        cursor: pointer;
       }
       button {
         border: 0;
@@ -150,9 +187,15 @@
       <p class="k" data-tauri-drag-region>Vinili &amp; Caffè</p>
       <p class="titolo" id="titolo" data-tauri-drag-region>Nessuna musica</p>
       <p class="artista" id="artista" data-tauri-drag-region>Avvia la musica dal sito</p>
+      <div class="barra" data-tauri-drag-region><i id="avanz"></i></div>
+      <div class="tempi" data-tauri-drag-region><span id="ora">0:00</span><span id="durata">—:—</span></div>
       <div class="tasti">
         <button class="play" id="play" title="Play / pausa" aria-label="Play / pausa"></button>
         <button class="apri" id="apri">Apri l'app</button>
+        <label class="vol" title="Volume">
+          <svg viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2zM11 5.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          <input id="volume" type="range" min="0" max="100" step="1" value="50" aria-label="Volume" />
+        </label>
       </div>
     </div>
     <button class="chiudi" id="chiudi" title="Chiudi" aria-label="Chiudi">✕</button>
@@ -161,8 +204,20 @@
       const inv = (c, a) => T.core.invoke(c, a || {}).catch(() => null);
       const PLAY = '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>';
       const PAUSA = '<svg viewBox="0 0 16 16"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>';
+      const mmss = (sec) => {
+        sec = Math.max(0, Math.floor(sec || 0));
+        const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = String(sec % 60).padStart(2, "0");
+        return h ? h + ":" + String(m).padStart(2, "0") + ":" + x : m + ":" + x;
+      };
+      let trascinaVol = false;
       function mostra(s) {
         s = s || {};
+        const dur = Number(s.durata) || 0;
+        const av = Math.min(1, Math.max(0, Number(s.avanzamento) || 0));
+        document.getElementById("avanz").style.width = (av * 100).toFixed(1) + "%";
+        document.getElementById("ora").textContent = dur ? mmss(av * dur) : "0:00";
+        document.getElementById("durata").textContent = dur ? mmss(dur) : "—:—";
+        if (!trascinaVol && typeof s.volume === "number") document.getElementById("volume").value = String(Math.round(s.volume * 100));
         const c = !!s.titolo;
         document.getElementById("titolo").textContent = c ? s.titolo : "Nessuna musica";
         document.getElementById("artista").textContent = c ? s.artista || "Vinili & Caffè" : "Avvia la musica dal sito";
@@ -173,6 +228,10 @@
       document.getElementById("play").addEventListener("click", () => inv("media_toggle"));
       document.getElementById("apri").addEventListener("click", () => inv("apri_app"));
       document.getElementById("chiudi").addEventListener("click", () => inv("lettore_chiudi"));
+      const vol = document.getElementById("volume");
+      vol.addEventListener("pointerdown", () => (trascinaVol = true));
+      vol.addEventListener("pointerup", () => setTimeout(() => (trascinaVol = false), 1500));
+      vol.addEventListener("input", () => inv("media_volume", { volume: Number(vol.value) / 100 }));
       T.event.listen("vc-musica", (e) => mostra(e.payload));
       inv("media_stato").then(mostra);
     </script>

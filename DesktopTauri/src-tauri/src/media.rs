@@ -14,6 +14,12 @@ pub struct StatoMusica {
     pub artista: String,
     pub suona: bool,
     pub copertina: String,
+    /// 0…1
+    pub volume: f64,
+    /// 0…1 del brano
+    pub avanzamento: f64,
+    /// secondi
+    pub durata: f64,
 }
 
 static STATO: Mutex<Option<StatoMusica>> = Mutex::new(None);
@@ -28,6 +34,11 @@ pub fn aggiorna(app: &AppHandle, s: StatoMusica) {
         let mut g = STATO.lock().unwrap();
         if g.as_ref() == Some(&s) {
             return;
+        }
+        /* Discord: solo quando cambiano titolo o play/pausa (non a ogni secondo di avanzamento) */
+        let prima = g.as_ref().map(|p| (p.titolo.clone(), p.suona));
+        if prima != Some((s.titolo.clone(), s.suona)) {
+            crate::presenza_musica(app, &s.titolo, s.suona);
         }
         *g = Some(s.clone());
     }

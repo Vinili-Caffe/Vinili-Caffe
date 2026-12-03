@@ -70,7 +70,10 @@ const BRIDGE_JS: &str = r#"
     notify: function (p) {
       p = p && typeof p === "object" ? p : {};
       call("notify", { title: String(p.title || "Vinili & Caffè"), body: String(p.body || ""), path: String(p.path || ""), kind: String(p.kind || ""), id: String(p.id || "") });
-    }
+    },
+    openMiniPlayer: function () { call("apri_lettore"); },
+    /* errore grave dell'app dall'ultima volta (testo o null): il sito lo manda nel log */
+    takeCrash: function () { var c = core(); return c ? c.invoke("crash_precedente").catch(function () { return null; }) : Promise.resolve(null); }
   };
   /* link con target=_blank e window.open: il sito resta qui, il resto si apre nel browser */
   document.addEventListener("click", function (e) {
@@ -113,7 +116,9 @@ const BRIDGE_JS: &str = r#"
     var m = ms.metadata;
     var art = "";
     try { if (m && m.artwork && m.artwork.length) art = String(m.artwork[0].src || ""); } catch (e) {}
-    var p = { title: m ? String(m.title || "") : "", artist: m ? String(m.artist || "") : "", playing: ms.playbackState === "playing", artwork: art };
+    var vm = window.__vcMusic || {};
+    var p = { title: m ? String(m.title || "") : "", artist: m ? String(m.artist || "") : "", playing: ms.playbackState === "playing", artwork: art,
+      volume: Math.round((Number(vm.volume) || 0) * 100) / 100, seek: Math.round((Number(vm.seek) || 0) * 1000) / 1000, duration: Math.round(Number(vm.duration) || 0) };
     var key = JSON.stringify(p);
     if (key === lastMedia) return;
     lastMedia = key;
@@ -315,6 +320,11 @@ fn set_unread(app: AppHandle, n: u32) {
                 None
             });
         }
+        /* Mac (icona nel Dock) e Linux: il numero sull'icona */
+        #[cfg(not(windows))]
+        if n != before {
+            let _ = w.set_badge_count(if n > 0 { Some(n as i64) } else { None });
+        }
         if n > before && !w.is_focused().unwrap_or(false) {
             let _ = w.request_user_attention(Some(UserAttentionType::Informational));
         }
@@ -342,7 +352,17 @@ fn notify(
 }
 
 #[tauri::command]
-fn media_state(app: AppHandle, title: String, artist: String, playing: bool, artwork: String) {
+#[allow(clippy::too_many_arguments)]
+fn media_state(
+    app: AppHandle,
+    title: String,
+    artist: String,
+    playing: bool,
+    artwork: String,
+    volume: Option<f64>,
+    seek: Option<f64>,
+    duration: Option<f64>,
+) {
     let t: String = title.chars().take(200).collect();
     let a: String = artist.chars().take(200).collect();
     let c = if artwork.starts_with("https://") && artwork.len() < 600 {
@@ -357,8 +377,48 @@ fn media_state(app: AppHandle, title: String, artist: String, playing: bool, art
             artista: a,
             suona: playing,
             copertina: c,
+            volume: volume.unwrap_or(0.0).clamp(0.0, 1.0),
+            avanzamento: seek.unwrap_or(0.0).clamp(0.0, 1.0),
+            durata: duration.unwrap_or(0.0).max(0.0),
         },
     );
+}
+
+/// Discord: la canzone che suona (se l'utente ha lasciato acceso «Mostra su Discord»).
+pub(crate) fn presenza_musica(app: &AppHandle, titolo: &str, suona: bool) {
+    if !preferenze::leggi(app).discord {
+        return;
+    }
+    if let Some(p) = app.try_state::<presenza::Presenza>() {
+        let _ = p.0.lock().unwrap().send(presenza::Msg::Musica {
+            titolo: titolo.to_string(),
+            suona,
+        });
+    }
+}
+
+/// Volume dal mini lettore (0…1) → barra musica del sito.
+#[tauri::command]
+fn media_volume(app: AppHandle, volume: f64) {
+    let v = if volume.is_finite() { volume.clamp(0.0, 1.0) } else { return };
+    if let Some(w) = main_window(&app) {
+        let _ = w.eval(&format!(
+            "window.dispatchEvent(new CustomEvent('vc-desktop-media',{{detail:{{type:'volume',value:{v}}}}}))"
+        ));
+    }
+}
+
+fn file_crash(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path().app_config_dir().ok().map(|d| d.join("ultimo-errore.txt"))
+}
+
+/// Errore grave dell'ultima volta (scritto quando l'app si è chiusa per un errore): lo legge e lo cancella.
+#[tauri::command]
+fn crash_precedente(app: AppHandle) -> Option<String> {
+    let f = file_crash(&app)?;
+    let t = std::fs::read_to_string(&f).ok()?;
+    let _ = std::fs::remove_file(&f);
+    Some(t.chars().take(1500).collect())
 }
 
 #[tauri::command]
@@ -374,6 +434,12 @@ fn media_toggle(app: AppHandle) {
 #[tauri::command]
 fn apri_app(app: AppHandle) {
     show_main(&app);
+}
+
+/// Tasto «mini lettore» della barra musica del sito.
+#[tauri::command]
+fn apri_lettore(app: AppHandle) {
+    lettore::apri(&app);
 }
 
 #[tauri::command]
@@ -643,6 +709,11 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .background_color(tauri::window::Color(0x0e, 0x09, 0x06, 0xff))
         .visible(!std::env::args().any(|a| a == "--nascosta"))
         .initialization_script(BRIDGE_JS)
+        .initialization_script(format!(
+            "window.__vcDesktopVersion={:?};window.__vcDesktopOs={:?};",
+            app.package_info().version.to_string(),
+            std::env::consts::OS
+        ))
         .on_navigation(move |u| {
             if is_inside(u) {
                 return true;
@@ -697,11 +768,31 @@ pub fn run() {
             media_stato,
             media_toggle,
             apri_app,
-            lettore_chiudi
+            apri_lettore,
+            lettore_chiudi,
+            media_volume,
+            crash_precedente
         ])
         .setup(|app| {
             let handle = app.handle().clone();
             app.manage(StatoPreferenze(Mutex::new(preferenze::carica(&handle))));
+            /* errore grave: si scrive su file (versione, sistema, punto del codice) e alla prossima apertura
+               il sito lo manda nel log, così si vede senza aspettare che qualcuno lo segnali */
+            if let Some(f) = file_crash(&handle) {
+                let versione = handle.package_info().version.to_string();
+                std::panic::set_hook(Box::new(move |info| {
+                    let testo = format!(
+                        "versione {versione} · {} {} · {}",
+                        std::env::consts::OS,
+                        std::env::consts::ARCH,
+                        info.to_string().chars().take(1200).collect::<String>()
+                    );
+                    if let Some(d) = f.parent() {
+                        let _ = std::fs::create_dir_all(d);
+                    }
+                    let _ = std::fs::write(&f, testo);
+                }));
+            }
             create_main_window(&handle)?;
             /* barra delle applicazioni: tasti sotto l'anteprima e menu col tasto destro */
             barra::installa(&handle);

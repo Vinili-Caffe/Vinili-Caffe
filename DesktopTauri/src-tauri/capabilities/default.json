@@ -17,6 +17,8 @@
     "allow-notify",
     "allow-open-external",
     "allow-set-activity",
-    "allow-media-state"
+    "allow-media-state",
+    "allow-apri-lettore",
+    "allow-crash-precedente"
   ]
 }

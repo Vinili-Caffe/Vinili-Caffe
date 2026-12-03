@@ -72,9 +72,20 @@ export function MusicDock({
   /* app per computer: scorciatoia Ctrl+Alt+M e voce «Musica» del menu vicino all'orologio */
   const toggleRef = useRef(onToggle);
   toggleRef.current = onToggle;
+  const volumeFnRef = useRef(onVolume);
+  volumeFnRef.current = onVolume;
+  /* stato per il mini lettore dell'app (volume e avanzamento; titolo e play arrivano dalla Media Session) */
+  useEffect(() => {
+    (window as Window & { __vcMusic?: { volume: number; seek: number; duration: number } }).__vcMusic = { volume, seek, duration };
+  }, [volume, seek, duration]);
   useEffect(() => {
     const onMedia = (e: Event) => {
-      if ((e as CustomEvent).detail === "toggle") toggleRef.current();
+      const d = (e as CustomEvent).detail;
+      if (d === "toggle") toggleRef.current();
+      /* volume dal mini lettore dell'app */
+      else if (d && typeof d === "object" && d.type === "volume" && Number.isFinite(Number(d.value))) {
+        volumeFnRef.current(Math.min(1, Math.max(0, Number(d.value))));
+      }
     };
     window.addEventListener("vc-desktop-media", onMedia);
     return () => window.removeEventListener("vc-desktop-media", onMedia);

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Pause, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { desktopHasMiniPlayer, desktopOpenMiniPlayer } from "@/lib/desktop-app";
 
 type DocPip = {
   requestWindow: (opts?: { width?: number; height?: number }) => Promise<Window>;
@@ -45,9 +46,11 @@ function copyStyles(target: Window) {
 export function usePipPlayer() {
   const [win, setWin] = useState<Window | null>(null);
   const [supported, setSupported] = useState(false);
-  useEffect(() => setSupported(Boolean(docPip())), []);
+  useEffect(() => setSupported(desktopHasMiniPlayer() || Boolean(docPip())), []);
 
   const open = useCallback(async () => {
+    /* app per computer: il suo mini lettore (la finestrella del browser lì non si apre) */
+    if (desktopOpenMiniPlayer()) return;
     const api = docPip();
     if (!api) return;
     if (api.window) {
@@ -60,8 +63,10 @@ export function usePipPlayer() {
       w.document.title = "Vinili & Caffè";
       w.addEventListener("pagehide", () => setWin(null), { once: true });
       setWin(w);
-    } catch {
-      /* rifiutato o non disponibile */
+    } catch (err) {
+      /* il browser dice di saperlo fare ma poi rifiuta (es. dentro l'app vecchia): via il tasto invece di non fare niente */
+      console.warn("[mini lettore] finestra non disponibile:", err);
+      setSupported(false);
     }
   }, []);
 

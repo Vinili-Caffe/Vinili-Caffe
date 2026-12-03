@@ -7,5 +7,12 @@
         "desktopTemplate": "linux/vinili-e-caffe.desktop"
       }
     }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/Vinili-Caffe/Vinili-Caffe/releases/latest/download/latest-{{target}}-{{arch}}.json"
+      ]
+    }
   }
 }
