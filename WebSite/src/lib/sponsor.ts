@@ -15,6 +15,17 @@ export const CHANNEL = {
   ],
 };
 
+export const BLOG = {
+  title: "Post nel blog",
+  badge: "Novità",
+  text: "Un post tutto tuo nel blog del server, con un ping @everyone per farlo arrivare a tutti.",
+  durations: [
+    { days: 7, ping1: 2.5, ping2: 5 },
+    { days: 14, ping1: 4.5, ping2: 6 },
+    { days: 30, ping1: 8.5, ping2: 9.5 },
+  ],
+};
+
 export const WEBSITE = {
   title: "Sito web",
   badge: "Novità",

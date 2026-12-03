@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Eye, Globe, Hash, Info, Minus, MousePointerClick, Percent, Plus, Radio, Ticket, Users, Wallet } from "lucide-react";
+import { Check, Eye, Globe, Hash, Info, Minus, MousePointerClick, Newspaper, Percent, Plus, Radio, Ticket, Users, Wallet } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
 import { RichText } from "@/components/RichText";
 import { SmartLink } from "@/components/SmartLink";
-import { CHANNEL, EVENTS, EXTRA_PING, REQUIREMENTS, SPONSOR_PAYPAL, WEBSITE, eur } from "@/lib/sponsor";
+import { BLOG, CHANNEL, EVENTS, EXTRA_PING, REQUIREMENTS, SPONSOR_PAYPAL, WEBSITE, eur } from "@/lib/sponsor";
 import { loadSiteAnalytics, type SiteAnalytics } from "@/lib/siteAnalytics";
 import { page } from "@/lib/site";
 import { cn } from "@/lib/cn";
@@ -14,10 +14,11 @@ import { Disclosure } from "@/components/ui/Disclosure";
 import { PromoBanner, PromoInline } from "@/components/promo/Promo";
 import { promoPrice, usePromo } from "@/lib/promo";
 
-type Kind = "channel" | "website" | "events";
+type Kind = "channel" | "blog" | "website" | "events";
 
 const KINDS: { id: Kind; title: string; short: string; badge: string; text: string; icon: React.ReactNode }[] = [
   { id: "channel", title: CHANNEL.title, short: "Canale privato", badge: CHANNEL.badge, text: CHANNEL.text, icon: <Hash /> },
+  { id: "blog", title: BLOG.title, short: "Blog", badge: BLOG.badge, text: BLOG.text, icon: <Newspaper /> },
   { id: "website", title: WEBSITE.title, short: WEBSITE.title, badge: WEBSITE.badge, text: WEBSITE.text, icon: <Globe /> },
   { id: "events", title: EVENTS.title, short: EVENTS.title, badge: EVENTS.badge, text: EVENTS.text, icon: <Radio /> },
 ];
@@ -73,13 +74,16 @@ export function SponsorBoard() {
   if (kind === "channel") {
     const d = CHANNEL.durations.find((x) => x.days === days)!;
     lines.push({ label: `Canale privato · ${days} giorni · ${pings} ping @everyone`, price: pings === 1 ? d.ping1 : d.ping2 });
+  } else if (kind === "blog") {
+    const d = BLOG.durations.find((x) => x.days === days)!;
+    lines.push({ label: `Post nel blog · ${days} giorni · ${pings} ping @everyone`, price: pings === 1 ? d.ping1 : d.ping2 });
   } else if (kind === "website") {
     const d = WEBSITE.durations.find((x) => x.days === days)!;
     lines.push({ label: `Vetrina sul sito + annuncio · ${days} giorni`, price: d.price });
   } else {
     lines.push({ label: `Passaggio promozionale ×${passes}`, price: EVENTS.price * passes });
   }
-  if (kind !== "events" && extra > 0) lines.push({ label: `Ping @everyone aggiuntivi ×${extra}`, price: EXTRA_PING * extra });
+  if ((kind === "channel" || kind === "website") && extra > 0) lines.push({ label: `Ping @everyone aggiuntivi ×${extra}`, price: EXTRA_PING * extra });
   const subtotal = lines.reduce((s, l) => s + l.price, 0);
   const total = promoPrice(subtotal, promo);
 
@@ -101,7 +105,7 @@ export function SponsorBoard() {
         <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
           <div className="rounded-3xl bg-gradient-to-br from-mocha/70 to-roast p-7 ring-1 ring-sand/15">
             <p className="font-display text-2xl font-semibold leading-snug">Con una sponsorizzazione presenti il tuo server ai membri di Vinili & Caffè, in cambio di un compenso.</p>
-            <p className="mt-3 text-crema/60">Hai tre spazi a disposizione: un canale tutto tuo, il sito e le attività in vocale con la community.</p>
+            <p className="mt-3 text-crema/60">Hai quattro spazi a disposizione: un canale tutto tuo, un post nel blog del server, il sito e le attività in vocale con la community.</p>
           </div>
           <div className="rounded-3xl bg-gradient-to-b from-caramel/[0.12] via-roast/90 to-roast p-7 ring-1 ring-sand/15">
             <p className="text-xs font-semibold uppercase tracking-[0.3em] text-caramel">Requisiti</p>
@@ -128,7 +132,7 @@ export function SponsorBoard() {
 
         <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
           <div className="space-y-6">
-            <div role="radiogroup" aria-label="Formato" className="grid grid-cols-3 gap-2 sm:gap-3">
+            <div role="radiogroup" aria-label="Formato" className="grid grid-cols-2 gap-2 sm:gap-3">
               {KINDS.map((k) => {
                 const on = k.id === kind;
                 return (
@@ -179,7 +183,7 @@ export function SponsorBoard() {
                         ))}
                       </div>
                     </div>
-                    {kind === "channel" && (
+                    {(kind === "channel" || kind === "blog") && (
                       <div>
                         <p className="mb-2.5 text-sm font-semibold text-crema/60">Ping @everyone inclusi</p>
                         <div className="flex flex-wrap gap-2">
@@ -191,12 +195,19 @@ export function SponsorBoard() {
                         </div>
                       </div>
                     )}
+                    {kind === "blog" ? (
+                      <p className="flex gap-2.5 rounded-2xl bg-caramel/[0.08] px-4 py-3 text-sm leading-relaxed text-crema/65 ring-1 ring-caramel/20">
+                        <Newspaper className="mt-0.5 size-4 shrink-0 text-caramel" />
+                        <span>Il post esce nel blog con il tuo testo e le tue immagini: con due ping, il secondo arriva qualche giorno dopo per ricordarlo a tutti. Finito il periodo, il post viene tolto.</span>
+                      </p>
+                    ) : (
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <p className="text-sm font-semibold text-crema/60">
                         Ping @everyone aggiuntivi <span className="font-normal text-crema/40">· <PromoInline value={EXTRA_PING} /> l&apos;uno</span>
                       </p>
                       <Stepper value={extra} set={setExtra} />
                     </div>
+                    )}
                   </>
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -228,6 +239,27 @@ export function SponsorBoard() {
                       <span className="text-right">×2 ping</span>
                     </div>
                     {CHANNEL.durations.map((d) => (
+                      <div key={d.days} className="grid grid-cols-[1fr_6.5rem_6.5rem] gap-x-2 border-t border-sand/8 py-2.5">
+                        <span className="text-crema/75">{d.days} giorni</span>
+                        <span className="text-right"><PromoInline value={d.ping1} className="font-semibold text-sand" /></span>
+                        <span className="text-right"><PromoInline value={d.ping2} className="font-semibold text-sand" /></span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="overflow-hidden rounded-2xl bg-espresso/40 ring-1 ring-sand/10">
+                  <div className="flex items-center gap-2 border-b border-sand/10 px-4 py-3">
+                    <Newspaper className="size-4 text-caramel" />
+                    <p className="text-sm font-semibold text-crema">{BLOG.title}</p>
+                  </div>
+                  <div className="px-4 py-1 text-sm lining-nums">
+                    <div className="grid grid-cols-[1fr_6.5rem_6.5rem] gap-x-2 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-crema/35">
+                      <span>Durata</span>
+                      <span className="text-right">×1 ping</span>
+                      <span className="text-right">×2 ping</span>
+                    </div>
+                    {BLOG.durations.map((d) => (
                       <div key={d.days} className="grid grid-cols-[1fr_6.5rem_6.5rem] gap-x-2 border-t border-sand/8 py-2.5">
                         <span className="text-crema/75">{d.days} giorni</span>
                         <span className="text-right"><PromoInline value={d.ping1} className="font-semibold text-sand" /></span>
