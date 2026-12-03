@@ -1,7 +1,9 @@
 # App per computer (DesktopTauri): installabili per Mac e Linux (e Windows come controllo), costruiti da GitHub.
 # Parte da sola con un tag di versione dell'app (es. app-v0.3.0), oppure a mano da GitHub → Actions →
 # «App per computer» → Run workflow.
-# Gli installabili si scaricano dagli «Artifacts» in fondo alla pagina del lancio.
+# Con il tag, i file per Mac e Linux vanno da soli nella pagina «Releases» del progetto (pubblica, niente accesso):
+# il sito punta a releases/latest/download/<nome fisso>, quindi dà sempre l'ultima versione senza toccare niente.
+# Windows qui è solo un controllo: l'installabile del sito è quello firmato in locale (aggiornamenti automatici).
 # Mac: non firmata (senza account Apple Developer al primo avvio va aperta col tasto destro → Apri).
 name: App per computer
 
@@ -20,12 +22,15 @@ jobs:
           - platform: macos-latest
             label: mac-apple-silicon
             args: --target aarch64-apple-darwin --bundles app,dmg
+            nome: Mac-Apple
           - platform: macos-latest
             label: mac-intel
             args: --target x86_64-apple-darwin --bundles app,dmg
+            nome: Mac-Intel
           - platform: ubuntu-22.04
             label: linux
             args: --bundles deb,appimage
+            nome: Linux
           - platform: windows-latest
             label: windows
             args: --bundles nsis
@@ -60,12 +65,41 @@ jobs:
       - name: Build
         run: npx tauri build ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
 
+      # nomi fissi (senza versione): il sito li linka sempre uguali
+      - name: Nomi fissi
+        if: matrix.platform != 'windows-latest'
+        shell: bash
+        run: |
+          mkdir -p ../pronti
+          find src-tauri/target -path '*release/bundle/dmg/*' -name '*.dmg' -exec cp {} "../pronti/Vinili-e-Caffe-${{ matrix.nome }}.dmg" \;
+          find src-tauri/target -path '*release/bundle/deb/*' -name '*.deb' -exec cp {} "../pronti/Vinili-e-Caffe-${{ matrix.nome }}.deb" \;
+          find src-tauri/target -path '*release/bundle/appimage/*' -name '*.AppImage' -exec cp {} "../pronti/Vinili-e-Caffe-${{ matrix.nome }}.AppImage" \;
+          ls -la ../pronti
+
       - uses: actions/upload-artifact@v4
+        if: matrix.platform != 'windows-latest'
         with:
           name: vinili-e-caffe-${{ matrix.label }}
-          path: |
-            DesktopTauri/src-tauri/target/**/release/bundle/dmg/*.dmg
-            DesktopTauri/src-tauri/target/**/release/bundle/deb/*.deb
-            DesktopTauri/src-tauri/target/**/release/bundle/appimage/*.AppImage
-            DesktopTauri/src-tauri/target/**/release/bundle/nsis/*-setup.exe
-          if-no-files-found: warn
+          path: pronti/*
+          if-no-files-found: error
+
+  # con il tag: una sola versione pubblica con i file di Mac e Linux
+  pubblica:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/app-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: pronti
+          merge-multiple: true
+      - run: ls -la pronti
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Vinili & Caffè per computer (${{ github.ref_name }})
+          body: "Installabili per Mac (chip Apple e Intel) e Linux. Per Windows: https://www.viniliecaffe.it/app/"
+          make_latest: true
+          files: pronti/*

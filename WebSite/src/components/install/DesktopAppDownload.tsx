@@ -11,6 +11,12 @@ const WIN_URL = "/download/Vinili-e-Caffe-Setup.exe";
 /** Microsoft Store: true appena Microsoft approva l'app (prima la pagina dello Store non esiste ancora). */
 const STORE_LIVE = false;
 const STORE_URL = "https://apps.microsoft.com/detail/9PL71VFFNXRW";
+/** Mac e Linux: li costruisce e pubblica GitHub a ogni versione (tag app-v…); «latest» dà sempre l'ultima. */
+const RELEASE = "https://github.com/Vinili-Caffe/Vinili-Caffe/releases/latest/download";
+const MAC_APPLE_URL = `${RELEASE}/Vinili-e-Caffe-Mac-Apple.dmg`;
+const MAC_INTEL_URL = `${RELEASE}/Vinili-e-Caffe-Mac-Intel.dmg`;
+const LINUX_DEB_URL = `${RELEASE}/Vinili-e-Caffe-Linux.deb`;
+const LINUX_APPIMAGE_URL = `${RELEASE}/Vinili-e-Caffe-Linux.AppImage`;
 
 type Os = "windows" | "mac" | "linux" | "phone" | null;
 
@@ -31,7 +37,7 @@ const FEATURES = [
   { icon: Keyboard, title: "Sempre aggiornata", text: "Si aggiorna da sola, e con Ctrl+Alt+V la apri o la nascondi al volo." },
 ];
 
-/** «Vinili & Caffè sul computer»: scarica l'app per Windows (Mac e Linux in arrivo). */
+/** «Vinili & Caffè sul computer»: scarica l'app per Windows, Mac e Linux. */
 export function DesktopAppDownload() {
   const [os, setOs] = useState<Os>(null);
   const [inApp, setInApp] = useState(false);
@@ -84,10 +90,38 @@ export function DesktopAppDownload() {
               <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-400" aria-hidden />
               Sei già nell&apos;app per computer. Le impostazioni le trovi col tasto destro sull&apos;icona vicino all&apos;orologio.
             </p>
-          ) : os === "mac" || os === "linux" ? (
-            <p className="text-sm text-crema/65">
-              La versione per {os === "mac" ? "Mac" : "Linux"} è in arrivo. Per ora l&apos;app è disponibile per Windows.
-            </p>
+          ) : os === "mac" ? (
+            <>
+              <div className="flex flex-wrap gap-3">
+                <a href={MAC_APPLE_URL} download className={cn(BTN_PRIMARY_LG, "inline-flex items-center gap-2")}>
+                  <Download className="size-5" aria-hidden /> Scarica per Mac
+                </a>
+                <a
+                  href={MAC_INTEL_URL}
+                  download
+                  className="inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-crema ring-1 ring-sand/25 transition hover:bg-crema/8"
+                >
+                  Mac con Intel
+                </a>
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-crema/45">
+                «Scarica per Mac» è per i Mac con chip Apple (dal 2020 in poi); per i Mac più vecchi scegli «Mac con Intel». Al
+                primo avvio fai clic col tasto destro sull&apos;app e poi «Apri».
+              </p>
+            </>
+          ) : os === "linux" ? (
+            <>
+              <a href={LINUX_DEB_URL} download className={cn(BTN_PRIMARY_LG, "inline-flex items-center gap-2")}>
+                <Download className="size-5" aria-hidden /> Scarica per Linux
+              </a>
+              <p className="mt-3 text-xs leading-relaxed text-crema/45">
+                Per Ubuntu, Debian, Linux Mint e simili. Per le altre distribuzioni c&apos;è la{" "}
+                <a href={LINUX_APPIMAGE_URL} className="text-caramel underline underline-offset-2 hover:text-sand">
+                  versione AppImage
+                </a>
+                .
+              </p>
+            </>
           ) : os === "phone" ? (
             <p className="text-sm text-crema/65">
               L&apos;app per computer si scarica dal PC. Sul telefono puoi installare il sito come app con i passaggi qui sopra.
