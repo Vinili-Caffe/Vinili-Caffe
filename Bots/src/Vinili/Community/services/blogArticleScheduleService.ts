@@ -195,14 +195,7 @@ const RUOLI_HOBBY: { tag: string[]; ruoli: { id: string; nome: string }[] }[] = 
   },
   { tag: ["scrittura", "writing", "scrivere"], ruoli: [{ id: "1544830695854313488", nome: "Writing" }] },
   { tag: ["lettura", "reading", "libri", "books", "leggere"], ruoli: [{ id: "1544830698664239244", nome: "Reading" }] },
-  /* Anime & Manga: anche Films & Series */
-  {
-    tag: ["animemanga", "anime", "manga"],
-    ruoli: [
-      { id: "1544830701042405459", nome: "Anime & Manga" },
-      { id: "1544830693857689601", nome: "Films & Series" },
-    ],
-  },
+  { tag: ["animemanga", "anime", "manga"], ruoli: [{ id: "1544830701042405459", nome: "Anime & Manga" }] },
 ];
 
 /** per ogni tag i suoi ruoli hobby (nessuno se il tag non è un hobby) */
