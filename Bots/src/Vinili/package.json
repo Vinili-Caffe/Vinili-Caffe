@@ -43,7 +43,7 @@
     "pureimage": "0.4.18",
     "shoukaku": "^4.3.0",
     "web-push": "^3.6.7",
-    "ws": "^8.18.0"
+    "ws": "^8.23.1"
   },
   "overrides": {
     "axios": "^1.12.2",
