@@ -9,6 +9,7 @@ import { reportSiteEvent } from "@/lib/site-report";
 import { navProbeSnapshot, startNavProbe } from "@/lib/nav-probe";
 import { stripLocale, useUrlLocale, withLocale } from "@/lib/locale-path";
 import { isDiscordActivity } from "@/lib/discordActivity";
+import { markNavigation } from "@/lib/device-fx";
 
 type Props = Omit<ComponentProps<"a">, "href"> & { href: string };
 
@@ -123,6 +124,7 @@ export function SmartLink({ href: rawHref, onClick, onPointerDown, ...rest }: Pr
       return;
     }
 
+    markNavigation();
     startNavProbe(fromKey, destSoft, pathKey);
     const clickedAt = performance.now();
     try {

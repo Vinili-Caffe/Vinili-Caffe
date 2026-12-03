@@ -17,20 +17,15 @@ export function ScrollToTop() {
     // ViewState sta ripristinando Y (F5 / back-forward / PTR / reopen PWA)
     if (window.__vcViewStateRestoring || isPwaUiRestorePending()) return;
     forceScrollTop();
-    const a = window.requestAnimationFrame(() => {
+    /* ricontrolli solo se la pagina si è davvero spostata (dopo il disegno leggere la posizione costa poco;
+       prima erano 4 salti fissi a ogni clic e ognuno ricalcolava tutta la pagina nuova) */
+    const again = () => {
       if (window.__vcViewStateRestoring || isPwaUiRestorePending()) return;
-      forceScrollTop();
-    });
-    const t1 = window.setTimeout(() => {
-      if (window.__vcViewStateRestoring || isPwaUiRestorePending()) return;
-      forceScrollTop();
-    }, 40);
-    const t2 = window.setTimeout(() => {
-      if (window.__vcViewStateRestoring || isPwaUiRestorePending()) return;
-      forceScrollTop();
-    }, 180);
+      if (window.scrollY > 1) forceScrollTop();
+    };
+    const t1 = window.setTimeout(again, 60);
+    const t2 = window.setTimeout(again, 220);
     return () => {
-      window.cancelAnimationFrame(a);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
     };

@@ -22,6 +22,8 @@ import { EventoChromeProvider } from "./evento/EventoChrome";
 import { EVENTO_CHROME_BYPASS } from "@/lib/evento-starwars";
 import { GuildMentionsProvider } from "./GuildMentionsProvider";
 import { isDiscordActivity } from "@/lib/discordActivity";
+import { markNavigation } from "@/lib/device-fx";
+import { useSitePathname } from "@/lib/locale-path";
 
 const CookieConsent = dynamic(() => import("./CookieConsent").then((m) => m.CookieConsent), { ssr: false });
 const AgeGate = dynamic(() => import("./AgeGate").then((m) => m.AgeGate), { ssr: false });
@@ -69,7 +71,15 @@ export function ShellRoot({ children }: { children: ReactNode }) {
   const [activityHost, setActivityHost] = useState(false);
   useEffect(() => {
     setActivityHost(isDiscordActivity());
+    /* indietro/avanti del browser: anche quello è un cambio pagina */
+    window.addEventListener("popstate", markNavigation, { capture: true });
+    return () => window.removeEventListener("popstate", markNavigation, { capture: true });
   }, []);
+  /* cambio pagina fatto da codice (router.push): segnato appena la pagina nuova è montata */
+  const pathname = useSitePathname();
+  useLayoutEffect(() => {
+    markNavigation();
+  }, [pathname]);
 
   const mode: SiteShellChrome | null = registered ? (activityHost ? "activity" : registered) : null;
   const on = mode !== null;

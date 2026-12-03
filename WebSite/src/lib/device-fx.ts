@@ -583,39 +583,53 @@ export function saveDeviceFx(profile: DeviceFxProfile) {
   lsSet(LS_PROFILE, JSON.stringify(profile));
 }
 
+/* ultima firma scritta sulla pagina: se non cambia niente non si tocca <html>
+   (ogni attributo riscritto su <html> fa ricalcolare gli stili di tutta la pagina) */
+let lastDomSig = "";
+
 export function applyDeviceFxDom(profile: DeviceFxProfile) {
   try {
     liveCaps = profile.caps;
     liveProfile = profile;
     const root = document.documentElement;
     const c = profile.caps;
-    root.dataset.vcFxScore = String(profile.score);
-    root.dataset.vcFxMotion = profile.allowMotion ? "1" : "0";
-    root.dataset.vcFxPolicy = profile.policy;
-    if (profile.fps != null) root.dataset.vcFxFps = String(Math.round(profile.fps));
-    else delete root.dataset.vcFxFps;
-    if (profile.downlink != null) root.dataset.vcFxDownlink = String(profile.downlink);
-    else delete root.dataset.vcFxDownlink;
-    if (profile.rtt != null) root.dataset.vcFxRtt = String(profile.rtt);
-    else delete root.dataset.vcFxRtt;
+    const want: Record<string, string | null> = {
+      vcFxScore: String(profile.score),
+      vcFxMotion: profile.allowMotion ? "1" : "0",
+      vcFxPolicy: profile.policy,
+      vcFxFps: profile.fps != null ? String(Math.round(profile.fps)) : null,
+      vcFxDownlink: profile.downlink != null ? String(profile.downlink) : null,
+      vcFxRtt: profile.rtt != null ? String(profile.rtt) : null,
+      vcCapBlur: c.blur ? "1" : "0",
+      vcCapContinuous: c.continuous ? "1" : "0",
+      vcCapPointer: c.pointerFx ? "1" : "0",
+      vcCapCanvas: c.canvas ? "1" : "0",
+      vcCapFog: c.fog ? "1" : "0",
+      vcCapScroll: c.scrollChrome ? "1" : "0",
+      vcCapMedia: c.mediaHeavy ? "1" : "0",
+      vcCapOrbs: c.orbs ? "1" : "0",
+      vcCapPing: c.ping ? "1" : "0",
+      vcCapSound: c.sound ? "1" : "0",
+      vcCapPrefetch: c.prefetch ? "1" : "0",
+      vcCapParticles: String(c.particles),
+      vcCapPoll: String(c.pollMult),
+      vcCapImg: String(c.imageSizeCap),
+    };
+    const sig = JSON.stringify(want);
+    if (sig === lastDomSig) return;
+    lastDomSig = sig;
+    for (const [k, v] of Object.entries(want)) {
+      if (v == null) {
+        if (k in root.dataset) delete root.dataset[k];
+      } else if (root.dataset[k] !== v) {
+        root.dataset[k] = v;
+      }
+    }
 
-    root.dataset.vcCapBlur = c.blur ? "1" : "0";
-    root.dataset.vcCapContinuous = c.continuous ? "1" : "0";
-    root.dataset.vcCapPointer = c.pointerFx ? "1" : "0";
-    root.dataset.vcCapCanvas = c.canvas ? "1" : "0";
-    root.dataset.vcCapFog = c.fog ? "1" : "0";
-    root.dataset.vcCapScroll = c.scrollChrome ? "1" : "0";
-    root.dataset.vcCapMedia = c.mediaHeavy ? "1" : "0";
-    root.dataset.vcCapOrbs = c.orbs ? "1" : "0";
-    root.dataset.vcCapPing = c.ping ? "1" : "0";
-    root.dataset.vcCapSound = c.sound ? "1" : "0";
-    root.dataset.vcCapPrefetch = c.prefetch ? "1" : "0";
-    root.dataset.vcCapParticles = String(c.particles);
-    root.dataset.vcCapPoll = String(c.pollMult);
-    root.dataset.vcCapImg = String(c.imageSizeCap);
-
-    root.classList.remove("vc-fx-lite", "vc-fx-balanced", "vc-fx-full", "vc-fx-off");
-    root.removeAttribute("data-vc-fx");
+    for (const cls of ["vc-fx-lite", "vc-fx-balanced", "vc-fx-full", "vc-fx-off"]) {
+      if (root.classList.contains(cls)) root.classList.remove(cls);
+    }
+    if (root.hasAttribute("data-vc-fx")) root.removeAttribute("data-vc-fx");
 
     try {
       window.dispatchEvent(new CustomEvent("vc:device-fx", { detail: { caps: c, score: profile.score } }));
@@ -708,7 +722,17 @@ export async function watchBattery(onChange: (snap: BatterySnap) => void): Promi
   }
 }
 
-/** Osserva long tasks: se ≥3 in 5s → pressure. */
+/** Dopo un cambio pagina, per quanto i task lunghi non contano. */
+export function markNavigation() {
+  try {
+    (window as Window & { __vcNavAt?: number }).__vcNavAt = performance.now();
+  } catch {
+    /* ignore */
+  }
+}
+const NAV_GRACE_MS = 3500;
+
+/** Osserva long tasks: se ≥3 in 5s → pressure (esclusi caricamento e cambi pagina). */
 export function watchLongTasks(onHeavy: (heavy: boolean) => void): () => void {
   if (typeof PerformanceObserver === "undefined") return () => {};
   let times: number[] = [];
@@ -716,8 +740,14 @@ export function watchLongTasks(onHeavy: (heavy: boolean) => void): () => void {
   try {
     const obs = new PerformanceObserver((list) => {
       const now = performance.now();
+      /* il cambio pagina e il primo caricamento sono pesanti per natura: non vuol dire che il computer arranca.
+         Se li si contava, ogni clic spegneva gli effetti e li riaccendeva poco dopo (rifacendo tutta la pagina due volte). */
+      const navAt = Number((window as Window & { __vcNavAt?: number }).__vcNavAt || 0);
       for (const e of list.getEntries()) {
-        if (e.duration >= 50) times.push(now);
+        if (e.duration < 50) continue;
+        if (e.startTime < 6000) continue;
+        if (navAt && e.startTime >= navAt - 1500 && e.startTime - navAt < NAV_GRACE_MS) continue;
+        times.push(now);
       }
       times = times.filter((t) => now - t < 5000);
       const next = times.length >= 3;

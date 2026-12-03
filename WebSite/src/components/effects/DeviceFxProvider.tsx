@@ -70,6 +70,15 @@ const FALLBACK: DeviceFxProfile = {
   allowMotion: true,
 };
 
+function sameFx(a: DeviceFxProfile, b: DeviceFxProfile) {
+  if (a.allowMotion !== b.allowMotion || a.policy !== b.policy) return false;
+  const ca = a.caps as unknown as Record<string, unknown>;
+  const cb = b.caps as unknown as Record<string, unknown>;
+  const keys = new Set([...Object.keys(ca), ...Object.keys(cb)]);
+  for (const k of keys) if (ca[k] !== cb[k]) return false;
+  return true;
+}
+
 function publish(profile: DeviceFxProfile) {
   saveDeviceFx(profile);
   applyDeviceFxDom(profile);
@@ -82,7 +91,18 @@ function publish(profile: DeviceFxProfile) {
  */
 export function DeviceFxProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
-  const [profile, setProfile] = useState<DeviceFxProfile | null>(null);
+  const [profile, setProfileRaw] = useState<DeviceFxProfile | null>(null);
+  /* se caps, movimento e scelta non cambiano si tiene il profilo di prima: niente ridisegno di tutto il sito
+     solo perché il punteggio o gli FPS misurati si sono mossi di poco */
+  const setProfile = useCallback(
+    (u: DeviceFxProfile | null | ((p: DeviceFxProfile | null) => DeviceFxProfile | null)) => {
+      setProfileRaw((prev) => {
+        const next = typeof u === "function" ? u(prev) : u;
+        return prev && next && sameFx(prev, next) ? prev : next;
+      });
+    },
+    [],
+  );
   const batteryRef = useRef<{ level: number | null; charging: boolean | null }>({
     level: null,
     charging: null,
@@ -100,7 +120,7 @@ export function DeviceFxProvider({ children }: { children: ReactNode }) {
       ),
     );
     setReady(true);
-  }, []);
+  }, [setProfile]);
 
   const setPolicy = useCallback(
     (p: FxMotionPolicy) => {

@@ -154,12 +154,9 @@ export function ViewState() {
     }
     if (window.location.hash) return;
     if (window.__vcViewStateRestoring || isPwaUiRestorePending()) return;
-    forceScrollTop();
+    /* il salto in cima lo fa già ScrollToTop (una volta, più i ricontrolli se serve): qui solo la memoria */
     writeViewState({ path, y: 0, hash: "" });
     writePwaResume(resumePathFromLocation(window.location.pathname, window.location.search, window.location.hash));
-    window.requestAnimationFrame(() => forceScrollTop());
-    window.setTimeout(() => forceScrollTop(), 50);
-    window.setTimeout(() => forceScrollTop(), 200);
   }, [pathname]);
 
   useEffect(() => {
