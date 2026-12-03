@@ -63,6 +63,8 @@ export function VinylMusicRoot() {
   const [phoneOpen, setPhoneOpen] = useState(false);
   /** Seek di ripresa: dopo il primo PLAYING, non prima (altrimenti VOD lunghe restano in buffer). */
   const pendingSeekRef = useRef<number | null>(null);
+  /** pre-caricamento: il brano parte muto per un attimo e si ferma, così al play è già scaricato */
+  const prebufRef = useRef(false);
   const trackTitle = resolveVinylYt().title;
 
   useEffect(() => listenSocialPhoneOpen(setPhoneOpen), []);
@@ -185,6 +187,18 @@ export function VinylMusicRoot() {
         ytMo.current = mo;
         /* solo iframe aggiunti (non gli attributi: li cambiamo noi stessi) */
         mo.observe(host.current, { childList: true, subtree: true });
+        /* si parte già dal punto giusto: prima partiva da 0 e poi saltava, e su un video di ore
+           il salto rifaceva tutto il caricamento */
+        const durNota = (() => {
+          try {
+            return Number(localStorage.getItem(`vc-vinyl-dur:${track.id}`)) || 0;
+          } catch {
+            return 0;
+          }
+        })();
+        const sameTrack0 = !saved.trackId || saved.trackId === track.id;
+        const startAt = sameTrack0 ? Math.floor(resumeTimeFromSaved(saved, durNota)) : 0;
+        const usaStart = startAt > 1 && (durNota <= 0 || startAt < durNota - 5);
         new YT.Player(slot, {
           videoId: track.id,
           width: 1,
@@ -199,6 +213,7 @@ export function VinylMusicRoot() {
             playsinline: 1,
             rel: 0,
             iv_load_policy: 3,
+            ...(usaStart ? { start: startAt } : {}),
           },
           events: {
             onReady: (e) => {
@@ -214,10 +229,19 @@ export function VinylMusicRoot() {
                 e.target.setVolume(Math.round(volumeRef.current * 100));
                 const dur = e.target.getDuration() || 0;
                 if (dur > 0) setDuration(dur);
+                if (dur > 0) {
+                  try {
+                    localStorage.setItem(`vc-vinyl-dur:${track.id}`, String(Math.round(dur)));
+                  } catch {
+                    /* ignore */
+                  }
+                }
                 const sameTrack = !saved.trackId || saved.trackId === track.id;
                 const t = sameTrack ? resumeTimeFromSaved(saved, dur) : 0;
-                /* Non seek subito: su VOD multi-ora blocca il primo frame. Dopo PLAYING. */
-                pendingSeekRef.current = t > 0.4 ? t : null;
+                /* Non seek subito: su VOD multi-ora blocca il primo frame. Dopo PLAYING.
+                   Se si è già partiti da lì (start) il salto non serve. */
+                const giaLi = usaStart && Math.abs(t - startAt) < 20;
+                pendingSeekRef.current = t > 0.4 && !giaLi ? t : null;
                 if (dur > 0) setSeek(Math.min(1, t / dur));
               } catch {
                 /* ignore */
@@ -232,6 +256,36 @@ export function VinylMusicRoot() {
                 }
               } else {
                 setLoading(false);
+                /* pre-caricamento muto (solo computer, niente risparmio dati): al play è già pronto */
+                let puo = false;
+                try {
+                  const saveData = Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
+                  puo = !saveData && window.matchMedia("(pointer: fine)").matches && document.visibilityState === "visible";
+                } catch {
+                  puo = false;
+                }
+                if (puo && !suppressRef.current) {
+                  try {
+                    prebufRef.current = true;
+                    e.target.mute();
+                    e.target.playVideo();
+                    /* se in 8 secondi non è partito si lascia perdere */
+                    window.setTimeout(() => {
+                      if (!prebufRef.current) return;
+                      prebufRef.current = false;
+                      if (!wantPlay.current) {
+                        try {
+                          e.target.pauseVideo();
+                          e.target.unMute();
+                        } catch {
+                          /* ignore */
+                        }
+                      }
+                    }, 8000);
+                  } catch {
+                    prebufRef.current = false;
+                  }
+                }
               }
               notifyVinylMusic();
             },
@@ -246,6 +300,25 @@ export function VinylMusicRoot() {
               }
               if (e.data === YT.PlayerState.BUFFERING && wantPlay.current) {
                 setLoading(true);
+              }
+              /* fine del pre-caricamento muto: si ferma subito (a meno che nel frattempo l'utente abbia premuto play) */
+              if (e.data === YT.PlayerState.PLAYING && prebufRef.current) {
+                prebufRef.current = false;
+                if (!wantPlay.current) {
+                  try {
+                    e.target.pauseVideo();
+                    e.target.unMute();
+                  } catch {
+                    /* ignore */
+                  }
+                  return;
+                }
+                try {
+                  e.target.unMute();
+                  e.target.setVolume(Math.round(volumeRef.current * 100));
+                } catch {
+                  /* ignore */
+                }
               }
               if (e.data === YT.PlayerState.PLAYING) {
                 const seekTo = pendingSeekRef.current;
@@ -315,12 +388,12 @@ export function VinylMusicRoot() {
     const armWarm = () => {
       if (armed || saved.wantPlay) return;
       armed = true;
-      timers.push(window.setTimeout(warm, 1800));
+      timers.push(window.setTimeout(warm, 300));
     };
     const onIntent = () => armWarm();
     window.addEventListener("pointerdown", onIntent, { once: true, passive: true });
     window.addEventListener("keydown", onIntent, { once: true });
-    timers.push(window.setTimeout(armWarm, 2500));
+    timers.push(window.setTimeout(armWarm, 1200));
     return () => {
       for (const id of timers) window.clearTimeout(id);
       window.removeEventListener("pointerdown", onIntent);
