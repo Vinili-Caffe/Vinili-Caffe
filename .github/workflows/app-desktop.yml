@@ -1,11 +1,15 @@
 # App per computer (DesktopTauri): installabili per Mac e Linux (e Windows come controllo), costruiti da GitHub.
-# Si avvia a mano da GitHub → Actions → «App per computer» → Run workflow.
+# Parte da sola con un tag di versione dell'app (es. app-v0.3.0), oppure a mano da GitHub → Actions →
+# «App per computer» → Run workflow.
 # Gli installabili si scaricano dagli «Artifacts» in fondo alla pagina del lancio.
 # Mac: non firmata (senza account Apple Developer al primo avvio va aperta col tasto destro → Apri).
 name: App per computer
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - "app-v*"
 
 jobs:
   build:

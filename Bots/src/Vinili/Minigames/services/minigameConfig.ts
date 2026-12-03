@@ -397,6 +397,17 @@ async function getNextGameType(client?, cfg?) {
   /* Togli tipi non più disponibili: non reshuffle l’intera coda al minimo cambio pool SW. */
   if (dateOk && queue.length) {
     queue = queue.filter((t?) => availableSet.has(t));
+    const inQueue = new Set(queue);
+    const missing = available.filter((t?) => !inQueue.has(t));
+    if (missing.length) {
+      /*
+       * Feature sbloccata a metà giornata (es. podrace 12:00): la coda del mattino
+       * non li conteneva e, finché non si svuotava, non entravano mai in rotazione.
+       * Inietta i nuovi in testa così escono al prossimo slot.
+       */
+      const inject = shuffleArray(expandGameTypesByRotationWeight(cfg, missing));
+      queue = [...inject, ...queue];
+    }
     setChannelRotationQueue(channelId, queue);
   }
   if (!dateOk || queue.length === 0) {

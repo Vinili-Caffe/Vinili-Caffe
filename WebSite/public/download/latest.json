@@ -1,11 +1,11 @@
 {
-  "version": "0.2.0",
-  "notes": "Notifiche con clic sulla pagina giusta e scelta per tipo, Rich Presence su Discord, scorciatoie Ctrl+Alt+M e Ctrl+Alt+V, menu più ricco, modalità mini, aggiornamenti automatici",
-  "pub_date": "2026-12-03T11:11:18.816Z",
+  "version": "0.3.0",
+  "notes": "Numero delle notifiche sull'icona, tasti musica sotto l'anteprima nella barra, menu col tasto destro, mini lettore, notifiche con Apri e Segna come letta, orario silenzioso, riapertura dall'ultima pagina",
+  "pub_date": "2026-12-03T15:14:58.520Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUWVQTURmTkhHMHh5T2lGWC9IVzYzSXlEUTBDQjI4cjJjQXZGc0tNcGlpWFg1UXp5SXU4bVdZQkRsQ1FzOVZRUWRtNHZWcFEzdFV4bVhmRjlVN0pJOVFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2Mjk2MjM5CWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuMi4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjIuMApnOC9Fa0pmd2RPOUNncnVPazhtaDMvMFpXUHMyclpEZVlJS1R0QTBiQ2NVVWJGY1FUWDhySExibldLRlgvNWFRdDFkclhPcmo3TFZtRE4rMWFWRWxDQT09Cg==",
-      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.2.0_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUVFjZUZRbFAyelhoTjgyaFJuSGdTQkxvT0cxeXBHOXoxNWl1RmFFWFlMdm13azF2N1ZTdkNUS2VXalpiOXFwZ1U4WHE2VFYzcUNxS1FPVUdYNldwb0FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MzEwODU2CWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuMy4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjMuMApRWVA5UlVtRHgrcWRJbVdxT2tabkNCWnlqRk1Mam91QVhpVDZTVWhJZE5nYldJWWx1M0lyMU1tN2d6WCtqR25TRkI1U1FLb0x0SlhhR0xzTHFjdUtDQT09Cg==",
+      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.3.0_x64-setup.exe"
     }
   }
 }

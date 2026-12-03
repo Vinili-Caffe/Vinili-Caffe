@@ -24,7 +24,17 @@ pub struct Preferenze {
     pub altro: bool,
     pub suoni: bool,
     pub discord: bool,
+    /// Orario silenzioso (notifiche senza suono): indice di SILENZIO, 0 = spento.
+    pub silenzio: u8,
 }
+
+/// Orari silenziosi tra cui scegliere: (etichetta, ora d'inizio, ora di fine).
+pub const SILENZIO: [(&str, u8, u8); 4] = [
+    ("Spento", 0, 0),
+    ("Dalle 22 alle 7", 22, 7),
+    ("Dalle 23 alle 8", 23, 8),
+    ("Da mezzanotte alle 9", 0, 9),
+];
 
 impl Default for Preferenze {
     fn default() -> Self {
@@ -36,11 +46,27 @@ impl Default for Preferenze {
             altro: true,
             suoni: true,
             discord: true,
+            silenzio: 0,
         }
     }
 }
 
 impl Preferenze {
+    /// Adesso siamo nell'orario silenzioso scelto?
+    pub fn in_silenzio(&self) -> bool {
+        let Some(&(_, da, a)) = SILENZIO.get(self.silenzio as usize) else {
+            return false;
+        };
+        if self.silenzio == 0 {
+            return false;
+        }
+        let ora = ora_locale();
+        if da <= a {
+            ora >= da && ora < a
+        } else {
+            ora >= da || ora < a
+        }
+    }
     pub fn gruppo(&self, id: &str) -> bool {
         match id {
             "ticket" => self.ticket,
@@ -65,6 +91,24 @@ impl Preferenze {
 }
 
 pub struct StatoPreferenze(pub Mutex<Preferenze>);
+
+/// Ora del computer (0–23).
+fn ora_locale() -> u8 {
+    #[cfg(windows)]
+    {
+        let t = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
+        t.wHour as u8
+    }
+    #[cfg(not(windows))]
+    {
+        /* fuori da Windows: ora UTC (basta per non suonare di notte più o meno) */
+        let s = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        ((s / 3600) % 24) as u8
+    }
+}
 
 fn percorso(app: &AppHandle) -> Option<PathBuf> {
     app.path()

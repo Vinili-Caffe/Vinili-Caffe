@@ -159,7 +159,7 @@ const STAR_WARS_FAST_TYPE_PHRASES = [
   "Io sono tuo padre",
   "Fai o non fare, non esiste provare",
   "Ho una cattiva sensazione a riguardo",
-  "Questi non sono i drodi che state cercando",
+  "Questi non sono i droidi che state cercando",
   "Io trovo la tua mancanza di fede inquietante",
   "In una galassia lontana lontana",
   "La paura conduce all'ira, l'ira conduce all'odio, l'odio conduce alla sofferenza",

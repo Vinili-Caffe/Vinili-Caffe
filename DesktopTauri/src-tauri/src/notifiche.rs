@@ -5,8 +5,10 @@ use tauri::AppHandle;
 
 use crate::preferenze;
 
-/// Mostra una notifica rispettando le preferenze (gruppo spento → niente; suoni sì/no).
-pub fn mostra(app: &AppHandle, title: &str, body: &str, path: &str, kind: &str) {
+/// Mostra una notifica rispettando le preferenze (gruppo spento → niente; suoni sì/no; orario silenzioso).
+/// Con `id` (notifica del sito) ha anche il tasto «Segna come letta».
+/// «Non disturbare» di Windows le trattiene da solo: niente da fare qui.
+pub fn mostra(app: &AppHandle, title: &str, body: &str, path: &str, kind: &str, id: &str) {
     let pref = preferenze::leggi(app);
     let gruppo = preferenze::gruppo_da_tipo(kind);
     if !pref.gruppo(gruppo) {
@@ -17,11 +19,12 @@ pub fn mostra(app: &AppHandle, title: &str, body: &str, path: &str, kind: &str) 
 
     #[cfg(windows)]
     {
-        if mostra_windows(app, &title, &body, path, gruppo, pref.suoni).is_ok() {
+        let suoni = pref.suoni && !pref.in_silenzio();
+        if mostra_windows(app, &title, &body, path, gruppo, suoni, id).is_ok() {
             return;
         }
     }
-    let _ = path;
+    let _ = (path, id);
     use tauri_plugin_notification::NotificationExt;
     let _ = app.notification().builder().title(title).body(body).show();
 }
@@ -46,6 +49,7 @@ fn mostra_windows(
     path: &str,
     gruppo: &str,
     suoni: bool,
+    id_notifica: &str,
 ) -> Result<(), ()> {
     use std::sync::Mutex;
     use tauri::Manager;
@@ -69,19 +73,39 @@ fn mostra_windows(
         "/notifications/".to_string()
     };
     let app2 = app.clone();
+    let nid: String = id_notifica
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+        .take(80)
+        .collect();
     let costruisci = |app_id: &str| {
         let app3 = app2.clone();
         let dest = destinazione.clone();
-        Toast::new(app_id)
+        let mut t = Toast::new(app_id)
             .title(title)
             .text1(body)
             .sound(if suoni { Some(suono(gruppo)) } else { None })
-            .on_activated(move |_azione| {
-                let a = app3.clone();
-                let d = dest.clone();
-                let _ = app3.run_on_main_thread(move || crate::apri_pagina(&a, &d));
-                Ok(())
-            })
+            .add_button("Apri", "apri");
+        if !nid.is_empty() {
+            t = t.add_button("Segna come letta", &format!("letta:{nid}"));
+        }
+        t.on_activated(move |azione| {
+            let a = app3.clone();
+            let d = dest.clone();
+            match azione
+                .as_deref()
+                .and_then(|x| x.strip_prefix("letta:"))
+                .map(str::to_string)
+            {
+                Some(letta) => {
+                    let _ = app3.run_on_main_thread(move || crate::segna_letta(&a, &letta));
+                }
+                None => {
+                    let _ = app3.run_on_main_thread(move || crate::apri_pagina(&a, &d));
+                }
+            }
+            Ok(())
+        })
     };
     /* app installata: notifica col suo nome; versione di prova non installata: ID di PowerShell */
     let t = costruisci(&id);

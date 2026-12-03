@@ -1,6 +1,6 @@
 [package]
 name = "vinili-e-caffe"
-version = "0.2.0"
+version = "0.3.0"
 description = "Vinili & Caffè per computer"
 authors = ["Vinili & Caffè"]
 edition = "2021"
@@ -32,7 +32,22 @@ tokio = { version = "1", features = ["time"] }
 [target."cfg(windows)".dependencies]
 tauri-winrt-notification = "0.8"
 # versione dello Store: nome del pacchetto MSIX (notifiche, niente aggiornamenti da sé)
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Storage_Packaging_Appx"] }
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Storage_Packaging_Appx",
+  # barra delle applicazioni: tasti sotto l'anteprima, menu col tasto destro (jump list)
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_Shell_PropertiesSystem",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_Graphics_Gdi",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Variant",
+  "Win32_Storage_EnhancedStorage",
+  # ora locale (orario silenzioso)
+  "Win32_System_SystemInformation",
+] }
 
 [profile.release]
 # installabile il più leggero possibile

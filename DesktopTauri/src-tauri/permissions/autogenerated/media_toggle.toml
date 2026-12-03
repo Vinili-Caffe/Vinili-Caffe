@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-media-toggle"
+description = "Enables the media_toggle command without any pre-configured scope."
+commands.allow = ["media_toggle"]
+
+[[permission]]
+identifier = "deny-media-toggle"
+description = "Denies the media_toggle command without any pre-configured scope."
+commands.deny = ["media_toggle"]

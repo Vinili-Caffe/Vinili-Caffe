@@ -76,7 +76,12 @@
     </main>
     <script>
       /* pagina di avvio dell'app: se c'è connessione apre il sito, altrimenti mostra «Riprova» */
-      const SITO = "https://www.viniliecaffe.it/?app=desktop";
+      /* ?p=/pagina/ → l'app si riapre dall'ultima pagina vista */
+      const ultima = new URLSearchParams(location.search).get("p") || "";
+      const SITO =
+        /^\/[A-Za-z0-9\/_.-]*$/.test(ultima) && !ultima.startsWith("//")
+          ? "https://www.viniliecaffe.it" + ultima
+          : "https://www.viniliecaffe.it/?app=desktop";
       const btn = document.getElementById("riprova");
       async function prova() {
         btn.classList.add("nascosto");

@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "lettore",
+  "description": "Il mini lettore (pagina dell'app, non il sito): legge lo stato della musica, play/pausa, apre l'app, si chiude e si trascina.",
+  "windows": [
+    "lettore"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "allow-media-stato",
+    "allow-media-toggle",
+    "allow-apri-app",
+    "allow-lettore-chiudi"
+  ]
+}

@@ -28,6 +28,7 @@ pub fn controlla(app: AppHandle, a_mano: bool) {
                     ),
                     "/",
                     "aggiornamento",
+                    "",
                 );
                 if update.download_and_install(|_, _| {}, || {}).await.is_ok() {
                     app.restart();
@@ -38,6 +39,7 @@ pub fn controlla(app: AppHandle, a_mano: bool) {
                         "Riprova più tardi dal menu dell'icona vicino all'orologio.",
                         "/",
                         "aggiornamento",
+                        "",
                     );
                 }
             }
@@ -52,6 +54,7 @@ pub fn controlla(app: AppHandle, a_mano: bool) {
                         ),
                         "/",
                         "aggiornamento",
+                        "",
                     );
                 }
             }
@@ -63,6 +66,7 @@ pub fn controlla(app: AppHandle, a_mano: bool) {
                         "Non riesco a controllare gli aggiornamenti: verifica la connessione.",
                         "/",
                         "aggiornamento",
+                        "",
                     );
                 }
             }

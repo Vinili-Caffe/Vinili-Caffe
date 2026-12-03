@@ -182,7 +182,7 @@ const QUOTE_FILM_EXTRA = [
   { quote: "Oh Capitano! Mio Capitano!", answer: "L'attimo fuggente" },
   { quote: "Non sono cattiva. Sono fatta così.", answer: "Chi ha incastrato Roger Rabbit" },
   { quote: "Verso l'infinito... e oltre!", answer: "Toy Story" },
-  { quote: "Questi non sono i drodi che state cercando.", answer: "Star Wars" },
+  { quote: "Questi non sono i droidi che state cercando.", answer: "Star Wars" },
   { quote: "Fare o non fare. Non c'è provare.", answer: "Star Wars" },
   { quote: "Trovo la vostra mancanza di fede inquietante.", answer: "Star Wars" },
   { quote: "Non dirmi mai le probabilità!", answer: "Star Wars" },

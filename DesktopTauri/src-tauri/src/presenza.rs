@@ -21,7 +21,7 @@ pub struct Presenza(pub Mutex<Sender<Msg>>);
 /// Dal titolo della pagina («Rewind ǀ Vinili & Caffè») tiene il pezzo che non è il marchio.
 fn nome_pagina(titolo: &str) -> String {
     let parti: Vec<&str> = titolo
-        .split(|c| c == 'ǀ' || c == '|' || c == '·')
+        .split(['ǀ', '|', '·'])
         .map(|p| p.trim())
         .filter(|p| !p.is_empty())
         .collect();

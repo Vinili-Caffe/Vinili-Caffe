@@ -8,6 +8,9 @@ import { isDesktopApp } from "@/lib/desktop-app";
 
 /** File pubblicati con l'app (DesktopTauri/scripts/pubblica-download.mjs). */
 const WIN_URL = "/download/Vinili-e-Caffe-Setup.exe";
+/** Microsoft Store: true appena Microsoft approva l'app (prima la pagina dello Store non esiste ancora). */
+const STORE_LIVE = false;
+const STORE_URL = "https://apps.microsoft.com/detail/9PL71VFFNXRW";
 
 type Os = "windows" | "mac" | "linux" | "phone" | null;
 
@@ -22,8 +25,8 @@ function detectOs(): Os {
 
 const FEATURES = [
   { icon: Bell, title: "Notifiche anche a finestra chiusa", text: "Ticket, menzioni, voti ed eventi arrivano come notifiche del computer, e scegli tu quali ricevere." },
-  { icon: Music, title: "Musica sempre a portata", text: "Play e pausa da qualsiasi programma con Ctrl+Alt+M, anche mentre sei su Discord o in gioco." },
-  { icon: PictureInPicture2, title: "Modalità mini", text: "Una finestra piccola sempre in primo piano, comoda durante le serate e i giochi." },
+  { icon: Music, title: "Musica sempre a portata", text: "Play e pausa coi tasti della tastiera, da Ctrl+Alt+M o dall'anteprima nella barra di Windows, anche mentre sei in gioco." },
+  { icon: PictureInPicture2, title: "Mini lettore", text: "Un lettorino sempre in primo piano con il disco e i comandi, oppure tutto il sito in piccolo." },
   { icon: Sparkles, title: "Su Discord si vede", text: "Il tuo profilo mostra cosa stai guardando: Rewind, giochi del giorno, serata film." },
   { icon: Keyboard, title: "Sempre aggiornata", text: "Si aggiorna da sola, e con Ctrl+Alt+V la apri o la nascondi al volo." },
 ];
@@ -90,14 +93,29 @@ export function DesktopAppDownload() {
               L&apos;app per computer si scarica dal PC. Sul telefono puoi installare il sito come app con i passaggi qui sopra.
             </p>
           ) : (
-            <>
-              <a href={WIN_URL} download className={cn(BTN_PRIMARY_LG, "inline-flex items-center gap-2")}>
-                <Download className="size-5" aria-hidden /> Scarica per Windows
-              </a>
-              <p className="mt-3 text-xs leading-relaxed text-crema/45">
-                Pesa meno di 2 MB. Al primo avvio Windows potrebbe mostrare «Windows ha protetto il PC»: clicca «Ulteriori informazioni» e poi «Esegui comunque».
-              </p>
-            </>
+            STORE_LIVE ? (
+              <>
+                <a href={STORE_URL} target="_blank" rel="noopener" className={cn(BTN_PRIMARY_LG, "inline-flex items-center gap-2")}>
+                  <Download className="size-5" aria-hidden /> Scarica dal Microsoft Store
+                </a>
+                <p className="mt-3 text-xs leading-relaxed text-crema/45">
+                  Gratis, si aggiorna da sola. Preferisci senza Store?{" "}
+                  <a href={WIN_URL} download className="text-caramel underline underline-offset-2 hover:text-sand">
+                    Scarica l&apos;installabile
+                  </a>{" "}
+                  (Windows potrebbe chiederti «Esegui comunque»).
+                </p>
+              </>
+            ) : (
+              <>
+                <a href={WIN_URL} download className={cn(BTN_PRIMARY_LG, "inline-flex items-center gap-2")}>
+                  <Download className="size-5" aria-hidden /> Scarica per Windows
+                </a>
+                <p className="mt-3 text-xs leading-relaxed text-crema/45">
+                  Pesa meno di 3 MB. Al primo avvio Windows potrebbe mostrare «Windows ha protetto il PC»: clicca «Ulteriori informazioni» e poi «Esegui comunque».
+                </p>
+              </>
+            )
           )}
         </div>
       </div>

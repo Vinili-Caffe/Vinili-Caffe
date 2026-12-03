@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lettore-chiudi"
+description = "Enables the lettore_chiudi command without any pre-configured scope."
+commands.allow = ["lettore_chiudi"]
+
+[[permission]]
+identifier = "deny-lettore-chiudi"
+description = "Denies the lettore_chiudi command without any pre-configured scope."
+commands.deny = ["lettore_chiudi"]

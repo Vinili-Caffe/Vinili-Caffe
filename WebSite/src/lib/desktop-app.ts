@@ -6,7 +6,7 @@ type VcDesktop = {
   isDesktop: true;
   platform?: string;
   setUnread?: (n: number) => void;
-  notify?: (payload: { title?: string; body?: string; path?: string; kind?: string }) => void;
+  notify?: (payload: { title?: string; body?: string; path?: string; kind?: string; id?: string }) => void;
 };
 
 function bridge(): VcDesktop | null {
@@ -30,7 +30,8 @@ export function desktopSetUnread(n: number) {
 
 /** Notifica di Windows; il clic riapre l'app sulla pagina indicata (percorso del sito, es. "/rewind/"). */
 /** `kind`: tipo della notifica del sito (ticket, menzioni, voti…): nell'app decide suono e se mostrarla. */
-export function desktopNotify(title: string, body?: string, href?: string, kind?: string) {
+/** `id`: notifica del sito; con l'id la notifica di Windows ha anche il tasto «Segna come letta». */
+export function desktopNotify(title: string, body?: string, href?: string, kind?: string, id?: string) {
   const d = bridge();
   if (!d?.notify) return;
   let path = "/notifications/";
@@ -43,7 +44,13 @@ export function desktopNotify(title: string, body?: string, href?: string, kind?
     /* resta la pagina notifiche */
   }
   try {
-    d.notify({ title: String(title || "Vinili & Caffè").slice(0, 120), body: String(body || "").slice(0, 300), path, kind: String(kind || "") });
+    d.notify({
+      title: String(title || "Vinili & Caffè").slice(0, 120),
+      body: String(body || "").slice(0, 300),
+      path,
+      kind: String(kind || ""),
+      id: id ? String(id).slice(0, 80) : "",
+    });
   } catch {
     /* ignore */
   }

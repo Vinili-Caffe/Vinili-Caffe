@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-apri-app"
+description = "Enables the apri_app command without any pre-configured scope."
+commands.allow = ["apri_app"]
+
+[[permission]]
+identifier = "deny-apri-app"
+description = "Denies the apri_app command without any pre-configured scope."
+commands.deny = ["apri_app"]

@@ -171,6 +171,11 @@ async function safeStartGameByType(client?, cfg?, gameType?) {
           if (cfg?.channelId) markSent(cfg.channelId);
           return true;
         }
+        global.logger?.warn?.("[MINIGAMES] special start failed", {
+          gameType,
+          error: out?.error || "unknown",
+          channelId: cfg?.channelId || null,
+        });
         return { started: false, skipToNext: true };
       }
     }
@@ -373,7 +378,9 @@ async function maybeStartRandomGame(client?, force = false) {
         return true;
       }
       if (result && result.skipToNext) {
-        logMinigameDebug("retry: game skipped to next type", { channelId: cfg.channelId, gameType });
+        /* Non bruciare il tipo: altrimenti speciali (es. podrace) spariscono dalla coda del giorno. */
+        logMinigameSpawn("retry: game skipped to next type (requeue)", { channelId: cfg.channelId, gameType });
+        await requeueGameType(client, cfg, gameType);
         pendingGames.delete(cfg.channelId);
         pending = null;
         continue;
@@ -389,7 +396,14 @@ async function maybeStartRandomGame(client?, force = false) {
   } finally {
     startingChannels.delete(cfg.channelId);
     clearRolePingSentThisStart(cfg.channelId);
-    if (cfg?.channelId && !keepPending && !startedOk) pendingGames.delete(cfg.channelId);
+    if (cfg?.channelId && !keepPending && !startedOk) {
+      const pending = pendingGames.get(cfg.channelId);
+      /* Slot tick può aver già consumato il tipo: se non siamo partiti, rimettilo in coda. */
+      if (pending?.type) {
+        await requeueGameType(client, cfg, pending.type).catch(() => { });
+      }
+      pendingGames.delete(cfg.channelId);
+    }
   }
 }
 
@@ -628,17 +642,14 @@ function scheduleMinigameLoopTick(client?) {
     try {
       const cfgTick = getConfig(client);
       if (!cfgTick?.enabled) return;
+      /* Evita di consumare la coda mentre il client non è ancora pronto (restart vicino allo slot). */
+      if (client && client.isReady && !client.isReady()) return;
       const rome = getMinigameRomeTime(new Date(), client);
       if (!isMinigameFixedSlot(rome, client)) return;
       const slotKey = minigameSlotKeyFromRome(rome);
       if (slotKey === lastMinigameSlotKey) return;
       logMinigameDebug("slot tick", { slotKey, hour: rome.hour, minute: rome.minute });
       try {
-        if (!pendingGames.has(cfgTick.channelId)) {
-          const type = await getNextGameType(client, cfgTick);
-          if (!type) return;
-          pendingGames.set(cfgTick.channelId, { type, createdAt: Date.now() });
-        }
         const started = await maybeStartRandomGame(client, false);
         // Se il canale è occupato (es. ToT caramelle), non bruciare lo slot: ritenta al prossimo tick.
         if (started) lastMinigameSlotKey = slotKey;

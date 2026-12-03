@@ -7,6 +7,11 @@ fn main() {
             "notify",
             "open_external",
             "set_activity",
+            "media_state",
+            "media_stato",
+            "media_toggle",
+            "apri_app",
+            "lettore_chiudi",
         ]),
     ))
     .expect("build di Tauri");
