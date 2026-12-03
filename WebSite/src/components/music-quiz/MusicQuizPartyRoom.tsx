@@ -24,6 +24,7 @@ import { MusicQuizPartyLobby } from "./MusicQuizPartyLobby";
 import { MusicQuizPartyJoin } from "./MusicQuizPartyJoin";
 import { ChatButton, ChatDrawer, useUnread } from "./PartyChat";
 import { FloatingReactions, ReactionBar } from "./PartyReactions";
+import { useWakeLock } from "@/lib/use-wake-lock";
 
 const JOINED_KEY = "vc_mq_party_joined_v1";
 
@@ -48,6 +49,8 @@ function markJoined(roomId: string) {
 }
 
 export function MusicQuizPartyRoom({ roomId }: { roomId: string }) {
+  /* nella stanza della partita lo schermo resta acceso */
+  useWakeLock(true);
   const { token, user } = useAuth();
   const router = useRouter();
   const [room, setRoom] = useState<Room | null>(null);

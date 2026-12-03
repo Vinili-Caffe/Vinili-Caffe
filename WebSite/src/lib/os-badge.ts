@@ -1,8 +1,11 @@
+import { desktopSetUnread } from "@/lib/desktop-app";
 /** Badge icona PWA / OS (setAppBadge). Allineato a unread inbox. */
 
 export function setOsAppBadge(unread: number) {
   if (typeof navigator === "undefined") return;
   const n = Math.max(0, Math.min(99, Math.floor(Number(unread) || 0)));
+  /* app per computer: pallino sull'icona nella barra delle applicazioni */
+  desktopSetUnread(n);
   try {
     const nav = navigator as Navigator & {
       setAppBadge?: (c?: number) => Promise<void>;

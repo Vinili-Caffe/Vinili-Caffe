@@ -32,6 +32,7 @@ import { SmartLink } from "./SmartLink";
 import { AnimatedList } from "./magicui/animated-list";
 import { EmojiText } from "@/components/discord/EmojiText";
 import { PushCard } from "@/components/notifications/PushCard";
+import { haptic } from "@/lib/haptics";
 
 function useNarrowNav() {
   const [narrow, setNarrow] = useState(() => {
@@ -62,8 +63,14 @@ export function NavNotifBell() {
   const reduceMotion = useReducedMotionSafe();
   const [ring, setRing] = useState(0);
   const prevUnread = useRef(0);
+  /* niente vibrazione per le non lette già presenti all'apertura: solo per quelle che arrivano dopo */
+  const mountedAt = useRef(Date.now());
   useEffect(() => {
-    if (unread > prevUnread.current) setRing((r) => r + 1);
+    if (unread > prevUnread.current) {
+      setRing((r) => r + 1);
+      /* notifica nuova: piccola vibrazione sul telefono (solo con la pagina davanti) */
+      if (Date.now() - mountedAt.current > 6000 && typeof document !== "undefined" && document.visibilityState === "visible") haptic("notify");
+    }
     prevUnread.current = unread;
   }, [unread]);
   const [busy, setBusy] = useState(false);

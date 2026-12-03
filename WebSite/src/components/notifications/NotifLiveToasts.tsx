@@ -28,6 +28,7 @@ import {
 } from "@/lib/notifications";
 import { armNotifAudioUnlock, playNotifSound } from "@/lib/notif-sound";
 import { subscribeSiteRealtime } from "@/lib/site-realtime";
+import { desktopNotify, desktopWindowAway, isDesktopApp } from "@/lib/desktop-app";
 import { emitLiveRefresh } from "@/lib/use-live-refresh";
 import { AnimatedList } from "../magicui/animated-list";
 import { cn } from "@/lib/cn";
@@ -75,6 +76,9 @@ function onNotificationsPage() {
 export function NotifLiveToasts() {
   const { ready, token, user } = useAuth();
   const { t } = useI18n();
+  /* traduzioni sempre aggiornate dentro l'effetto delle notifiche (che non si riavvia al cambio lingua) */
+  const tRef = useRef(t);
+  tRef.current = t;
   /** Già mostrate (o seed iniziale). */
   const seen = useRef<Set<string> | null>(null);
   /** Arrivate mentre la tab era nascosta → toast al focus. */
@@ -99,6 +103,18 @@ export function NotifLiveToasts() {
     let alive = true;
     pageOpenedAt.current = Date.now();
     const myId = String(user?.id || "").trim();
+
+    /* app per computer: se la finestra non è davanti (nascosta vicino all'orologio o dietro altre finestre)
+       ogni notifica nuova diventa anche una notifica di Windows */
+    const desktopAlert = (list: SiteNotification[]) => {
+      if (!isDesktopApp() || !desktopWindowAway()) return;
+      for (const n of list.slice(0, MAX_TOASTS)) {
+        const kindKey = kindLabelKey(String(n.kind));
+        const label = (kindKey ? tRef.current(kindKey) : null) || KIND_LABEL[String(n.kind)] || "Notifica";
+        const copy = localizedNotifCopy(n, tRef.current);
+        desktopNotify(copy.title || label, copy.body || "", resolveDestUrl(n.openUrl) || page("/notifications/"));
+      }
+    };
 
     const pushToasts = (fresh: SiteNotification[]) => {
       if (!fresh.length) return;
@@ -137,6 +153,7 @@ export function NotifLiveToasts() {
           else seen.current.add(n.id);
         }
         if (!arrived.length) return;
+        desktopAlert(arrived);
         if (document.hidden || onNotificationsPage()) {
           for (const n of arrived) pending.current.set(n.id, n);
           return;
@@ -154,6 +171,7 @@ export function NotifLiveToasts() {
         return;
       }
 
+      desktopAlert(fresh);
       if (document.hidden || onNotificationsPage()) {
         for (const n of fresh) pending.current.set(n.id, n);
         return;

@@ -35,6 +35,8 @@ import {
   type NumberQuizCategory,
   type NumberQuizItem,
 } from "@/lib/numberQuiz";
+import { haptic } from "@/lib/haptics";
+import { useWakeLock } from "@/lib/use-wake-lock";
 
 export type Mode = "hl" | "hc";
 export type Loaded = { category: NumberQuizCategory; items: NumberQuizItem[]; min: number; max: number };
@@ -49,6 +51,8 @@ export function NumberQuizPlay({ catId }: { catId?: string } = {}) {
   const [error, setError] = useState("");
   const [mode, setMode] = useState<Mode | null>(null);
   const [run, setRun] = useState(0);
+  /* schermo acceso durante la partita */
+  useWakeLock(Boolean(mode));
   const [stream, setStream] = useState(false);
   const chat = useStreamChat();
 
@@ -520,9 +524,11 @@ function HigherLower({ data, onExit, onRestart }: { data: Loaded; onExit: () => 
       timers.current.push(
         window.setTimeout(() => {
           if (!ok) {
+            haptic("ko");
             setPhase("wrong");
             return;
           }
+          haptic("ok");
           setStreak((s) => {
             const n = s + 1;
             streakRef.current = n;

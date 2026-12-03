@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Music, Pause, Play, Volume1, Volume2, VolumeX } from "lucide-react";
+import { Music, Pause, PictureInPicture2, Play, Volume1, Volume2, VolumeX } from "lucide-react";
 import { VolumeKnob } from "@/components/ui/VolumeKnob";
 import { cn } from "@/lib/cn";
 import { listenChromeOpen } from "@/lib/chrome-open";
 import { usePastHero } from "@/lib/use-past-hero";
 import { Range } from "@/components/ui";
+import { useMediaSession } from "@/lib/media-session";
+import { MiniPlayerPip, usePipPlayer } from "@/components/MiniPlayerPip";
 
 const BOTTOM = "bottom-[max(0.75rem,env(safe-area-inset-bottom))]";
 
@@ -52,6 +54,21 @@ export function MusicDock({
   const [mutedUi, setMutedUi] = useState(false);
   const volBeforeMute = useRef(volume > 0 ? volume : 0.5);
   const pastHero = usePastHero();
+  /* controlli di sistema (schermata di blocco, tasti multimediali) e mini lettore sempre in primo piano */
+  useMediaSession({
+    title: label || "Musica",
+    playing: on,
+    onPlay: () => {
+      if (!on) onToggle();
+    },
+    onPause: () => {
+      if (on) onToggle();
+    },
+    duration,
+    position: duration > 0 ? seek * duration : 0,
+    onSeekTo: onSeek && duration > 0 ? (sec) => onSeek(sec / duration) : undefined,
+  });
+  const pip = usePipPlayer();
   /* iPhone/iPad: Safari non lascia cambiare il volume dei video dal sito (solo coi tasti) */
   const [ios, setIos] = useState(false);
   useEffect(() => {
@@ -104,6 +121,21 @@ export function MusicDock({
         >
           {on ? <Pause className="size-3.5 fill-current" /> : <Play className="size-3.5 fill-current pl-px" />}
         </button>
+        {pip.supported ? (
+          <button
+            type="button"
+            onClick={() => (pip.win ? pip.close() : void pip.open())}
+            aria-label={pip.win ? "Chiudi il mini lettore" : "Mini lettore sempre in primo piano"}
+            title={pip.win ? "Chiudi il mini lettore" : "Mini lettore sempre in primo piano"}
+            aria-pressed={Boolean(pip.win)}
+            className={cn(
+              "order-last inline-flex size-7 shrink-0 items-center justify-center rounded-full text-crema/55 transition hover:bg-crema/8 hover:text-crema",
+              pip.win && "text-caramel",
+            )}
+          >
+            <PictureInPicture2 className="size-3.5" />
+          </button>
+        ) : null}
         <div className="min-w-0 flex-1">
           <p className="truncate text-[0.8rem] font-medium leading-tight text-crema" title={label}>
             {label}
@@ -174,6 +206,8 @@ export function MusicDock({
   );
 
   return (
+    <>
+    <MiniPlayerPip win={pip.win} label={label} on={on} onToggle={onToggle} seek={seek} />
     <div
       ref={wrap}
       className={cn(
@@ -216,5 +250,6 @@ export function MusicDock({
         {on ? <Music className="size-[1.15rem]" /> : <VolumeX className="size-[1.15rem]" />}
       </button>
     </div>
+    </>
   );
 }

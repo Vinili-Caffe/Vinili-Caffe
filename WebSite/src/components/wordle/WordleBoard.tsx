@@ -45,6 +45,7 @@ import { useFxCap } from "@/components/effects/DeviceFxProvider";
 import { useAuth } from "@/lib/auth";
 import { pushStats, syncStats } from "@/lib/wordle";
 import { useI18n } from "@/lib/i18n";
+import { haptic } from "@/lib/haptics";
 
 type Props = { initial: WordleToday | null };
 
@@ -380,6 +381,8 @@ export function WordleBoard({ initial }: Props) {
     const nextLost = Boolean(res.lost);
     const nextAnswer = res.answer ? String(res.answer) : answer;
 
+    /* vibrazione: partita finita con questa parola (vinta o persa), altrimenti un tocco leggero */
+    haptic(nextDone ? (nextWon ? "win" : "ko") : "tap");
     setRevealRow(nextBoard.length - 1);
     setBoard(nextBoard);
     setKeyMarks(nextKeys);

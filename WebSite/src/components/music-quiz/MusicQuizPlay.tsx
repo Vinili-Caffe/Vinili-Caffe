@@ -15,6 +15,8 @@ import {
 import { MusicQuizResults, type RoundRecap } from "./MusicQuizResults";
 import type { QuizReward } from "@/components/number-quiz/QuizRewardNote";
 import { AnswerGrid, GameStage, QuizTurntable, RevealCard, RoundDots, useCountdown, useQuizClip } from "./QuizStage";
+import { haptic } from "@/lib/haptics";
+import { useWakeLock } from "@/lib/use-wake-lock";
 
 type Feedback = { correct: boolean; timeout: boolean; title: string; artist: string; cover?: string; points: number; correctIndex: number; picked: number | null };
 
@@ -54,6 +56,8 @@ export function MusicQuizPlay({
   const [recap, setRecap] = useState<RoundRecap[]>([]);
   const [err, setErr] = useState("");
   const [results, setResults] = useState<{ score: number; best: number; maxScore: number; correctCount: number; rounds: number; reward?: QuizReward } | null>(null);
+  /* schermo acceso finché si gioca (il telefono non si spegne a metà di una canzone) */
+  useWakeLock(!results);
   const advanceTimer = useRef(0);
 
   const total = round.total || 10;
@@ -97,6 +101,7 @@ export function MusicQuizPlay({
       picked: choice >= 0 ? choice : null,
     };
     setFeedback(fb);
+    haptic(fb.correct ? "ok" : "ko");
     setRecap((prev) => [...prev, { title: fb.title, artist: fb.artist, cover: fb.cover, correct: fb.correct, points: fb.points }]);
     setNext({ round: r.data.nextRound, done: r.data.done || !r.data.nextRound });
   }

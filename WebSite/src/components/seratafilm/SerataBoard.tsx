@@ -37,6 +37,7 @@ import { loadSerataFilmAttendance } from "@/lib/staffCard";
 import { setSerataMuteBgm } from "@/lib/serata-mute-bgm";
 import { cn } from "@/lib/cn";
 import { FilmTicket } from "./FilmTicket";
+import { useWakeLock } from "@/lib/use-wake-lock";
 
 function Countdown({ now, target }: { now: number | null; target: number }) {
   const c = now == null ? { live: false, days: 0, hours: 0, minutes: 0, seconds: 0 } : countdownParts(target, now);
@@ -169,6 +170,8 @@ export function SerataBoard() {
   const inFinal10 = now != null && leftMs > 0 && leftMs <= FINAL_COUNTDOWN_MS;
   const inCountdownLead = now != null && leftMs > 0 && leftMs <= COUNTDOWN_LEAD_MS;
   const isLive = now != null && leftMs <= 0;
+  /* schermo sempre acceso negli ultimi 15 minuti prima del film e durante la proiezione */
+  useWakeLock(isLive || filmPlaying || (Number.isFinite(leftMs) && leftMs > 0 && leftMs <= 15 * 60 * 1000));
   const finalSec = Math.max(0, Math.ceil(leftMs / 1000));
 
   useEffect(() => {
