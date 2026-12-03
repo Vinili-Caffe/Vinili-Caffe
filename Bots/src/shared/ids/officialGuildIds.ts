@@ -159,6 +159,8 @@ const ids: Record<string, any> = {
     automodExemptExtra: "1557691952840056882",
     /** Forum approvazione articoli Blogger (`༄🤍︲approvals`). */
     approvazioneArticoli: "1557691952840056882",
+    /** Forum blog: gli articoli approvati vengono pubblicati qui (programmati dagli High Staff). */
+    blog: "1553556234420879390",
     /** Novità / patch note giochi (ruoli Game*). */
     gameNews: "1553533004591276122",
     stanzaLobbyVoice: "1499754530076626964",

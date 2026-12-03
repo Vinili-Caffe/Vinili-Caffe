@@ -166,6 +166,8 @@ async function execute(client?) {
         engagementTickRunning = true;
         try {
           await runDueChannelReminders(client);
+          const { runDueBlogArticles } = require("../../../Community/services/blogArticleScheduleService") as typeof import("../../../Community/services/blogArticleScheduleService");
+          await runDueBlogArticles(client).catch((e?) => global.logger?.error?.("[BLOG SCHEDULE]", e?.message || e));
         } catch (err) {
           global.logger?.error?.(err);
         } finally {

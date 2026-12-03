@@ -39,6 +39,12 @@ export = {
       if (!guild || !threadId) return;
       if (!isViniliFullFeatureGuild(guild.id)) return;
 
+      /* articolo appena approvato: nel post compare come programmarlo nel blog */
+      {
+        const { handleBlogApprovalTagChange } = require("../../Community/services/blogArticleScheduleService") as typeof import("../../Community/services/blogArticleScheduleService");
+        void handleBlogApprovalTagChange(oldThread, newThread);
+      }
+
       const nameChanged = oldThread?.name !== newThread?.name;
       const archivedChanged = Boolean(oldThread?.archived) !== Boolean(newThread?.archived);
       const lockedChanged = Boolean(oldThread?.locked) !== Boolean(newThread?.locked);

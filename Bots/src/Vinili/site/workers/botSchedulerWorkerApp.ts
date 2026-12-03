@@ -139,6 +139,12 @@ async function main(shared?: { client?: any } | null) {
       await runDueChannelReminders(client);
     } catch (err) {
       global.logger?.error?.("[BOT-SCHEDULER][REMINDER]", err?.message || err);
+    }
+    try {
+      const { runDueBlogArticles } = require("../../Community/services/blogArticleScheduleService") as typeof import("../../Community/services/blogArticleScheduleService");
+      await runDueBlogArticles(client);
+    } catch (err) {
+      global.logger?.error?.("[BOT-SCHEDULER][BLOG]", err?.message || err);
     } finally {
       reminderBusy = false;
     }

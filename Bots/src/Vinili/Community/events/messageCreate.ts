@@ -260,6 +260,16 @@ export = {
       }
     }
 
+    /* articoli approvati: «@Vinili programma: …» nel forum approvazione articoli */
+    if (!isAutomatedMessage && !isEditedPrefixExecution && message?.guild && message.channel?.isThread?.()) {
+      try {
+        const { handleBlogScheduleMessage } = require("../services/blogArticleScheduleService") as typeof import("../services/blogArticleScheduleService");
+        if (await handleBlogScheduleMessage(message, resolvedClient)) return;
+      } catch (error) {
+        logEventError(resolvedClient, "BLOG SCHEDULE ERROR", error);
+      }
+    }
+
     if (!isAutomatedMessage && !isEditedPrefixExecution && message?.guild) {
       try {
         const { handleStarWarsMessage } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsDiscordMinigamesService") as any;
