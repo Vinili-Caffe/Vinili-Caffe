@@ -306,7 +306,8 @@ fn set_unread(app: AppHandle, n: u32) {
     let n = n.min(99);
     let before = UNREAD.swap(n, Ordering::Relaxed);
     if let Some(w) = main_window(&app) {
-        /* sull'icona nella barra: pallino rosso col numero */
+        /* sull'icona nella barra: pallino rosso col numero (solo Windows: su Mac e Linux la funzione non esiste) */
+        #[cfg(windows)]
         if n != before {
             let _ = w.set_overlay_icon(if n > 0 {
                 Some(barra::icona_numero(n))

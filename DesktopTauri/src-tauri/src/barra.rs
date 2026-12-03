@@ -22,6 +22,7 @@ const CIFRE: [[u8; 5]; 11] = [
 ];
 
 /// Pallino rosso col numero delle non lette (32x32), per l'icona nella barra delle applicazioni.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn icona_numero(n: u32) -> Image<'static> {
     let size = 32usize;
     let mut rgba = vec![0u8; size * size * 4];
