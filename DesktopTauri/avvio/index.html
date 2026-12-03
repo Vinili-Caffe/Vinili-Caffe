@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <title>Vinili & Caffè</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: radial-gradient(ellipse at 50% 30%, #3a2216 0%, #160d08 55%, #0e0906 100%);
+        color: #f4e9d8;
+        font-family: "Segoe UI", system-ui, sans-serif;
+      }
+      main {
+        height: 100%;
+        display: grid;
+        place-items: center;
+        text-align: center;
+      }
+      .disco {
+        width: 120px;
+        height: 120px;
+        margin: 0 auto 26px;
+        border-radius: 50%;
+        background: radial-gradient(circle, #d99a5b 0 18%, #111 19% 22%, #1b1512 23% 100%);
+        box-shadow: 0 0 60px rgba(217, 154, 91, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+        animation: gira 4s linear infinite;
+      }
+      @keyframes gira {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      p.k {
+        margin: 0 0 8px;
+        font-size: 11px;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #d99a5b;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 28px;
+        font-weight: 600;
+      }
+      p {
+        margin: 0 0 24px;
+        color: rgba(244, 233, 216, 0.6);
+      }
+      button {
+        border: 0;
+        border-radius: 999px;
+        padding: 12px 28px;
+        background: linear-gradient(135deg, #e3a868, #c27a3f);
+        color: #1a120c;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        box-shadow: 0 12px 40px -12px rgba(240, 180, 110, 0.6);
+      }
+      .nascosto {
+        visibility: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div>
+        <div class="disco"></div>
+        <p class="k">Vinili &amp; Caffè</p>
+        <h1 id="titolo">Metto su il disco…</h1>
+        <p id="testo">Un attimo e ci siamo.</p>
+        <button id="riprova" class="nascosto">Riprova</button>
+      </div>
+    </main>
+    <script>
+      /* pagina di avvio dell'app: se c'è connessione apre il sito, altrimenti mostra «Riprova» */
+      const SITO = "https://www.viniliecaffe.it/?app=desktop";
+      const btn = document.getElementById("riprova");
+      async function prova() {
+        btn.classList.add("nascosto");
+        document.getElementById("titolo").textContent = "Metto su il disco…";
+        document.getElementById("testo").textContent = "Un attimo e ci siamo.";
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 8000);
+          await fetch("https://www.viniliecaffe.it/manifest.webmanifest", { mode: "no-cors", cache: "no-store", signal: ctrl.signal });
+          clearTimeout(t);
+          location.replace(SITO);
+        } catch {
+          document.getElementById("titolo").textContent = "Niente connessione";
+          document.getElementById("testo").textContent = "Controlla internet e riprova: il disco riparte da dove eri.";
+          btn.classList.remove("nascosto");
+        }
+      }
+      btn.addEventListener("click", prova);
+      window.addEventListener("online", prova);
+      prova();
+    </script>
+  </body>
+</html>

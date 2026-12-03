@@ -1,0 +1,20 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Il sito di Vinili & Caffè (e la pagina di avvio) possono usare solo i comandi dell'app: pallino, notifiche, link esterni.",
+  "windows": [
+    "main"
+  ],
+  "remote": {
+    "urls": [
+      "https://www.viniliecaffe.it/*",
+      "https://viniliecaffe.it/*"
+    ]
+  },
+  "permissions": [
+    "core:default",
+    "allow-set-unread",
+    "allow-notify",
+    "allow-open-external"
+  ]
+}
