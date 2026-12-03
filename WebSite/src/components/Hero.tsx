@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { HeroBackdrop } from "./HeroBackdrop";
 import { HeroStage } from "./HeroStage";
-import { GradientText, Magnet } from "./react-bits";
+import { Magnet } from "./react-bits";
 import { RotatingText } from "./ui/rotating-text";
 
 const EMBERS = Array.from({ length: 12 }, (_, i) => ({
@@ -130,9 +130,10 @@ export function Hero() {
             <span className="mb-1 block font-script text-[2.35rem] font-normal leading-none text-sand sm:mb-2 sm:text-[2.85rem] lg:text-[3.25rem]">
               {welcome}
             </span>
-            <GradientText className="block whitespace-nowrap drop-shadow-[0_2px_24px_rgba(217,154,91,0.2)] pr-[0.08em] text-[min(6rem,18.5cqw)] text-crema">
-              Vinili <span className="italic">&amp;</span> Caffè
-            </GradientText>
+            {/* Niente GradientText/bg-clip sul marchio: su Safari l’accento di «è» esce tagliato. */}
+            <span className="block whitespace-nowrap pb-[0.08em] pr-[0.08em] leading-[1.08] text-[min(6rem,18.5cqw)] text-crema [text-shadow:0_2px_28px_rgba(217,154,91,0.28)]">
+              Vinili <span className="italic text-caramel">&amp;</span> Caffè
+            </span>
           </motion.h1>
 
           <motion.p

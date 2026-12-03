@@ -7,6 +7,7 @@
 
 import { sitePathname } from "@/lib/locale-path";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MusicDock } from "@/components/MusicDock";
 import { loadYtApi, resolveVinylYt, type YtPlayer } from "@/lib/youtube-player";
 import {
@@ -41,6 +42,7 @@ export function VinylMusicRoot() {
   /** Host React-owned; dentro creiamo un div monouso per YT (altrimenti insertBefore/removeChild). */
   const host = useRef<HTMLDivElement>(null);
   const yt = useRef<YtPlayer | null>(null);
+  const ytMo = useRef<MutationObserver | null>(null);
   const readyRef = useRef(false);
   const booting = useRef(false);
   const wantPlay = useRef(false);
@@ -155,6 +157,30 @@ export function VinylMusicRoot() {
         host.current.innerHTML = "";
         const slot = document.createElement("div");
         host.current.appendChild(slot);
+        const hideYtChrome = () => {
+          const shell = host.current;
+          if (!shell) return;
+          shell.querySelectorAll("iframe").forEach((frame) => {
+            const el = frame as HTMLIFrameElement;
+            el.setAttribute("tabindex", "-1");
+            el.setAttribute("aria-hidden", "true");
+            /* 1 px trasparente e chiuso nel contenitore ritagliato: invisibile ma «vivo»
+               (a 0 px o con visibility:hidden alcuni browser non fanno partire il video) */
+            el.setAttribute("width", "1");
+            el.setAttribute("height", "1");
+            el.style.cssText =
+              "position:absolute!important;left:0!important;top:0!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;border:0!important;";
+          });
+        };
+        /* YT a volte reinietta l’iframe dopo onReady e rimette il play grande. */
+        try {
+          ytMo.current?.disconnect();
+        } catch {
+          /* ignore */
+        }
+        const mo = new MutationObserver(hideYtChrome);
+        ytMo.current = mo;
+        mo.observe(host.current, { childList: true, subtree: true, attributes: true });
         new YT.Player(slot, {
           videoId: track.id,
           width: 1,
@@ -176,6 +202,10 @@ export function VinylMusicRoot() {
               readyRef.current = true;
               booting.current = false;
               setReady(true);
+              hideYtChrome();
+              requestAnimationFrame(hideYtChrome);
+              window.setTimeout(hideYtChrome, 0);
+              window.setTimeout(hideYtChrome, 250);
               try {
                 e.target.setVolume(Math.round(volumeRef.current * 100));
                 const dur = e.target.getDuration() || 0;
@@ -291,6 +321,12 @@ export function VinylMusicRoot() {
       for (const id of timers) window.clearTimeout(id);
       window.removeEventListener("pointerdown", onIntent);
       window.removeEventListener("keydown", onIntent);
+      try {
+        ytMo.current?.disconnect();
+      } catch {
+        /* ignore */
+      }
+      ytMo.current = null;
       try {
         yt.current?.destroy();
       } catch {
@@ -519,9 +555,29 @@ export function VinylMusicRoot() {
     };
   }, [on, suppress, volume, seek, ready, toggle, setPlaying, setVol, seekTo, seekRatio, getCurrentTime, getDuration, setScrubbing]);
 
+  const ytHost =
+    typeof document !== "undefined"
+      ? createPortal(
+          <div
+            ref={host}
+            aria-hidden
+            className="pointer-events-none fixed left-0 top-0 -z-[1] size-px overflow-hidden"
+            style={{
+              clipPath: "inset(50%)",
+              clip: "rect(0, 0, 0, 0)",
+              opacity: 0,
+              border: 0,
+              contain: "strict",
+            }}
+          />,
+          document.body,
+        )
+      : null;
+
   return (
     <>
-      <div ref={host} className="pointer-events-none fixed size-px overflow-hidden opacity-0" aria-hidden />
+      {/* Portal su body: un antenato con transform spezza `fixed` e Safari fa leakare il play YT. */}
+      {ytHost}
       {!suppress && !phoneOpen ? (
         <MusicDock
           label={trackTitle}
