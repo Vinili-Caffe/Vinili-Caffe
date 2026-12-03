@@ -1,0 +1,67 @@
+# App per computer (DesktopTauri): installabili per Mac e Linux (e Windows come controllo), costruiti da GitHub.
+# Si avvia a mano da GitHub → Actions → «App per computer» → Run workflow.
+# Gli installabili si scaricano dagli «Artifacts» in fondo alla pagina del lancio.
+# Mac: non firmata (senza account Apple Developer al primo avvio va aperta col tasto destro → Apri).
+name: App per computer
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            label: mac-apple-silicon
+            args: --target aarch64-apple-darwin --bundles app,dmg
+          - platform: macos-latest
+            label: mac-intel
+            args: --target x86_64-apple-darwin --bundles app,dmg
+          - platform: ubuntu-22.04
+            label: linux
+            args: --bundles deb,appimage
+          - platform: windows-latest
+            label: windows
+            args: --bundles nsis
+    runs-on: ${{ matrix.platform }}
+    defaults:
+      run:
+        working-directory: DesktopTauri
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Librerie di sistema (Linux)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: DesktopTauri/src-tauri -> target
+
+      - run: npm ci
+
+      # gli aggiornamenti automatici per ora sono solo per Windows (firmati in locale): qui niente file di aggiornamento
+      - name: Build
+        run: npx tauri build ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vinili-e-caffe-${{ matrix.label }}
+          path: |
+            DesktopTauri/src-tauri/target/**/release/bundle/dmg/*.dmg
+            DesktopTauri/src-tauri/target/**/release/bundle/deb/*.deb
+            DesktopTauri/src-tauri/target/**/release/bundle/appimage/*.AppImage
+            DesktopTauri/src-tauri/target/**/release/bundle/nsis/*-setup.exe
+          if-no-files-found: warn

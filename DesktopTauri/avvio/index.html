@@ -96,7 +96,9 @@
       }
       btn.addEventListener("click", prova);
       window.addEventListener("online", prova);
-      prova();
+      /* avvio veloce: con la rete attiva si apre subito il sito, la prova di connessione serve solo se Windows dice offline */
+      if (navigator.onLine) location.replace(SITO);
+      else prova();
     </script>
   </body>
 </html>

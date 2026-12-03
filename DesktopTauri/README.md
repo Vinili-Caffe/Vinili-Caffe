@@ -1,0 +1,44 @@
+# Vinili & Caffè per computer (Tauri)
+
+L'app apre il sito vero (`www.viniliecaffe.it`) in una finestra sua e aggiunge: icona vicino all'orologio con menu,
+notifiche del computer (scelta per tipo, suoni, clic → pagina giusta), pallino delle non lette, Rich Presence su
+Discord, scorciatoie Ctrl+Alt+M (musica) e Ctrl+Alt+V (mostra/nascondi), modalità mini, avvio con Windows,
+aggiornamenti automatici, link `viniliecaffe://`, pagina senza connessione.
+
+## Nuova versione per Windows
+
+1. Alza `version` in `src-tauri/tauri.conf.json` (e in `package.json`, `src-tauri/Cargo.toml`).
+2. Build firmata per gli aggiornamenti (la chiave privata sta in `%USERPROFILE%\.tauri\viniliecaffe-updater.key`,
+   **mai** nel repository; se la perdi, le app già installate non accettano più aggiornamenti):
+
+   ```powershell
+   $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content "$env:USERPROFILE\.tauri\viniliecaffe-updater.key" -Raw
+   $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
+   node .\node_modules\@tauri-apps\cli\tauri.js build
+   ```
+
+3. `node scripts/pubblica-download.mjs "Cosa cambia"` → copia l'installabile in `WebSite/public/download/`
+   e aggiorna `latest.json`.
+4. Pubblica il sito (push su main): il tasto «Scarica per Windows» della pagina `/app/` dà la versione nuova e le
+   app installate si aggiornano da sole (controllano all'avvio e ogni 6 ore, o dal menu «Controlla aggiornamenti»).
+
+Nota: dalla cartella «Vinili & Caffè Bots» `npx`/`npm run` non funzionano per via della `&` nel nome: si chiama
+la CLI con `node` come sopra.
+
+## Mac e Linux
+
+GitHub → Actions → «App per computer» → Run workflow (`.github/workflows/app-desktop.yml`). Gli installabili
+(`.dmg`, `.deb`, `.AppImage`) si scaricano dagli Artifacts del lancio. Su Mac l'app non è firmata: al primo avvio
+tasto destro → Apri. Per firmarla e farla aprire normalmente serve l'account Apple Developer (99 $/anno).
+
+## Firma digitale per Windows (toglie l'avviso «Windows ha protetto il PC»)
+
+Serve un certificato di firma del codice (Code Signing). Due strade:
+
+- **Azure Trusted Signing** (il più economico, circa 10 $/mese): in `src-tauri/tauri.conf.json`, sotto
+  `bundle.windows`, aggiungere
+  `"signCommand": "trusted-signing-cli -e <endpoint> -a <account> -c <profilo> %1"`.
+- **Certificato classico (OV/EV)** installato sul PC: `"certificateThumbprint": "<impronta>"`,
+  `"digestAlgorithm": "sha256"`, `"timestampUrl": "http://timestamp.digicert.com"`.
+
+Poi si rifà la build: Tauri firma da solo app e installabile.

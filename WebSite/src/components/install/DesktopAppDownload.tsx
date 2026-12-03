@@ -1,0 +1,106 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Bell, CheckCircle2, Download, Keyboard, Monitor, Music, PictureInPicture2, Sparkles } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { BTN_PRIMARY_LG, PANEL } from "@/lib/ui";
+import { isDesktopApp } from "@/lib/desktop-app";
+
+/** File pubblicati con l'app (DesktopTauri/scripts/pubblica-download.mjs). */
+const WIN_URL = "/download/Vinili-e-Caffe-Setup.exe";
+
+type Os = "windows" | "mac" | "linux" | "phone" | null;
+
+function detectOs(): Os {
+  const ua = navigator.userAgent || "";
+  if (/Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "phone";
+  if (/Windows/i.test(ua)) return "windows";
+  if (/Macintosh|Mac OS X/i.test(ua)) return "mac";
+  if (/Linux|X11/i.test(ua)) return "linux";
+  return null;
+}
+
+const FEATURES = [
+  { icon: Bell, title: "Notifiche anche a finestra chiusa", text: "Ticket, menzioni, voti ed eventi arrivano come notifiche del computer, e scegli tu quali ricevere." },
+  { icon: Music, title: "Musica sempre a portata", text: "Play e pausa da qualsiasi programma con Ctrl+Alt+M, anche mentre sei su Discord o in gioco." },
+  { icon: PictureInPicture2, title: "Modalità mini", text: "Una finestra piccola sempre in primo piano, comoda durante le serate e i giochi." },
+  { icon: Sparkles, title: "Su Discord si vede", text: "Il tuo profilo mostra cosa stai guardando: Rewind, giochi del giorno, serata film." },
+  { icon: Keyboard, title: "Sempre aggiornata", text: "Si aggiorna da sola, e con Ctrl+Alt+V la apri o la nascondi al volo." },
+];
+
+/** «Vinili & Caffè sul computer»: scarica l'app per Windows (Mac e Linux in arrivo). */
+export function DesktopAppDownload() {
+  const [os, setOs] = useState<Os>(null);
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => {
+    setOs(detectOs());
+    setInApp(isDesktopApp());
+  }, []);
+
+  return (
+    <div className="mx-auto max-w-2xl px-6 pb-24">
+      <div className={cn(PANEL, "relative overflow-hidden p-6 sm:p-8")}>
+        {/* bagliore caldo dietro al titolo */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-[radial-gradient(circle,rgba(217,154,91,0.28),transparent_65%)] blur-2xl"
+        />
+        <div className="relative flex flex-wrap items-center gap-3">
+          <span className="flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-caramel/30 to-ember/20 text-caramel ring-1 ring-sand/25 shadow-[0_12px_30px_-12px_rgba(212,145,80,0.45)]">
+            <Monitor className="size-7" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-crema/8 px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-sand ring-1 ring-sand/20">
+              Per il computer
+            </p>
+            <h2 className="mt-2 font-display text-2xl font-semibold text-crema sm:text-3xl">
+              Vinili &amp; Caffè <span className="bg-gradient-to-r from-caramel to-ember bg-clip-text italic text-transparent">sul tuo PC</span>
+            </h2>
+          </div>
+        </div>
+
+        <p className="relative mt-5 text-crema/75">
+          Un&apos;app vera, leggerissima: il sito in una finestra sua, con l&apos;icona vicino all&apos;orologio e qualche comodità in più.
+        </p>
+
+        <ul className="relative mt-6 grid gap-3 sm:grid-cols-2">
+          {FEATURES.map(({ icon: Icon, title, text }) => (
+            <li key={title} className="flex gap-3 rounded-2xl bg-crema/[0.04] p-3.5 ring-1 ring-sand/10">
+              <Icon className="mt-0.5 size-5 shrink-0 text-caramel" aria-hidden />
+              <span>
+                <span className="block text-sm font-semibold text-crema">{title}</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-crema/55">{text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="relative mt-7">
+          {inApp ? (
+            <p className="flex items-start gap-2 text-crema/80">
+              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-400" aria-hidden />
+              Sei già nell&apos;app per computer. Le impostazioni le trovi col tasto destro sull&apos;icona vicino all&apos;orologio.
+            </p>
+          ) : os === "mac" || os === "linux" ? (
+            <p className="text-sm text-crema/65">
+              La versione per {os === "mac" ? "Mac" : "Linux"} è in arrivo. Per ora l&apos;app è disponibile per Windows.
+            </p>
+          ) : os === "phone" ? (
+            <p className="text-sm text-crema/65">
+              L&apos;app per computer si scarica dal PC. Sul telefono puoi installare il sito come app con i passaggi qui sopra.
+            </p>
+          ) : (
+            <>
+              <a href={WIN_URL} download className={cn(BTN_PRIMARY_LG, "inline-flex items-center gap-2")}>
+                <Download className="size-5" aria-hidden /> Scarica per Windows
+              </a>
+              <p className="mt-3 text-xs leading-relaxed text-crema/45">
+                Pesa meno di 2 MB. Al primo avvio Windows potrebbe mostrare «Windows ha protetto il PC»: clicca «Ulteriori informazioni» e poi «Esegui comunque».
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

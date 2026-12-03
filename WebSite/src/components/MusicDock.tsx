@@ -69,6 +69,16 @@ export function MusicDock({
     onSeekTo: onSeek && duration > 0 ? (sec) => onSeek(sec / duration) : undefined,
   });
   const pip = usePipPlayer();
+  /* app per computer: scorciatoia Ctrl+Alt+M e voce «Musica» del menu vicino all'orologio */
+  const toggleRef = useRef(onToggle);
+  toggleRef.current = onToggle;
+  useEffect(() => {
+    const onMedia = (e: Event) => {
+      if ((e as CustomEvent).detail === "toggle") toggleRef.current();
+    };
+    window.addEventListener("vc-desktop-media", onMedia);
+    return () => window.removeEventListener("vc-desktop-media", onMedia);
+  }, []);
   /* iPhone/iPad: Safari non lascia cambiare il volume dei video dal sito (solo coi tasti) */
   const [ios, setIos] = useState(false);
   useEffect(() => {

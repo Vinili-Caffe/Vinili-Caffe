@@ -15,6 +15,7 @@
     "core:default",
     "allow-set-unread",
     "allow-notify",
-    "allow-open-external"
+    "allow-open-external",
+    "allow-set-activity"
   ]
 }

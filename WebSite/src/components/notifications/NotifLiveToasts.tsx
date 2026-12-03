@@ -112,7 +112,7 @@ export function NotifLiveToasts() {
         const kindKey = kindLabelKey(String(n.kind));
         const label = (kindKey ? tRef.current(kindKey) : null) || KIND_LABEL[String(n.kind)] || "Notifica";
         const copy = localizedNotifCopy(n, tRef.current);
-        desktopNotify(copy.title || label, copy.body || "", resolveDestUrl(n.openUrl) || page("/notifications/"));
+        desktopNotify(copy.title || label, copy.body || "", resolveDestUrl(n.openUrl) || page("/notifications/"), String(n.kind || ""));
       }
     };
 

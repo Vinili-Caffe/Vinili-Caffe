@@ -3,7 +3,7 @@ fn main() {
     // da concedere al sito in capabilities/default.json
     tauri_build::try_build(
         tauri_build::Attributes::new().app_manifest(
-            tauri_build::AppManifest::new().commands(&["set_unread", "notify", "open_external"]),
+            tauri_build::AppManifest::new().commands(&["set_unread", "notify", "open_external", "set_activity"]),
         ),
     )
     .expect("build di Tauri");

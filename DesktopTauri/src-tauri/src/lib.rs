@@ -1,26 +1,43 @@
 //! Vinili & Caffè per computer (Tauri).
 //! Il sito vero in una finestra sua (sempre aggiornato) più quello che un sito non può fare:
-//! icona vicino all'orologio, notifiche di Windows, pallino delle non lette, avvio automatico,
-//! link viniliecaffe://, pagina senza connessione.
+//! icona vicino all'orologio con menu, notifiche di Windows (clic → pagina giusta, scelta per tipo, suoni),
+//! pallino delle non lette, Rich Presence su Discord, scorciatoie globali, modalità mini, avvio automatico,
+//! aggiornamenti automatici, link viniliecaffe://, pagina senza connessione.
+
+mod aggiornamenti;
+mod notifiche;
+mod preferenze;
+mod presenza;
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::Mutex;
 
 use tauri::image::Image;
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, UserAttentionType, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, PhysicalSize, UserAttentionType, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_deep_link::DeepLinkExt;
-use tauri_plugin_notification::NotificationExt;
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
+
+use preferenze::{Preferenze, StatoPreferenze, GRUPPI};
 
 const SITE: &str = "https://www.viniliecaffe.it";
 const TRAY_ID: &str = "vc-tray";
+/// Scorciatoie: musica play/pausa e mostra/nascondi l'app, da qualsiasi programma.
+const SC_MUSICA: &str = "ctrl+alt+KeyM";
+const SC_APP: &str = "ctrl+alt+KeyV";
 
 static UNREAD: AtomicU32 = AtomicU32::new(0);
 static HIDE_HINT_SHOWN: AtomicBool = AtomicBool::new(false);
+static MINI: AtomicBool = AtomicBool::new(false);
 
-/// Script messo in ogni pagina: crea window.vcDesktop (lo usa il sito) e manda i link esterni nel browser.
+/// Posizione e dimensione prima della modalità mini (per tornare com'era).
+struct PrimaDelMini(Mutex<Option<(PhysicalPosition<i32>, PhysicalSize<u32>)>>);
+
+/// Script messo in ogni pagina: crea window.vcDesktop (lo usa il sito), manda i link esterni nel browser,
+/// dice all'app su che pagina sei (per Discord) e mette in pausa animazioni ed effetti quando l'app è nascosta.
 const BRIDGE_JS: &str = r#"
 (function () {
   if (window.vcDesktop) return;
@@ -38,11 +55,11 @@ const BRIDGE_JS: &str = r#"
   };
   window.vcDesktop = {
     isDesktop: true,
-    platform: "windows",
+    platform: navigator.userAgent.indexOf("Windows") >= 0 ? "windows" : "altro",
     setUnread: function (n) { call("set_unread", { n: Math.max(0, Math.floor(Number(n) || 0)) }); },
     notify: function (p) {
       p = p && typeof p === "object" ? p : {};
-      call("notify", { title: String(p.title || "Vinili & Caffè"), body: String(p.body || ""), path: String(p.path || "") });
+      call("notify", { title: String(p.title || "Vinili & Caffè"), body: String(p.body || ""), path: String(p.path || ""), kind: String(p.kind || "") });
     }
   };
   /* link con target=_blank e window.open: il sito resta qui, il resto si apre nel browser */
@@ -60,6 +77,33 @@ const BRIDGE_JS: &str = r#"
     if (url && !inside(String(url))) { call("open_external", { url: String(new URL(String(url), location.href)) }); return null; }
     if (url) { location.href = String(new URL(String(url), location.href)); return null; }
     return nativeOpen.apply(window, arguments);
+  };
+  /* Discord: la pagina in cui sei (titolo e percorso), solo sul sito */
+  var lastSent = "";
+  var sendPage = function () {
+    if (!/(^|\.)viniliecaffe\.it$/.test(location.hostname)) return;
+    var key = document.title + "|" + location.pathname;
+    if (key === lastSent) return;
+    lastSent = key;
+    call("set_activity", { title: document.title || "", path: location.pathname || "/" });
+  };
+  var startObs = function () {
+    var t = document.querySelector("title");
+    if (t) new MutationObserver(sendPage).observe(t, { childList: true, characterData: true, subtree: true });
+    sendPage();
+    setInterval(sendPage, 5000);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startObs); else startObs();
+  /* riposo da nascosta: animazioni CSS in pausa (la pagina resta viva per le notifiche) */
+  window.__vcAppRest = function (on) {
+    var id = "vc-app-rest";
+    var st = document.getElementById(id);
+    if (on && !st) {
+      st = document.createElement("style");
+      st.id = id;
+      st.textContent = "*,*::before,*::after{animation-play-state:paused!important;transition:none!important}video{visibility:hidden}";
+      (document.head || document.documentElement).appendChild(st);
+    } else if (!on && st) { st.remove(); }
   };
 })();
 "#;
@@ -86,15 +130,30 @@ fn main_window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window("main")
 }
 
+fn riposo(app: &AppHandle, on: bool) {
+    if let Some(w) = main_window(app) {
+        let _ = w.eval(&format!("window.__vcAppRest && window.__vcAppRest({on})"));
+    }
+}
+
 fn show_main(app: &AppHandle) {
     if let Some(w) = main_window(app) {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
     }
+    riposo(app, false);
 }
 
-fn open_site_path(app: &AppHandle, path: &str) {
+fn hide_main(app: &AppHandle) {
+    if let Some(w) = main_window(app) {
+        let _ = w.hide();
+    }
+    riposo(app, true);
+}
+
+/// Apre una pagina del sito nell'app (usata anche dal clic sulle notifiche).
+pub(crate) fn apri_pagina(app: &AppHandle, path: &str) {
     let clean = if path.starts_with('/') { path.to_string() } else { format!("/{}", path) };
     if let (Some(w), Ok(u)) = (main_window(app), url::Url::parse(&format!("{SITE}{clean}"))) {
         let _ = w.navigate(u);
@@ -105,8 +164,52 @@ fn open_site_path(app: &AppHandle, path: &str) {
 /// viniliecaffe://rewind → https://www.viniliecaffe.it/rewind/
 fn open_deep_link(app: &AppHandle, link: &str) {
     if let Some(rest) = link.strip_prefix("viniliecaffe://") {
-        open_site_path(app, &format!("/{}", rest.trim_start_matches('/')));
+        apri_pagina(app, &format!("/{}", rest.trim_start_matches('/')));
     }
+}
+
+/// Play/pausa della musica del sito (la barra della musica ascolta questo evento).
+fn musica_play_pausa(app: &AppHandle) {
+    if let Some(w) = main_window(app) {
+        let _ = w.eval("window.dispatchEvent(new CustomEvent('vc-desktop-media',{detail:'toggle'}))");
+    }
+}
+
+/// Modalità mini: finestra piccola in basso a destra, sempre in primo piano; di nuovo → torna com'era.
+fn modalita_mini(app: &AppHandle) {
+    let Some(w) = main_window(app) else { return };
+    let on = !MINI.load(Ordering::Relaxed);
+    if on {
+        if let (Ok(pos), Ok(size)) = (w.outer_position(), w.outer_size()) {
+            if let Some(s) = app.try_state::<PrimaDelMini>() {
+                *s.0.lock().unwrap() = Some((pos, size));
+            }
+        }
+        let _ = w.unmaximize();
+        let _ = w.set_min_size(Some(LogicalSize::new(360.0, 520.0)));
+        let _ = w.set_size(LogicalSize::new(400.0, 680.0));
+        if let Ok(Some(m)) = w.current_monitor() {
+            let wa = m.work_area();
+            if let Ok(sz) = w.outer_size() {
+                let x = wa.position.x + wa.size.width as i32 - sz.width as i32 - 16;
+                let y = wa.position.y + wa.size.height as i32 - sz.height as i32 - 16;
+                let _ = w.set_position(PhysicalPosition::new(x, y));
+            }
+        }
+        let _ = w.set_always_on_top(true);
+    } else {
+        let _ = w.set_always_on_top(false);
+        let _ = w.set_min_size(Some(LogicalSize::new(900.0, 600.0)));
+        if let Some(s) = app.try_state::<PrimaDelMini>() {
+            if let Some((pos, size)) = s.0.lock().unwrap().take() {
+                let _ = w.set_size(size);
+                let _ = w.set_position(pos);
+            }
+        }
+    }
+    MINI.store(on, Ordering::Relaxed);
+    show_main(app);
+    refresh_tray(app);
 }
 
 /// Pallino rosso (32x32) per l'icona nella barra delle applicazioni.
@@ -155,14 +258,8 @@ fn set_unread(app: AppHandle, n: u32) {
 }
 
 #[tauri::command]
-fn notify(app: AppHandle, title: String, body: String, path: String) {
-    let title: String = title.chars().take(120).collect();
-    let body: String = body.chars().take(300).collect();
-    let _ = app.notification().builder().title(title).body(body).show();
-    /* le notifiche di Windows non dicono all'app quando le clicchi: la pagina giusta si apre al ritorno */
-    if !path.is_empty() {
-        app.manage_pending_path(path);
-    }
+fn notify(app: AppHandle, title: String, body: String, path: String, kind: Option<String>) {
+    notifiche::mostra(&app, &title, &body, &path, kind.as_deref().unwrap_or(""));
 }
 
 #[tauri::command]
@@ -174,39 +271,98 @@ fn open_external(app: AppHandle, url: String) {
     }
 }
 
-/// Ultima pagina indicata da una notifica: si apre quando riporti l'app davanti.
-struct PendingPath(std::sync::Mutex<Option<(String, std::time::Instant)>>);
-trait PendingPathExt {
-    fn manage_pending_path(&self, path: String);
-    fn take_pending_path(&self) -> Option<String>;
-}
-impl PendingPathExt for AppHandle {
-    fn manage_pending_path(&self, path: String) {
-        if let Some(s) = self.try_state::<PendingPath>() {
-            *s.0.lock().unwrap() = Some((path, std::time::Instant::now()));
-        }
+#[tauri::command]
+fn set_activity(app: AppHandle, title: String, path: String) {
+    if !preferenze::leggi(&app).discord {
+        return;
     }
-    fn take_pending_path(&self) -> Option<String> {
-        /* vale solo se torni nell'app entro un minuto dalla notifica */
-        self.try_state::<PendingPath>()
-            .and_then(|s| s.0.lock().unwrap().take())
-            .filter(|(_, at)| at.elapsed() < std::time::Duration::from_secs(60))
-            .map(|(p, _)| p)
+    if let Some(p) = app.try_state::<presenza::Presenza>() {
+        let _ = p.0.lock().unwrap().send(presenza::Msg::Pagina { titolo: title, percorso: path });
     }
 }
 
 fn build_tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let n = UNREAD.load(Ordering::Relaxed);
+    let pref: Preferenze = preferenze::leggi(app);
     let autostart_on = app.autolaunch().is_enabled().unwrap_or(false);
-    let open = MenuItem::with_id(app, "apri", "Apri Vinili & Caffè", true, None::<&str>)?;
+
+    let open = MenuItem::with_id(app, "apri", "Apri Vinili & Caffè", true, Some("Ctrl+Alt+V"))?;
+    let musica = MenuItem::with_id(app, "musica", "Musica: play / pausa", true, Some("Ctrl+Alt+M"))?;
+    let giochi = MenuItem::with_id(app, "pag:/quiz/", "Giochi del giorno", true, None::<&str>)?;
+    let serata = MenuItem::with_id(app, "pag:/seratafilm/", "Serata film", true, None::<&str>)?;
+    let rewind = MenuItem::with_id(app, "pag:/rewind/", "Rewind", true, None::<&str>)?;
     let notif_label = if n > 0 { format!("Notifiche ({n})") } else { "Notifiche".to_string() };
-    let notif = MenuItem::with_id(app, "notifiche", notif_label, true, None::<&str>)?;
+    let notif = MenuItem::with_id(app, "pag:/notifications/", notif_label, true, None::<&str>)?;
+
+    /* quali notifiche ricevere, suoni e Discord */
+    let mut scelte: Vec<CheckMenuItem<tauri::Wry>> = Vec::new();
+    for (id, label) in GRUPPI {
+        scelte.push(CheckMenuItem::with_id(app, format!("pref:{id}"), label, true, pref.gruppo(id), None::<&str>)?);
+    }
+    let suoni = CheckMenuItem::with_id(app, "pref:suoni", "Suoni delle notifiche", true, pref.suoni, None::<&str>)?;
+    let sep_n = PredefinedMenuItem::separator(app)?;
+    let mut voci: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = scelte.iter().map(|c| c as &dyn tauri::menu::IsMenuItem<tauri::Wry>).collect();
+    voci.push(&sep_n);
+    voci.push(&suoni);
+    let sotto = Submenu::with_items(app, "Notifiche da ricevere", true, &voci)?;
+
+    let discord = CheckMenuItem::with_id(app, "pref:discord", "Mostra su Discord cosa guardi", true, pref.discord, None::<&str>)?;
+    let mini = CheckMenuItem::with_id(app, "mini", "Modalità mini (sempre in primo piano)", true, MINI.load(Ordering::Relaxed), None::<&str>)?;
     let auto = CheckMenuItem::with_id(app, "avvio", "Avvia con Windows", true, autostart_on, None::<&str>)?;
+    let aggiorna = MenuItem::with_id(app, "aggiorna", "Controlla aggiornamenti", true, None::<&str>)?;
     let reload = MenuItem::with_id(app, "ricarica", "Ricarica", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "esci", "Esci", true, None::<&str>)?;
-    let sep1 = PredefinedMenuItem::separator(app)?;
-    let sep2 = PredefinedMenuItem::separator(app)?;
-    Menu::with_items(app, &[&open, &notif, &sep1, &auto, &reload, &sep2, &quit])
+    let s1 = PredefinedMenuItem::separator(app)?;
+    let s2 = PredefinedMenuItem::separator(app)?;
+    let s3 = PredefinedMenuItem::separator(app)?;
+    let s4 = PredefinedMenuItem::separator(app)?;
+    Menu::with_items(
+        app,
+        &[&open, &musica, &s1, &giochi, &serata, &rewind, &notif, &s2, &sotto, &discord, &mini, &auto, &s3, &aggiorna, &reload, &s4, &quit],
+    )
+}
+
+fn on_menu(app: &AppHandle, id: &str) {
+    match id {
+        "apri" => show_main(app),
+        "musica" => musica_play_pausa(app),
+        "mini" => modalita_mini(app),
+        "avvio" => {
+            let al = app.autolaunch();
+            let on = al.is_enabled().unwrap_or(false);
+            let _ = if on { al.disable() } else { al.enable() };
+            refresh_tray(app);
+        }
+        "aggiorna" => aggiornamenti::controlla(app.clone(), true),
+        "ricarica" => {
+            if let Some(w) = main_window(app) {
+                let _ = w.navigate(url::Url::parse(&format!("{SITE}/?app=desktop")).unwrap());
+            }
+        }
+        "esci" => {
+            if MINI.load(Ordering::Relaxed) {
+                modalita_mini(app);
+            }
+            app.exit(0)
+        }
+        other => {
+            if let Some(path) = other.strip_prefix("pag:") {
+                apri_pagina(app, path);
+            } else if let Some(p) = other.strip_prefix("pref:") {
+                if let Some(state) = app.try_state::<StatoPreferenze>() {
+                    let mut pr = state.0.lock().unwrap();
+                    pr.inverti(p);
+                    preferenze::salva(app, &pr);
+                    if p == "discord" && !pr.discord {
+                        if let Some(ps) = app.try_state::<presenza::Presenza>() {
+                            let _ = ps.0.lock().unwrap().send(presenza::Msg::Spegni);
+                        }
+                    }
+                }
+                refresh_tray(app);
+            }
+        }
+    }
 }
 
 fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
@@ -244,11 +400,37 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--nascosta"])))
-        .manage(PendingPath(std::sync::Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![set_unread, notify, open_external])
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, sc, ev| {
+                    if ev.state() != ShortcutState::Pressed {
+                        return;
+                    }
+                    if sc.matches(tauri_plugin_global_shortcut::Modifiers::CONTROL | tauri_plugin_global_shortcut::Modifiers::ALT, tauri_plugin_global_shortcut::Code::KeyM) {
+                        musica_play_pausa(app);
+                    } else if sc.matches(tauri_plugin_global_shortcut::Modifiers::CONTROL | tauri_plugin_global_shortcut::Modifiers::ALT, tauri_plugin_global_shortcut::Code::KeyV) {
+                        let visible = main_window(app).and_then(|w| w.is_visible().ok()).unwrap_or(false);
+                        if visible { hide_main(app) } else { show_main(app) }
+                    }
+                })
+                .build(),
+        )
+        .manage(PrimaDelMini(Mutex::new(None)))
+        .manage(presenza::avvia())
+        .invoke_handler(tauri::generate_handler![set_unread, notify, open_external, set_activity])
         .setup(|app| {
             let handle = app.handle().clone();
+            app.manage(StatoPreferenze(Mutex::new(preferenze::carica(&handle))));
             create_main_window(&handle)?;
+
+            /* scorciatoie globali (se un altro programma le usa già, si va avanti senza) */
+            for s in [SC_MUSICA, SC_APP] {
+                if let Ok(sc) = s.parse::<Shortcut>() {
+                    let _ = app.global_shortcut().register(sc);
+                }
+            }
 
             /* link viniliecaffe:// (registrati anche quando si prova senza installabile) */
             #[cfg(windows)]
@@ -267,54 +449,47 @@ pub fn run() {
                 .tooltip("Vinili & Caffè")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
-                .on_menu_event(|app, event| match event.id.as_ref() {
-                    "apri" => show_main(app),
-                    "notifiche" => open_site_path(app, "/notifications/"),
-                    "avvio" => {
-                        let al = app.autolaunch();
-                        let on = al.is_enabled().unwrap_or(false);
-                        let _ = if on { al.disable() } else { al.enable() };
-                        refresh_tray(app);
-                    }
-                    "ricarica" => {
-                        if let Some(w) = main_window(app) {
-                            let _ = w.navigate(url::Url::parse(&format!("{SITE}/?app=desktop")).unwrap());
-                        }
-                    }
-                    "esci" => app.exit(0),
-                    _ => {}
-                })
+                .on_menu_event(|app, event| on_menu(app, event.id.as_ref()))
                 .on_tray_icon_event(|tray, event| {
                     if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
                         show_main(tray.app_handle());
                     }
                 })
                 .build(app)?;
+
+            /* aggiornamenti: un controllo poco dopo l'avvio, poi ogni 6 ore */
+            let up = handle.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio_sleep(20).await;
+                loop {
+                    aggiornamenti::controlla(up.clone(), false);
+                    tokio_sleep(6 * 60 * 60).await;
+                }
+            });
             Ok(())
         })
         .on_window_event(|window, event| match event {
             /* chiudere la finestra la nasconde: l'app resta vicino all'orologio per le notifiche */
             WindowEvent::CloseRequested { api, .. } if window.label() == "main" => {
                 api.prevent_close();
-                let _ = window.hide();
+                hide_main(window.app_handle());
                 if !HIDE_HINT_SHOWN.swap(true, Ordering::Relaxed) {
-                    let _ = window
-                        .app_handle()
-                        .notification()
-                        .builder()
-                        .title("Vinili & Caffè è ancora aperta")
-                        .body("La trovi vicino all'orologio: così ricevi le notifiche. Per chiuderla del tutto: tasto destro sull'icona → Esci.")
-                        .show();
+                    notifiche::mostra(
+                        window.app_handle(),
+                        "Vinili & Caffè è ancora aperta",
+                        "La trovi vicino all'orologio: così ricevi le notifiche. Per chiuderla del tutto: tasto destro sull'icona → Esci.",
+                        "/",
+                        "sistema",
+                    );
                 }
             }
-            WindowEvent::Focused(true) if window.label() == "main" => {
-                let app = window.app_handle();
-                if let Some(path) = app.take_pending_path() {
-                    open_site_path(app, &path);
-                }
-            }
+            WindowEvent::Focused(true) if window.label() == "main" => riposo(window.app_handle(), false),
             _ => {}
         })
         .run(tauri::generate_context!())
         .expect("avvio di Vinili & Caffè");
+}
+
+async fn tokio_sleep(secs: u64) {
+    tokio::time::sleep(std::time::Duration::from_secs(secs)).await;
 }
