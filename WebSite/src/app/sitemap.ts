@@ -22,6 +22,22 @@ const NOINDEX = new Set([
   "/tickets/",
   "/appelli/",
   "/candidature/",
+  /* AdSense: niente pagine che chi non ha fatto l'accesso (o fuori stagione) vede vuote o «in arrivo»:
+     il revisore le apre e le conta come «contenuti di scarso valore» */
+  "/profilo/",
+  "/feedback/",
+  "/propositi/",
+  "/albero/",
+  "/rewind/",
+  "/music-quiz/crea/",
+  "/music-quiz/pack/",
+  "/music-quiz/party/",
+  "/quiz/numeri/gioca/",
+  "/vetrina/scheda/",
+  "/puzzle/",
+  "/evento/accademia/",
+  "/evento/gara/",
+  "/evento/miniera/",
 ]);
 
 export default function sitemap(): MetadataRoute.Sitemap {

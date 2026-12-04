@@ -273,15 +273,6 @@ export const EVENT_ROLES: EventRole[] = [
     opens: "evento",
   },
   {
-    role: "༄ Commemorativo Natale",
-    event: "Albero di Natale",
-    period: "Natale 2026",
-    how: "Lascia il tuo segno sull'**albero di Natale** del [[sito|/albero/]].",
-    status: "soon",
-    theme: "natale",
-    opens: "albero",
-  },
-  {
     role: "༄ Commemorativo 1° Anniversario",
     event: "Rewind del 1° anniversario",
     period: "1° anniversario del server",
@@ -289,5 +280,14 @@ export const EVENT_ROLES: EventRole[] = [
     status: "soon",
     theme: "anniversario",
     opens: "wrapped",
+  },
+  {
+    role: "༄ Commemorativo Natale",
+    event: "Albero di Natale",
+    period: "Natale 2026",
+    how: "Lascia il tuo segno sull'**albero di Natale** del [[sito|/albero/]].",
+    status: "soon",
+    theme: "natale",
+    opens: "albero",
   },
 ];
