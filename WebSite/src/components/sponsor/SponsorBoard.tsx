@@ -83,7 +83,7 @@ export function SponsorBoard() {
   } else {
     lines.push({ label: `Passaggio promozionale ×${passes}`, price: EVENTS.price * passes });
   }
-  if ((kind === "channel" || kind === "website") && extra > 0) lines.push({ label: `Ping @everyone aggiuntivi ×${extra}`, price: EXTRA_PING * extra });
+  if ((kind === "channel" || kind === "blog" || kind === "website") && extra > 0) lines.push({ label: `Ping @everyone aggiuntivi ×${extra}`, price: EXTRA_PING * extra });
   const subtotal = lines.reduce((s, l) => s + l.price, 0);
   const total = promoPrice(subtotal, promo);
 
@@ -195,19 +195,12 @@ export function SponsorBoard() {
                         </div>
                       </div>
                     )}
-                    {kind === "blog" ? (
-                      <p className="flex gap-2.5 rounded-2xl bg-caramel/[0.08] px-4 py-3 text-sm leading-relaxed text-crema/65 ring-1 ring-caramel/20">
-                        <Newspaper className="mt-0.5 size-4 shrink-0 text-caramel" />
-                        <span>Il post esce nel blog con il tuo testo e le tue immagini: con due ping, il secondo arriva qualche giorno dopo per ricordarlo a tutti. Finito il periodo, il post viene tolto.</span>
-                      </p>
-                    ) : (
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <p className="text-sm font-semibold text-crema/60">
                         Ping @everyone aggiuntivi <span className="font-normal text-crema/40">· <PromoInline value={EXTRA_PING} /> l&apos;uno</span>
                       </p>
                       <Stepper value={extra} set={setExtra} />
                     </div>
-                    )}
                   </>
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-3">
