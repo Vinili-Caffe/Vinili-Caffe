@@ -7,14 +7,16 @@ import { SITE_ORIGIN } from "./site";
 
 export type SiteAnalytics = {
   ok: true;
-  source: "ga4" | "nginx";
+  /** vercel = conteggio senza cookie (tutti i visitatori, niente sessioni); ga4 = solo chi accetta i cookie */
+  source: "vercel" | "ga4" | "nginx";
   label: string;
   periodDays: number;
   from?: string;
   to?: string;
   pageViews: number;
   users: number;
-  sessions: number;
+  /** Vercel non conta le sessioni: null */
+  sessions: number | null;
   pagesPerSession?: number;
   updatedAt?: string;
 };
@@ -31,14 +33,14 @@ export async function loadSiteAnalytics(origin = ""): Promise<SiteAnalytics | nu
     if (!j || j.ok !== true) return null;
     return {
       ok: true,
-      source: j.source === "ga4" ? "ga4" : "nginx",
+      source: j.source === "vercel" ? "vercel" : j.source === "ga4" ? "ga4" : "nginx",
       label: String(j.label || "Periodo recente"),
       periodDays: Number(j.periodDays) || 0,
       from: j.from,
       to: j.to,
       pageViews: Number(j.pageViews) || 0,
       users: Number(j.users) || 0,
-      sessions: Number(j.sessions) || 0,
+      sessions: j.sessions == null ? null : Number(j.sessions) || 0,
       pagesPerSession: j.pagesPerSession != null ? Number(j.pagesPerSession) : undefined,
       updatedAt: j.updatedAt,
     };

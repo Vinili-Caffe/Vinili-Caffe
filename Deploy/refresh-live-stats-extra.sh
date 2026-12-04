@@ -26,3 +26,6 @@ for DEST in /var/www/viniliecaffe-react /var/www/viniliecaffe-beta; do
     chown www-data:www-data "$DEST/live-stats-extra.json" 2>/dev/null || true
   fi
 done
+# Traffico del sito (Google Analytics, ultimi 15 giorni) per /sponsor/: chiede a Google al massimo
+# una volta l'ora; se fallisce resta il file di prima e le statistiche sopra sono già scritte.
+"$NODE_BIN" refresh-site-analytics.mjs || echo "[site-analytics] non aggiornato" >&2

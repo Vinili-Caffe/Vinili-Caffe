@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Eye, Globe, Hash, Info, Minus, MousePointerClick, Newspaper, Percent, Plus, Radio, Ticket, Users, Wallet } from "lucide-react";
+import { CalendarDays, Check, Eye, Globe, Hash, Info, Minus, MousePointerClick, Newspaper, Percent, Plus, Radio, Ticket, Users, Wallet } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
 import { RichText } from "@/components/RichText";
 import { SmartLink } from "@/components/SmartLink";
@@ -87,12 +87,17 @@ export function SponsorBoard() {
   const subtotal = lines.reduce((s, l) => s + l.price, 0);
   const total = promoPrice(subtotal, promo);
 
-  const pps = analytics?.pagesPerSession ?? (analytics ? analytics.pageViews / Math.max(1, analytics.sessions) : 0);
+  // Vercel conta tutti senza cookie ma non le sessioni: al loro posto le pagine al giorno
+  const byVisitor = analytics?.source === "vercel" || analytics?.sessions == null;
+  const pps = analytics?.pagesPerSession ?? (analytics ? analytics.pageViews / Math.max(1, (byVisitor ? analytics.users : analytics.sessions) || 1) : 0);
   const audience = [
     { icon: <Eye />, label: "Pagine viste", value: analytics ? fmt(analytics.pageViews) : "—" },
-    { icon: <Users />, label: "Utenti", value: analytics ? fmt(analytics.users) : "—" },
-    { icon: <MousePointerClick />, label: "Sessioni", value: analytics ? fmt(analytics.sessions) : "—" },
+    { icon: <Users />, label: byVisitor ? "Visitatori" : "Utenti", value: analytics ? fmt(analytics.users) : "—" },
+    byVisitor
+      ? { icon: <CalendarDays />, label: "Pagine al giorno", value: analytics ? fmt(Math.round(analytics.pageViews / Math.max(1, analytics.periodDays))) : "—" }
+      : { icon: <MousePointerClick />, label: "Sessioni", value: analytics?.sessions != null ? fmt(analytics.sessions) : "—" },
   ];
+  const sourceNote = analytics?.source === "vercel" ? "conta tutte le visite, senza cookie" : analytics?.source === "ga4" ? "dati Google Analytics" : "dati dal traffico del sito";
 
   return (
     <div className="mx-auto max-w-6xl space-y-20 px-6 pb-20">
@@ -359,7 +364,7 @@ export function SponsorBoard() {
         </div>
       </section>
 
-      {/* traffico vero del sito (GA4 o log nginx), per la vetrina "Sito web" */}
+      {/* traffico vero del sito (Vercel, se no Google Analytics), per la vetrina "Sito web" */}
       <section>
         <Reveal className="mb-8">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-caramel">Vetrina sul sito · {(analytics?.label || "periodo recente").toLowerCase()}</p>
@@ -379,7 +384,7 @@ export function SponsorBoard() {
         {analytics && (
           <p className="mt-4 flex items-center gap-2 text-sm text-crema/45">
             <Percent className="size-3.5 shrink-0 text-caramel" />
-            In media {pps.toLocaleString("it-IT", { maximumFractionDigits: 2 })} pagine per visita · {analytics.source === "ga4" ? "dati Google Analytics" : "dati dal traffico del sito"}
+            In media {pps.toLocaleString("it-IT", { maximumFractionDigits: 2 })} {byVisitor ? "pagine a persona" : "pagine per visita"} · {sourceNote}
           </p>
         )}
       </section>
