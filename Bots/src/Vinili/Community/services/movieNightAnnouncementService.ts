@@ -1,6 +1,6 @@
 const { getRomeWeekKey, getRomeDateKey, getRomeSaturdayKeyForWeek, getMovieNightFinalAnnouncementSlot, shouldAttemptMovieNightEventStartRecovery, shouldAttemptMovieNightStageCloseRecovery, getMovieNightStartupRecoverySlot, hasMovieNightSpareggio, getHarryPotterMovieNightScheduleForWeek, getFixedMovieTitleForWeek, getExtraFixedMovieNight, resolveExtraMovieNightDateKey, getMovieNightEventStartDate, patchExtraMovieNightState } = require("./movieNightSchedule") as typeof import("./movieNightSchedule");
 const { MOVIE_NIGHT_NAME, isTargetMovieNightEvent, isFixedScheduleMovieNightEvent, findCurrentWeekMovieNightEvent } = require("./movieNightEvents") as typeof import("./movieNightEvents");
-const { EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID, FINAL_ANNOUNCEMENT_EXTRA_BEFORE_PING_SATURDAYS, buildMovieNightAnnouncementMessage, buildDiscordEventUrl, buildFinalMovieNightAnnouncementMessage, buildMovieNightStartAnnouncementMessage } = require("./movieNightMessages") as typeof import("./movieNightMessages");
+const { EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID, STAR_WARS_EVENT_ROLE_ID, FINAL_ANNOUNCEMENT_EXTRA_BEFORE_PING_SATURDAYS, buildMovieNightAnnouncementMessage, buildDiscordEventUrl, buildFinalMovieNightAnnouncementMessage, buildMovieNightStartAnnouncementMessage } = require("./movieNightMessages") as typeof import("./movieNightMessages");
 const { isFallbackMovieDescription, movieDescriptionNeedsRefresh, fetchItalianMovieDescription } = require("./movieNightDescriptions") as typeof import("./movieNightDescriptions");
 const { ANNOUNCEMENT_CHANNEL_ID, maybePublishTieBreakerPoll, hydrateMovieNightStateForWeek, resolveMovieNightThread, resolveFinalMovieTitle, describeFinalMovieTitleMiss } = require("./movieNightVotes") as typeof import("./movieNightVotes");
 const { STATE_KEY, fetchAnnouncementChannel, isMovieNightFinalPublicAnnouncePresent, movieNightStaffCommunicationStatePatch, resolveMovieNightFinalAnnounceStatus, resolveMovieNightEventStartStatus, repairMovieNightFinalAnnounceState, logMovieNightFinalResult } = require("./movieNightStatus") as typeof import("./movieNightStatus");
@@ -32,7 +32,7 @@ async function publishMovieNightAnnouncement(guild?, event?, weekKey?) {
 
   const message = await channel.send({
     content: buildMovieNightAnnouncementMessage(),
-    allowedMentions: { roles: [EVENTS_ROLE_ID] },
+    allowedMentions: { roles: [EVENTS_ROLE_ID, STAR_WARS_EVENT_ROLE_ID].filter(Boolean) },
     __skipNoticeEmbed: true,
   });
   let thread = await message.startThread({
@@ -241,7 +241,7 @@ async function runMovieNightFinalAnnouncementCheck(client?, opts: Record<string,
         saturdayKey,
         announceSlot,
       }),
-      allowedMentions: { roles: [...new Set([EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID].filter(Boolean))] },
+      allowedMentions: { roles: [...new Set([EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID, STAR_WARS_EVENT_ROLE_ID].filter(Boolean))] },
       __skipNoticeEmbed: true,
     });
 
@@ -323,7 +323,7 @@ async function handleMovieNightEventStart(event?, opts: Record<string, any> = {}
 
   const message = await channel.send({
     content: buildMovieNightStartAnnouncementMessage(title),
-    allowedMentions: { parse: ["everyone"], roles: [SERATA_FILM_ROLE_ID] },
+    allowedMentions: { parse: ["everyone"], roles: [SERATA_FILM_ROLE_ID, STAR_WARS_EVENT_ROLE_ID].filter(Boolean) },
     __skipNoticeEmbed: true,
   });
   const openedAt = permissionsOpened ? new Date().toISOString() : state?.stagePermissionsOpenedAt || "";

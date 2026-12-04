@@ -16,6 +16,17 @@ const SERATA_FILM_ROLE_ID = String(IDs.roles?.Events || IDs.roles?.SerataFilm ||
 const STAFF_COMMUNICATION_ROLE_ID = String(IDs.roles?.Staff || "1442568910070349985");
 const FINAL_ANNOUNCEMENT_EXTRA_BEFORE_PING_SATURDAYS = new Set(["2026-05-23"]);
 const CHAT_CHANNEL_ID = String(IDs.channels?.chat || "1442569130573303898");
+/** Ruolo commemorativo dell'evento Star Wars: pingato anche lui negli annunci delle serate dell'evento. */
+const STAR_WARS_EVENT_ROLE_ID = String(IDs.roles?.StarWarsEventParticipant || "1572319166638194779").trim();
+
+/** « <@&ruolo evento>» se la serata (o adesso) è nelle settimane dell'evento Star Wars, altrimenti niente. */
+function eventRolePing(when = new Date()) {
+  try {
+    return STAR_WARS_EVENT_ROLE_ID && isStarWarsMovieNightWeek(when) ? ` <@&${STAR_WARS_EVENT_ROLE_ID}>` : "";
+  } catch {
+    return "";
+  }
+}
 
 function buildMovieNightAnnouncementMessage() {
   return [
@@ -38,7 +49,7 @@ function buildMovieNightAnnouncementMessage() {
     "",
     `${E.VC_Attention} **PENA:** __Cancellazione dei messaggi__`,
     "",
-    `${E.VC_Ping}︲<@&${EVENTS_ROLE_ID}>`,
+    `${E.VC_Ping}︲<@&${EVENTS_ROLE_ID}>${eventRolePing()}`,
   ].join("\n");
 }
 
@@ -56,7 +67,7 @@ function buildTieBreakerAnnouncementMessage(threadId?, titles?) {
     "",
     `${E.VC_Vote} __Votate il sondaggio in basso__`,
     "",
-    `${E.VC_Ping}︲<@&${EVENTS_ROLE_ID}>`,
+    `${E.VC_Ping}︲<@&${EVENTS_ROLE_ID}>${eventRolePing()}`,
   ].join("\n");
 }
 
@@ -134,7 +145,7 @@ function buildFinalMovieNightAnnouncementMessage({ title, description, eventUrl,
   if (satKey && FINAL_ANNOUNCEMENT_EXTRA_BEFORE_PING_SATURDAYS.has(satKey)) {
     lines.push("", buildFinalAnnouncementMonthlyActivityBlock());
   }
-  lines.push("", `${E.VC_Ping}︲<@&${SERATA_FILM_ROLE_ID}>`);
+  lines.push("", `${E.VC_Ping}︲<@&${SERATA_FILM_ROLE_ID}>${swNight && STAR_WARS_EVENT_ROLE_ID ? ` <@&${STAR_WARS_EVENT_ROLE_ID}>` : ""}`);
   return lines.join("\n");
 }
 
@@ -146,7 +157,7 @@ function buildMovieNightStartAnnouncementMessage(title?) {
     "",
     `${E.VC_HeartsPink} Vi aspettiamo in numerosi in <#${MOVIE_NIGHT_EVENT_CHANNEL_ID}>`,
     "",
-    `${E.VC_Ping}︲<@&${SERATA_FILM_ROLE_ID}> . @everyone`,
+    `${E.VC_Ping}︲<@&${SERATA_FILM_ROLE_ID}>${eventRolePing()} . @everyone`,
   ].join("\n");
 }
 
@@ -224,4 +235,4 @@ function buildMovieNightStaffCommunicationPayload({ title, now = new Date(), ann
   };
 }
 
-export = { EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID, STAFF_COMMUNICATION_ROLE_ID, FINAL_ANNOUNCEMENT_EXTRA_BEFORE_PING_SATURDAYS, buildMovieNightAnnouncementMessage, buildTieBreakerAnnouncementMessage, buildDiscordEventUrl, buildMovieNightStaffCommunicationMessage, buildFinalMovieNightAnnouncementMessage, buildMovieNightStartAnnouncementMessage, buildMovieNightEndAnnouncementMessage, withReviewThreadMentionInEndContent, buildMovieNightStaffCommunicationPayload };
+export = { EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID, STAR_WARS_EVENT_ROLE_ID, STAFF_COMMUNICATION_ROLE_ID, FINAL_ANNOUNCEMENT_EXTRA_BEFORE_PING_SATURDAYS, buildMovieNightAnnouncementMessage, buildTieBreakerAnnouncementMessage, buildDiscordEventUrl, buildMovieNightStaffCommunicationMessage, buildFinalMovieNightAnnouncementMessage, buildMovieNightStartAnnouncementMessage, buildMovieNightEndAnnouncementMessage, withReviewThreadMentionInEndContent, buildMovieNightStaffCommunicationPayload };

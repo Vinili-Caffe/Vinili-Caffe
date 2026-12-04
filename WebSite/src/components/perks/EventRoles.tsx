@@ -1,11 +1,25 @@
 "use client";
 
-import { CalendarDays, Cake, Clock, Eye, Lock, Rocket, Trophy, TreePine, Wand2, type LucideIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CalendarDays, Cake, Clock, Lock, Rocket, Trophy, TreePine, Wand2, type LucideIcon } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
 import { RichText } from "@/components/RichText";
-import { useEventoStaffAccess } from "@/components/evento/EventoAccessGate";
 import { cn } from "@/lib/cn";
 import { EVENT_ROLES, type EventRole } from "@/lib/perks";
+import { isEventoSeasonOpen } from "@/lib/evento-starwars";
+import { isAlberoSeason, isWrappedSeason } from "@/lib/site-effects";
+
+/* fine della finestra di albero e Rewind di questa stagione: dopo il ruolo non si ottiene più */
+const FINE_ALBERO = Date.parse("2026-12-25T12:00:00+01:00");
+const FINE_REWIND = Date.parse("2027-01-07T12:00:00+01:00");
+
+/** stato vero adesso: aperto con la sua pagina, finito dopo, «in arrivo» prima */
+function statoDi(r: EventRole, now: Date): EventRole["status"] {
+  if (!r.opens) return r.status;
+  if (r.opens === "evento") return isEventoSeasonOpen(now) ? "available" : "ended";
+  if (r.opens === "albero") return isAlberoSeason(now) ? "available" : now.getTime() >= FINE_ALBERO ? "ended" : "soon";
+  return isWrappedSeason(now) ? "available" : now.getTime() >= FINE_REWIND ? "ended" : "soon";
+}
 
 /* colori per evento: sfondo, alone, anello e icona */
 const THEMES: Record<EventRole["theme"], { icon: LucideIcon; card: string; glow: string; iconBox: string }> = {
@@ -55,42 +69,54 @@ function Pill({ className, children }: { className?: string; children: React.Rea
   );
 }
 
-function RoleCard({ r, preview }: { r: EventRole; preview: boolean }) {
+/** Riga sfocata al posto del testo vero (che non è nella pagina finché il ruolo non si sblocca). */
+function Sfocato({ className }: { className: string }) {
+  return <span aria-hidden className={cn("block rounded-full blur-[5px]", className)} />;
+}
+
+function RoleCard({ r, status }: { r: EventRole; status: EventRole["status"] }) {
   const t = THEMES[r.theme];
   const Icon = t.icon;
-  const st = STATUS[r.status];
+  const st = STATUS[status];
+  /* in arrivo: si vedono solo nome del ruolo e periodo, il resto è sfocato */
+  const chiuso = status === "soon";
   return (
     <article
       className={cn(
         "group relative flex h-full flex-col overflow-hidden rounded-3xl bg-gradient-to-br p-6 ring-1 transition duration-300 hover:-translate-y-1 hover:ring-2",
         t.card,
-        r.status === "ended" && "saturate-[0.65]",
+        status === "ended" && "saturate-[0.65]",
       )}
     >
       <div className={cn("pointer-events-none absolute -right-12 -top-12 size-44 rounded-full blur-3xl transition-opacity duration-500 group-hover:opacity-100 opacity-70", t.glow)} />
       <div className="relative flex items-start justify-between gap-3">
-        <span className={cn("flex size-12 items-center justify-center rounded-2xl ring-1", t.iconBox)}>
-          <Icon className="size-6" />
+        <span className={cn("flex size-12 items-center justify-center rounded-2xl ring-1", t.iconBox, chiuso && "blur-[4px]")} aria-hidden={chiuso}>
+          {chiuso ? null : <Icon className="size-6" />}
         </span>
-        <div className="flex flex-wrap justify-end gap-1.5">
-          {preview ? (
-            <Pill className="bg-[#5865f2]/15 text-[#c9cdfb] ring-[#5865f2]/35">
-              <Eye className="size-3" /> Solo high staff
-            </Pill>
-          ) : null}
-          <Pill className={st.cls}>
-            {r.status === "ended" ? <Lock className="size-3" /> : r.status === "soon" ? <Clock className="size-3" /> : null}
-            {st.label}
-          </Pill>
-        </div>
+        <Pill className={st.cls}>
+          {status === "ended" ? <Lock className="size-3" /> : status === "soon" ? <Clock className="size-3" /> : null}
+          {st.label}
+        </Pill>
       </div>
-      <p className="relative mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-caramel">{r.event}</p>
+      {chiuso ? (
+        <Sfocato className="relative mt-5 h-3 w-32 bg-caramel/45" />
+      ) : (
+        <p className="relative mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-caramel">{r.event}</p>
+      )}
       <h3 className="relative mt-1.5 font-display text-xl font-semibold leading-snug [&>span]:max-w-full">
         <RichText text={`<<${r.role}>>`} />
       </h3>
-      <p className="relative mt-3 flex-1 text-sm leading-relaxed text-crema/65">
-        <RichText text={r.how} />
-      </p>
+      {chiuso ? (
+        <div className="relative mt-4 flex-1 space-y-2" aria-label="Dettagli in arrivo">
+          <Sfocato className="h-3 w-full bg-crema/20" />
+          <Sfocato className="h-3 w-11/12 bg-crema/20" />
+          <Sfocato className="h-3 w-2/3 bg-crema/20" />
+        </div>
+      ) : (
+        <p className="relative mt-3 flex-1 text-sm leading-relaxed text-crema/65">
+          <RichText text={r.how} />
+        </p>
+      )}
       <p className="relative mt-5 flex items-center gap-2 border-t border-sand/10 pt-4 text-xs text-crema/50">
         <CalendarDays className="size-3.5" /> {r.period}
       </p>
@@ -98,41 +124,19 @@ function RoleCard({ r, preview }: { r: EventRole; preview: boolean }) {
   );
 }
 
-/** Carta segreta per gli utenti: nessun testo vero nel DOM, solo forme sfocate e il lucchetto. */
-function SecretCard() {
-  return (
-    <article className="relative flex h-full min-h-64 flex-col overflow-hidden rounded-3xl bg-gradient-to-br from-mocha/70 via-roast to-roast p-6 ring-1 ring-sand/12" aria-label="Ruolo evento in arrivo">
-      <div aria-hidden className="flex flex-1 select-none flex-col blur-[6px]">
-        <div className="flex items-start justify-between">
-          <span className="size-12 rounded-2xl bg-caramel/25" />
-          <span className="h-5 w-20 rounded-full bg-ember/25" />
-        </div>
-        <span className="mt-5 h-3 w-28 rounded-full bg-caramel/40" />
-        <span className="mt-3 h-6 w-4/5 rounded-lg bg-[#5865f2]/35" />
-        <span className="mt-4 h-3 w-full rounded-full bg-crema/15" />
-        <span className="mt-2 h-3 w-11/12 rounded-full bg-crema/15" />
-        <span className="mt-2 h-3 w-2/3 rounded-full bg-crema/15" />
-        <span className="mt-auto h-3 w-1/3 rounded-full bg-crema/10" />
-      </div>
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-roast/30 text-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-espresso/80 ring-1 ring-caramel/35">
-          <Lock className="size-5 text-caramel" />
-        </span>
-        <p className="font-display text-lg font-semibold">Ruolo in arrivo</p>
-        <p className="max-w-[16rem] text-xs text-crema/55">Lo sveliamo quando parte l&apos;evento.</p>
-      </div>
-    </article>
-  );
-}
-
 export function EventRoles() {
-  const { ready, highStaff } = useEventoStaffAccess();
-  const canPreview = ready && highStaff;
+  /* stato calcolato sul dispositivo (le pagine si aprono a orari precisi); prima del primo disegno vale quello scritto */
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    const id = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {EVENT_ROLES.map((r, i) => (
         <Reveal key={r.role} delay={(i % 3) * 0.06} className="h-full">
-          {r.secret && !canPreview ? <SecretCard /> : <RoleCard r={r} preview={Boolean(r.secret)} />}
+          <RoleCard r={r} status={now ? statoDi(r, now) : r.status} />
         </Reveal>
       ))}
     </div>

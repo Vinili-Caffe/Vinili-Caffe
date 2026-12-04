@@ -242,7 +242,8 @@ export type EventRole = {
   how: string;
   status: "available" | "ended" | "soon";
   theme: "hogwarts" | "hogwartsGold" | "starwars" | "natale" | "anniversario";
-  secret?: boolean;
+  /** si sblocca da solo quando apre la sua pagina (evento, albero, Rewind); prima «In arrivo» con i dettagli sfocati */
+  opens?: "evento" | "albero" | "wrapped";
 };
 
 export const EVENT_ROLES: EventRole[] = [
@@ -267,9 +268,9 @@ export const EVENT_ROLES: EventRole[] = [
     event: "Evento Star Wars",
     period: "1 dicembre 2026 – 28 febbraio 2027",
     how: "Partecipa all'**evento Star Wars**: fatti smistare in una fazione e gioca su Discord e sul [[sito|/evento/]].",
-    status: "soon",
+    status: "available",
     theme: "starwars",
-    secret: true,
+    opens: "evento",
   },
   {
     role: "༄ Commemorativo Natale",
@@ -278,7 +279,7 @@ export const EVENT_ROLES: EventRole[] = [
     how: "Lascia il tuo segno sull'**albero di Natale** del [[sito|/albero/]].",
     status: "soon",
     theme: "natale",
-    secret: true,
+    opens: "albero",
   },
   {
     role: "༄ Commemorativo 1° Anniversario",
@@ -287,6 +288,6 @@ export const EVENT_ROLES: EventRole[] = [
     how: "Apri il tuo **Rewind** sul [[sito|/rewind/]] per festeggiare il primo anno del server.",
     status: "soon",
     theme: "anniversario",
-    secret: true,
+    opens: "wrapped",
   },
 ];

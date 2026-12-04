@@ -20,6 +20,7 @@ const {
   buildMovieNightStaffCommunicationMessage,
   buildFinalMovieNightAnnouncementMessage,
   buildMovieNightStartAnnouncementMessage,
+  STAR_WARS_EVENT_ROLE_ID,
 } = require("./movieNightMessages") as typeof import("./movieNightMessages");
 const { fetchItalianMovieDescription } = require("./movieNightDescriptions") as typeof import("./movieNightDescriptions");
 const { ensureMovieNightScheduledEventPoster } = require("./movieNightEventPoster") as typeof import("./movieNightEventPoster");
@@ -88,7 +89,7 @@ async function runExtraMovieNightFinalAnnouncementCheck(client?, opts: Record<st
       saturdayKey: eventDateKey,
       announceSlot,
     }),
-    allowedMentions: { roles: [...new Set([EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID].filter(Boolean))] },
+    allowedMentions: { roles: [...new Set([EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID, STAR_WARS_EVENT_ROLE_ID].filter(Boolean))] },
     __skipNoticeEmbed: true,
   });
   await patchExtraMovieNightState(eventDateKey, {
@@ -165,7 +166,7 @@ async function runExtraMovieNightEventStartCheck(client?, opts: Record<string, a
   }
   const message = await channel.send({
     content: buildMovieNightStartAnnouncementMessage(title),
-    allowedMentions: { parse: ["everyone"], roles: [SERATA_FILM_ROLE_ID] },
+    allowedMentions: { parse: ["everyone"], roles: [SERATA_FILM_ROLE_ID, STAR_WARS_EVENT_ROLE_ID].filter(Boolean) },
     __skipNoticeEmbed: true,
   });
   await patchExtraMovieNightState(eventDateKey, {

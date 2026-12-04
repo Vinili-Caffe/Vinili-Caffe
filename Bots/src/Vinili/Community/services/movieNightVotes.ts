@@ -1,7 +1,7 @@
 /** Serata film: votazione nel thread, spareggio e film vincitore. */
 const { MOVIE_NIGHT_DISPLAY_TIME, getRomeParts, getRomeWeekKey, getHarryPotterMovieNightScheduleForWeek, getExtraFixedMovieNight, getFixedMovieTitleForWeek, getFixedMovieTitleForDate, getMovieNightEventStartDate } = require("./movieNightSchedule") as typeof import("./movieNightSchedule");
 const { MOVIE_NIGHT_NAME, fetchMovieNightEventById, findCurrentWeekMovieNightEvent, resolveTitleFromMovieNightEvent } = require("./movieNightEvents") as typeof import("./movieNightEvents");
-const { EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID, buildTieBreakerAnnouncementMessage } = require("./movieNightMessages") as typeof import("./movieNightMessages");
+const { EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID, STAR_WARS_EVENT_ROLE_ID, buildTieBreakerAnnouncementMessage } = require("./movieNightMessages") as typeof import("./movieNightMessages");
 const { resolveCanonicalMovieTitle } = require("./movieNightDescriptions") as typeof import("./movieNightDescriptions");
 const { getClientGuildCached, getGuildChannelCached } = require("../../../shared/discord/interactionEntityCache") as typeof import("../../../shared/discord/interactionEntityCache");
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
@@ -115,7 +115,7 @@ async function maybePublishTieBreakerPoll(client?, thread?, state?) {
     duration: MOVIE_NIGHT_TIE_POLL_DURATION_HOURS,
     allowMultiselect: false,
   };
-  const mentionRoles = [...new Set([EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID].filter(Boolean))];
+  const mentionRoles = [...new Set([EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID, STAR_WARS_EVENT_ROLE_ID].filter(Boolean))];
   const announceContent = buildTieBreakerAnnouncementMessage(
     thread.id,
     options.map((option?) => option.title)
