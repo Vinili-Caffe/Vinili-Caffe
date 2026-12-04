@@ -1,9 +1,11 @@
 # Vinili & Caffè per computer (Tauri)
 
-L'app apre il sito vero (`www.viniliecaffe.it`) in una finestra sua e aggiunge: icona vicino all'orologio con menu,
-notifiche del computer (scelta per tipo, suoni, clic → pagina giusta), pallino delle non lette, Rich Presence su
-Discord, scorciatoie Ctrl+Alt+M (musica) e Ctrl+Alt+V (mostra/nascondi), modalità mini, avvio con Windows,
-aggiornamenti automatici, link `viniliecaffe://`, pagina senza connessione.
+L'app apre il sito vero (`www.viniliecaffe.it`) in una finestra sua e aggiunge: icona vicino all'orologio con menu
+(su Windows una finestrella nello stile del sito, `avvio/menu.html`), notifiche del computer (scelta per tipo, suoni,
+«Tra un'ora», clic → pagina giusta, icona che lampeggia), pallino delle non lette, Rich Presence su Discord (pagina o
+brano con copertina e avanzamento; pagine private nascoste), scorciatoie Ctrl+Alt+M (musica) e Ctrl+Alt+V
+(mostra/nascondi), mini lettore, avvio con Windows, aggiornamenti automatici (dallo Store: avviso fisso finché non
+aggiorni), link `viniliecaffe://`, pagina senza connessione.
 
 ## Nuova versione per Windows
 

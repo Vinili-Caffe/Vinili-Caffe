@@ -1,11 +1,11 @@
 {
-  "version": "0.4.0",
-  "notes": "Mini lettore con volume e avanzamento, Discord mostra la canzone, modalità gioco, notifiche raggruppate, segnalazione automatica degli errori",
-  "pub_date": "2026-12-03T22:44:39.068Z",
+  "version": "0.5.0",
+  "notes": "Nuovo menu vicino all'orologio, l'icona lampeggia alle notifiche nuove, notifiche con «Tra un'ora» e Discord che mostra la canzone con copertina.",
+  "pub_date": "2026-12-04T16:33:27.141Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUWZ6b1A1bVZ4bEMwcVpGQVR0WHBCdUdDQkhnVjczZGxGVkpPbHJPL0F4dVh5ZldFL3JOVi9HL25OTGN0VVFSeElQTGdXWE01elI2TTMydDdvY1plNHc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MzM3Nzg2CWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuNC4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjQuMApFR0Q0Nm83ZzY2Wi8vdTM4QmdubnBUdG1lL1pEZnIwV1hzNFh4UVYwWW1HbzFacktUay9abi9JeWw2VmNwU2orWWF2WFVLQzd6bjVnWVpxek5DdjRDZz09Cg==",
-      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.4.0_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUWRnZWNXd1NmZ2ZZbVpCWGhJdWRCZythcVNxdm1meDdkTkhYYm81Q296MVQ0aWx6U0pyRmhzd21na05hNkllUmViNXZQV1FCY213RkVFZm5wZFg3bHd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDAxOTk3CWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuNS4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjUuMApkcXlIa2ZBTGtzaWhxRC9xQ0dzZlZURVBYenZLYW9RaG5LK3FaQm9LbnNydHA3ZW92L3pGZk9VdVVRdWNxb05xK0tyM0drY3JwTFhPYXZUYzBzTXNDQT09Cg==",
+      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.5.0_x64-setup.exe"
     }
   }
 }
