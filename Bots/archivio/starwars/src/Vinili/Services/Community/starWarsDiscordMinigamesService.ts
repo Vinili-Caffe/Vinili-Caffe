@@ -529,7 +529,7 @@ function applyMalusTextToString(malus?, text?) {
   }
 }
 
-function asMalusMessageLike(source?, extras = {}) {
+function asMalusMessageLike(source?, extras: Record<string, any> = {}) {
   const author = source?.author || source?.user || extras.author || extras.user || null;
   const client = source?.client || extras.client || null;
   const guildId = normalizeId(source?.guildId || source?.guild?.id || extras.guildId) || null;

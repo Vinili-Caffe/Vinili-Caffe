@@ -67,7 +67,7 @@ function buildDiscordEventUrl(guildId?, eventId?) {
   return `https://discord.com/events/${gid}/${eid}`;
 }
 
-function buildMovieNightStaffCommunicationMessage({ title, dateLabel }) {
+function buildMovieNightStaffCommunicationMessage({ title, dateLabel, starWarsFilmNight = false }: { title?: any; dateLabel?: any; starWarsFilmNight?: boolean }) {
   const film = String(title || "").trim() || "il film in programma";
   const when = String(dateLabel || "").trim() || `Oggi, alle ${MOVIE_NIGHT_DISPLAY_TIME}`;
   return [
@@ -83,8 +83,23 @@ function buildMovieNightStaffCommunicationMessage({ title, dateLabel }) {
     "",
     `> ${E.VC_OfflineStatus} Ricordo a tutti che potete segnalare la vostra assenza alla serata film fino alle 20:45 di Sabato sulla **pagina serata film** (<${siteWorkflowUrl("seratafilm")}>), ciò per evitare valutazioni negative errate.`,
     "",
+    ...(starWarsFilmNight
+      ? [
+          `> ${E.VC_Attention} Durante l'evento vale anche per lo staff: chi stacca la matrice e poi non resta almeno **30 minuti** nel palco perde **10.000 crediti** dell'evento.`,
+          "",
+        ]
+      : []),
     `${E.VC_Ping}・<@&${STAFF_COMMUNICATION_ROLE_ID}>`,
   ].join("\n");
+}
+
+/** Settimane dell'evento in corso: biglietto sul sito per chi ha il ruolo, matrice entro le 20:45 e penalità. */
+function buildSerataFilmTicketRulesLines() {
+  return [
+    `${E.VC_Alarm} **Il biglietto della serata**`,
+    `${E.VC_DoubleReply} Chi ha il ruolo commemorativo dell'evento può entrare nella **pagina serata film** (<${siteWorkflowUrl("seratafilm")}>) e staccare la **matrice** del biglietto per segnare la propria presenza, entro le **20:45** di sabato;`,
+    `${E.VC_Reply} Chi stacca la matrice e poi non resta almeno **30 minuti** nel palco perde **10.000 crediti** dell'evento.`,
+  ];
 }
 
 function buildFinalAnnouncementMonthlyActivityBlock() {
@@ -113,6 +128,7 @@ function buildFinalMovieNightAnnouncementMessage({ title, description, eventUrl,
     "",
     ...buildMovieNightFinalClosingLines({ fridayAdvance, starWarsFilmNight: swNight }),
     "",
+    ...(swNight ? [...buildSerataFilmTicketRulesLines(), ""] : []),
     `${E.VC_CommunityManager} [Salva l'evento](${eventUrl})`,
   ];
   if (satKey && FINAL_ANNOUNCEMENT_EXTRA_BEFORE_PING_SATURDAYS.has(satKey)) {
@@ -166,6 +182,8 @@ function buildMovieNightEndAnnouncementMessage(title?, options: Record<string, a
       "",
     );
   }
+  const noShowLines = Array.isArray(options?.noShowPenaltyLines) ? options.noShowPenaltyLines.filter(Boolean) : [];
+  if (noShowLines.length) lines.push(...noShowLines, "");
   lines.push(
     reviewCta,
     "",
@@ -196,6 +214,7 @@ function buildMovieNightStaffCommunicationPayload({ title, now = new Date(), ann
   return {
     content: buildMovieNightStaffCommunicationMessage({
       title,
+      starWarsFilmNight: isStarWarsMovieNightWeek(now),
       dateLabel: formatMovieNightStaffDateLabel(now, {
         advanceForSaturday: String(announceSlot || "").toLowerCase() === "friday",
       }),

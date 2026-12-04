@@ -480,6 +480,18 @@ function getFixedMovieTitleForDate(date = new Date()) {
   return getFixedMovieTitleForWeek(date);
 }
 
+/** Serate di Natale 2026: per lo staff non sono obbligatorie (niente comunicazione staff né valutazioni negative). */
+const CHRISTMAS_MOVIE_NIGHT_KEYS = new Set(["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-26", "2026-12-27"]);
+
+function isChristmasMovieNightDateKey(key?) {
+  return CHRISTMAS_MOVIE_NIGHT_KEYS.has(String(key || "").trim());
+}
+
+/** True se a quest'ora è in corso (o sta per iniziare) una serata di Natale, anche dopo mezzanotte. */
+function isChristmasMovieNight(now = new Date()) {
+  return isChristmasMovieNightDateKey(resolveExtraMovieNightDateKey(now));
+}
+
 function resolveExtraMovieNightDateKey(now = new Date()) {
   if (getExtraFixedMovieNight(now)) return getRomeDateKey(now);
   const parts = getRomeParts(now);
@@ -537,6 +549,9 @@ export = {
   ITALIAN_MONTH_NAMES,
   TARGET_WEEKDAY,
   EXTRA_FIXED_MOVIE_NIGHTS,
+  CHRISTMAS_MOVIE_NIGHT_KEYS,
+  isChristmasMovieNightDateKey,
+  isChristmasMovieNight,
   STAR_WARS_MOVIE_NIGHT_SCHEDULE,
   getRomeParts,
   getRomeWeekKey,

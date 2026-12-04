@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLiveRefresh } from "@/lib/use-live-refresh";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { Clapperboard } from "lucide-react";
+import { Clapperboard, Scissors, Timer } from "lucide-react";
 import { AuthGateCard } from "@/components/AuthGateCard";
 import { useAuth } from "@/lib/auth";
 import {
@@ -58,6 +58,33 @@ function Countdown({ now, target }: { now: number | null; target: number }) {
           <p className="mt-1 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-crema/40">{x.label}</p>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Regole del biglietto nelle serate dell'evento: chi entra, entro quando, cosa succede se non ti presenti. */
+function TicketRules() {
+  return (
+    <div className="relative mx-auto mt-8 max-w-xl overflow-hidden rounded-2xl bg-gradient-to-br from-espresso/80 via-roast/70 to-espresso/80 p-5 text-left ring-1 ring-caramel/25 shadow-[0_18px_50px_-20px_rgba(212,145,80,0.45)]">
+      <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-32 rounded-full bg-caramel/20 blur-3xl" />
+      <span aria-hidden className="pointer-events-none absolute -bottom-12 -left-8 size-28 rounded-full bg-sand/10 blur-3xl" />
+      <p className="relative text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-caramel">Come funziona il biglietto</p>
+      <ul className="relative mt-3 space-y-2.5 text-sm leading-relaxed text-crema/80">
+        <li className="flex gap-3">
+          <Scissors className="mt-0.5 size-4 shrink-0 text-sand drop-shadow-[0_0_8px_rgba(212,145,80,0.55)]" />
+          <span>
+            Chi ha il ruolo dell’evento su Discord può entrare qui e <strong className="text-sand">staccare la matrice</strong> per
+            segnare la propria presenza, entro le <strong className="text-sand">20:45</strong> di sabato.
+          </span>
+        </li>
+        <li className="flex gap-3">
+          <Timer className="mt-0.5 size-4 shrink-0 text-ember drop-shadow-[0_0_8px_rgba(230,110,80,0.5)]" />
+          <span>
+            Se la stacchi e poi non resti almeno <strong className="text-sand">30 minuti</strong> nel palco, perdi{" "}
+            <strong className="text-ember">10.000 crediti</strong> dell’evento. Vale per tutti, staff compreso.
+          </span>
+        </li>
+      </ul>
     </div>
   );
 }
@@ -596,6 +623,7 @@ export function SerataBoard() {
               }}
             />
           ) : null}
+          {now != null && isSerataSwScheduleLive(now) && !isSerataXmasScheduleLive(now) ? <TicketRules /> : null}
           <div className="mt-8">
             <Countdown now={now} target={target} />
           </div>

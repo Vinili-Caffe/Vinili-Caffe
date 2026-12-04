@@ -101,7 +101,10 @@ async function runExtraMovieNightFinalAnnouncementCheck(client?, opts: Record<st
   });
   try {
     const staffChannel = await fetchStaffCommunicationChannel(client);
-    if (staffChannel?.isTextBased?.() && staffChannel?.send && !state.staffCommunicationMessageId) {
+    /* Serate di Natale: non valgono per lo staff, quindi niente comunicazione (che parla di valutazioni negative). */
+    const { isChristmasMovieNightDateKey } = require("./movieNightSchedule") as typeof import("./movieNightSchedule");
+    const staffOptional = isChristmasMovieNightDateKey(eventDateKey);
+    if (!staffOptional && staffChannel?.isTextBased?.() && staffChannel?.send && !state.staffCommunicationMessageId) {
       const labelDate = slot === "eve" ? new Date(now.getTime() + 24 * 60 * 60 * 1000) : now;
       const staffMsg = await staffChannel.send({
         content: buildMovieNightStaffCommunicationMessage({

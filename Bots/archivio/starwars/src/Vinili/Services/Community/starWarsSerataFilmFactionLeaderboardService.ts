@@ -9,9 +9,10 @@
 const __path = require("path") as typeof import("path");
 const __eventCoreVinili = (rel: string) => __path.join(__path.resolve(__dirname, "../../../../../../src/Vinili"), rel);
 
-const { SiteDocument, SITE_DOCUMENT_TYPE } = require(__eventCoreVinili("Community/schemas/communitySchemas"));
+const { SiteDocument, SITE_DOCUMENT_TYPE, ActivityUserProfile } = require(__eventCoreVinili("Community/schemas/communitySchemas"));
 const IDs = require(__eventCoreVinili("Config/ids"));
 const { getClientGuildCached } = require(__eventCoreVinili("../shared/discord/interactionEntityCache"));
+const { E } = require(__eventCoreVinili("../shared/emojis/emojiCatalog"));
 const { resolveStarWarsEventConfig } = require("../../Utils/Eventi/starWarsEventConfig") as typeof import("../../Utils/Eventi/starWarsEventConfig");
 const { EPOCHS, resolveFeatureStateNow } = require("../../Utils/Eventi/starWarsEventCalendar") as typeof import("../../Utils/Eventi/starWarsEventCalendar");
 const { EPOCH_FACTIONS } = require("../../Utils/Eventi/starWarsEconomyCatalog") as typeof import("../../Utils/Eventi/starWarsEconomyCatalog");
@@ -19,7 +20,7 @@ const { ADVENT_EVENT_KEY } = require("../../Utils/Eventi/starWarsAdventCatalog")
 const { getRuntimeFlags } = require("../../Utils/Eventi/starWarsRuntimeGate") as typeof import("../../Utils/Eventi/starWarsRuntimeGate");
 const { FACTION_SLOT_NAMES } = require("./starWarsCalendarRoleSync") as typeof import("./starWarsCalendarRoleSync");
 const { remapFactionId } = require("./starWarsTransversalService") as typeof import("./starWarsTransversalService");
-const { getStarWarsWallet } = require("./starWarsEventWalletService") as typeof import("./starWarsEventWalletService");
+const { getStarWarsWallet, ROOT: SW_ROOT } = require("./starWarsEventWalletService") as typeof import("./starWarsEventWalletService");
 const { addFactionBankCredits } = require("./starWarsEconomyService") as typeof import("./starWarsEconomyService");
 const { grantStarWarsReward } = require("./starWarsRewardsService") as typeof import("./starWarsRewardsService");
 const {
@@ -315,7 +316,94 @@ async function resolveSerataFilmFactionLeaderboard(client?, options: Record<stri
   };
 }
 
+/** Matrice staccata sul biglietto /seratafilm ma meno di 30 minuti nel palco → crediti evento tolti. */
+const NO_SHOW_MIN_MS = 30 * 60 * 1000;
+const NO_SHOW_PENALTY_CREDITS = 10_000;
+
+/**
+ * Penalità matrice (staff compreso): chi ha staccato la matrice per questo sabato e nel palco
+ * è rimasto meno di 30 minuti perde fino a 10.000 crediti dell'evento (mai sotto zero).
+ * Una sola volta per persona e per serata (segno in `serataFilmPenalties`).
+ */
+async function applySerataFilmNoShowPenalties(client?, options: Record<string, any> = {}) {
+  const flags = getRuntimeFlags(client);
+  if (!flags.enabled) return { ok: false, skipped: true, reason: "starwars_disabled", penalized: [] };
+  const now = options.now instanceof Date ? options.now : new Date();
+  if (!isStarWarsMovieNightWeek(now)) return { ok: false, skipped: true, reason: "not_starwars_film_week", penalized: [] };
+  const saturdayKey = normalizeId(options.saturdayKey) || getRomeSaturdayKeyForWeek(now);
+  const snapshot = options.attendanceSnapshot instanceof Map ? options.attendanceSnapshot : new Map();
+  const gid = normalizeId(options.guild?.id) || walletGuildId(client);
+  if (!gid || !saturdayKey) return { ok: false, skipped: true, reason: "bad_input", penalized: [] };
+  const cfg = resolveStarWarsEventConfig(client);
+  const eventKey = cfg.eventKey || ADVENT_EVENT_KEY;
+  const mark = `serata_${saturdayKey}`;
+
+  const docs = await ActivityUserProfile.find(
+    {
+      guildId: gid,
+      $or: [
+        { "staff.serataFilmAttendanceSaturdayKey": saturdayKey, "staff.serataFilmWillAttend": true },
+        { "profile.events.serataFilm.saturdayKey": saturdayKey, "profile.events.serataFilm.willAttend": true },
+      ],
+    },
+    { userId: 1 },
+  )
+    .lean()
+    .catch(() => []);
+
+  const penalized = [];
+  for (const doc of docs || []) {
+    const uid = normalizeId(doc?.userId);
+    if (!uid) continue;
+    const ms = Math.max(0, Number(snapshot.get(uid)) || 0);
+    if (ms >= NO_SHOW_MIN_MS) continue;
+    const wallet = await getStarWarsWallet(gid, uid, eventKey).catch(() => null);
+    const take = Math.min(NO_SHOW_PENALTY_CREDITS, safeInt(wallet?.credits));
+    const filter: Record<string, any> = { guildId: gid, userId: uid, [`${SW_ROOT}.serataFilmPenalties`]: { $ne: mark } };
+    if (take > 0) filter[`${SW_ROOT}.credits`] = { $gte: take };
+    const nowIso = new Date().toISOString();
+    const update: Record<string, any> = {
+      $addToSet: { [`${SW_ROOT}.serataFilmPenalties`]: mark },
+      $set: { [`${SW_ROOT}.updatedAt`]: nowIso },
+      $push: {
+        [`${SW_ROOT}.rewardLog`]: {
+          $each: [{ at: nowIso, reason: `serata_film_matrice_${saturdayKey}`.slice(0, 80), credits: -take }],
+          $slice: -40,
+        },
+      },
+    };
+    if (take > 0) update.$inc = { [`${SW_ROOT}.credits`]: -take };
+    const updated = await ActivityUserProfile.findOneAndUpdate(filter, update, { new: true }).catch(() => null);
+    if (!updated) continue;
+    penalized.push({ userId: uid, credits: take, minutes: Math.floor(ms / 60_000) });
+  }
+  if (penalized.length) {
+    global.logger?.info?.("[SW SERATA FILM] penalità matrice", saturdayKey, penalized.length);
+  }
+  return { ok: true, saturdayKey, penalized, penaltyCredits: NO_SHOW_PENALTY_CREDITS };
+}
+
+/** Righe per l'annuncio di fine serata: chi ha staccato la matrice ma non è rimasto nel palco. */
+function formatNoShowPenaltyLines(penalized?) {
+  const list = Array.isArray(penalized) ? penalized : [];
+  if (!list.length) return [];
+  const shown = list.slice(0, 20).map((p?) => {
+    const amount = safeInt(p.credits);
+    return amount > 0
+      ? `<@${p.userId}> ${CREDITI} **-${amount.toLocaleString("it-IT")}**`
+      : `<@${p.userId}>`;
+  });
+  const more = list.length > 20 ? ` e altri ${list.length - 20}` : "";
+  return [
+    `${E.VC_Attention} **Matrice staccata ma niente palco**`,
+    `Hanno strappato il biglietto e poi sono rimasti meno di **30 minuti** in sala: ${shown.join(" · ")}${more}.`,
+  ];
+}
+
 export = {
+  applySerataFilmNoShowPenalties,
+  formatNoShowPenaltyLines,
+  NO_SHOW_PENALTY_CREDITS,
   resolveSerataFilmFactionLeaderboard,
   formatCombinedRankingLines,
   formatCreditsLabel,

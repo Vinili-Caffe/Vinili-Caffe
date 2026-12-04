@@ -809,6 +809,11 @@ const activityUserProfileSchema = new Schema(
           type: Schema.Types.Mixed,
           default: () => ({}),
         },
+        /* Biglietto serata film di chi non è staff (ruolo dell'evento): { saturdayKey, willAttend }. Lo staff resta in staff.* */
+        serataFilm: {
+          type: Schema.Types.Mixed,
+          default: undefined,
+        },
       },
     },
     staff: { type: staffEmbeddedSchema },

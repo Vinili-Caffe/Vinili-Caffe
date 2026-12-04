@@ -12,8 +12,9 @@ const {
 const {
   canAccessSerataFilmPage,
   canServeSerataFilmStream,
+  memberHasSerataEventRoleAccess,
 } = require("../../Staff/utils/serataFilmAttendanceUtils") as typeof import("../../Staff/utils/serataFilmAttendanceUtils");
-/* Pagina serata film: staff full (non soli PM/Blogger). */
+/* Pagina serata film: staff full (non soli PM/Blogger) + chi ha il ruolo commemorativo dell'evento in corso. */
 const HIGH_STAFF_ACCESS_ROLE_IDS = [IDs.roles?.Founder, IDs.roles?.Admin, IDs.roles?.HighStaff, IDs.roles?.Director]
   .map((id?) => String(id || "").trim())
   .filter(Boolean);
@@ -23,10 +24,38 @@ function memberHasHighStaffAccess(member?) {
   return HIGH_STAFF_ACCESS_ROLE_IDS.some((roleId?) => member.roles.cache.has(roleId));
 }
 
-function memberHasSeratafilmPageAccess(member?) {
+function memberHasSeratafilmStaffAccess(member?) {
   const kind = resolveStaffProfileKind(member);
   if (kind === PROFILE_PM_ONLY || kind === PROFILE_BLOGGER_ONLY) return false;
   return kind === PROFILE_FULL || memberHasHighStaffAccess(member);
+}
+
+function memberHasSeratafilmPageAccess(member?) {
+  return memberHasSeratafilmStaffAccess(member) || memberHasSerataEventRoleAccess(member, new Date());
+}
+
+const SERATA_FORBIDDEN_MESSAGE =
+  "Questa pagina è per lo staff e per chi partecipa all’evento in corso (ruolo commemorativo su Discord).";
+
+/**
+ * Membro che può usare la pagina serata film (staff full o ruolo dell'evento in corso).
+ * Non applica il blocco delle 20:45: lo fa chi chiama, dove serve.
+ */
+async function resolveSeratafilmMember(client?, accessToken?) {
+  const resolved: any = await resolveWebsiteCandidatureMember(client, accessToken);
+  if (!resolved?.ok) {
+    return {
+      ok: false,
+      status: Number(resolved?.status) || 403,
+      error: resolved?.error || "forbidden",
+      message: resolved?.message || "Accesso negato.",
+    };
+  }
+  const member = resolved.member;
+  if (!memberHasSeratafilmPageAccess(member)) {
+    return { ok: false, status: 403, error: "forbidden", message: SERATA_FORBIDDEN_MESSAGE };
+  }
+  return { ok: true, member, isStaff: memberHasSeratafilmStaffAccess(member) };
 }
 const ACCESS_CACHE_TTL_MS = 90_000;
 const ACCESS_CACHE_MAX = 400;
@@ -227,7 +256,7 @@ function pipeVideoRange(req?, res?, filePath?) {
 }
 
 const SERATA_LOCKED_MESSAGE =
-  "Pagina chiusa dalle 20:45 fino alla chiusura dell’evento serata film. Torna dopo la serata.";
+  "La pagina si chiude alle 20:45: da lì in poi ci si vede direttamente nel palco su Discord. Riapre a serata finita.";
 
 async function verifySeratafilmHighStaffAccess(client?, accessToken?) {
   /* Lock sabato 20:45 → chiusura stage/evento: prima della cache staff. */
@@ -281,13 +310,13 @@ async function verifySeratafilmHighStaffAccess(client?, accessToken?) {
       ok: false,
       status: 403,
       error: "forbidden",
-      message: "Questa pagina è riservata allo staff del server.",
+      message: SERATA_FORBIDDEN_MESSAGE,
     });
     return {
       ok: false,
       status: 403,
       error: "forbidden",
-      message: "Questa pagina è riservata allo staff del server.",
+      message: SERATA_FORBIDDEN_MESSAGE,
     };
   }
   const userId = String(member.user?.id || member.id || "").trim();
@@ -381,6 +410,8 @@ async function handleSiteSeratafilmFilmGet(client?, req?, res?) {
 }
 
 export = {
+  resolveSeratafilmMember,
+  SERATA_FORBIDDEN_MESSAGE,
   handleSiteSeratafilmAccessGet,
   handleSiteSeratafilmFilmGet,
 };

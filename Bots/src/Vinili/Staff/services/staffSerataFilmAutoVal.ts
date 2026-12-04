@@ -159,6 +159,17 @@ async function startSerataFilmSession(event?) {
   persistSerataFilmSessionsSoon();
 }
 
+function isChristmasSerataSession(session?) {
+  try {
+    const { isChristmasMovieNight } = require("../../Community/services/movieNightSchedule") as typeof import("../../Community/services/movieNightSchedule");
+    const startedAt = Number(session?.startedAt || 0);
+    if (startedAt > 0 && isChristmasMovieNight(new Date(startedAt))) return true;
+    return isChristmasMovieNight(new Date());
+  } catch (_) {
+    return false;
+  }
+}
+
 function serataFilmEvalDateUtc(session?) {
   const startedAt = Number(session?.startedAt || 0);
   const base = startedAt > 0 ? new Date(startedAt) : new Date();
@@ -221,6 +232,12 @@ async function finishSerataFilmSession(event?, opts: Record<string, any> = {}) {
   }
   serataFilmSessions.delete(key);
   persistSerataFilmSessionsSoon();
+  /* Serate di Natale: per lo staff sono facoltative, chi non c'è non riceve la valutazione negativa. */
+  if (isChristmasSerataSession(session)) {
+    if (!serataFilmSessions.size) clearPersistedSerataFilmSessions();
+    global.logger?.info?.("[STAFF AUTO VALUTAZIONI] serata di Natale: niente valutazioni negative", session.eventId);
+    return { ok: true, skipped: true, reason: "christmas_night", eventId: session.eventId, applied: 0, appliedUserIds: [] };
+  }
   const guild = event.guild || (await event.client?.guilds?.fetch?.(event.guildId).catch(() => null));
   if (!guild) return { ok: false, skipped: true, reason: "guild_unavailable" };
   const now = Date.now();

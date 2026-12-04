@@ -1,6 +1,7 @@
 const { ActivityUserProfile } = require("../../Community/schemas/communitySchemas") as typeof import("../../Community/schemas/communitySchemas");
 const { isValidGuildUserId } = require("../../../shared/db/validateWriteIds") as typeof import("../../../shared/db/validateWriteIds");
 const { getBotState } = require("../../../shared/botState/botStateStore") as typeof import("../../../shared/botState/botStateStore");
+const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 const TIME_ZONE = "Europe/Rome";
 const TARGET_WEEKDAY = 6;
 const MOVIE_NIGHT_STATE_KEY = "movieNightAnnouncement.v1";
@@ -214,23 +215,48 @@ function isSerataFilmAbsentExcused(staff?, saturdayKey?) {
   return staff.serataFilmWillAttend !== true;
 }
 
-/** Stacca la matrice → presente bloccato. `willAttend: false` non è più ammesso (usa assenza di default). */
-async function setSerataFilmWillAttend(guildId?, userId?, willAttend?, now = new Date()) {
+/**
+ * Biglietto della settimana da un profilo: staff.* (staff) oppure profile.events.serataFilm (ruolo dell'evento).
+ * Restituisce la forma di staff.* così `resolveSerataFilmAttendanceForWeek` funziona per entrambi.
+ */
+function serataFilmTicketFromDoc(doc?, now = new Date()) {
+  const staff = doc?.staff || {};
+  const fromStaff = resolveSerataFilmAttendanceForWeek(staff, now);
+  if (fromStaff.stubTorn) return staff;
+  const ev = doc?.profile?.events?.serataFilm;
+  if (ev && typeof ev === "object") {
+    return {
+      serataFilmAttendanceSaturdayKey: String(ev.saturdayKey || ""),
+      serataFilmWillAttend: ev.willAttend === true,
+    };
+  }
+  return staff;
+}
+
+/**
+ * Stacca la matrice → presente bloccato. `willAttend: false` non è più ammesso (usa assenza di default).
+ * `asStaff: false` (chi entra col ruolo dell'evento) salva in profile.events.serataFilm, per non creare un profilo staff.
+ */
+async function setSerataFilmWillAttend(guildId?, userId?, willAttend?, now = new Date(), opts: { asStaff?: boolean } = {}) {
   if (!isValidGuildUserId(guildId, userId)) return { ok: false, code: "bad_input" };
   const saturdayKey = getActiveSerataFilmAttendanceSaturdayKey(now);
   if (!canEditSerataFilmAttendance(now, saturdayKey)) return { ok: false, code: "closed" };
   if (willAttend !== true) return { ok: false, code: "ticket_only" };
+  const asStaff = opts.asStaff !== false;
 
   const existing = await ActivityUserProfile.findOne({ guildId: String(guildId), userId: String(userId) })
-    .select("staff.serataFilmAttendanceSaturdayKey staff.serataFilmWillAttend")
+    .select("staff.serataFilmAttendanceSaturdayKey staff.serataFilmWillAttend profile.events.serataFilm")
     .lean()
     .catch(() => null);
-  const sf = resolveSerataFilmAttendanceForWeek(existing?.staff || {}, now);
+  const sf = resolveSerataFilmAttendanceForWeek(serataFilmTicketFromDoc(existing, now), now);
   if (sf.stubTorn) return { ok: true, already: true };
 
+  const $set = asStaff
+    ? { "staff.serataFilmAttendanceSaturdayKey": saturdayKey, "staff.serataFilmWillAttend": true }
+    : { "profile.events.serataFilm": { saturdayKey, willAttend: true, tornAt: now.toISOString() } };
   const setRes = await ActivityUserProfile.findOneAndUpdate(
     { guildId: String(guildId), userId: String(userId) },
-    { $set: { "staff.serataFilmAttendanceSaturdayKey": saturdayKey, "staff.serataFilmWillAttend": true } },
+    { $set },
     { upsert: true, setDefaultsOnInsert: true },
   ).catch(() => null);
   if (!setRes) return { ok: false, code: "db_error" };
@@ -255,7 +281,35 @@ async function loadSerataFilmStaffAttendanceByUserId(guildId?, userIds?) {
   return map;
 }
 
+/** Ruolo commemorativo dell'evento in corso (Star Wars): apre la pagina serata film anche ai partecipanti. */
+const SERATA_EVENT_ROLE_ID = String(IDs.roles?.StarWarsEventParticipant || "1572319166638194779").trim();
+/** Penalità: matrice staccata ma meno di 30 minuti nel palco → crediti evento tolti. */
+const SERATA_NO_SHOW_MIN_MS = 30 * 60 * 1000;
+const SERATA_NO_SHOW_PENALTY_CREDITS = 10_000;
+
+/** True se in questa settimana la serata film fa parte dell'evento in corso (Star Wars). */
+function isSerataFilmEventWeek(now = new Date()) {
+  try {
+    const { isStarWarsMovieNightWeek } = require("../../Community/services/movieNightSchedule") as typeof import("../../Community/services/movieNightSchedule");
+    return Boolean(isStarWarsMovieNightWeek(now));
+  } catch (_) {
+    return false;
+  }
+}
+
+/** Chi ha il ruolo commemorativo dell'evento in corso, solo nelle settimane in cui la serata è dell'evento. */
+function memberHasSerataEventRoleAccess(member?, now = new Date()) {
+  if (!SERATA_EVENT_ROLE_ID || !member?.roles?.cache) return false;
+  if (!member.roles.cache.has(SERATA_EVENT_ROLE_ID)) return false;
+  return isSerataFilmEventWeek(now);
+}
+
 export = {
+  SERATA_EVENT_ROLE_ID,
+  SERATA_NO_SHOW_MIN_MS,
+  SERATA_NO_SHOW_PENALTY_CREDITS,
+  isSerataFilmEventWeek,
+  memberHasSerataEventRoleAccess,
   getRomeSaturdayKeyForWeek,
   getSerataFilmSaturdayKeyForSession,
   canEditSerataFilmAttendance,
@@ -263,6 +317,7 @@ export = {
   canServeSerataFilmStream,
   isSerataFilmEventClosed,
   resolveSerataFilmAttendanceForWeek,
+  serataFilmTicketFromDoc,
   isSerataFilmAbsentExcused,
   setSerataFilmWillAttend,
   loadSerataFilmStaffAttendanceByUserId,

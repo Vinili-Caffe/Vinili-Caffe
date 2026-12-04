@@ -23,7 +23,7 @@ const { getBotState, setBotState } = require("../../../shared/botState/botStateS
 const { isMongoReady } = require("../../../shared/db/mongoConnect") as typeof import("../../../shared/db/mongoConnect");
 const { getClientGuildCached } = require("../../../shared/discord/interactionEntityCache") as typeof import("../../../shared/discord/interactionEntityCache");
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
-const { snapshotSerataFilmAttendance, clearSerataFilmAttendanceSession } = require("./serataFilmAttendance") as typeof import("./serataFilmAttendance");
+const { snapshotSerataFilmAttendance, clearSerataFilmAttendanceSession, hasSerataFilmAttendanceSession } = require("./serataFilmAttendance") as typeof import("./serataFilmAttendance");
 const { finishSerataFilmSessionsForChannel } = require("../../Staff/services/staffAutoValutazioniService") as typeof import("../../Staff/services/staffAutoValutazioniService");
 
 let movieNightStageCloseRecoveryRunning = false;
@@ -289,6 +289,7 @@ async function handleMovieNightStageClose(stageInstance?, opts: Record<string, a
 
     let swLb = null;
     let formatCombinedRankingLines = null;
+    let noShowPenaltyLines: string[] = [];
     try {
       const { isStarWarsMovieNightWeek } = require("./movieNightSchedule") as typeof import("./movieNightSchedule");
       if (isStarWarsMovieNightWeek(opts.now || new Date())) {
@@ -314,6 +315,26 @@ async function handleMovieNightStageClose(stageInstance?, opts: Record<string, a
             global.logger?.warn?.("[MOVIE NIGHT] SW serata film LB:", err?.message || err);
             return null;
           });
+        /* Penalità matrice: solo se il tempo nel palco è stato tracciato davvero (niente falsi positivi). */
+        const trackedAttendance =
+          hasSerataFilmAttendanceSession(guild.id) || (attendanceSnapshot instanceof Map && attendanceSnapshot.size > 0);
+        if (trackedAttendance) {
+          const { getRomeSaturdayKeyForWeek } = require("../../Staff/utils/serataFilmAttendanceUtils") as typeof import("../../Staff/utils/serataFilmAttendanceUtils");
+          const penalties = await swLbMod
+            .applySerataFilmNoShowPenalties(client, {
+              guild,
+              now: opts.now || new Date(),
+              saturdayKey: getRomeSaturdayKeyForWeek(opts.now || new Date()),
+              attendanceSnapshot,
+            })
+            .catch((err?) => {
+              global.logger?.warn?.("[MOVIE NIGHT] SW serata film penalità matrice:", err?.message || err);
+              return null;
+            });
+          if (penalties?.ok) noShowPenaltyLines = swLbMod.formatNoShowPenaltyLines(penalties.penalized);
+        } else {
+          global.logger?.warn?.("[MOVIE NIGHT] SW serata film: presenze non tracciate, penalità matrice saltata");
+        }
       }
     } catch (err) {
       global.logger?.warn?.("[MOVIE NIGHT] SW serata film LB hook:", err?.message || err);
@@ -324,6 +345,7 @@ async function handleMovieNightStageClose(stageInstance?, opts: Record<string, a
         starWarsFilmNight: Boolean(swLb?.ok && swLb?.rankedCombined?.length),
         lb: swLb || undefined,
         formatCombinedRankingLines,
+        noShowPenaltyLines,
       }),
       embeds: [],
       allowedMentions: {

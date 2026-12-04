@@ -19,8 +19,11 @@ const {
 const { listPartnershipBlacklistGuilds } = require("../../Partner/services/partnershipBlacklistService") as typeof import("../../Partner/services/partnershipBlacklistService");
 const {
   resolveSerataFilmAttendanceForWeek,
+  serataFilmTicketFromDoc,
   setSerataFilmWillAttend,
   canEditSerataFilmAttendance,
+  isSerataFilmEventWeek,
+  SERATA_NO_SHOW_PENALTY_CREDITS,
 } = require("../../Staff/utils/serataFilmAttendanceUtils") as typeof import("../../Staff/utils/serataFilmAttendanceUtils");
 const {
   STAFF_HIGH_STAFF_ELIGIBLE_KEYS,
@@ -218,10 +221,34 @@ async function handleSiteStaffTicketsGet(client?, req?, res?) {
   }
 }
 
+/**
+ * Serata film: staff full come prima, oppure chi ha il ruolo commemorativo dell'evento in corso.
+ * I soli PM/Blogger restano fuori (a meno che non abbiano il ruolo dell'evento).
+ */
+async function resolveSerataFilmViewer(client?, accessToken?, req?) {
+  const access = await assertWebsiteStaffAccess(client, accessToken, { req });
+  if (access.ok) {
+    const kind = resolveStaffProfileKind(access.member);
+    if (kind !== PROFILE_PM_ONLY && kind !== PROFILE_BLOGGER_ONLY) return { ok: true, member: access.member, isStaff: true };
+  }
+  if (!accessToken) {
+    return { ok: false, status: access.status || 401, error: access.error || "missing_token", message: access.message || "Accesso richiesto." };
+  }
+  const { resolveSeratafilmMember } = require("../http/siteSeratafilmAccessApi") as typeof import("../http/siteSeratafilmAccessApi");
+  const viewer: any = await resolveSeratafilmMember(client, accessToken).catch(() => null);
+  if (viewer?.ok && viewer.member) return { ok: true, member: viewer.member, isStaff: Boolean(viewer.isStaff) };
+  return {
+    ok: false,
+    status: Number(viewer?.status) || 403,
+    error: viewer?.error || "forbidden",
+    message: viewer?.message || "Accesso negato.",
+  };
+}
+
 async function handleSiteStaffSerataFilmGet(client?, req?, res?) {
   try {
     const accessToken = normalizeHeaderSecret(req.headers.authorization);
-    const access = await assertWebsiteStaffAccess(client, accessToken, { req });
+    const access: any = await resolveSerataFilmViewer(client, accessToken, req);
     if (!access.ok) {
       return res.status(access.status).json({
         ok: false,
@@ -229,20 +256,12 @@ async function handleSiteStaffSerataFilmGet(client?, req?, res?) {
         message: access.message,
       });
     }
-    const viewerKind = resolveStaffProfileKind(access.member);
-    if (viewerKind === PROFILE_PM_ONLY || viewerKind === PROFILE_BLOGGER_ONLY) {
-      return res.status(403).json({
-        ok: false,
-        error: viewerKind === PROFILE_BLOGGER_ONLY ? "blogger_only" : "pm_only",
-        message: "La Serata Film riguarda lo staff full, non i soli Partner Manager o Blogger.",
-      });
-    }
     const guildId = String(IDs.guilds.main || "");
     const doc = await ActivityUserProfile.findOne({ guildId, userId: String(access.member.id) })
-      .select("staff")
+      .select("staff profile.events.serataFilm")
       .lean()
       .catch(() => null);
-    const sf = resolveSerataFilmAttendanceForWeek(doc?.staff || {});
+    const sf = resolveSerataFilmAttendanceForWeek(serataFilmTicketFromDoc(doc));
     return res.status(200).json({
       ok: true,
       saturdayKey: sf.saturdayKey || null,
@@ -251,6 +270,7 @@ async function handleSiteStaffSerataFilmGet(client?, req?, res?) {
       stubTorn: Boolean(sf.stubTorn),
       editable: Boolean(sf.editable),
       canEditUntilHint: "Stacca la matrice sul biglietto entro le 20:45 di sabato (ora Italia) per risultare presente.",
+      penaltyCredits: isSerataFilmEventWeek(new Date()) ? SERATA_NO_SHOW_PENALTY_CREDITS : 0,
     });
   } catch (err) {
     global.logger?.error?.("[WEBHOOK] site-staff-seratafilm GET:", err);
@@ -261,20 +281,12 @@ async function handleSiteStaffSerataFilmGet(client?, req?, res?) {
 async function handleSiteStaffSerataFilmPost(client?, req?, res?) {
   try {
     const accessToken = normalizeHeaderSecret(req.headers.authorization);
-    const access = await assertWebsiteStaffAccess(client, accessToken, { req });
+    const access: any = await resolveSerataFilmViewer(client, accessToken, req);
     if (!access.ok) {
       return res.status(access.status).json({
         ok: false,
         error: access.error,
         message: access.message,
-      });
-    }
-    const viewerKindPost = resolveStaffProfileKind(access.member);
-    if (viewerKindPost === PROFILE_PM_ONLY || viewerKindPost === PROFILE_BLOGGER_ONLY) {
-      return res.status(403).json({
-        ok: false,
-        error: viewerKindPost === PROFILE_BLOGGER_ONLY ? "blogger_only" : "pm_only",
-        message: "La Serata Film riguarda lo staff full, non i soli Partner Manager o Blogger.",
       });
     }
     if (!canEditSerataFilmAttendance(new Date())) {
@@ -301,7 +313,7 @@ async function handleSiteStaffSerataFilmPost(client?, req?, res?) {
     }
     const guildId = String(IDs.guilds.main || "");
     const userId = String(access.member.id);
-    const result = await setSerataFilmWillAttend(guildId, userId, true);
+    const result = await setSerataFilmWillAttend(guildId, userId, true, new Date(), { asStaff: access.isStaff !== false });
     if (!result?.ok) {
       const code = result?.code || "failed";
       const message =
@@ -326,10 +338,10 @@ async function handleSiteStaffSerataFilmPost(client?, req?, res?) {
       broadcastSiteStaffProfileChanged(userId, { action: "seratafilm" });
     } catch (_) {}
     const doc = await ActivityUserProfile.findOne({ guildId, userId })
-      .select("staff")
+      .select("staff profile.events.serataFilm")
       .lean()
       .catch(() => null);
-    const sf = resolveSerataFilmAttendanceForWeek(doc?.staff || {});
+    const sf = resolveSerataFilmAttendanceForWeek(serataFilmTicketFromDoc(doc));
     return res.status(200).json({
       ok: true,
       saturdayKey: sf.saturdayKey || null,
