@@ -1,9 +1,9 @@
 /** Serata film: riparazione di annunci e messaggi staff venuti male. */
-const { getRomeWeekKey, getRomeSaturdayKeyForWeek, shouldAllowMovieNightStaffCommunication, resolveMovieNightStaffAnnounceSlot, getMovieNightStartupRecoverySlot, isMovieNightFixedScheduleSkipWeek, getFixedMovieTitleForWeek } = require("./movieNightSchedule") as typeof import("./movieNightSchedule");
+const { getRomeWeekKey, getRomeSaturdayKeyForWeek, shouldAllowMovieNightStaffCommunication, resolveMovieNightStaffAnnounceSlot, getMovieNightStartupRecoverySlot, isMovieNightFixedScheduleSkipWeek, getFixedMovieTitleForWeek, getFixedMovieDescriptionForDate } = require("./movieNightSchedule") as typeof import("./movieNightSchedule");
 const { EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID, buildDiscordEventUrl, buildFinalMovieNightAnnouncementMessage, buildMovieNightStaffCommunicationPayload } = require("./movieNightMessages") as typeof import("./movieNightMessages");
 const { movieDescriptionNeedsRefresh, fetchItalianMovieDescription } = require("./movieNightDescriptions") as typeof import("./movieNightDescriptions");
 const { hydrateMovieNightStateForWeek, resolveFinalMovieTitle } = require("./movieNightVotes") as typeof import("./movieNightVotes");
-const { STATE_KEY, STAFF_COMMUNICATION_CHANNEL_ID, isStageCloseMessageForWeekKey, fetchStaffCommunicationChannel, isMovieNightFinalPublicAnnouncePresent, movieNightStaffCommunicationStatePatch, fetchFinalAnnouncementMessage, resolveMovieNightStaffCommunicationStatus } = require("./movieNightStatus") as typeof import("./movieNightStatus");
+const { STATE_KEY, STAFF_COMMUNICATION_CHANNEL_ID, isStageCloseMessageForWeekKey, fetchAnnouncementChannel, fetchStaffCommunicationChannel, isMovieNightFinalPublicAnnouncePresent, movieNightStaffCommunicationStatePatch, fetchFinalAnnouncementMessage, resolveMovieNightStaffCommunicationStatus } = require("./movieNightStatus") as typeof import("./movieNightStatus");
 const { getBotState, setBotState } = require("../../../shared/botState/botStateStore") as typeof import("../../../shared/botState/botStateStore");
 const { isMongoReady } = require("../../../shared/db/mongoConnect") as typeof import("../../../shared/db/mongoConnect");
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
@@ -103,9 +103,8 @@ async function repairFinalMovieNightAnnouncementDescription(client?) {
       !savedDesc ||
       movieDescriptionNeedsRefresh(savedDesc) ||
       savedHogwartsBlock;
-    const description = needsDescriptionFetch
-      ? await fetchItalianMovieDescription(title)
-      : savedDesc;
+    const fixedDesc = getFixedMovieDescriptionForDate(now);
+    const description = fixedDesc || (needsDescriptionFetch ? await fetchItalianMovieDescription(title) : savedDesc);
     const content = buildFinalMovieNightAnnouncementMessage({
       title,
       description,
@@ -189,4 +188,55 @@ async function ensureMovieNightStaffCommunicationOnStartup(client?, opts: Record
   return repairMovieNightStaffCommunication(client, opts);
 }
 
-export = { maybePublishMovieNightStaffCommunication, repairFinalMovieNightAnnouncementDescription, repairMovieNightStaffCommunication, ensureMovieNightStaffCommunicationOnStartup };
+/** Messaggi già mandati con il link della pagina serata film sbagliato (portava alla posta dello staff):
+ * al riavvio si correggono gli ultimi messaggi del bot nel canale dell'evento e in quello dello staff. */
+const LINK_SERATA_SBAGLIATO = /(\*\*pagina serata film\*\* \(<[^>\s]*?)\/staff\/inbox\/(>\))/g;
+
+async function fixSerataFilmLinkInRecentMessages(client?) {
+  const fixed: string[] = [];
+  const botId = String(client?.user?.id || "");
+  for (const fetchChannel of [fetchAnnouncementChannel, fetchStaffCommunicationChannel]) {
+    const channel = await fetchChannel(client).catch(() => null);
+    if (!channel?.messages?.fetch) continue;
+    const recent = await channel.messages.fetch({ limit: 50 }).catch(() => null);
+    for (const message of recent?.values?.() || []) {
+      if (botId && String(message.author?.id || "") !== botId) continue;
+      const content = String(message.content || "");
+      if (!LINK_SERATA_SBAGLIATO.test(content)) continue;
+      LINK_SERATA_SBAGLIATO.lastIndex = 0;
+      const next = content.replace(LINK_SERATA_SBAGLIATO, "$1/seratafilm/$2");
+      LINK_SERATA_SBAGLIATO.lastIndex = 0;
+      try {
+        await message.edit({ content: next, allowedMentions: { parse: [] } });
+        fixed.push(String(message.id));
+      } catch (err) {
+        global.logger?.warn?.("[MOVIE NIGHT] link serata film non corretto:", message.id, err?.message || err);
+      }
+    }
+  }
+  console.log("[MOVIE NIGHT] link serata film corretti:", fixed.length ? fixed.join(", ") : "nessuno");
+  return { ok: true, fixed };
+}
+
+/** All'avvio (dal ready, subito): annuncio della settimana ridisegnato (trama, ping), link della serata film
+ * corretto nei messaggi rimasti (evento e staff) e poster dell'evento della settimana rimesso. */
+async function fixMovieNightMessagesNow(client?) {
+  try {
+    const r = await repairFinalMovieNightAnnouncementDescription(client).catch((e?) => ({ ok: false, error: String(e?.message || e) }));
+    console.log("[MOVIE NIGHT] annuncio ridisegnato:", JSON.stringify(r).slice(0, 200));
+  } catch (_) {}
+  await fixSerataFilmLinkInRecentMessages(client).catch((e?) => console.log("[MOVIE NIGHT] link: errore", e?.message || e));
+  try {
+    const { findCurrentWeekMovieNightEvent } = require("./movieNightEvents") as typeof import("./movieNightEvents");
+    const { ensureMovieNightScheduledEventPoster } = require("./movieNightEventPoster") as typeof import("./movieNightEventPoster");
+    const guild = await client.guilds.fetch(String(IDs.guilds?.main || "")).catch(() => null);
+    const event = guild ? await findCurrentWeekMovieNightEvent(guild, new Date()).catch(() => null) : null;
+    if (!event) return console.log("[MOVIE NIGHT] poster evento: nessun evento della settimana trovato");
+    const r = await ensureMovieNightScheduledEventPoster(event, { force: true, reason: "SERATA FILM: poster della settimana" });
+    console.log("[MOVIE NIGHT] poster evento:", JSON.stringify({ name: event.name, start: event.scheduledStartAt, ...r }));
+  } catch (e) {
+    console.log("[MOVIE NIGHT] poster evento: errore", e?.message || e);
+  }
+}
+
+export = { fixMovieNightMessagesNow, fixSerataFilmLinkInRecentMessages, maybePublishMovieNightStaffCommunication, repairFinalMovieNightAnnouncementDescription, repairMovieNightStaffCommunication, ensureMovieNightStaffCommunicationOnStartup };

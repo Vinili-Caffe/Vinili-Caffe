@@ -286,6 +286,29 @@ async function translateEnglishToItalian(text?) {
   return truncateDescription(translated);
 }
 
+/** Pagina col titolo esatto (anche tramite redirect): «Una nuova speranza» → «Guerre stellari (film)».
+ * Varianti: titolo intero, la parte dopo «:» o « - » (es. «Star Wars: Una nuova speranza»), e con «(film)». */
+async function fetchWikipediaByTitleVariants(lang?, title?) {
+  const raw = String(title || "").trim();
+  if (!raw) return null;
+  const tail = raw.split(/\s*[:–—]\s+|\s+-\s+/).pop()?.trim() || "";
+  const variants = [...new Set([raw, `${raw} (film)`, tail, tail ? `${tail} (film)` : ""].filter(Boolean))];
+  const url = new URL(`https://${lang}.wikipedia.org/w/api.php`);
+  url.searchParams.set("action", "query");
+  url.searchParams.set("titles", variants.join("|"));
+  url.searchParams.set("redirects", "1");
+  url.searchParams.set("prop", "extracts");
+  url.searchParams.set("exintro", "1");
+  url.searchParams.set("explaintext", "1");
+  url.searchParams.set("exlimit", "max");
+  url.searchParams.set("format", "json");
+  url.searchParams.set("origin", "*");
+  const j = await fetchJson(url.toString());
+  const pages = j?.query?.pages ? (Object.values(j.query.pages) as any[]) : [];
+  const film = pages.find((p) => p?.extract && wikipediaExtractLooksLikeFilm(p.extract) && wikipediaExtractIsUsable(p.extract));
+  return film ? String(film.extract) : null;
+}
+
 const movieDescriptionCache = new Map();
 
 async function fetchItalianMovieDescription(title?) {
@@ -322,6 +345,21 @@ async function fetchItalianMovieDescription(title?) {
       translatedDescription && wikipediaExtractIsUsable(translatedDescription)
         ? translatedDescription
         : truncateDescription(englishDescription);
+    movieDescriptionCache.set(cacheKey, out);
+    return out;
+  }
+
+  /* ultima prova: titolo esatto o la sua parte finale, seguendo i redirect (it, poi en tradotto) */
+  const direct = await fetchWikipediaByTitleVariants("it", rawTitle).catch(() => null);
+  if (direct) {
+    const out = truncateDescription(direct);
+    movieDescriptionCache.set(cacheKey, out);
+    return out;
+  }
+  const directEn = await fetchWikipediaByTitleVariants("en", rawTitle).catch(() => null);
+  if (directEn) {
+    const tradotta = await translateEnglishToItalian(directEn);
+    const out = tradotta && wikipediaExtractIsUsable(tradotta) ? tradotta : truncateDescription(directEn);
     movieDescriptionCache.set(cacheKey, out);
     return out;
   }

@@ -28,6 +28,14 @@ const { startPrimaryLoops } = require("./primaryLoops") as typeof import("./prim
 const { scheduleMonthlyGif, maybeCheckPackagesOnReady } = require("./monthlyGifAndPackages") as typeof import("./monthlyGifAndPackages");
 
 async function execute(client?) {
+  /* serata film: messaggi e poster della settimana sistemati poco dopo l'avvio */
+  if (!client._movieNightFixScheduled) {
+    client._movieNightFixScheduled = true;
+    setTimeout(() => {
+      const { fixMovieNightMessagesNow } = require("../../../Community/services/movieNightRepairs") as typeof import("../../../Community/services/movieNightRepairs");
+      void fixMovieNightMessagesNow(client).catch((e?) => console.log("[MOVIE NIGHT] fix avvio:", e?.message || e));
+    }, 20_000);
+  }
     if (client._readyBootstrapDone) {
       return;
     }

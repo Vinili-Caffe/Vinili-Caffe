@@ -56,6 +56,8 @@ const WORKFLOW_SITE_PATHS = {
   resocontiInbox: "/user/?tab=staff&staffOpen=resoconto",
   inbox: "/staff/inbox/",
   staff: "/staff/",
+  /* biglietto della serata film (assenza, matrice): prima mancava e il link finiva nella posta dello staff */
+  seratafilm: "/seratafilm/",
   organico: "/staff/organico/",
   gestione: "/staff/organico/",
   puntiTolti: "/user/?tab=staff&staffOpen=pm-punti-tolti",

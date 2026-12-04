@@ -22,7 +22,7 @@ const STAR_WARS_EVENT_ROLE_ID = String(IDs.roles?.StarWarsEventParticipant || "1
 /** « <@&ruolo evento>» se la serata (o adesso) è nelle settimane dell'evento Star Wars, altrimenti niente. */
 function eventRolePing(when = new Date()) {
   try {
-    return STAR_WARS_EVENT_ROLE_ID && isStarWarsMovieNightWeek(when) ? ` <@&${STAR_WARS_EVENT_ROLE_ID}>` : "";
+    return STAR_WARS_EVENT_ROLE_ID && isStarWarsMovieNightWeek(when) ? ` · <@&${STAR_WARS_EVENT_ROLE_ID}>` : "";
   } catch {
     return "";
   }
@@ -145,7 +145,7 @@ function buildFinalMovieNightAnnouncementMessage({ title, description, eventUrl,
   if (satKey && FINAL_ANNOUNCEMENT_EXTRA_BEFORE_PING_SATURDAYS.has(satKey)) {
     lines.push("", buildFinalAnnouncementMonthlyActivityBlock());
   }
-  lines.push("", `${E.VC_Ping}︲<@&${SERATA_FILM_ROLE_ID}>${swNight && STAR_WARS_EVENT_ROLE_ID ? ` <@&${STAR_WARS_EVENT_ROLE_ID}>` : ""}`);
+  lines.push("", `${E.VC_Ping}︲<@&${SERATA_FILM_ROLE_ID}>${swNight && STAR_WARS_EVENT_ROLE_ID ? ` · <@&${STAR_WARS_EVENT_ROLE_ID}>` : ""}`);
   return lines.join("\n");
 }
 
@@ -157,7 +157,7 @@ function buildMovieNightStartAnnouncementMessage(title?) {
     "",
     `${E.VC_HeartsPink} Vi aspettiamo in numerosi in <#${MOVIE_NIGHT_EVENT_CHANNEL_ID}>`,
     "",
-    `${E.VC_Ping}︲<@&${SERATA_FILM_ROLE_ID}>${eventRolePing()} . @everyone`,
+    `${E.VC_Ping}︲<@&${SERATA_FILM_ROLE_ID}>${eventRolePing()} · @everyone`,
   ].join("\n");
 }
 

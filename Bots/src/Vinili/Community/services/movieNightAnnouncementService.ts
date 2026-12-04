@@ -1,4 +1,4 @@
-const { getRomeWeekKey, getRomeDateKey, getRomeSaturdayKeyForWeek, getMovieNightFinalAnnouncementSlot, shouldAttemptMovieNightEventStartRecovery, shouldAttemptMovieNightStageCloseRecovery, getMovieNightStartupRecoverySlot, hasMovieNightSpareggio, getHarryPotterMovieNightScheduleForWeek, getFixedMovieTitleForWeek, getExtraFixedMovieNight, resolveExtraMovieNightDateKey, getMovieNightEventStartDate, patchExtraMovieNightState } = require("./movieNightSchedule") as typeof import("./movieNightSchedule");
+const { getRomeWeekKey, getRomeDateKey, getRomeSaturdayKeyForWeek, getMovieNightFinalAnnouncementSlot, shouldAttemptMovieNightEventStartRecovery, shouldAttemptMovieNightStageCloseRecovery, getMovieNightStartupRecoverySlot, hasMovieNightSpareggio, getHarryPotterMovieNightScheduleForWeek, getFixedMovieTitleForWeek, getFixedMovieDescriptionForDate, getExtraFixedMovieNight, resolveExtraMovieNightDateKey, getMovieNightEventStartDate, patchExtraMovieNightState } = require("./movieNightSchedule") as typeof import("./movieNightSchedule");
 const { MOVIE_NIGHT_NAME, isTargetMovieNightEvent, isFixedScheduleMovieNightEvent, findCurrentWeekMovieNightEvent } = require("./movieNightEvents") as typeof import("./movieNightEvents");
 const { EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID, STAR_WARS_EVENT_ROLE_ID, FINAL_ANNOUNCEMENT_EXTRA_BEFORE_PING_SATURDAYS, buildMovieNightAnnouncementMessage, buildDiscordEventUrl, buildFinalMovieNightAnnouncementMessage, buildMovieNightStartAnnouncementMessage } = require("./movieNightMessages") as typeof import("./movieNightMessages");
 const { isFallbackMovieDescription, movieDescriptionNeedsRefresh, fetchItalianMovieDescription } = require("./movieNightDescriptions") as typeof import("./movieNightDescriptions");
@@ -6,7 +6,7 @@ const { ANNOUNCEMENT_CHANNEL_ID, maybePublishTieBreakerPoll, hydrateMovieNightSt
 const { STATE_KEY, fetchAnnouncementChannel, isMovieNightFinalPublicAnnouncePresent, movieNightStaffCommunicationStatePatch, resolveMovieNightFinalAnnounceStatus, resolveMovieNightEventStartStatus, repairMovieNightFinalAnnounceState, logMovieNightFinalResult } = require("./movieNightStatus") as typeof import("./movieNightStatus");
 const { pickOpenReviewThreadStateFields, ensureMovieNightReviewThreadTracking, closeMovieNightReviewThreadIfDue } = require("./movieNightReviewThread") as typeof import("./movieNightReviewThread");
 const { openMovieNightStagePermissions } = require("./movieNightStage") as typeof import("./movieNightStage");
-const { maybePublishMovieNightStaffCommunication, repairFinalMovieNightAnnouncementDescription, repairMovieNightStaffCommunication, ensureMovieNightStaffCommunicationOnStartup } = require("./movieNightRepairs") as typeof import("./movieNightRepairs");
+const { fixSerataFilmLinkInRecentMessages, maybePublishMovieNightStaffCommunication, repairFinalMovieNightAnnouncementDescription, repairMovieNightStaffCommunication, ensureMovieNightStaffCommunicationOnStartup } = require("./movieNightRepairs") as typeof import("./movieNightRepairs");
 const { handleMovieNightStageClose, runMovieNightStageCloseRecoveryCheck } = require("./movieNightStageCloseFlow") as typeof import("./movieNightStageCloseFlow");
 const { runExtraMovieNightEventStartCheck } = require("./movieNightExtraChecks") as typeof import("./movieNightExtraChecks");
 const { startMovieNightAnnouncementLoop: startMovieNightAnnouncementLoopImpl } = require("./movieNightAnnouncementLoop") as typeof import("./movieNightAnnouncementLoop");
@@ -218,7 +218,8 @@ async function runMovieNightFinalAnnouncementCheck(client?, opts: Record<string,
       return out;
     }
 
-    const description = await fetchItalianMovieDescription(title);
+    /* trama scritta a mano nel calendario (serate fisse) prima di quella cercata online */
+    const description = getFixedMovieDescriptionForDate(now) || (await fetchItalianMovieDescription(title));
     const guildId = String(IDs.guilds?.main || client?.config?.mainGuildId || "");
     const guild = guildId ? await getClientGuildCached(client, guildId).catch(() => null) : null;
     const event = guild ? await findCurrentWeekMovieNightEvent(guild, now) : null;
@@ -448,6 +449,7 @@ async function recoverMovieNightAnnouncementsOnStartup(client?, opts: Record<str
   if (!isMongoReady()) return { ok: false, reason: "mongo_not_ready" };
   const now = opts.now || new Date();
   const steps: Record<string, any> = {};
+  steps.serataFilmLink = await fixSerataFilmLinkInRecentMessages(client).catch((err?) => ({ ok: false, error: String(err?.message || err) }));
   const weekKey = getRomeWeekKey(now);
   const saturdayKey = getRomeSaturdayKeyForWeek(now);
   const state = await hydrateMovieNightStateForWeek(client, await getBotState(STATE_KEY, null), weekKey);
