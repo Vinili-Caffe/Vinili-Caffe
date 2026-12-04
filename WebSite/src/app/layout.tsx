@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import { AuthProvider } from "@/lib/auth";
 import { I18nFromAuth } from "@/lib/i18n";
 import { ThemeProvider, THEME_BOOT_SCRIPT } from "@/lib/theme";
@@ -124,11 +122,9 @@ export default function RootLayout({
             <ThemeProvider>
               <SwRegister />
               <ShellRoot>{children}</ShellRoot>
-              {/* Vercel + Google Analytics + Clarity + AdSense (dopo consenso cookie); niente Tag Manager né Pixel */}
-              <Analytics />
+              {/* Google Analytics + Clarity + AdSense (dopo consenso cookie); niente Tag Manager né Pixel */}
               <GoogleAnalytics />
               <SiteTrackers />
-              <SpeedInsights />
             </ThemeProvider>
           </I18nFromAuth>
         </AuthProvider>
