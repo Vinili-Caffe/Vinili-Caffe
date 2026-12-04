@@ -11,6 +11,10 @@ type VcDesktop = {
   openMiniPlayer?: () => void;
   /** dalla 0.4.0: errore grave dell'app dall'ultima apertura (testo) o null */
   takeCrash?: () => Promise<string | null>;
+  /** dalla 0.5.0: app del Microsoft Store con una versione nuova da installare */
+  storeUpdate?: () => Promise<boolean>;
+  /** dalla 0.5.0: apre l'app nel Microsoft Store (tasto «Aggiorna») */
+  openStoreUpdate?: () => void;
 };
 
 function bridge(): VcDesktop | null {
@@ -32,6 +36,30 @@ export async function desktopReportCrash(report: (kind: string, message: string,
     if (!testo) return;
     const w = window as Window & { __vcDesktopVersion?: string; __vcDesktopOs?: string };
     report("desktop-crash", String(testo).slice(0, 400), { versione: w.__vcDesktopVersion, sistema: w.__vcDesktopOs, completo: testo });
+  } catch {
+    /* ignore */
+  }
+}
+
+/** App del Microsoft Store: c'è una versione nuova? Segue i cambi (evento dell'app) finché la pagina è aperta. */
+export function watchDesktopStoreUpdate(cb: (nuova: boolean) => void): () => void {
+  const d = bridge();
+  if (typeof d?.storeUpdate !== "function") return () => {};
+  let alive = true;
+  d.storeUpdate()
+    .then((v) => alive && cb(Boolean(v)))
+    .catch(() => {});
+  const on = (e: Event) => cb(Boolean((e as CustomEvent).detail));
+  window.addEventListener("vc-desktop-update", on);
+  return () => {
+    alive = false;
+    window.removeEventListener("vc-desktop-update", on);
+  };
+}
+
+export function desktopOpenStoreUpdate() {
+  try {
+    bridge()?.openStoreUpdate?.();
   } catch {
     /* ignore */
   }

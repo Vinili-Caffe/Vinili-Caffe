@@ -26,6 +26,7 @@ import { markNavigation } from "@/lib/device-fx";
 import { desktopReportCrash } from "@/lib/desktop-app";
 import { reportSiteEvent } from "@/lib/site-report";
 import { CommandPalette } from "./CommandPalette";
+import { DesktopUpdateBar } from "./DesktopUpdateBar";
 import { useSitePathname } from "@/lib/locale-path";
 
 const CookieConsent = dynamic(() => import("./CookieConsent").then((m) => m.CookieConsent), { ssr: false });
@@ -144,6 +145,8 @@ export function ShellRoot({ children }: { children: ReactNode }) {
                     {!activity ? <SiteEffects /> : null}
                     {/* ricerca veloce Ctrl+K */}
                     {!activity ? <CommandPalette /> : null}
+                    {/* app del Microsoft Store non aggiornata: avviso fisso finché non aggiorni */}
+                    {!activity ? <DesktopUpdateBar /> : null}
                   </EventoChromeProvider>
                 ) : null}
               </ViewAsProvider>

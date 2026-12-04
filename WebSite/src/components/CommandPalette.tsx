@@ -4,20 +4,25 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, CornerDownLeft, Search } from "lucide-react";
-import { NAV_MOBILE_SECTIONS, page } from "@/lib/site";
+import { navLinkLocked, navMobileSectionsForSeason, page } from "@/lib/site";
+import { useAuth } from "@/lib/auth";
+import { loadStaffAccess, type StaffAccess } from "@/lib/staff";
+import { readViewAs, viewAsAllowedSticky } from "@/lib/view-as";
+import { isEventoHighStaff, isEventoPublicWindowOpen } from "@/lib/evento-starwars";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 
-type Voce = { label: string; hint?: string; href: string; gruppo: string };
+/** chi: «account» = serve l'accesso, «founder» = come Dashboard/Vetrina nel menu, «staff» = Serata film */
+type Voce = { label: string; hint?: string; href: string; gruppo: string; chi?: "account" | "founder" | "staff" };
 
 /** Pagine in più rispetto al menu (profilo, notifiche, dashboard…). */
 const EXTRA: Voce[] = [
   { label: "Home", href: page("/"), gruppo: "Principale" },
-  { label: "Il mio profilo", hint: "Livello, statistiche e badge", href: page("/profilo/"), gruppo: "Principale" },
-  { label: "Notifiche", hint: "Tutte le tue notifiche", href: page("/notifications/"), gruppo: "Principale" },
-  { label: "Dashboard", hint: "Gestisci i bot nel tuo server", href: page("/dashboard/"), gruppo: "Principale" },
-  { label: "Vetrina", hint: "Server e bot da scoprire", href: page("/vetrina/"), gruppo: "Principale" },
-  { label: "Serata film", hint: "Vota il film della serata", href: page("/seratafilm/"), gruppo: "Giochi" },
+  { label: "Il mio profilo", hint: "Livello, statistiche e badge", href: page("/profilo/"), gruppo: "Principale", chi: "account" },
+  { label: "Notifiche", hint: "Tutte le tue notifiche", href: page("/notifications/"), gruppo: "Principale", chi: "account" },
+  { label: "Dashboard", hint: "Gestisci i bot nel tuo server", href: page("/dashboard/"), gruppo: "Principale", chi: "founder" },
+  { label: "Vetrina", hint: "Server e bot da scoprire", href: page("/vetrina/"), gruppo: "Principale", chi: "founder" },
+  { label: "Serata film", hint: "Vota il film della serata", href: page("/seratafilm/"), gruppo: "Giochi", chi: "staff" },
   { label: "Wordle", hint: "La parola del giorno", href: page("/wordle/"), gruppo: "Giochi" },
   { label: "App per computer e telefono", hint: "Scarica l'app", href: page("/app/"), gruppo: "Altro" },
   { label: "Stato dei servizi", hint: "Bot e sito funzionano?", href: page("/status/"), gruppo: "Altro" },
@@ -43,18 +48,42 @@ export function CommandPalette() {
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const lista = useRef<HTMLUListElement>(null);
+  const { token } = useAuth();
+  const [staff, setStaff] = useState<StaffAccess | null>(null);
+
+  /* stessi permessi del menu: nella ricerca solo le pagine che puoi aprire davvero */
+  useEffect(() => {
+    if (!token) {
+      setStaff(null);
+      return;
+    }
+    let alive = true;
+    loadStaffAccess(token).then((r) => alive && setStaff(r.ok ? r.data : null));
+    return () => {
+      alive = false;
+    };
+  }, [token]);
 
   const voci = useMemo<Voce[]>(() => {
+    const highStaff = staff ? isEventoHighStaff(staff) : false;
+    const eventoNavOpen = isEventoPublicWindowOpen();
+    const founder = !readViewAs() && (viewAsAllowedSticky() || Boolean(staff?.isFounder || staff?.viewAsAllowed));
+    const puoi = (v: Voce) =>
+      !v.chi ||
+      (v.chi === "account" && Boolean(token)) ||
+      (v.chi === "founder" && founder) ||
+      (v.chi === "staff" && Boolean(staff?.canCompiti) && !readViewAs());
     const dalMenu: Voce[] = [];
-    for (const g of NAV_MOBILE_SECTIONS) {
+    for (const g of navMobileSectionsForSeason()) {
       for (const l of g.links) {
-        if (l.gate === "highStaff") continue;
+        if (navLinkLocked(l, { highStaff, eventoNavOpen })) continue;
         dalMenu.push({ label: t(l.labelKey), hint: l.hintKey ? t(l.hintKey) : undefined, href: l.href, gruppo: t(g.labelKey) });
       }
     }
     const visti = new Set<string>();
-    return [...EXTRA, ...dalMenu].filter((v) => (visti.has(v.href) ? false : (visti.add(v.href), true)));
-  }, [t]);
+    return [...EXTRA.filter(puoi), ...dalMenu].filter((v) => (visti.has(v.href) ? false : (visti.add(v.href), true)));
+    /* `open`: si ricalcola a ogni apertura (stagioni ed evento cambiano con l'ora) */
+  }, [t, token, staff, open]);
 
   const trovate = useMemo(() => {
     const parole = piatto(q).split(/\s+/).filter(Boolean);
