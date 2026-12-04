@@ -1,7 +1,7 @@
 {
   "name": "vinili-e-caffe-tauri",
   "private": true,
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "App per computer di Vinili & Caffè (Tauri): il sito in una finestra sua, icona vicino all'orologio e notifiche di Windows.",
   "scripts": {
     "tauri": "tauri",
