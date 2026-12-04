@@ -227,9 +227,12 @@ async function runAdventRemindTick(client?, opts: Record<string, any> = {}) {
       if (out?.delivered || out?.skippedDiscordForWebPush) sent += 1;
     }
 
-    global.logger?.info?.(
-      `[SW ADVENT REMIND] day=${day} scanned=${scanned} nudged=${sent} skippedClaimed=${skippedClaimed}`,
-    );
+    /* riepilogo solo con BOOT_VERBOSE=1: nel registro sembrava un errore */
+    if (String(process.env.BOOT_VERBOSE || "").trim() === "1") {
+      global.logger?.info?.(
+        `[SW ADVENT REMIND] day=${day} scanned=${scanned} nudged=${sent} skippedClaimed=${skippedClaimed}`,
+      );
+    }
     return { ok: true, day, scanned, sent, skippedClaimed };
   } catch (err) {
     global.logger?.error?.("[SW ADVENT REMIND] tick failed:", err?.message || err);

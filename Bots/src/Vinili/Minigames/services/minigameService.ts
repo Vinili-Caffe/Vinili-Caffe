@@ -347,7 +347,9 @@ async function maybeStartRandomGame(client?, force = false) {
         continue;
       }
       tried.add(gameType);
-      if (isSpecialType(gameType) || String(process.env.MINIGAME_SPAWN_LOG || "") === "1") {
+      /* dettagli di ogni partenza solo con MINIGAME_SPAWN_LOG=1 (nel registro sembravano errori) */
+      const spawnLog = String(process.env.MINIGAME_SPAWN_LOG || "") === "1";
+      if (spawnLog) {
         console.warn("[MINIGAMES] attempting start", {
           gameType,
           special: isSpecialType(gameType),
@@ -358,7 +360,8 @@ async function maybeStartRandomGame(client?, force = false) {
 
       const result = await safeStartGameByType(client, cfg, gameType);
       const started = result === true || (result && result.started);
-      if (isSpecialType(gameType)) {
+      /* speciale non partito: questo sì che va segnalato */
+      if (isSpecialType(gameType) && (spawnLog || !started)) {
         console.warn("[MINIGAMES] special start result", {
           gameType,
           started,
@@ -516,9 +519,10 @@ async function consumeMinigameSpawnRequests(client?) {
      * il tipo (es. podrace) sparisce dal DB senza essere mai spawnato.
      * force=true: lo slot Rome :00/:15 è la schedule — non bloccare sull’interval.
      */
-    console.warn("[MINIGAMES] consume slot request", { slotKey });
+    const spawnLog = String(process.env.MINIGAME_SPAWN_LOG || "") === "1";
+    if (spawnLog) console.warn("[MINIGAMES] consume slot request", { slotKey });
     const started = await maybeStartRandomGame(client, true);
-    console.warn("[MINIGAMES] consume slot done", { slotKey, started });
+    if (spawnLog) console.warn("[MINIGAMES] consume slot done", { slotKey, started });
     if (started) lastMinigameSlotKey = slotKey;
     return Boolean(started);
   } catch (err) {
