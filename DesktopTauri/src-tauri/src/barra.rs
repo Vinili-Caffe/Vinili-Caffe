@@ -1,7 +1,7 @@
 //! Barra delle applicazioni di Windows:
 //! - numero delle notifiche non lette sull'icona (1…9, poi «9+»);
-//! - tasti sotto l'anteprima della finestra: Apri, Play/Pausa, Mini lettore;
-//! - menu col tasto destro sull'icona (jump list): pagine e azioni più usate, anche ad app chiusa.
+//! - tasti sotto l'anteprima della finestra: Notifiche, Play/Pausa, Mini lettore;
+//! - menu col tasto destro sull'icona (jump list): le pagine aperte a tutti più usate, anche ad app chiusa.
 
 use tauri::image::Image;
 use tauri::AppHandle;
@@ -22,7 +22,6 @@ const CIFRE: [[u8; 5]; 11] = [
 ];
 
 /// Pallino rosso col numero delle non lette (32x32), per l'icona nella barra delle applicazioni.
-#[cfg_attr(not(windows), allow(dead_code))]
 pub fn icona_numero(n: u32) -> Image<'static> {
     let size = 32usize;
     let mut rgba = vec![0u8; size * size * 4];
@@ -118,7 +117,7 @@ mod win {
     static APP: OnceLock<AppHandle> = OnceLock::new();
     static MSG_CREATO: AtomicU32 = AtomicU32::new(0);
 
-    const T_APRI: u32 = 1;
+    const T_NOTIFICHE: u32 = 1;
     const T_MUSICA: u32 = 2;
     const T_LETTORE: u32 = 3;
 
@@ -127,7 +126,7 @@ mod win {
         hwnd: HWND,
         aggiunti: bool,
         in_play: bool,
-        ic_apri: HICON,
+        ic_notifiche: HICON,
         ic_play: HICON,
         ic_pausa: HICON,
         ic_lettore: HICON,
@@ -188,11 +187,16 @@ mod win {
     }
 
     fn icone() -> (HICON, HICON, HICON, HICON) {
-        /* Apri: finestra con barra in alto */
-        let apri = icona(|x, y| {
-            let dentro = (6.0..26.0).contains(&x) && (7.0..25.0).contains(&y);
-            let bordo = !((8.0..24.0).contains(&x) && (11.0..23.0).contains(&y));
-            dentro && bordo
+        /* Notifiche: campanella */
+        let notifiche = icona(|x, y| {
+            /* cupola e corpo che si allarga verso il basso */
+            let cupola = ((x - 16.0).powi(2) + (y - 13.0).powi(2)).sqrt() <= 7.5 && y <= 13.0;
+            let mezza = 7.5 + (y - 13.0).max(0.0) / 8.0 * 3.0;
+            let corpo = (13.0..21.0).contains(&y) && (x - 16.0).abs() <= mezza;
+            let bordo = (21.0..23.0).contains(&y) && (x - 16.0).abs() <= 11.0;
+            let batacchio = ((x - 16.0).powi(2) + (y - 25.0).powi(2)).sqrt() <= 2.6 && y >= 23.5;
+            let gancio = ((x - 16.0).powi(2) + (y - 5.0).powi(2)).sqrt() <= 1.6;
+            cupola || corpo || bordo || batacchio || gancio
         });
         /* Play: triangolo */
         let play = icona(|x, y| {
@@ -206,12 +210,14 @@ mod win {
         let pausa = icona(|x, y| {
             (8.0..25.0).contains(&y) && ((9.0..14.0).contains(&x) || (18.0..23.0).contains(&x))
         });
-        /* Mini lettore: disco */
+        /* Mini lettore: finestra grande con la finestrella piena in basso a destra */
         let lettore = icona(|x, y| {
-            let d = ((x - 16.0).powi(2) + (y - 16.0).powi(2)).sqrt();
-            (5.5..=11.0).contains(&d) || d <= 2.0
+            let fuori = (4.0..28.0).contains(&x) && (6.0..26.0).contains(&y);
+            let vuoto = (6.0..26.0).contains(&x) && (8.0..24.0).contains(&y);
+            let piccola = (15.0..24.5).contains(&x) && (15.0..21.5).contains(&y);
+            (fuori && !vuoto) || piccola
         });
-        (apri, play, pausa, lettore)
+        (notifiche, play, pausa, lettore)
     }
 
     fn tasto(id: u32, ic: HICON, tip: &str) -> THUMBBUTTON {
@@ -230,7 +236,7 @@ mod win {
 
     fn tasti(b: &Barra) -> [THUMBBUTTON; 3] {
         [
-            tasto(T_APRI, b.ic_apri, "Apri Vinili & Caffè"),
+            tasto(T_NOTIFICHE, b.ic_notifiche, "Notifiche"),
             if b.in_play {
                 tasto(T_MUSICA, b.ic_pausa, "Pausa")
             } else {
@@ -284,7 +290,7 @@ mod win {
                 let a = app.clone();
                 /* fuori dal giro dei messaggi della finestra */
                 let _ = app.run_on_main_thread(move || match quale {
-                    T_APRI => crate::show_main(&a),
+                    T_NOTIFICHE => crate::apri_pagina(&a, "/notifications/"),
                     T_MUSICA => crate::musica_play_pausa(&a),
                     T_LETTORE => crate::lettore::apri(&a),
                     _ => {}
@@ -308,12 +314,11 @@ mod win {
     fn jump_list() -> windows::core::Result<()> {
         let exe = std::env::current_exe().map_err(|_| windows::core::Error::empty())?;
         let exe = HSTRING::from(exe.as_os_str());
-        let voci: [(&str, &str); 6] = [
-            ("Musica: play / pausa", "viniliecaffe://azione/musica"),
-            ("Mini lettore", "viniliecaffe://azione/lettore"),
+        /* solo pagine aperte a tutti: il menu si vede anche senza accesso e ad app chiusa */
+        let voci: [(&str, &str); 4] = [
             ("Giochi del giorno", "viniliecaffe://quiz/"),
-            ("Serata film", "viniliecaffe://seratafilm/"),
-            ("Rewind", "viniliecaffe://rewind/"),
+            ("Classifiche", "viniliecaffe://classifiche/"),
+            ("Il mio profilo", "viniliecaffe://profilo/"),
             ("Notifiche", "viniliecaffe://notifications/"),
         ];
         unsafe {
@@ -362,14 +367,14 @@ mod win {
             if lista.HrInit().is_err() {
                 return;
             }
-            let (ic_apri, ic_play, ic_pausa, ic_lettore) = icone();
+            let (ic_notifiche, ic_play, ic_pausa, ic_lettore) = icone();
             BARRA.with(|c| {
                 *c.borrow_mut() = Some(Barra {
                     lista,
                     hwnd,
                     aggiunti: false,
                     in_play: false,
-                    ic_apri,
+                    ic_notifiche,
                     ic_play,
                     ic_pausa,
                     ic_lettore,

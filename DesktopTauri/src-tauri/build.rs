@@ -15,6 +15,12 @@ fn main() {
             "lettore_chiudi",
             "media_volume",
             "crash_precedente",
+            "stato_aggiornamento",
+            "apri_store",
+            "menu_stato",
+            "menu_azione",
+            "menu_misura",
+            "menu_chiudi",
         ]),
     ))
     .expect("build di Tauri");

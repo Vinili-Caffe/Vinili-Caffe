@@ -1,5 +1,7 @@
 //! Rich Presence su Discord: sul profilo compare cosa stai guardando nell'app
-//! («Su Vinili & Caffè — Rewind»). Gira su un thread suo; se Discord è chiuso riprova più tardi.
+//! («Su Vinili & Caffè — Rewind») o, se la musica suona, «Sta ascoltando» con copertina, artista
+//! e barra di avanzamento. Le pagine private (staff, ticket, dashboard…) non si vedono.
+//! Gira su un thread suo; se Discord è chiuso riprova più tardi.
 
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Mutex;
@@ -10,11 +12,37 @@ use discord_rich_presence::{activity, DiscordIpc, DiscordIpcClient};
 /// Applicazione Discord di Vinili & Caffè (la stessa dell'attività PreMiD).
 const CLIENT_ID: &str = "1329118940110127204";
 const SITE: &str = "https://www.viniliecaffe.it";
+const LOGO: &str = "https://www.viniliecaffe.it/pwa-icon-512.png";
+const INVITO: &str = "https://discord.gg/viniliecaffe";
+
+/// Pagine che riguardano solo te o lo staff: su Discord compare solo «Sul sito».
+const PRIVATE: [&str; 12] = [
+    "/staff", "/dashboard", "/tickets", "/confessionale", "/seratafilm", "/appelli",
+    "/candidature", "/dati", "/personalizza", "/notifications", "/user", "/vetrina/mod",
+];
+
+fn privata(percorso: &str) -> bool {
+    PRIVATE.iter().any(|p| percorso == *p || percorso.starts_with(&format!("{p}/")) || percorso.starts_with(&format!("{p}?")))
+}
+
+#[derive(Clone)]
+struct Brano {
+    titolo: String,
+    artista: String,
+    copertina: String,
+    tempi: Option<(i64, i64)>,
+}
 
 pub enum Msg {
     Pagina { titolo: String, percorso: String },
-    /// musica del sito: titolo del brano e se sta suonando
-    Musica { titolo: String, suona: bool },
+    /// musica del sito: brano, se sta suonando, inizio e fine (secondi Unix) per la barra di avanzamento
+    Musica {
+        titolo: String,
+        artista: String,
+        copertina: String,
+        suona: bool,
+        tempi: Option<(i64, i64)>,
+    },
     Spegni,
 }
 
@@ -51,7 +79,7 @@ fn ciclo(rx: Receiver<Msg>) {
     let mut client: Option<DiscordIpcClient> = None;
     let mut ultimo_tentativo: Option<Instant> = None;
     let mut ultima: Option<(String, String)> = None;
-    let mut in_ascolto: Option<String> = None;
+    let mut in_ascolto: Option<Brano> = None;
     loop {
         let msg = match rx.recv_timeout(Duration::from_secs(30)) {
             Ok(m) => Some(m),
@@ -68,8 +96,14 @@ fn ciclo(rx: Receiver<Msg>) {
                 continue;
             }
             Some(Msg::Pagina { titolo, percorso }) => ultima = Some((titolo, percorso)),
-            Some(Msg::Musica { titolo, suona }) => {
-                in_ascolto = if suona && !titolo.trim().is_empty() { Some(titolo) } else { None };
+            Some(Msg::Musica { titolo, artista, copertina, suona, tempi }) => {
+                in_ascolto = (suona && !titolo.trim().is_empty()).then(|| Brano {
+                    titolo: titolo.chars().take(120).collect(),
+                    artista: artista.chars().take(120).collect(),
+                    /* Discord mostra solo immagini https (niente dati incollati nella pagina) */
+                    copertina: if copertina.starts_with("https://") && copertina.len() < 250 { copertina } else { String::new() },
+                    tempi,
+                });
                 if ultima.is_none() {
                     ultima = Some((String::new(), "/".to_string()));
                 }
@@ -99,31 +133,47 @@ fn ciclo(rx: Receiver<Msg>) {
             client = Some(c);
         }
 
-        let pagina = nome_pagina(&titolo);
-        let link = format!(
-            "{SITE}{}",
-            if percorso.starts_with('/') {
-                percorso.as_str()
-            } else {
-                "/"
-            }
-        );
-        /* se la musica suona: «🎵 Ascolta: …» e sotto la pagina */
-        let dettagli = match &in_ascolto {
-            Some(t) => format!("🎵 Ascolta: {}", t.chars().take(110).collect::<String>()),
-            None => "Su Vinili & Caffè".to_string(),
+        let nascosta = privata(&percorso);
+        let pagina = if nascosta { "Sul sito".to_string() } else { nome_pagina(&titolo) };
+        let link = if nascosta || !percorso.starts_with('/') {
+            SITE.to_string()
+        } else {
+            format!("{SITE}{percorso}")
         };
-        let stato = if in_ascolto.is_some() { format!("Su Vinili & Caffè · {pagina}") } else { pagina.clone() };
-        let attivita = activity::Activity::new()
-            .details(&dettagli)
-            .state(&stato)
-            .timestamps(activity::Timestamps::new().start(inizio))
-            .assets(
-                activity::Assets::new()
-                    .large_image("https://www.viniliecaffe.it/pwa-icon-512.png")
-                    .large_text("Vinili & Caffè"),
-            )
-            .buttons(vec![activity::Button::new("Apri la pagina", &link)]);
+        let bottoni = vec![
+            activity::Button::new(if nascosta { "Apri il sito" } else { "Apri la pagina" }, &link),
+            activity::Button::new("Entra nel server", INVITO),
+        ];
+        let sotto = format!("Vinili & Caffè · {pagina}");
+        let attivita = match &in_ascolto {
+            /* «Sta ascoltando Vinili & Caffè»: brano, artista, copertina e barra di avanzamento */
+            Some(b) => {
+                let mut tempi = activity::Timestamps::new();
+                if let Some((da, a)) = b.tempi {
+                    tempi = tempi.start(da).end(a);
+                }
+                let artista = if b.artista.trim().is_empty() { "Vinili & Caffè" } else { b.artista.as_str() };
+                activity::Activity::new()
+                    .activity_type(activity::ActivityType::Listening)
+                    .details(&b.titolo)
+                    .state(artista)
+                    .timestamps(tempi)
+                    .assets(
+                        activity::Assets::new()
+                            .large_image(if b.copertina.is_empty() { LOGO } else { b.copertina.as_str() })
+                            .large_text(&b.titolo)
+                            .small_image(LOGO)
+                            .small_text(&sotto),
+                    )
+                    .buttons(bottoni)
+            }
+            None => activity::Activity::new()
+                .details("Su Vinili & Caffè")
+                .state(&pagina)
+                .timestamps(activity::Timestamps::new().start(inizio))
+                .assets(activity::Assets::new().large_image(LOGO).large_text("Vinili & Caffè"))
+                .buttons(bottoni),
+        };
         let ok = client
             .as_mut()
             .map(|c| c.set_activity(attivita).is_ok())

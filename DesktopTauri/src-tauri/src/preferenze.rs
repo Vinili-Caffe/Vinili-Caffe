@@ -30,7 +30,7 @@ pub struct Preferenze {
 
 /// Orari silenziosi tra cui scegliere: (etichetta, ora d'inizio, ora di fine).
 pub const SILENZIO: [(&str, u8, u8); 4] = [
-    ("Spento", 0, 0),
+    ("Mai", 0, 0),
     ("Dalle 22 alle 7", 22, 7),
     ("Dalle 23 alle 8", 23, 8),
     ("Da mezzanotte alle 9", 0, 9),

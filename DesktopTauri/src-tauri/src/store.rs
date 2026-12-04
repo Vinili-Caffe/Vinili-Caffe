@@ -41,6 +41,27 @@ pub fn da_store() -> bool {
     famiglia().is_some()
 }
 
+/// Pagina dell'app nel Microsoft Store (lì si aggiorna).
+pub const LINK_STORE: &str = "ms-windows-store://pdp/?productid=9PL71VFFNXRW";
+
+/// Dallo Store: c'è una versione nuova pubblicata e non ancora installata?
+/// None se non si riesce a chiederlo (niente rete, Store non disponibile): meglio non dire niente.
+#[cfg(windows)]
+pub fn aggiornamento_store() -> Option<bool> {
+    use windows::Services::Store::StoreContext;
+    if !da_store() {
+        return Some(false);
+    }
+    let ctx = StoreContext::GetDefault().ok()?;
+    let lista = ctx.GetAppAndOptionalStorePackageUpdatesAsync().ok()?.join().ok()?;
+    Some(lista.Size().ok()? > 0)
+}
+
+#[cfg(not(windows))]
+pub fn aggiornamento_store() -> Option<bool> {
+    Some(false)
+}
+
 /// ID dell'app per le notifiche di Windows quando viene dallo Store («famiglia!App», come nel manifest).
 pub fn id_notifiche() -> Option<String> {
     famiglia().map(|f| format!("{f}!App"))

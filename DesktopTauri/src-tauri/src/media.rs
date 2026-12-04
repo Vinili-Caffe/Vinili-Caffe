@@ -38,7 +38,7 @@ pub fn aggiorna(app: &AppHandle, s: StatoMusica) {
         /* Discord: solo quando cambiano titolo o play/pausa (non a ogni secondo di avanzamento) */
         let prima = g.as_ref().map(|p| (p.titolo.clone(), p.suona));
         if prima != Some((s.titolo.clone(), s.suona)) {
-            crate::presenza_musica(app, &s.titolo, s.suona);
+            crate::presenza_musica(app, &s);
         }
         *g = Some(s.clone());
     }

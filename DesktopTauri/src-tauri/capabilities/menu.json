@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "menu",
+  "description": "Il menu vicino all'orologio (pagina dell'app, non il sito): legge lo stato, fa le azioni del menu, si misura e si chiude.",
+  "windows": [
+    "menu"
+  ],
+  "permissions": [
+    "core:default",
+    "allow-menu-stato",
+    "allow-menu-azione",
+    "allow-menu-misura",
+    "allow-menu-chiudi"
+  ]
+}

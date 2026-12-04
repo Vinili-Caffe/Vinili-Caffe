@@ -1,6 +1,6 @@
 [package]
 name = "vinili-e-caffe"
-version = "0.4.0"
+version = "0.5.0"
 description = "Vinili & Caffè per computer"
 authors = ["Vinili & Caffè"]
 edition = "2021"
@@ -45,6 +45,10 @@ windows = { version = "0.62", features = [
   "Win32_System_Com_StructuredStorage",
   "Win32_System_Variant",
   "Win32_Storage_EnhancedStorage",
+  # dallo Store: c'è una versione nuova da scaricare?
+  "Foundation",
+  "Foundation_Collections",
+  "Services_Store",
   # ora locale (orario silenzioso)
   "Win32_System_SystemInformation",
 ] }

@@ -1,10 +1,60 @@
 //! Aggiornamenti automatici dell'app: controlla all'avvio (e dal menu) se c'è una versione nuova
 //! pubblicata sul sito (/download/latest.json), la scarica, la installa e riavvia.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use tauri::AppHandle;
 use tauri_plugin_updater::UpdaterExt;
 
 use crate::notifiche;
+
+/// Dallo Store c'è una versione nuova non ancora installata.
+static STORE_NUOVA: AtomicBool = AtomicBool::new(false);
+
+pub fn store_nuova() -> bool {
+    STORE_NUOVA.load(Ordering::Relaxed)
+}
+
+/// Dallo Store: controlla subito e poi ogni 3 ore. Finché non aggiorni: voce in cima al menu
+/// vicino all'orologio, avviso fisso nel sito e una notifica di Windows a ogni controllo.
+pub fn segui_store(app: AppHandle) {
+    if !crate::store::da_store() {
+        return;
+    }
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(15));
+        loop {
+            /* lo Store risponde in modo bloccante: qui, fuori dal giro della finestra */
+            if let Some(nuova) = crate::store::aggiornamento_store() {
+                let prima = STORE_NUOVA.swap(nuova, Ordering::Relaxed);
+                if nuova {
+                    notifiche::mostra(
+                        &app,
+                        "C'è una nuova versione di Vinili & Caffè",
+                        "Aggiornala dal Microsoft Store: ci vuole un attimo. Clicca qui.",
+                        "store:",
+                        "aggiornamento-store",
+                        "",
+                    );
+                }
+                if nuova != prima {
+                    let a = app.clone();
+                    let _ = app.run_on_main_thread(move || {
+                        crate::avvisa_sito_aggiornamento(&a);
+                        crate::aggiorna_menu(&a);
+                    });
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_secs(3 * 60 * 60));
+        }
+    });
+}
+
+/// Apre l'app nel Microsoft Store, dove c'è il tasto «Aggiorna».
+pub fn apri_store(app: &AppHandle) {
+    use tauri_plugin_opener::OpenerExt;
+    let _ = app.opener().open_url(crate::store::LINK_STORE, None::<&str>);
+}
 
 /// `a_mano`: chiesto dal menu → avvisa anche quando è già tutto aggiornato.
 pub fn controlla(app: AppHandle, a_mano: bool) {
