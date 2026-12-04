@@ -97,7 +97,6 @@ export function SponsorBoard() {
       ? { icon: <CalendarDays />, label: "Pagine al giorno", value: analytics ? fmt(Math.round(analytics.pageViews / Math.max(1, analytics.periodDays))) : "—" }
       : { icon: <MousePointerClick />, label: "Sessioni", value: analytics?.sessions != null ? fmt(analytics.sessions) : "—" },
   ];
-  const sourceNote = analytics?.source === "vercel" ? "conta tutte le visite, senza cookie" : analytics?.source === "ga4" ? "dati Google Analytics" : "dati dal traffico del sito";
 
   return (
     <div className="mx-auto max-w-6xl space-y-20 px-6 pb-20">
@@ -384,7 +383,7 @@ export function SponsorBoard() {
         {analytics && (
           <p className="mt-4 flex items-center gap-2 text-sm text-crema/45">
             <Percent className="size-3.5 shrink-0 text-caramel" />
-            In media {pps.toLocaleString("it-IT", { maximumFractionDigits: 2 })} {byVisitor ? "pagine a persona" : "pagine per visita"} · {sourceNote}
+            In media {pps.toLocaleString("it-IT", { maximumFractionDigits: 2 })} {byVisitor ? "pagine a persona" : "pagine per visita"}
           </p>
         )}
       </section>
