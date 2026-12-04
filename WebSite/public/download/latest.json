@@ -1,11 +1,11 @@
 {
-  "version": "0.5.0",
-  "notes": "Nuovo menu vicino all'orologio, l'icona lampeggia alle notifiche nuove, notifiche con «Tra un'ora» e Discord che mostra la canzone con copertina.",
-  "pub_date": "2026-12-04T16:33:27.141Z",
+  "version": "0.5.1",
+  "notes": "Il menu vicino all'orologio ora si apre sempre, anche al primo clic e con l'app chiusa, e si chiude cliccando fuori",
+  "pub_date": "2026-12-04T21:02:41.093Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUWRnZWNXd1NmZ2ZZbVpCWGhJdWRCZythcVNxdm1meDdkTkhYYm81Q296MVQ0aWx6U0pyRmhzd21na05hNkllUmViNXZQV1FCY213RkVFZm5wZFg3bHd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDAxOTk3CWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuNS4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjUuMApkcXlIa2ZBTGtzaWhxRC9xQ0dzZlZURVBYenZLYW9RaG5LK3FaQm9LbnNydHA3ZW92L3pGZk9VdVVRdWNxb05xK0tyM0drY3JwTFhPYXZUYzBzTXNDQT09Cg==",
-      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.5.0_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUWZXOVp5QWRsZ1pteEpWa1hkSlVEUDZHMzN4ZDhEbnFqYU40VXptWW0rcGZwRDZ6VFEvN29PSE1UWmlQN0w3QSthNTJ6UFltdmZmUTBDSnNmQkFmY3dNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDEzMzE2CWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuNS4xX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjUuMQpOeUJCbEhjb3BDVVl1eUdra2pQaGpFbjgrOENYNzZON1BncUJQQlptMStPMUcxZEN6U2M1Skp6U1VnTU92YmI4WnNXNFZ0TGptS3NoVmlmSjNFOUlBZz09Cg==",
+      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.5.1_x64-setup.exe"
     }
   }
 }
