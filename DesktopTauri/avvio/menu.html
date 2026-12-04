@@ -498,8 +498,17 @@
       });
       document.addEventListener("contextmenu", (e) => e.preventDefault());
 
+      const avviaGiro = () => {
+        clearInterval(timer);
+        timer = setInterval(aggiorna, 1500);
+      };
       window.__vcMenu = {
+        chiuso() {
+          clearInterval(timer);
+          timer = 0;
+        },
         apri() {
+          avviaGiro();
           document.body.classList.remove("aperte");
           const c = $("card");
           c.style.animation = "none";
@@ -509,11 +518,8 @@
         },
         aggiorna,
       };
-      /* mentre è aperto: brano e play/pausa sempre giusti */
-      clearInterval(timer);
-      timer = setInterval(() => {
-        if (document.visibilityState === "visible") aggiorna();
-      }, 1500);
+      /* mentre è aperto: brano e play/pausa sempre giusti (si ferma quando si chiude) */
+      avviaGiro();
       aggiorna();
     </script>
   </body>

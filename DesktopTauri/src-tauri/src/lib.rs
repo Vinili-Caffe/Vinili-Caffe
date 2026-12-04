@@ -903,6 +903,9 @@ pub fn run() {
             let icona = icona.menu(&build_tray_menu(&handle)?);
             icona.build(app)?;
 
+            /* il menu dell'icona pronto da subito: il primo tasto destro lo apre al volo */
+            #[cfg(windows)]
+            menu::prepara(&handle);
             /* dallo Store: avviso finché non installi la versione nuova */
             aggiornamenti::segui_store(handle.clone());
             /* aggiornamenti: un controllo poco dopo l'avvio, poi ogni 6 ore (dallo Store aggiorna lo Store) */
@@ -936,7 +939,7 @@ pub fn run() {
             }
             WindowEvent::Focused(true) if window.label() == "main" => riposo(window.app_handle(), false),
             /* il menu vicino all'orologio si chiude appena clicchi altrove */
-            WindowEvent::Focused(false) if window.label() == menu::ETICHETTA => menu::chiudi(window.app_handle()),
+            WindowEvent::Focused(false) if window.label() == menu::ETICHETTA => menu::perso_focus(window.app_handle()),
             _ => {}
         })
         .run(tauri::generate_context!())
