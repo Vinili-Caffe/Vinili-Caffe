@@ -8,9 +8,11 @@ import { isDesktopApp } from "@/lib/desktop-app";
 
 /** File pubblicati con l'app (DesktopTauri/scripts/pubblica-download.mjs). */
 const WIN_URL = "/download/Vinili-e-Caffe-Setup.exe";
-/** Microsoft Store: true appena Microsoft approva l'app (prima la pagina dello Store non esiste ancora). */
-const STORE_LIVE = false;
-const STORE_URL = "https://apps.microsoft.com/detail/9PL71VFFNXRW";
+/** Microsoft Store: l'app è approvata, su Windows è la scelta principale (firma di Microsoft, niente avvisi). */
+const STORE_LIVE = true;
+const STORE_URL = "https://apps.microsoft.com/detail/9PL71VFFNXRW?mode=direct";
+/** Sticker ufficiale «Scarica da Microsoft» (lo fornisce Microsoft, va usato così com'è). */
+const STORE_BADGE = "https://get.microsoft.com/images/it%20dark.svg";
 /** Mac e Linux: li costruisce e pubblica GitHub a ogni versione (tag app-v…); «latest» dà sempre l'ultima. */
 const RELEASE = "https://github.com/Vinili-Caffe/Vinili-Caffe/releases/latest/download";
 const MAC_APPLE_URL = `${RELEASE}/Vinili-e-Caffe-Mac-Apple.dmg`;
@@ -129,8 +131,13 @@ export function DesktopAppDownload() {
           ) : (
             STORE_LIVE ? (
               <>
-                <a href={STORE_URL} target="_blank" rel="noopener" className={cn(BTN_PRIMARY_LG, "inline-flex items-center gap-2")}>
-                  <Download className="size-5" aria-hidden /> Scarica dal Microsoft Store
+                <a
+                  href={STORE_URL}
+                  target="_blank"
+                  rel="noopener"
+                  className="inline-block rounded-md transition duration-200 hover:-translate-y-0.5 hover:drop-shadow-[0_10px_24px_rgba(217,154,91,0.35)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-caramel"
+                >
+                  <img src={STORE_BADGE} alt="Scarica dal Microsoft Store" width={200} height={55} className="h-[55px] w-auto" />
                 </a>
                 <p className="mt-3 text-xs leading-relaxed text-crema/45">
                   Gratis, si aggiorna da sola. Preferisci senza Store?{" "}
