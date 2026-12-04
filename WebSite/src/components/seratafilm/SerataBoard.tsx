@@ -81,7 +81,7 @@ function TicketRules() {
           <Timer className="mt-0.5 size-4 shrink-0 text-ember drop-shadow-[0_0_8px_rgba(230,110,80,0.5)]" />
           <span>
             Se la stacchi e poi non resti almeno <strong className="text-sand">30 minuti</strong> nel palco, perdi{" "}
-            <strong className="text-ember">10.000 crediti</strong> dell’evento. Vale per tutti, staff compreso.
+            <strong className="text-ember">10.000 crediti</strong> dell’evento.
           </span>
         </li>
       </ul>
