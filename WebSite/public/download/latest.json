@@ -1,11 +1,11 @@
 {
-  "version": "0.5.1",
-  "notes": "Il menu vicino all'orologio ora si apre sempre, anche al primo clic e con l'app chiusa, e si chiude cliccando fuori",
-  "pub_date": "2026-12-04T21:02:41.093Z",
+  "version": "0.5.2",
+  "notes": "Il menu vicino all'orologio si chiude quando la barra delle applicazioni si nasconde o clicchi fuori, e non resta più bloccato sullo schermo",
+  "pub_date": "2026-12-04T23:54:50.251Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUWZXOVp5QWRsZ1pteEpWa1hkSlVEUDZHMzN4ZDhEbnFqYU40VXptWW0rcGZwRDZ6VFEvN29PSE1UWmlQN0w3QSthNTJ6UFltdmZmUTBDSnNmQkFmY3dNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDEzMzE2CWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuNS4xX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjUuMQpOeUJCbEhjb3BDVVl1eUdra2pQaGpFbjgrOENYNzZON1BncUJQQlptMStPMUcxZEN6U2M1Skp6U1VnTU92YmI4WnNXNFZ0TGptS3NoVmlmSjNFOUlBZz09Cg==",
-      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.5.1_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUWJabDV1aGRveko0MHduK1ZyODFvZGhibUFvVkJMS2o3TmVhcXhrSmE1bFNLU0toWUwzVkJtLzZUNHRaYi9HaVhiOW5vZ1VkUkgrUG9kMzh6M0dZcWdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDI4MzgxCWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuNS4yX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjUuMgpSMVdaVW5iQzQwZFJnTjV2K3lzb1U2bEdBYTZuZ3EvRWNnRFZTazAzVzVGUHB0MFFkM2lzUm5jQ3pMTTdQbGF5YWhtWGxIeW1qQ3h2NDZYblhXODZEUT09Cg==",
+      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.5.2_x64-setup.exe"
     }
   }
 }
