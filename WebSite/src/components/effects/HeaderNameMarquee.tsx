@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type React from "react";
 import { motion } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 import { cn } from "@/lib/cn";
@@ -14,10 +15,13 @@ export function HeaderNameMarquee({
   text,
   className,
   underline,
+  style,
 }: {
   text: string;
   className?: string;
   underline?: "always" | "hover" | false;
+  /** es. letterSpacing calcolato (wordmark largo quanto la riga sotto) */
+  style?: React.CSSProperties;
 }) {
   const reduce = useReducedMotionSafe();
   const hostRef = useRef<HTMLSpanElement>(null);
@@ -69,7 +73,7 @@ export function HeaderNameMarquee({
       ro?.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [text, reduce]);
+  }, [text, reduce, style?.letterSpacing]);
 
   return (
     <span
@@ -79,6 +83,7 @@ export function HeaderNameMarquee({
         marquee ? "overflow-hidden whitespace-nowrap" : "truncate",
         className,
       )}
+      style={style}
       title={text}
     >
       {/* probe nascosto: misura senza truncate (altrimenti scrollWidth = clientWidth) */}
