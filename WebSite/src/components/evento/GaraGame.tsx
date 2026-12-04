@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 import { Flag, Rocket } from "lucide-react";
-import { fetchEventoGara, pickEventoGara } from "@/lib/evento-api";
+import { fetchEventoGara, pickEventoGara, prefetchEventoGara } from "@/lib/evento-api";
 import { useAuth } from "@/lib/auth";
 import { showToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
@@ -493,6 +493,51 @@ function CircuitRace({
   );
 }
 
+function formatGaraWait(ms: number) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+  return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+}
+
+/** Conto alla rovescia fino alla prossima gara; a zero ricarica lo stato. */
+function GaraCountdown({ nextAt, onDone }: { nextAt: number; onDone: () => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  const doneRef = useRef(false);
+  useEffect(() => {
+    doneRef.current = false;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [nextAt]);
+  const left = nextAt - now;
+  useEffect(() => {
+    if (left > 0 || doneRef.current) return;
+    doneRef.current = true;
+    onDone();
+  }, [left, onDone]);
+  return (
+    <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#2ea8ff]/10 px-3.5 py-1.5 text-sm text-crema/80 ring-1 ring-[#2ea8ff]/30 shadow-[0_0_18px_rgba(46,168,255,0.18)]">
+      <span className="text-crema/60">Prossima gara fra</span>
+      <span className="font-mono font-semibold tabular-nums text-[#e4c76b]">{formatGaraWait(left)}</span>
+    </p>
+  );
+}
+
+/** Avvia la richiesta dei dati gara mentre si controlla lo smistamento. */
+export function GaraPrefetch() {
+  const { ready, token } = useAuth();
+  useEffect(() => {
+    if (ready && token) prefetchEventoGara(token);
+  }, [ready, token]);
+  return null;
+}
+
+function parseNextAt(v?: string | null) {
+  const t = v ? Date.parse(v) : NaN;
+  return Number.isFinite(t) && t > Date.now() ? t : null;
+}
+
 export function GaraGame() {
   const { token, ready, login } = useAuth();
   const reduceMotion = useReducedMotionSafe();
@@ -506,6 +551,7 @@ export function GaraGame() {
   const [lanes, setLanes] = useState<RaceLane[]>([]);
   const [lapHint, setLapHint] = useState("Griglia di partenza");
   const [lights, setLights] = useState<0 | 1 | 2 | 3 | 4>(0);
+  const [nextAt, setNextAt] = useState<number | null>(null);
   const raceGenRef = useRef(0);
   const racingRef = useRef(false);
   const rafRef = useRef<number | null>(null);
@@ -528,6 +574,7 @@ export function GaraGame() {
       setPick(st.pick || null);
       setResult((st.result as GaraResult | null) || null);
       setCanPick(Boolean(st.canPick));
+      setNextAt(parseNextAt(st.nextAt));
     },
     [ready, token],
   );
@@ -539,6 +586,11 @@ export function GaraGame() {
       racingRef.current = false;
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
+  }, [reload]);
+
+  const onCooldownDone = useCallback(() => {
+    setNextAt(null);
+    void reload({ soft: true });
   }, [reload]);
 
   async function runRaceAnimation(podId: string, place: number, finishOrder?: string[]) {
@@ -685,6 +737,15 @@ export function GaraGame() {
       setRacing(false);
       setLights(0);
       setLanes([]);
+      if (out?.error === "cooldown") {
+        /* Gara già fatta (es. da un'altra scheda): mostra l'attesa invece di riaprire la scelta. */
+        setPick(out.pick || null);
+        setResult((out.result as GaraResult | undefined) || null);
+        setNextAt(parseNextAt(out.nextAt));
+        setBusy(false);
+        showToast(out.message || "Devi aspettare prima della prossima gara.", true);
+        return;
+      }
       setPick(null);
       setCanPick(true);
       setBusy(false);
@@ -694,6 +755,7 @@ export function GaraGame() {
     const place = out.result?.place ?? 3;
     const won = Boolean(out.result?.won);
     const finishOrder = out.result?.finishOrder;
+    setNextAt(parseNextAt(out.nextAt));
     await runRaceAnimation(podId, place, finishOrder);
     const reward = (out.result as { reward?: { crateId?: string; exp?: number } | null } | undefined)?.reward;
     setResult({ place, won, finishOrder });
@@ -763,7 +825,7 @@ export function GaraGame() {
                   Sguscio: {pods.find((p) => p.id === pick)?.label || pick}
                 </p>
               ) : null}
-              <p className="mt-3 text-xs text-crema/45">Prossimo gara fra 3 ore.</p>
+              {nextAt ? <GaraCountdown nextAt={nextAt} onDone={onCooldownDone} /> : null}
             </EventoPanel>
             {lanes.length ? (
               <div className="mt-4">
@@ -779,6 +841,7 @@ export function GaraGame() {
               <p className="mt-2 text-sm text-crema/65">
                 Scegli lo sguscio e vinci tra: Cassa Omega, Cassa Beta, Cassa Alpha.
               </p>
+              {nextAt ? <GaraCountdown nextAt={nextAt} onDone={onCooldownDone} /> : null}
             </EventoPanel>
           </motion.div>
         )}

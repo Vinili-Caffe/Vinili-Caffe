@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
-import dynamic from "next/dynamic";
 import { Flag } from "lucide-react";
 import { EventoPage } from "@/components/evento/EventoPage";
 import { EventoSortGate } from "@/components/evento/EventoSortGate";
 import { eventoPageMeta } from "@/lib/evento-starwars";
 import { pageSocialMeta } from "@/lib/og";
-import { BoardSkeleton } from "@/components/ui/EmptyState";
-
-const GaraGame = dynamic(
-  () => import("@/components/evento/GaraGame").then((m) => m.GaraGame),
-  { loading: () => <BoardSkeleton className="mx-auto max-w-3xl px-6" /> },
-);
+/* Import diretto: il codice del gioco arriva con la pagina invece che dopo i controlli d'accesso. */
+import { GaraGame, GaraPrefetch } from "@/components/evento/GaraGame";
 
 const meta = eventoPageMeta("gara");
 
@@ -28,6 +23,7 @@ export default function EventoGaraPage() {
       text="Mos Espa ti aspetta. Scegli il pilota e punta a vincere il Gran Premio di Tatooine."
       icon={<Flag />}
     >
+      <GaraPrefetch />
       <EventoSortGate mode="redirect">
         <GaraGame />
       </EventoSortGate>

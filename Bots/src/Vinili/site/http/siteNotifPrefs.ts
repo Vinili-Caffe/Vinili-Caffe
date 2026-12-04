@@ -74,6 +74,12 @@ const SITE_NOTIF_GROUPS = Object.freeze([
     kinds: Object.freeze(["advent_reminder"]),
   },
   {
+    key: "gara",
+    label: "Gara di Podracer",
+    hint: "Quando sono passate le 3 ore e puoi correre di nuovo",
+    kinds: Object.freeze(["gara_reminder"]),
+  },
+  {
     key: "general",
     label: "Altri avvisi sito",
     hint: "",

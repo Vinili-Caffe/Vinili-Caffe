@@ -248,26 +248,54 @@ async function submitAccademia(client, { guildId, userId, hits = [], playToken =
 }
 
 /* ——— Gara (Podracing Championship) ——— */
+/** Attesa vera tra una gara e la successiva (da quando si corre, non a fasce orarie). */
+const GARA_COOLDOWN_MS = 3 * 60 * 60 * 1000;
+
+function garaLastKey(userId?) {
+  return `gara_last_${normalizeId(userId)}`;
+}
+
+/** Ultima gara dell'utente: doc nuovo, oppure quello vecchio a fasce (gare fatte prima del cambio). */
+async function readGaraLast(userId?) {
+  const u = normalizeId(userId);
+  if (!u) return null;
+  const doc = await getDoc(garaLastKey(u));
+  if (doc?.payload?.at) return doc.payload;
+  const legacy = await getDoc(`gara_${garaSlot()}_${u}`);
+  if (legacy?.payload?.podId && legacy.payload.at) return legacy.payload;
+  return null;
+}
+
+function garaRemainingMs(last?, now = Date.now()) {
+  const atMs = Date.parse(String(last?.at || ""));
+  if (!Number.isFinite(atMs)) return 0;
+  return Math.max(0, atMs + GARA_COOLDOWN_MS - now);
+}
+
 async function getGaraState(client, { guildId, userId, highStaff = false }) {
   const playable = featurePlayable(client, FEATURES.EVENT_PODRACING_CHAMP, highStaff);
-  const slot = garaSlot();
+  const now = Date.now();
   let pick = null;
   let result = null;
+  let remainingMs = 0;
   if (userId) {
-    const doc = await getDoc(`gara_${slot}_${userId}`);
-    pick = highStaff ? null : doc?.payload?.podId || null;
-    result = highStaff ? null : doc?.payload?.result || null;
+    const last = await readGaraLast(userId);
+    remainingMs = garaRemainingMs(last, now);
+    if (remainingMs > 0) {
+      pick = last?.podId || null;
+      result = last?.result || null;
+    }
   }
   return {
     ok: true,
     playable,
-    slot,
     pods: PODS.map((p?) => ({ id: p.id, label: p.label })),
     pick,
     result,
-    canPick: playable && (!pick || highStaff),
-    cooldownHours: highStaff ? 0 : 3,
-    staffBypass: Boolean(highStaff),
+    canPick: playable && remainingMs <= 0,
+    cooldownHours: 3,
+    cooldownRemainingMs: remainingMs,
+    nextAt: remainingMs > 0 ? new Date(now + remainingMs).toISOString() : null,
     rewardHint: "1° Omega+300 · 2° Beta+200 · 3° Alpha+100 · 4°/5° niente",
   };
 }
@@ -282,15 +310,24 @@ async function pickGaraPod(client, { guildId, userId, podId, highStaff = false }
   }
   const pod = PODS.find((p?) => p.id === pid);
   if (!pod) return { ok: false, status: 404, error: "unknown_pod" };
-  const slot = garaSlot();
-  const dedupe = `gara_${slot}_${u}`;
-  const existing = await getDoc(dedupe);
-  if (existing?.payload?.podId && !highStaff) {
-    return { ok: false, status: 409, error: "already_picked", pick: existing.payload.podId, result: existing.payload.result };
+  const last = await readGaraLast(u);
+  const remainingMs = garaRemainingMs(last);
+  if (remainingMs > 0) {
+    return {
+      ok: false,
+      status: 429,
+      error: "cooldown",
+      message: "Devi aspettare prima della prossima gara.",
+      pick: last?.podId || null,
+      result: last?.result || null,
+      cooldownRemainingMs: remainingMs,
+      nextAt: new Date(Date.now() + remainingMs).toISOString(),
+    };
   }
 
-  /* Esito deterministic per slot+user */
-  const seed = Number(`${slot.replace(/\D/g, "")}${u.slice(-4)}`.slice(-10)) || 1;
+  /* Esito: seme diverso a ogni gara (prima era fisso per fascia oraria). */
+  const nowMs = Date.now();
+  const seed = Number(`${Math.floor(nowMs / 1000)}${u.slice(-4)}`.slice(-10)) || 1;
   const scores = PODS.map((p?, i?) => ({
     id: p.id,
     score: p.speed + ((seed + i * 17) % (p.luck + 1)),
@@ -299,7 +336,12 @@ async function pickGaraPod(client, { guildId, userId, podId, highStaff = false }
   const place = scores.findIndex((s?) => s.id === pid) + 1;
   const won = place === 1;
   const result = { place, won, finishOrder: scores.map((s?) => s.id) };
-  await setDoc(dedupe, { podId: pid, result, at: new Date().toISOString() }, g);
+  const at = new Date(nowMs).toISOString();
+  await setDoc(
+    garaLastKey(u),
+    { podId: pid, result, at, notifyAt: new Date(nowMs + GARA_COOLDOWN_MS).toISOString(), notified: false },
+    g,
+  );
 
   /* Premi podio: 1° Omega+300 · 2° Beta+200 · 3° Alpha+100 · 4°/5° niente */
   let rewardGrant: { crateId?: string; crateQty?: number; exp?: number } | null = null;
@@ -330,6 +372,8 @@ async function pickGaraPod(client, { guildId, userId, podId, highStaff = false }
     status: 200,
     pick: pid,
     result: { ...result, reward: rewardGrant },
+    cooldownRemainingMs: GARA_COOLDOWN_MS,
+    nextAt: new Date(nowMs + GARA_COOLDOWN_MS).toISOString(),
     grant: grantOut,
     wallet: walletOut,
   };
@@ -1071,7 +1115,41 @@ async function completePuzzleAttempt(client, { guildId, userId, difficultyId, at
   };
 }
 
+/**
+ * Chi ha finito le 3 ore di attesa: segna «avvisato» (una sola volta per gara) e restituisce chi avvisare.
+ * Se la gara non è più attiva, segna senza avvisare.
+ */
+async function claimGaraReadyNotifications(client?, limit = 200) {
+  const nowIso = new Date().toISOString();
+  const docs = await SiteDocument.find({
+    docType: DOC_TYPE,
+    ownerId: OWNER,
+    dedupeKey: /^gara_last_/,
+    "payload.notified": false,
+    "payload.notifyAt": { $lte: nowIso },
+  })
+    .select({ dedupeKey: 1, guildId: 1, payload: 1 })
+    .limit(limit)
+    .lean()
+    .catch(() => []);
+  const playable = featurePlayable(client, FEATURES.EVENT_PODRACING_CHAMP);
+  const out: Array<{ guildId: string; userId: string; at: string }> = [];
+  for (const d of docs || []) {
+    const claimed = await SiteDocument.updateOne(
+      { _id: d._id, "payload.notified": false, "payload.at": d.payload?.at },
+      { $set: { "payload.notified": true } },
+    ).catch(() => null);
+    if (!claimed?.modifiedCount || !playable) continue;
+    const userId = normalizeId(String(d.dedupeKey || "").slice("gara_last_".length));
+    if (!userId) continue;
+    out.push({ guildId: normalizeId(d.guildId), userId, at: String(d.payload?.at || "") });
+  }
+  return out;
+}
+
 export = {
+  claimGaraReadyNotifications,
+  GARA_COOLDOWN_MS,
   getAccademiaState,
   submitAccademia,
   getGaraState,

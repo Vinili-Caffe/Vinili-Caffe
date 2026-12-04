@@ -14,6 +14,7 @@ function normalizeKind(kind?) {
       "vote_reminder",
       "wordle_reminder",
       "advent_reminder",
+      "gara_reminder",
       "success",
       "info",
       "review",

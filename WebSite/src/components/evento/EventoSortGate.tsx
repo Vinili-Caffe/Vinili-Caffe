@@ -31,7 +31,8 @@ export function EventoSortGate({
     router.replace(page("/evento/"));
   }, [mode, sortReady, needsSort, router]);
 
-  if (!ready || !staffReady || !sortReady) {
+  /* Le sottopagine non usano l'accesso staff: non aspettarlo (una richiesta in meno in fila). */
+  if (!ready || (mode !== "redirect" && !staffReady) || !sortReady) {
     return <EventoSkeleton className="mx-auto max-w-xl px-6" />;
   }
 

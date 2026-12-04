@@ -34,6 +34,12 @@ function registerStarWarsPlugin(client?) {
   } catch (err) {
     global.logger?.warn?.("[EventPlugin:starwars] advent remind:", err?.message || err);
   }
+  try {
+    const { startStarWarsGaraRemindLoop } = require("../../Services/Community/starWarsGaraRemindService") as typeof import("../../Services/Community/starWarsGaraRemindService");
+    startStarWarsGaraRemindLoop(client);
+  } catch (err) {
+    global.logger?.warn?.("[EventPlugin:starwars] gara remind:", err?.message || err);
+  }
   if (String(process.env.BOOT_VERBOSE || "").trim() === "1") {
     global.logger?.info?.("[EventPlugin:starwars] registered");
   }

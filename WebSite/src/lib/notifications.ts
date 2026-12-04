@@ -10,6 +10,7 @@ export type NotifKind =
   | "vote_reminder"
   | "wordle_reminder"
   | "advent_reminder"
+  | "gara_reminder"
   | "review"
   | "mod"
   | "staff"
@@ -245,7 +246,7 @@ export function personalCategory(n: SiteNotification): PersonalCatId {
   const kind = String(n.kind || "info").toLowerCase();
   const key = String(n.dedupeKey || n.id || "").toLowerCase();
   if (kind === "vote" || kind === "vote_reminder") return "votes";
-  if (kind === "wordle_reminder" || kind === "advent_reminder") return "community";
+  if (kind === "wordle_reminder" || kind === "advent_reminder" || kind === "gara_reminder") return "community";
   if (kind === "web_ticket" || kind === "web_ticket_mention") return "tickets";
   if (kind === "web_ticket_mention" || kind === "workflow_mention" || /^web_ticket:mention:/.test(key) || /^wfc:mention:/.test(key)) {
     return "tickets";
@@ -279,6 +280,7 @@ export const KIND_LABEL: Record<string, string> = {
   vote_reminder: "Promemoria",
   wordle_reminder: "Wordle",
   advent_reminder: "Avvento",
+  gara_reminder: "Gara di Podracer",
   success: "Successo",
   review: "Recensione",
   mod: "Moderazione",

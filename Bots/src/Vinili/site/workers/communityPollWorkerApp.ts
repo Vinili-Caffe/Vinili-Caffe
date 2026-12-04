@@ -85,6 +85,12 @@ async function main(shared?: { client?: any } | null) {
   } catch (err) {
     console.error("[COMMUNITY-POLL] advent remind:", err?.message || err);
   }
+  try {
+    const { startStarWarsGaraRemindLoop } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsGaraRemindService") as any;
+    startStarWarsGaraRemindLoop(client);
+  } catch (err) {
+    console.error("[COMMUNITY-POLL] gara remind:", err?.message || err);
+  }
   startGlobalExpEventAnnouncementLoop(client);
   startStreamerStageGuardLoop(client);
   startStafferDellaSettimanaLoop(client);

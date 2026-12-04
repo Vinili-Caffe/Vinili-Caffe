@@ -775,7 +775,27 @@ export async function submitEventoAccademia(
   }
 }
 
+type EventoGaraState = Awaited<ReturnType<typeof fetchEventoGaraNow>>;
+
+/* Dati gara chiesti appena si apre la pagina, in parallelo ai controlli d'accesso:
+ * il gioco li riusa invece di aspettare un'altra richiesta. */
+let garaPrefetch: { token: string; at: number; p: Promise<EventoGaraState> } | null = null;
+
+export function prefetchEventoGara(token: string) {
+  if (garaPrefetch?.token === token && Date.now() - garaPrefetch.at < 5000) return;
+  garaPrefetch = { token, at: Date.now(), p: fetchEventoGaraNow(token) };
+}
+
 export async function fetchEventoGara(token?: string | null) {
+  const pre = garaPrefetch;
+  if (token && pre?.token === token && Date.now() - pre.at < 5000) {
+    garaPrefetch = null;
+    return pre.p;
+  }
+  return fetchEventoGaraNow(token);
+}
+
+async function fetchEventoGaraNow(token?: string | null) {
   try {
     const r = await fetch(apiUrl("/webhooks/site-evento/gara"), {
       headers: authHeaders(token),
@@ -794,6 +814,8 @@ export async function fetchEventoGara(token?: string | null) {
       } | null;
       canPick?: boolean;
       cooldownHours?: number;
+      cooldownRemainingMs?: number;
+      nextAt?: string | null;
       rewardHint?: string;
       message?: string;
     } | null;
@@ -818,6 +840,10 @@ export async function pickEventoGara(token: string, podId: string) {
         finishOrder?: string[];
         reward?: { crateId?: string; crateQty?: number; exp?: number } | null;
       };
+      error?: string;
+      pick?: string | null;
+      cooldownRemainingMs?: number;
+      nextAt?: string | null;
       message?: string;
     } | null;
   } catch {
