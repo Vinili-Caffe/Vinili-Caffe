@@ -1,11 +1,11 @@
 {
-  "version": "0.5.3",
-  "notes": "Le immagini del Rewind si salvano anche dall'app; menu del tasto destro su misura senza «Salva con nome»; icone nuove nel menu della barra delle applicazioni",
-  "pub_date": "2026-12-05T01:35:42.317Z",
+  "version": "0.5.4",
+  "notes": "Dalla versione dello Store tornano «Avvia con Windows» e «Aggiorna» nel menu vicino all'orologio",
+  "pub_date": "2026-12-05T14:56:53.762Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUVZUb0R0VkFmTE90bk1WYytabFVZRHV6ZnNSZlJ6WDJYZ1RGcFZRZHEya3QvajJ6aFcwWG5FVzBqSE1ZSnRJbDg1SGsveDZPVGU5eFlSYU9Nd0Y1THdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDM0NTI0CWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuNS4zX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjUuMwpuQ1NJTGdqRlRmTW1YdDg3bmlNWUNraDZnT2pWV1JNTllqUDZ0a1hUZVBqMGJJMExYRkdBUWEreGc3OVAxNk1LaVp0NmJ1N3dlWVFxVS9OWmhYd1dEZz09Cg==",
-      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.5.3_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUVF2b0grYjVMVXM0bXlxa3hYZkM3TkxybHFhWDFHTE9iT3BNUlRVVFlQTklvV2V2bnI2MGNhd0lWeS9TU3dxZWFqTlNBOUI0cFFFWWYxSmx5bGpFWXcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDgyNTkwCWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuNS40X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjUuNApzSVBzTWVyUGw5UXFKemRCbkhSNXhKcHRqbk5pdGQ5RXV5OVNSb09Jelp5NEdya2pTQ1NLdUVJNjNXN2FsNXNTT3FRWkh4Mk1kNTAvUmJUQW52MGFDQT09Cg==",
+      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.5.4_x64-setup.exe"
     }
   }
 }
