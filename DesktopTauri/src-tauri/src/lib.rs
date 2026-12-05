@@ -47,6 +47,14 @@ static ULTIMA: Mutex<String> = Mutex::new(String::new());
 
 /// Script messo in ogni pagina: crea window.vcDesktop (lo usa il sito), manda i link esterni nel browser,
 /// dice all'app su che pagina sei (per Discord) e mette in pausa animazioni ed effetti quando l'app è nascosta.
+/// Argomenti del motore web (WebView2), uguali per tutte le finestre (se diversi, Windows non apre la seconda).
+/// AudioServiceOutOfProcess spento: l'audio esce dal processo principale del motore web e non da uno nascosto,
+/// così condividendo la sola finestra dell'app su Discord si sente anche il suono.
+/// I primi tre sono quelli che Tauri mette già di suo.
+#[cfg(windows)]
+pub(crate) const ARGOMENTI_WEBVIEW: &str =
+    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,AudioServiceOutOfProcess";
+
 const BRIDGE_JS: &str = r#"
 (function () {
   if (window.vcDesktop) return;
@@ -77,6 +85,14 @@ const BRIDGE_JS: &str = r#"
     /* errore grave dell'app dall'ultima volta (testo o null): il sito lo manda nel log */
     takeCrash: function () { var c = core(); return c ? c.invoke("crash_precedente").catch(function () { return null; }) : Promise.resolve(null); }
   };
+  /* schermo intero: F11 per tutta l'app, e un video messo a schermo intero (player del sito) porta a schermo
+     intero anche la finestra (prima restava dentro la finestra, sembrava non funzionare) */
+  document.addEventListener("fullscreenchange", function () {
+    call("schermo_intero", { on: !!document.fullscreenElement });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "F11") { e.preventDefault(); call("schermo_intero", { on: null }); }
+  }, true);
   /* link con target=_blank e window.open: il sito resta qui, il resto si apre nel browser */
   document.addEventListener("click", function (e) {
     var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
@@ -440,6 +456,18 @@ fn file_crash(app: &AppHandle) -> Option<std::path::PathBuf> {
 }
 
 /// Errore grave dell'ultima volta (scritto quando l'app si è chiusa per un errore): lo legge e lo cancella.
+/// Schermo intero della finestra principale: `on` = true/false, oppure null per alternare (F11).
+#[tauri::command]
+fn schermo_intero(app: AppHandle, on: Option<bool>) {
+    if let Some(w) = app.get_webview_window("main") {
+        let ora = w.is_fullscreen().unwrap_or(false);
+        let voglio = on.unwrap_or(!ora);
+        if voglio != ora {
+            let _ = w.set_fullscreen(voglio);
+        }
+    }
+}
+
 #[tauri::command]
 fn crash_precedente(app: AppHandle) -> Option<String> {
     let f = file_crash(&app)?;
@@ -769,7 +797,10 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     } else {
         format!("index.html?p={ultima}")
     };
-    WebviewWindowBuilder::new(app, "main", WebviewUrl::App(avvio.into()))
+    let b = WebviewWindowBuilder::new(app, "main", WebviewUrl::App(avvio.into()));
+    #[cfg(windows)]
+    let b = b.additional_browser_args(ARGOMENTI_WEBVIEW);
+    b
         .title("Vinili & Caffè")
         .inner_size(1280.0, 820.0)
         .min_inner_size(900.0, 600.0)
@@ -843,6 +874,7 @@ pub fn run() {
             lettore_chiudi,
             media_volume,
             crash_precedente,
+            schermo_intero,
             stato_aggiornamento,
             apri_store,
             menu_stato,

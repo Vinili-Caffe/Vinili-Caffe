@@ -85,7 +85,7 @@ fn crea(app: &AppHandle) {
         .visible(false);
     /* angoli arrotondati: fuori dal riquadro la finestra è trasparente (il menu c'è solo su Windows) */
     #[cfg(windows)]
-    let b = b.transparent(true);
+    let b = b.transparent(true).additional_browser_args(crate::ARGOMENTI_WEBVIEW);
     let _ = b.build();
 }
 

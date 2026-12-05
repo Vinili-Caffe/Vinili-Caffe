@@ -20,6 +20,7 @@
     "allow-media-state",
     "allow-apri-lettore",
     "allow-crash-precedente",
+    "allow-schermo-intero",
     "allow-stato-aggiornamento",
     "allow-apri-store"
   ]

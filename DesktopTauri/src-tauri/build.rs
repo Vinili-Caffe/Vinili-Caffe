@@ -15,6 +15,7 @@ fn main() {
             "lettore_chiudi",
             "media_volume",
             "crash_precedente",
+            "schermo_intero",
             "stato_aggiornamento",
             "apri_store",
             "menu_stato",

@@ -17,7 +17,11 @@ pub fn apri(app: &AppHandle) {
 }
 
 fn crea(app: &AppHandle) {
-    let Ok(w) = WebviewWindowBuilder::new(app, ETICHETTA, WebviewUrl::App("lettore.html".into()))
+    let b = WebviewWindowBuilder::new(app, ETICHETTA, WebviewUrl::App("lettore.html".into()));
+    /* stessi argomenti del motore web delle altre finestre (se diversi la finestra non si apre) */
+    #[cfg(windows)]
+    let b = b.additional_browser_args(crate::ARGOMENTI_WEBVIEW);
+    let Ok(w) = b
         .title("Vinili & Caffè · lettore")
         .inner_size(400.0, 150.0)
         .resizable(false)
