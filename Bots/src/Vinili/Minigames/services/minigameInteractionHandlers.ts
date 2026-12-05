@@ -20,6 +20,7 @@ const {
   resolveFindBotVoiceBotChannelId,
   syncFindBotVoiceTargetChannel,
   getActiveFindBotVoiceGame,
+  findBotVoiceHiderId,
   handleFindBotVoiceWin,
   findBotClaimEmojiMatches,
   handleFindBotClaimWin,
@@ -455,7 +456,8 @@ async function handleMinigameVoiceState(oldState?, newState?, client?) {
   const stateUserId = String(newState?.id || oldState?.id || "");
   const active = getActiveFindBotVoiceGame(client);
 
-  if (active && botId && stateUserId === botId) {
+  const hiderId = active ? findBotVoiceHiderId(guild, active.game) || botId : botId;
+  if (active && hiderId && stateUserId === hiderId) {
     const nextChannelId = String(newState?.channelId || "").trim();
     if (nextChannelId) {
       syncFindBotVoiceTargetChannel(guild, active.game, nextChannelId);
@@ -474,8 +476,8 @@ async function handleMinigameVoiceState(oldState?, newState?, client?) {
   const botVoiceId = resolveFindBotVoiceBotChannelId(guild, active.game);
   if (!botVoiceId || botVoiceId !== joinedChannelId) return false;
 
-  const botMember = guild.members.me || guild.members.cache.get(client?.user?.id);
-  if (!botMember?.voice?.channelId || String(botMember.voice.channelId) !== botVoiceId) return false;
+  /* chi è nascosto (Vinili o Caffè/Groove) deve essere davvero in quella vocale */
+  if (String(guild.voiceStates?.cache?.get(hiderId)?.channelId || "") !== botVoiceId) return false;
 
   return handleFindBotVoiceWin(client, guild, member, active.game, active.cfg);
 }

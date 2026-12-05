@@ -138,8 +138,23 @@ async function safeStartGameByType(client?, cfg?, gameType?) {
     if (gameType === "drivingQuiz") return startDrivingQuizGame(client, cfg);
     if (gameType === "mathExpression")
       return startMathExpressionGame(client, cfg);
-    if (gameType === "findBot") return startFindBotGame(client, cfg);
-    if (gameType === "findBotVoice") return startFindBotVoiceGame(client, cfg);
+    /* «Trova il bot»: si alterna sempre tra la versione scritta e quella in vocale (se la vocale non si può
+       fare, es. bot già in un'altra vocale o nessuna vocale vuota, si fa quella scritta) */
+    if (gameType === "findBot" || gameType === "findBotVoice") {
+      const KEY = "findBotLastMode";
+      const last = String((await getBotState(KEY, null))?.mode || "");
+      const order = last === "text" ? ["voice", "text"] : ["text", "voice"];
+      for (const mode of order) {
+        if (mode === "voice" && cfg?.findBotVoice === false) continue;
+        if (mode === "text" && cfg?.findBot === false) continue;
+        const ok = mode === "voice" ? await startFindBotVoiceGame(client, cfg) : await startFindBotGame(client, cfg);
+        if (ok) {
+          await setBotState(KEY, { mode, at: new Date().toISOString() }).catch(() => null);
+          return ok;
+        }
+      }
+      return false;
+    }
     if (gameType === "memoryEmoji") return startStandardMemoryEmojiGame(client, cfg);
     if (gameType === "guessNumber") return startGuessNumberGame(client, cfg);
     if (gameType === "guessYear") return startGuessYearGame(client, cfg);

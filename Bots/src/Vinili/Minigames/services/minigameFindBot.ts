@@ -5,6 +5,7 @@ const { warnMinigame } = require("./minigameLog") as typeof import("./minigameLo
 const { resolveMinigamePromptAttachment } = require("./minigameImages") as typeof import("./minigameImages");
 const { buildFindBotEmbed, buildFindBotButtonEmbed, buildFindBotVoiceEmbed, buildWinEmbed, resolveWinEmbedImageUrl, buildTimeoutFindBotEmbed, buildTimeoutFindBotVoiceEmbed } = require("./minigameEmbeds") as typeof import("./minigameEmbeds");
 const { getChannelCached, pickRandomItem } = require("./minigameUtils") as typeof import("./minigameUtils");
+const { getBotState, setBotState } = require("../../../shared/botState/botStateStore") as typeof import("../../../shared/botState/botStateStore");
 const { normalizeRewardExp } = require("./minigameText") as typeof import("./minigameText");
 const { activeGames, clearNoParticipationDelay, clearActiveGame, beginMinigameWinClose, endMinigameWinClose } = require("./minigameState") as typeof import("./minigameState");
 const { sendMinigameRolePing } = require("./minigameRolePing") as typeof import("./minigameRolePing");
@@ -57,27 +58,60 @@ function scheduleFindMinigameTimeout(client?, cfg?, mainChannelId?, mainChannel?
   return timer;
 }
 
+/** Palco della serata film: mai usato per «Trova il bot». */
+const MOVIE_NIGHT_STAGE_ID = "1497535199813042306";
+const FIND_BOT_USED_KEY = (guildId: string) => `findBotUsedChannels.${guildId}`;
+
+/**
+ * Canali dove può nascondersi il messaggio di «Trova il bot»: canali testuali visibili a tutti e chat delle
+ * vocali dove tutti possono entrare e leggere (palco cinema escluso).
+ * Giro senza ripetizioni: un canale torna solo quando sono stati usati tutti (salvato su Mongo).
+ */
 async function pickRandomFindBotChannel(guild?, requiredRoleId?, excludeChannelId = null, excludedChannelIds = null) {
   if (!guild) return null;
   await guild.channels.fetch().catch(() => {});
   const me = guild.members.me || guild.members.cache.get(guild.client?.user?.id);
   const roleToCheck = requiredRoleId ? guild.roles.cache.get(requiredRoleId) : guild.roles.everyone;
   const excludedSet = new Set(
-    [excludeChannelId].filter(Boolean).concat(Array.isArray(excludedChannelIds) ? excludedChannelIds.filter((id?) => id != null && String(id).trim()) : []),
+    [excludeChannelId, MOVIE_NIGHT_STAGE_ID].filter(Boolean).concat(Array.isArray(excludedChannelIds) ? excludedChannelIds.filter((id?) => id != null && String(id).trim()) : []),
   );
+  const F = PermissionsBitField.Flags;
 
   const channels = guild.channels.cache.filter((channel?) => {
-    if (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement) return false;
+    const isText = channel.type === ChannelType.GuildText || channel.type === ChannelType.GuildAnnouncement;
+    const isVoice = channel.type === ChannelType.GuildVoice;
+    if (!isText && !isVoice) return false;
     if (excludedSet.has(channel.id)) return false;
     if (!channel.viewable) return false;
-    if (me && !me.permissions?.has(PermissionsBitField.Flags.Administrator) && !channel.permissionsFor(me)?.has([PermissionsBitField.Flags.ViewChannel, PermissionsBitField.Flags.SendMessages])) return false;
+    if (me && !me.permissions?.has(F.Administrator) && !channel.permissionsFor(me)?.has([F.ViewChannel, F.SendMessages])) return false;
     const memberPerms = channel.permissionsFor(roleToCheck);
-    if (!memberPerms?.has(PermissionsBitField.Flags.ViewChannel)) return false;
+    if (!memberPerms?.has(F.ViewChannel)) return false;
+    /* chat della vocale: solo se tutti possono entrare e leggere i messaggi */
+    if (isVoice && !memberPerms.has([F.Connect, F.ReadMessageHistory])) return false;
     return true;
   });
 
-  const list = Array.from(channels.values());
-  return pickRandomItem(list);
+  const list: any[] = Array.from(channels.values());
+  if (!list.length) return null;
+  const gid = String(guild.id || "");
+  let used: string[] = [];
+  try {
+    const saved = await getBotState(FIND_BOT_USED_KEY(gid), null);
+    used = Array.isArray(saved?.ids) ? saved.ids.map(String) : [];
+  } catch (_) {}
+  let free = list.filter((c?) => !used.includes(String(c.id)));
+  if (!free.length) {
+    /* giro finito: si ricomincia, ma non dall'ultimo canale usato */
+    const last = used[used.length - 1];
+    used = [];
+    free = list.length > 1 ? list.filter((c?) => String(c.id) !== last) : list;
+  }
+  const picked: any = pickRandomItem(free);
+  if (picked) {
+    used.push(String(picked.id));
+    await setBotState(FIND_BOT_USED_KEY(gid), { ids: used.slice(-500), at: new Date().toISOString() }).catch(() => null);
+  }
+  return picked;
 }
 
 function countHumanMembersInVoiceChannel(channel?, botUserId = "") {
@@ -174,12 +208,18 @@ async function pickRandomEmptyVoiceChannel(guild?, requiredRoleId?, excludedChan
   return pickRandomItem(list);
 }
 
+/** Chi è nascosto: Vinili, oppure Caffè/Groove se Vinili era occupato in vocale. */
+function findBotVoiceHiderId(guild?, game?) {
+  const session = findBotVoiceSessionByGuild.get(String(guild?.id || "").trim());
+  return String(session?.helperId || game?.helperId || guild?.members?.me?.id || guild?.client?.user?.id || "");
+}
+
 function resolveFindBotVoiceBotChannelId(guild?, game?) {
   const session = findBotVoiceSessionByGuild.get(String(guild?.id || "").trim());
   const fromSession = String(session?.channelId || "").trim();
   const fromGame = String(game?.channelId || game?.voiceChannelId || "").trim();
-  const me = guild?.members?.me;
-  const fromVoice = String(me?.voice?.channelId || "").trim();
+  const hiderId = findBotVoiceHiderId(guild, game);
+  const fromVoice = String(guild?.voiceStates?.cache?.get(hiderId)?.channelId || "").trim();
   return fromVoice || fromSession || fromGame;
 }
 
@@ -276,6 +316,9 @@ async function startFindBotGame(client?, cfg?) {
       } catch (_) {}
     }
   }
+  /* il messaggio nascosto arriva tra 1 e 10 secondi dopo l'annuncio (non subito: troppo facile) */
+  await new Promise((r) => setTimeout(r, 1000 + Math.floor(Math.random() * 9000)));
+  if (activeGames.has(channelId)) return false;
   const gameMessage = await sendMinigameMessage(targetChannel, {
     embeds: [buildFindBotButtonEmbed(rewardExp, durationMs, findBotNearImage)],
     files: findBotNearFiles,
@@ -333,13 +376,23 @@ async function startFindBotVoiceGame(client?, cfg?) {
   const mainChannel = await getChannelCached(client, channelId);
   if (!mainChannel?.guild) return false;
   const guildId = String(mainChannel.guild.id || "");
-  if (guildVoiceBusyForFindBotMinigame(guildId)) return false;
+  /* Vinili già in vocale (radio, musica, TTS): si nasconde Caffè o Groove, quello libero */
+  const vinileOccupato = guildVoiceBusyForFindBotMinigame(guildId);
+  const H = require("../../../shared/minigames/findBotVoiceHelper") as typeof import("../../../shared/minigames/findBotVoiceHelper");
+  const helper = vinileOccupato ? await H.pickFreeFindBotVoiceHelper(mainChannel.guild) : null;
+  if (vinileOccupato && !helper) return false;
 
   const targetVoice = await pickRandomEmptyVoiceChannel(mainChannel.guild, requiredRoleId, excludedChannelIds);
   if (!targetVoice) return false;
 
-  const joined = await joinFindBotVoiceChannel(mainChannel.guild, targetVoice);
-  if (!joined) return false;
+  if (helper) {
+    const ok = await H.requestFindBotVoiceHelperJoin(mainChannel.guild, helper, targetVoice.id, Date.now() + durationMs + 60_000);
+    if (!ok) return false;
+    findBotVoiceSessionByGuild.set(guildId, { channelId: String(targetVoice.id), connection: null, helperId: helper.userId });
+  } else {
+    const joined = await joinFindBotVoiceChannel(mainChannel.guild, targetVoice);
+    if (!joined) return false;
+  }
 
   const roleId = cfg.roleId;
   await sendMinigameRolePing(mainChannel, cfg, roleId);
@@ -383,6 +436,7 @@ async function startFindBotVoiceGame(client?, cfg?) {
     voiceChannelId: targetVoice.id,
     mainMessageId: mainMessage?.id || null,
     customId,
+    helperId: helper?.userId || null,
   });
 
   const saved = await saveActiveGame(client, cfg, {
@@ -393,6 +447,7 @@ async function startFindBotVoiceGame(client?, cfg?) {
     targetChannelId: targetVoice.id,
     mainMessageId: mainMessage?.id || null,
     customId,
+    helperId: helper?.userId || null,
   });
 
   if (!saved) return false;
@@ -632,6 +687,7 @@ export = {
   resolveFindBotVoiceBotChannelId,
   syncFindBotVoiceTargetChannel,
   getActiveFindBotVoiceGame,
+  findBotVoiceHiderId,
   shouldDeferTtsLeaveForFindBotVoiceMinigame,
   startFindBotGame,
   startFindBotVoiceGame,

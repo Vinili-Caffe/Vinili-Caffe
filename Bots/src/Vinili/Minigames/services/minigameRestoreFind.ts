@@ -83,7 +83,13 @@ async function restoreFindGames(client?, cfg?, channel?, state?, remainingMs?, e
         channel.guild.channels.cache.get(voiceChannelId) ||
         (await channel.guild.channels.fetch(voiceChannelId).catch(() => null));
       if (voiceChannel?.isVoiceBased?.()) {
-        await joinFindBotVoiceChannel(channel.guild, voiceChannel).catch(() => null);
+        /* nascosto Caffè/Groove: è ancora lì (la richiesta su Mongo vale fino a fine partita) */
+        if (state.helperId) {
+          const { findBotVoiceSessionByGuild } = require("./minigameRound") as typeof import("./minigameRound");
+          findBotVoiceSessionByGuild.set(guildId, { channelId: voiceChannelId, connection: null, helperId: String(state.helperId) });
+        } else {
+          await joinFindBotVoiceChannel(channel.guild, voiceChannel).catch(() => null);
+        }
       }
     }
     const sessionId = state.customId || `minigame_findbotvoice:restored:${Date.now()}`;
@@ -111,6 +117,7 @@ async function restoreFindGames(client?, cfg?, channel?, state?, remainingMs?, e
       voiceChannelId,
       mainMessageId: state.mainMessageId || null,
       customId: sessionId,
+      helperId: state.helperId ? String(state.helperId) : null,
     });
     return true;
   }

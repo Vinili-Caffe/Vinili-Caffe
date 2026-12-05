@@ -479,6 +479,13 @@ async function leaveFindBotVoiceChannel(guildId?) {
   const gid = String(guildId || "").trim();
   if (!gid) return;
   const row = findBotVoiceSessionByGuild.get(gid);
+  /* nascosto Caffè/Groove: gli si dice di uscire */
+  if (row?.helperId) {
+    try {
+      const { clearFindBotVoiceHelperRequest } = require("../../../shared/minigames/findBotVoiceHelper") as typeof import("../../../shared/minigames/findBotVoiceHelper");
+      await clearFindBotVoiceHelperRequest(gid);
+    } catch (_) {}
+  }
   if (row?.connection) {
     try {
       row.connection.destroy();

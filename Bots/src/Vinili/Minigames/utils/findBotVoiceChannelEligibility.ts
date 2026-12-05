@@ -1,6 +1,5 @@
 const IDs: any = require("../../Config/ids") as typeof import("../../Config/ids");
 const {
-  isPublicVoiceHubId,
   isSpawnedHubChannel,
 } = require("../../Community/services/publicVoiceHubService") as typeof import("../../Community/services/publicVoiceHubService");
 
@@ -24,7 +23,7 @@ function buildDefaultFindBotVoiceExcludedChannelIds(client?) {
     const value = String(id || "").trim();
     if (value) out.add(value);
   };
-  for (const id of IDs.publicVoiceHubChannelIds || []) push(id);
+  /* le vocali hub (quelle che creano i canali) ora vanno bene: entrarci col bot non crea niente */
   push(STANZA_LOBBY_VOICE_ID);
   const fromCfg = client?.config?.minigames?.findBotVoice?.excludedChannelIds;
   if (Array.isArray(fromCfg)) {
@@ -51,7 +50,6 @@ function isVoiceChannelEligibleForFindBotMinigame(channel?, client?, excludedCha
 
   const excluded = new Set(mergeFindBotVoiceExcludedChannelIds(client, excludedChannelIds));
   if (excluded.has(id)) return false;
-  if (isPublicVoiceHubId(id, client)) return false;
   if (isSpawnedHubChannel(channel, client)) return false;
   if (id === STANZA_LOBBY_VOICE_ID) return false;
   if (isViniliManagedStanzaChannel(channel)) return false;

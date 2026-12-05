@@ -11,6 +11,11 @@ export = {
   once: true,
   async execute(_readyClient?, client?) {
     const activeClient = client || _readyClient;
+    /* «Trova il bot» in vocale: si nasconde questo bot quando Vinili è già occupato in vocale */
+    try {
+      const { startFindBotVoiceHelperLoop } = require("../../../shared/minigames/findBotVoiceHelper") as typeof import("../../../shared/minigames/findBotVoiceHelper");
+      startFindBotVoiceHelperLoop(activeClient, "groove");
+    } catch (_) {}
     logBotReady(activeClient);
     try {
       const { startgrooveHealthHttpServer } = require("../../site/http/grooveHealthHttp") as typeof import("../../site/http/grooveHealthHttp");

@@ -7,6 +7,11 @@ export = {
     const guild = newState?.guild || oldState?.guild;
     if (!guild) return;
     if (!client?.user?.id) return;
+    /* nascosto per «Trova il bot»: resta da solo in vocale apposta, non deve uscire */
+    {
+      const { isFindBotVoiceHelperActive } = require("../../../shared/minigames/findBotVoiceHelper") as typeof import("../../../shared/minigames/findBotVoiceHelper");
+      if (isFindBotVoiceHelperActive(guild.id)) return;
+    }
 
     {
       let stay = Boolean(client?.config?.tts?.stayConnected);

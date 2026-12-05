@@ -191,6 +191,11 @@ async function handlePublicVoiceHubJoin(oldState?, newState?, client?) {
     guild.channels.cache.get(joinedId) ||
     (await guild.channels.fetch(joinedId).catch(() => null));
   if (!member || member.user?.bot || !hub?.isVoiceBased?.()) return;
+  /* «Trova il bot» in vocale nascosto in questa hub: chi entra resta qui (deve trovarlo), niente canale nuovo */
+  try {
+    const { findBotVoiceSessionByGuild } = require("../../Minigames/services/minigameRound") as typeof import("../../Minigames/services/minigameRound");
+    if (String(findBotVoiceSessionByGuild.get(String(guild.id))?.channelId || "") === String(joinedId)) return;
+  } catch (_) {}
 
   const isGameHub = isGameVoiceHubChannel(hub, client);
   if (isGameHub) {
