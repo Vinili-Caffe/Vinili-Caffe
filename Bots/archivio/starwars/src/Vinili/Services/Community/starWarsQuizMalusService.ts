@@ -687,28 +687,37 @@ async function evaluateStarWarsQuizAnswerGates(message?, game?, isCorrect?) {
       userFaction = normalizeId(wallet?.factionId).toLowerCase();
       if (userFaction) break;
     }
-    if (!needFaction || userFaction !== needFaction) {
-      await message.react("❌").catch(() => null);
-      return { blocked: true, wrongFaction: true };
-    }
+    /* l'altra fazione risponde normalmente: chi indovina vince da solo */
+    if (!needFaction || userFaction !== needFaction) return null;
+    /* risposta giusta della fazione del malus: sparisce subito (anche da +snipe), così nessuno la copia */
+    const nascondi = async () => {
+      try {
+        const { deleteMinigameMessageQuietly } = require(__eventCoreVinili("Minigames/services/minigameCooldowns"));
+        await deleteMinigameMessageQuietly(message);
+      } catch (_) {}
+    };
     const set = new Set((Array.isArray(game.geonosianCorrectIds) ? game.geonosianCorrectIds : []).map(normalizeId).filter(Boolean));
     if (set.has(uid)) {
-      if (set.size >= 3) return { teamReady: true, correctUserIds: [...set] };
-      await message.react("👌").catch(() => null);
+      if (set.size >= 3) {
+        game.geonosianTeamReady = true;
+        return { teamReady: true, correctUserIds: [...set] };
+      }
+      await nascondi();
       return { pendingTeam: true, correctUserIds: [...set] };
     }
     set.add(uid);
     game.geonosianCorrectIds = [...set];
     if (set.size < 3) {
-      await message.react("✅").catch(() => null);
-      await message
-        .reply({
-          content: `🧠 Mente Geonosiana: **${set.size}/3** risposte corrette della **${factionLabel(needFaction)}**.`,
-          allowedMentions: { repliedUser: false },
+      await nascondi();
+      await message.channel
+        ?.send({
+          content: `🧠 Mente Geonosiana: **${set.size}/3** risposte corrette della **${factionLabel(needFaction)}** (<@${uid}> ce l'ha fatta).`,
+          allowedMentions: { users: [] },
         })
         .catch(() => null);
       return { pendingTeam: true, correctUserIds: [...set] };
     }
+    game.geonosianTeamReady = true;
     return { teamReady: true, correctUserIds: [...set] };
   }
 

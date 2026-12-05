@@ -67,21 +67,8 @@ async function maybeHandleStarWarsQuizWin(message?, game?, cfg?, isCorrect?) {
   if (gate?.teamReady && Array.isArray(gate.correctUserIds)) {
     game.geonosianCorrectIds = gate.correctUserIds;
   }
+  /* (Mente Geonosiana: il premio agli altri 2 lo dà handleMinigameWin) */
   await handleMinigameWin(message, game, cfg);
-  if (String(game?.malusId || "") === "geonosiana" && Array.isArray(game?.geonosianCorrectIds)) {
-    try {
-      const { grantStarWarsQuizWinRewards } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizRewards") as typeof import("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizRewards");
-      const winnerId = String(message.author?.id || "");
-      for (const uid of game.geonosianCorrectIds) {
-        if (!uid || String(uid) === winnerId) continue;
-        await grantStarWarsQuizWinRewards(message.client, {
-          guildId: message.guild?.id,
-          userId: uid,
-          cfg,
-        }).catch(() => null);
-      }
-    } catch (_) {}
-  }
   return true;
 }
 

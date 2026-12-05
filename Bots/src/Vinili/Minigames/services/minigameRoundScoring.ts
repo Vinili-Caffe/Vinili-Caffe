@@ -225,6 +225,39 @@ async function tryAwardMissedMinigameWinFromHistory(client?, cfg?, channel?, sta
   return false;
 }
 
+/** Mente Geonosiana: i 3 della fazione che hanno risposto giusto vincono tutti, non solo l'ultimo. */
+async function awardGeonosianTeammates(message?, game?, cfg?) {
+  if (String(game?.malusId || "") !== "geonosiana" || !game?.geonosianTeamReady || !Array.isArray(game?.geonosianCorrectIds)) return;
+  const winnerId = String(message?.author?.id || "");
+  const altri: string[] = [...new Set<string>(game.geonosianCorrectIds.map((x?) => String(x)))].filter((u) => u && u !== winnerId);
+  const premiati: string[] = [];
+  for (const uid of altri) {
+    try {
+      const award = await awardMinigameWinToUser({
+        client: message.client,
+        guild: message.guild,
+        userId: uid,
+        cfg,
+        game,
+        rewardExp: game.rewardExp,
+        channelId: String(message.channelId || "") || null,
+      });
+      premiati.push(uid);
+      if (award?.member) await handleExpReward(message.client, award.member, award.nextTotal).catch(() => null);
+    } catch (err) {
+      warnMinigame(err);
+    }
+  }
+  if (premiati.length) {
+    await message.channel
+      ?.send({
+        content: `🧠 Mente Geonosiana completata: premio anche a ${premiati.map((u) => `<@${u}>`).join(" e ")}!`,
+        allowedMentions: { users: premiati },
+      })
+      .catch(() => null);
+  }
+}
+
 async function handleMinigameWin(message?, game?, cfg?) {
   const msgChannelId = String(message.channelId || message.channel?.id || "").trim();
   clearNoParticipationDelay(msgChannelId);
@@ -327,20 +360,8 @@ async function handleMinigameWin(message?, game?, cfg?) {
       if (award.member) {
         await handleExpReward(client, award.member, award.nextTotal);
       }
-      if (String(game?.malusId || "") === "geonosiana" && Array.isArray(game?.geonosianCorrectIds) && String(game?.type || "") !== "starWarsQuiz") {
-        try {
-          const { grantStarWarsQuizWinRewards } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizRewards");
-          const winnerId = String(message.author?.id || "");
-          for (const uid of game.geonosianCorrectIds) {
-            if (!uid || String(uid) === winnerId) continue;
-            await grantStarWarsQuizWinRewards(client, {
-              guildId: message.guild?.id,
-              userId: uid,
-              cfg: clearCfg,
-            }).catch(() => null);
-          }
-        } catch (_) {}
-      }
+      /* Mente Geonosiana: premio pieno anche agli altri 2 della squadra */
+      await awardGeonosianTeammates(message, game, clearCfg);
     } catch (err) {
       warnMinigame(err);
       await message.reply({
@@ -367,7 +388,7 @@ async function handleMinigameWin(message?, game?, cfg?) {
   }
 }
 
-export = {
+export = { awardGeonosianTeammates,
   catchUpMemoryEmojiWinFromHistory,
   catchUpTextMinigameWinFromHistory,
   tryAwardMissedMinigameWinFromHistory,
