@@ -1,8 +1,8 @@
 import { sizedDiscordCdn } from "@/lib/discord-cdn";
 import { cdnUrl } from "@/lib/site";
 import { fmt, wrappedPeriodLabel, type WrappedPayload } from "@/lib/wrapped";
-import { moodForStoryKey } from "@/lib/wrappedMoods";
-import { buildStoryCards } from "@/lib/wrappedStories";
+import { moodForStoryKey, type WrappedMood } from "@/lib/wrappedMoods";
+import { buildStoryCards, type StoryCard } from "@/lib/wrappedStories";
 
 export type WrappedShareFormat = "story" | "square";
 
@@ -504,6 +504,405 @@ export async function buildWrappedShareCards(
     });
   inflight = { key, promise };
   return promise;
+}
+
+/* ───────────── un'immagine per ogni schermata ───────────── */
+
+/** Va a capo a parole; se non entra in maxLines taglia l'ultima riga con «…». */
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number, maxLines = 99): string[] {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (ctx.measureText(next).width <= maxW || !cur) cur = next;
+    else {
+      lines.push(cur);
+      cur = w;
+    }
+  }
+  if (cur) lines.push(cur);
+  if (lines.length > maxLines) {
+    const kept = lines.slice(0, maxLines);
+    kept[maxLines - 1] = fit(ctx, `${kept[maxLines - 1]} ${lines.slice(maxLines).join(" ")}`, maxW);
+    return kept;
+  }
+  return lines.map((l) => (ctx.measureText(l).width > maxW ? fit(ctx, l, maxW) : l));
+}
+
+type SlideImages = { avatar: HTMLImageElement | null; logo: HTMLImageElement | null };
+
+/**
+ * La singola schermata come immagine, nello stile della card finale: fondo espresso con la fascia
+ * diagonale a retino, intestazione «Vinili & Caffè · Rewind», e al centro la scheda coi suoi colori
+ * (numero enorme, titolo evidenziato, frase) con il disco che spunta da dietro. Sotto: chi sei e l'indirizzo.
+ */
+async function makeSlideCard(
+  data: WrappedPayload,
+  card: StoryCard,
+  index: number,
+  format: WrappedShareFormat,
+  imgs: SlideImages,
+): Promise<WrappedShareCard> {
+  const story = format === "story";
+  const width = story ? STORY_W : SQUARE;
+  const height = story ? STORY_H : SQUARE;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d", { alpha: false });
+  if (!ctx) throw new Error("no_2d");
+
+  const mood: WrappedMood = moodForStoryKey(card.key);
+  const role = card.key === "role";
+  const hello = card.key === "hello";
+  /* il ruolo, come nella schermata, è una copertina color evidenziatore */
+  const paper = role ? mood.mark : mood.paper;
+  const ink = role ? mood.paper : mood.ink;
+  const name = plainName(data.user.displayName || data.user.username || "Tu");
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0] || "")
+    .join("");
+  const period = wrappedPeriodLabel(data);
+  const pad = story ? 56 : 40;
+  const title = hello ? `Ciao, ${name}` : card.title;
+  const stat = card.stat ? splitStat(card.stat) : null;
+
+  /* fondo: espresso + fascia diagonale nel colore di luce della scheda, col retino */
+  ctx.fillStyle = "#140d09";
+  ctx.fillRect(0, 0, width, height);
+  const glow = ctx.createRadialGradient(width * 0.5, height * 0.35, 10, width * 0.5, height * 0.35, Math.max(width, height) * 0.7);
+  glow.addColorStop(0, `${mood.accent}33`);
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
+  ctx.save();
+  ctx.beginPath();
+  if (story) {
+    ctx.moveTo(0, height * 0.3);
+    ctx.lineTo(width, height * 0.18);
+    ctx.lineTo(width, height * 0.66);
+    ctx.lineTo(0, height * 0.78);
+  } else {
+    ctx.moveTo(width * 0.58, 0);
+    ctx.lineTo(width, 0);
+    ctx.lineTo(width, height);
+    ctx.lineTo(width * 0.4, height);
+  }
+  ctx.closePath();
+  ctx.fillStyle = mood.accent;
+  ctx.fill();
+  ctx.clip();
+  paintDots(ctx, 0, 0, width, height, "rgba(42,18,10,0.2)", 16, 2);
+  ctx.restore();
+
+  /* intestazione */
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  let y = story ? 112 : 70;
+  ctx.fillStyle = "#f0b46e";
+  ctx.font = `700 ${story ? 20 : 15}px ${FONT_BODY}`;
+  ctx.fillText(`VINILI & CAFFÈ · REWIND ${period.toUpperCase()}`, pad, y);
+  if (story) {
+    y += 78;
+    ctx.fillStyle = "#f4e9d8";
+    ctx.font = `600 76px ${FONT_DISPLAY}`;
+    ctx.fillText("Il mio", pad, y);
+    const w = ctx.measureText("Il mio ").width;
+    ctx.fillStyle = "#f0b46e";
+    ctx.font = `italic 600 76px ${FONT_DISPLAY}`;
+    ctx.fillText("Rewind", pad + w, y);
+  }
+
+  /* la scheda */
+  const cx = pad;
+  const cw = width - pad * 2 - (story ? 0 : 0);
+  const cTop = story ? y + 60 : y + 30;
+  const cBottomMax = story ? height - 190 : height - 70;
+  const ip = story ? 52 : 34;
+  const innerW = cw - ip * 2 - (story ? 0 : 0);
+
+  /* prima misuro, poi disegno: rimpicciolisco finché tutto non sta nella scheda */
+  type Op = (dy: number) => void;
+  /* si parte un po' più grandi e si rimpicciolisce: le schede corte riempiono di più lo spazio */
+  let scale = 1.22;
+  let ops: Op[] = [];
+  let contentH = 0;
+  const maxContent = cBottomMax - cTop - ip * 2;
+  for (let attempt = 0; attempt < 14; attempt++) {
+    ops = [];
+    let h = 0;
+    const k = (story ? 1 : 0.72) * scale;
+    /* etichetta in alto (pillola con pallino) */
+    {
+      const fs = Math.round(17 * k);
+      ctx.font = `700 ${fs}px ${FONT_BODY}`;
+      const label = card.kicker.toUpperCase();
+      const pw = Math.min(innerW, ctx.measureText(label).width + fs * 3.2);
+      const ph = Math.round(fs * 2.3);
+      const top = h;
+      ops.push((dy) => {
+        ctx.font = `700 ${fs}px ${FONT_BODY}`;
+        roundRect(ctx, cx + ip, dy + top, pw, ph, ph / 2);
+        ctx.strokeStyle = `${ink}55`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = mood.mark === paper ? ink : mood.mark;
+        ctx.beginPath();
+        ctx.arc(cx + ip + fs * 1.1, dy + top + ph / 2, fs * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = ink;
+        ctx.textBaseline = "middle";
+        ctx.fillText(fit(ctx, label, pw - fs * 2.6), cx + ip + fs * 1.9, dy + top + ph / 2 + 1);
+        ctx.textBaseline = "alphabetic";
+      });
+      h += ph;
+    }
+    /* saluto: la tua foto al centro del disco */
+    if (hello) {
+      const r = Math.round(140 * k);
+      const top = h + Math.round(36 * k);
+      ops.push((dy) => {
+        const ccx = cx + ip + r;
+        const ccy = dy + top + r;
+        paintRecord(ctx, imgs.logo, ccx, ccy, r);
+        ctx.beginPath();
+        ctx.arc(ccx, ccy, r * 0.46, 0, Math.PI * 2);
+        ctx.fillStyle = paper;
+        ctx.fill();
+        paintAvatar(ctx, imgs.avatar, ccx, ccy, r * 0.84, initials || "?");
+      });
+      h = top + r * 2;
+    }
+    /* il numero enorme */
+    if (stat && !role) {
+      const maxFs = Math.round(230 * k);
+      ctx.font = `600 ${maxFs}px ${FONT_DISPLAY}`;
+      const nw = ctx.measureText(stat.num).width;
+      const fs = nw > innerW ? Math.floor((maxFs * innerW) / nw) : maxFs;
+      ctx.font = `600 ${fs}px ${FONT_DISPLAY}`;
+      /* le cifre di questo carattere scendono sotto la riga (3, 4, 5, 7, 9): misuro quanto */
+      const m = ctx.measureText(stat.num);
+      const asc = Math.max(m.actualBoundingBoxAscent || 0, fs * 0.6);
+      const desc = Math.max(0, m.actualBoundingBoxDescent || 0);
+      const top = h + Math.round(26 * k);
+      const base = top + Math.round(asc);
+      ops.push((dy) => {
+        ctx.fillStyle = ink;
+        ctx.font = `600 ${fs}px ${FONT_DISPLAY}`;
+        ctx.fillText(stat.num, cx + ip - fs * 0.03, dy + base);
+      });
+      h = base + desc;
+      if (stat.unit) {
+        const ufs = Math.round(26 * k);
+        const ub = h + Math.round(ufs * 1.5);
+        ops.push((dy) => {
+          ctx.globalAlpha = 0.72;
+          ctx.fillStyle = ink;
+          ctx.font = `700 ${ufs}px ${FONT_BODY}`;
+          ctx.fillText(fit(ctx, stat.unit.toUpperCase(), innerW), cx + ip, dy + ub);
+          ctx.globalAlpha = 1;
+        });
+        h = ub;
+      }
+    }
+    /* il titolo: evidenziato (etichetta incollata) se c'è il numero, enorme se no */
+    if (title && title !== card.stat) {
+      const big = !stat || role;
+      const fs = Math.round((big ? (role ? 88 : 96) : 54) * k);
+      ctx.font = `600 ${fs}px ${FONT_DISPLAY}`;
+      const lines = wrapLines(ctx, title, innerW - (big ? 0 : fs * 0.3), big ? 4 : 3);
+      const lh = Math.round(fs * (big ? 0.98 : 1.18));
+      const top = h + Math.round((big ? 30 : 34) * k);
+      ops.push((dy) => {
+        ctx.font = `600 ${fs}px ${FONT_DISPLAY}`;
+        lines.forEach((ln, i) => {
+          const by = dy + top + lh * i + Math.round(fs * 0.8);
+          if (!big) {
+            const w = ctx.measureText(ln).width;
+            ctx.fillStyle = ink;
+            ctx.fillRect(cx + ip, by - fs * 0.82, w + fs * 0.3, fs * 1.08);
+            ctx.fillStyle = paper;
+            ctx.fillText(ln, cx + ip + fs * 0.15, by);
+          } else {
+            ctx.fillStyle = ink;
+            ctx.fillText(ln, cx + ip, by);
+          }
+        });
+      });
+      h = top + lh * lines.length + Math.round(fs * 0.12);
+    }
+    /* la frase */
+    if (card.body) {
+      const fs = Math.round(30 * k);
+      ctx.font = `500 ${fs}px ${FONT_BODY}`;
+      const lines = wrapLines(ctx, card.body, innerW, story ? 6 : 4);
+      const lh = Math.round(fs * 1.32);
+      const top = h + Math.round(30 * k);
+      ops.push((dy) => {
+        ctx.font = `500 ${fs}px ${FONT_BODY}`;
+        ctx.fillStyle = ink;
+        ctx.globalAlpha = 0.86;
+        lines.forEach((ln, i) => ctx.fillText(ln, cx + ip, dy + top + lh * i + fs));
+        ctx.globalAlpha = 1;
+      });
+      h = top + lh * lines.length;
+    }
+    /* la nota in fondo (pillola piena) */
+    if (card.footnote) {
+      const fs = Math.round(22 * k);
+      ctx.font = `700 ${fs}px ${FONT_BODY}`;
+      const text = fit(ctx, card.footnote, innerW - fs * 2);
+      const pw = ctx.measureText(text).width + fs * 2;
+      const ph = Math.round(fs * 2.2);
+      const top = h + Math.round(26 * k);
+      ops.push((dy) => {
+        ctx.font = `700 ${fs}px ${FONT_BODY}`;
+        roundRect(ctx, cx + ip, dy + top, pw, ph, ph / 2);
+        ctx.fillStyle = ink;
+        ctx.fill();
+        ctx.fillStyle = paper;
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, cx + ip + fs, dy + top + ph / 2 + 1);
+        ctx.textBaseline = "alphabetic";
+      });
+      h = top + ph;
+    }
+    contentH = h;
+    if (h <= maxContent) break;
+    scale *= 0.92;
+  }
+
+  const ch = Math.min(cBottomMax - cTop, contentH + ip * 2);
+  /* nella storia la scheda sta al centro dello spazio libero */
+  const cy = story ? cTop + Math.max(0, (cBottomMax - cTop - ch) / 2) : cTop;
+  const radius = story ? 34 : 24;
+
+  /* il disco che spunta da dietro la scheda, in alto a destra */
+  const rr = story ? 200 : 150;
+  paintRecord(ctx, imgs.logo, cx + cw - rr * 0.35, cy + rr * 0.55, rr);
+
+  ctx.save();
+  ctx.translate(cx + cw / 2, cy + ch / 2);
+  ctx.rotate((-1.6 * Math.PI) / 180);
+  ctx.translate(-(cx + cw / 2), -(cy + ch / 2));
+  ctx.shadowColor = "rgba(0,0,0,0.6)";
+  ctx.shadowBlur = 50;
+  ctx.shadowOffsetY = 26;
+  roundRect(ctx, cx, cy, cw, ch, radius);
+  ctx.fillStyle = paper;
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  /* retino nell'angolo in basso a destra, come sulla busta */
+  ctx.save();
+  roundRect(ctx, cx, cy, cw, ch, radius);
+  ctx.clip();
+  paintDots(ctx, cx + cw * 0.62, cy + ch * 0.62, cw * 0.38, ch * 0.38, `${ink}1f`, story ? 16 : 12, story ? 2.4 : 1.8);
+  ctx.restore();
+  roundRect(ctx, cx, cy, cw, ch, radius);
+  ctx.strokeStyle = `${ink}22`;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  for (const op of ops) op(cy + ip);
+  if (role) {
+    /* firma sulla copertina, come nella schermata */
+    ctx.fillStyle = ink;
+    ctx.globalAlpha = 0.8;
+    ctx.font = `700 ${story ? 17 : 13}px ${FONT_BODY}`;
+    ctx.textAlign = "right";
+    ctx.fillText("LATO A", cx + cw - ip, cy + ip + (story ? 26 : 20));
+    ctx.textAlign = "left";
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+
+  /* sotto: chi sei + indirizzo */
+  if (story) {
+    const av = 64;
+    const by = height - 104;
+    paintAvatar(ctx, imgs.avatar, pad + av / 2, by, av, initials || "?");
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#f4e9d8";
+    ctx.font = `600 38px ${FONT_DISPLAY}`;
+    ctx.fillText(fit(ctx, name, width - pad * 2 - av - 24), pad + av + 22, by - 12);
+    ctx.fillStyle = "rgba(244,233,216,0.55)";
+    ctx.font = `600 18px ${FONT_BODY}`;
+    ctx.fillText("viniliecaffe.it/rewind", pad + av + 22, by + 22);
+  } else {
+    ctx.textAlign = "left";
+    ctx.textBaseline = "bottom";
+    ctx.fillStyle = "rgba(244,233,216,0.6)";
+    ctx.font = `600 14px ${FONT_BODY}`;
+    ctx.fillText(fit(ctx, `${name} · viniliecaffe.it/rewind`, width - pad * 2), pad, height - 22);
+  }
+
+  const blob = await canvasToJpegBlob(canvas);
+  const slug = data.period === "monthly" ? String(data.monthKey || data.year) : String(data.year);
+  const fileName = `vinili-rewind-${slug}-${String(index + 1).padStart(2, "0")}-${card.key}-${format}.jpg`;
+  const file = new File([blob], fileName, { type: "image/jpeg" });
+  return {
+    id: format,
+    label: story ? "Storia (9:16)" : "Quadrata (1:1)",
+    format,
+    width,
+    height,
+    blob,
+    file,
+    objectUrl: URL.createObjectURL(blob),
+  };
+}
+
+let slideImgs: { key: string; promise: Promise<SlideImages> } | null = null;
+const slideCache = new Map<string, WrappedShareCard[]>();
+
+function loadSlideImages(data: WrappedPayload): Promise<SlideImages> {
+  const key = `${data.user.id}:${data.user.avatarUrl || ""}`;
+  if (slideImgs?.key === key) return slideImgs.promise;
+  const avatarUrl = sizedDiscordCdn(data.user.avatarUrl, 256, { animate: false });
+  const promise = Promise.all([loadImage(avatarUrl, true, 800), loadImage(cdnUrl("/images/logo-disco.png"), true, 900)]).then(
+    ([avatar, logo]) => ({ avatar, logo }),
+  );
+  slideImgs = { key, promise };
+  return promise;
+}
+
+/** Le 2 immagini (storia + quadrata) di una singola schermata del Rewind. */
+export async function buildWrappedSlideCards(
+  data: WrappedPayload,
+  card: StoryCard,
+  index: number,
+  opts?: { onFirst?: (card: WrappedShareCard) => void },
+): Promise<WrappedShareCard[]> {
+  const key = `${cacheKey(data)}:${index}:${card.key}:${card.title}:${card.stat || ""}`;
+  const hit = slideCache.get(key);
+  if (hit) {
+    opts?.onFirst?.(hit[0]);
+    return hit;
+  }
+  /* i caratteri del sito devono essere pronti, se no la tela usa quelli di riserva */
+  try {
+    await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 600))]);
+  } catch {
+    /* ignore */
+  }
+  const imgs = await loadSlideImages(data);
+  const make = async (format: WrappedShareFormat) => {
+    try {
+      return await makeSlideCard(data, card, index, format, imgs);
+    } catch {
+      return makeSlideCard(data, card, index, format, { avatar: null, logo: null });
+    }
+  };
+  const storyCard = await make("story");
+  opts?.onFirst?.(storyCard);
+  const square = await make("square");
+  const list = [storyCard, square];
+  slideCache.set(key, list);
+  return list;
 }
 
 export function canShareFiles(files: File[]): boolean {

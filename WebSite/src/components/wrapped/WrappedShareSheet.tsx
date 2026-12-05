@@ -5,8 +5,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { Check, Download, Loader2, Share2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { buildShareText, type WrappedPayload } from "@/lib/wrapped";
+import type { StoryCard } from "@/lib/wrappedStories";
 import {
   buildWrappedShareCards,
+  buildWrappedSlideCards,
   objectUrlFromCard,
   shareWrappedCard,
   type WrappedShareCard,
@@ -16,9 +18,11 @@ type Props = {
   open: boolean;
   data: WrappedPayload;
   onClose: () => void;
+  /** se c'è: le immagini di questa sola schermata invece del riepilogo finale */
+  slide?: { card: StoryCard; index: number } | null;
 };
 
-export function WrappedShareSheet({ open, data, onClose }: Props) {
+export function WrappedShareSheet({ open, data, onClose, slide }: Props) {
   const [cards, setCards] = useState<WrappedShareCard[] | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,13 +39,12 @@ export function WrappedShareSheet({ open, data, onClose }: Props) {
     setBusy(true);
     setCards(null);
 
-    void buildWrappedShareCards(data, {
-      onFirst: (first) => {
-        if (cancelled) return;
-        setCards([first]);
-        setBusy(false);
-      },
-    })
+    const onFirst = (first: WrappedShareCard) => {
+      if (cancelled) return;
+      setCards([first]);
+      setBusy(false);
+    };
+    void (slide ? buildWrappedSlideCards(data, slide.card, slide.index, { onFirst }) : buildWrappedShareCards(data, { onFirst }))
       .then((list) => {
         if (cancelled) return;
         setCards(list);
@@ -56,7 +59,7 @@ export function WrappedShareSheet({ open, data, onClose }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [open, data]);
+  }, [open, data, slide]);
 
   const card = cards?.[picked] || cards?.[0] || null;
   const text = buildShareText(data);
@@ -141,8 +144,10 @@ export function WrappedShareSheet({ open, data, onClose }: Props) {
           >
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-[#e8c49a]/70">Pronte da condividere</p>
-                <h2 className="font-display text-2xl font-semibold text-[#f4e9d8]">Le tue card</h2>
+                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-[#e8c49a]/70">
+                  {slide ? `Schermata ${slide.index + 1} · ${slide.card.kicker}` : "Pronte da condividere"}
+                </p>
+                <h2 className="font-display text-2xl font-semibold text-[#f4e9d8]">{slide ? "Questa schermata" : "Le tue card"}</h2>
               </div>
               <button
                 type="button"

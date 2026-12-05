@@ -1,10 +1,20 @@
 import type { WrappedMood } from "./wrappedMoods";
 
-/** Stings sintetici per slide — niente file audio esterni. */
+/** Stings sintetici per slide + una base musicale in sottofondo (file in /public/suoni). */
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let muted = false;
+
+/* base musicale: passa da un suo volume (musicGain) dentro lo stesso AudioContext degli effetti,
+   così si regola anche su iPhone (lì il volume dell'elemento <audio> non conta) */
+const BGM_SRC = "/suoni/rewind-base.mp3";
+/** il brano è forte (≈ -15 dB): sotto agli effetti va tenuto basso */
+const BGM_LEVEL = 0.13;
+let bgmEl: HTMLAudioElement | null = null;
+let bgmGain: GainNode | null = null;
+let bgmWanted = false;
+let bgmPauseTimer: number | null = null;
 
 function ensureCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -25,6 +35,82 @@ export function setWrappedAudioMuted(next: boolean) {
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setValueAtTime(muted ? 0 : 0.22, ctx.currentTime);
   }
+  if (bgmWanted) {
+    if (muted) fadeBgm(0, 0.35, true);
+    else void resumeBgm();
+  }
+}
+
+function ensureBgm(): boolean {
+  const c = ensureCtx();
+  if (!c) return false;
+  if (bgmEl && bgmGain) return true;
+  try {
+    const el = new Audio(BGM_SRC);
+    el.loop = true;
+    el.preload = "auto";
+    el.crossOrigin = "anonymous";
+    const src = c.createMediaElementSource(el);
+    const g = c.createGain();
+    g.gain.value = 0;
+    src.connect(g);
+    g.connect(c.destination);
+    bgmEl = el;
+    bgmGain = g;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function fadeBgm(to: number, seconds: number, pauseAfter = false) {
+  if (!ctx || !bgmGain) return;
+  const t = ctx.currentTime;
+  bgmGain.gain.cancelScheduledValues(t);
+  bgmGain.gain.setValueAtTime(bgmGain.gain.value, t);
+  bgmGain.gain.linearRampToValueAtTime(to, t + seconds);
+  if (bgmPauseTimer != null) window.clearTimeout(bgmPauseTimer);
+  bgmPauseTimer = null;
+  if (pauseAfter) {
+    bgmPauseTimer = window.setTimeout(() => {
+      bgmPauseTimer = null;
+      if (!bgmWanted || muted) bgmEl?.pause();
+    }, seconds * 1000 + 60);
+  }
+}
+
+async function resumeBgm() {
+  if (!bgmWanted || muted || !ensureBgm() || !bgmEl) return;
+  const c = ctx!;
+  if (c.state === "suspended") await c.resume().catch(() => null);
+  try {
+    await bgmEl.play();
+  } catch {
+    /* il browser vuole un tocco prima: riproverà al prossimo */
+    return;
+  }
+  fadeBgm(BGM_LEVEL, 1.8);
+}
+
+/** Avvia (con entrata sfumata) la base in sottofondo. Da chiamare dopo un tocco/clic. */
+export function startWrappedMusic() {
+  bgmWanted = true;
+  void resumeBgm();
+}
+
+/** Ferma la base con una breve sfumatura e torna all'inizio del brano. */
+export function stopWrappedMusic() {
+  bgmWanted = false;
+  if (!bgmEl) return;
+  fadeBgm(0, 0.6, true);
+  window.setTimeout(() => {
+    if (!bgmWanted && bgmEl) bgmEl.currentTime = 0;
+  }, 700);
+}
+
+/** Se la base è stata chiesta ma il browser l'ha bloccata, riprova (da chiamare a ogni tocco). */
+export function nudgeWrappedMusic() {
+  if (bgmWanted && !muted && bgmEl && bgmEl.paused) void resumeBgm();
 }
 
 export function isWrappedAudioMuted() {
@@ -59,6 +145,19 @@ function tone(
   osc.stop(start + dur + 0.02);
 }
 
+/* la base si abbassa un attimo mentre suona il motivo della scheda, poi risale */
+function duckBgm(t0: number) {
+  if (!bgmGain || !bgmWanted || muted) return;
+  /* durante l'entrata sfumata non tocchiamo nulla */
+  if (bgmGain.gain.value < BGM_LEVEL * 0.9) return;
+  const g = bgmGain.gain;
+  g.cancelScheduledValues(t0);
+  g.setValueAtTime(BGM_LEVEL, t0);
+  g.linearRampToValueAtTime(BGM_LEVEL * 0.55, t0 + 0.12);
+  g.setValueAtTime(BGM_LEVEL * 0.55, t0 + 0.6);
+  g.linearRampToValueAtTime(BGM_LEVEL, t0 + 1.5);
+}
+
 /** Motivo breve legato al mood della slide. */
 export function playWrappedMotif(mood: WrappedMood) {
   if (muted) return;
@@ -67,6 +166,7 @@ export function playWrappedMotif(mood: WrappedMood) {
   if (c.state === "suspended") void c.resume().catch(() => null);
 
   const t0 = c.currentTime + 0.02;
+  duckBgm(t0);
   const notes = mood.motif.length ? mood.motif : [220, 277, 330];
   const kind = mood.motifKind;
 

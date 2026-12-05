@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } fr
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
-import { Share2, Volume2, VolumeX, X } from "lucide-react";
+import { Camera, Share2, Volume2, VolumeX, X } from "lucide-react";
 import { VinylRecord } from "@/components/VinylRecord";
 import { WrappedSlideDecor } from "@/components/wrapped/WrappedSlideDecor";
 import { WrappedShareSheet } from "@/components/wrapped/WrappedShareSheet";
@@ -24,9 +24,12 @@ import { page } from "@/lib/site";
 import { getVinylMusicApi } from "@/lib/vinyl-music-bus";
 import {
   isWrappedAudioMuted,
+  nudgeWrappedMusic,
   playWrappedMotif,
   playWrappedWhoosh,
   setWrappedAudioMuted,
+  startWrappedMusic,
+  stopWrappedMusic,
   unlockWrappedAudio,
 } from "@/lib/wrappedAudio";
 import { moodForStoryKey, type WrappedMood } from "@/lib/wrappedMoods";
@@ -62,6 +65,8 @@ export function WrappedBoard() {
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState(1);
   const [shareOpen, setShareOpen] = useState(false);
+  /* null = riepilogo finale; altrimenti la schermata da salvare come immagine */
+  const [shareSlide, setShareSlide] = useState<{ card: StoryCard; index: number } | null>(null);
   const [immersive, setImmersive] = useState(false);
   const [launching, setLaunching] = useState(false);
   const [soundOn, setSoundOn] = useState(() => !isWrappedAudioMuted());
@@ -195,7 +200,10 @@ export function WrappedBoard() {
     siteMusicWasOn.current = Boolean(api?.on);
     if (api?.on) api.setPlaying(false);
     void unlockWrappedAudio().then(() => playWrappedWhoosh());
+    /* la base in sottofondo (di solito è già partita al clic su «Gira il vinile») */
+    startWrappedMusic();
     return () => {
+      stopWrappedMusic();
       if (siteMusicWasOn.current) getVinylMusicApi()?.setPlaying(true);
     };
   }, [immersive]);
@@ -220,10 +228,19 @@ export function WrappedBoard() {
 
   const openShare = useCallback(() => {
     if (!data) return;
+    setShareSlide(null);
     setShareOpen(true);
   }, [data]);
 
+  /* tasto in alto: sulla schermata finale il riepilogo, altrove la schermata che stai guardando */
+  const openShareHere = useCallback(() => {
+    if (!data || !field) return;
+    setShareSlide(field.key === "share" ? null : { card: field.card, index });
+    setShareOpen(true);
+  }, [data, field, index]);
+
   const onStagePointer = (e: MouseEvent<HTMLDivElement>) => {
+    nudgeWrappedMusic();
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     if (x < rect.width * 0.28) go(-1);
@@ -256,6 +273,9 @@ export function WrappedBoard() {
 
   const startWrapped = () => {
     if (launching || immersive) return;
+    /* dentro al clic: il browser lascia partire l'audio solo dopo un gesto */
+    void unlockWrappedAudio();
+    startWrappedMusic();
     if (reduce) {
       finishLaunch();
       return;
@@ -394,7 +414,7 @@ export function WrappedBoard() {
           <button type="button" onClick={toggleSound} className={iconBtn} style={{ background: `${ink}1a` }} aria-label={soundOn ? "Disattiva suoni" : "Attiva suoni"}>
             {soundOn ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
           </button>
-          <button type="button" onClick={openShare} className={iconBtn} style={{ background: `${ink}1a` }} aria-label="Condividi">
+          <button type="button" onClick={openShareHere} className={iconBtn} style={{ background: `${ink}1a` }} aria-label={field.key === "share" ? "Condividi" : "Salva questa schermata come immagine"}>
             <Share2 className="size-4" />
           </button>
           <button type="button" onClick={() => setImmersive(false)} className={iconBtn} style={{ background: `${ink}1a` }} aria-label="Chiudi">
@@ -437,14 +457,42 @@ export function WrappedBoard() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.6 }}
             transition={{ delay: 1.6 }}
-            className="pointer-events-none absolute inset-x-0 bottom-5 text-center text-xs font-semibold uppercase tracking-[0.2em]"
+            className="pointer-events-none absolute bottom-[max(1.6rem,calc(env(safe-area-inset-bottom)+0.6rem))] left-5 text-left text-xs font-semibold uppercase tracking-[0.2em] sm:inset-x-0 sm:bottom-5 sm:text-center"
           >
             Tocca per andare avanti →
           </motion.p>
         ) : null}
+        {field.key !== "share" ? (
+          <motion.button
+            key={`snap-${field.key}`}
+            type="button"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: reduce ? 0 : 0.9, duration: 0.4, ease }}
+            onClick={(e) => {
+              e.stopPropagation();
+              openShareHere();
+            }}
+            className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-xs font-bold uppercase tracking-[0.14em] backdrop-blur-md transition hover:scale-105 active:scale-[0.97] sm:right-6"
+            style={{ background: ink, color: field.mood.paper, boxShadow: `0 10px 34px -10px ${field.mood.accent}, 0 0 0 1px ${ink}33` }}
+            aria-label="Salva questa schermata come immagine"
+          >
+            <Camera className="size-4" aria-hidden />
+            {/* da telefono la parola corta, per non coprire «Tocca per andare avanti» */}
+            <span className="sm:hidden">Salva</span>
+            <span className="hidden sm:inline">Salva schermata</span>
+          </motion.button>
+        ) : null}
       </div>
 
-      {data ? <WrappedShareSheet open={shareOpen} data={data} onClose={() => setShareOpen(false)} /> : null}
+      {data ? <WrappedShareSheet
+          /* una finestra nuova per ogni schermata: niente immagini della scheda prima mentre prepara la nuova */
+          key={shareSlide ? `slide-${shareSlide.index}` : "recap"}
+          open={shareOpen}
+          data={data}
+          slide={shareSlide}
+          onClose={() => setShareOpen(false)}
+        /> : null}
     </div>
   );
 }
