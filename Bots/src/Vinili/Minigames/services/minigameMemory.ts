@@ -27,6 +27,29 @@ function shuffleMemoryEmojiRow(row?) {
   return { ...row, sequence: shuffleArray(row.sequence) };
 }
 
+/**
+ * Partita nuova: 4 emoji diverse prese a caso da tutto il mazzo.
+ * Il bot le mostra in un ordine; l'ordine giusto da scrivere è un ALTRO (segreto, sempre diverso da quello
+ * mostrato): bisogna ricordare le emoji e indovinare l'ordine. Con 4 emoji gli ordini possibili sono 23.
+ */
+function randomMemoryRound(bank?): { shown: string; answer: string } | null {
+  const pool = [
+    ...new Set(
+      (Array.isArray(bank) ? bank : [])
+        .flatMap((row?) => (Array.isArray(row?.sequence) ? row.sequence : []))
+        .map((x?) => String(x || "").trim())
+        .filter(Boolean),
+    ),
+  ];
+  if (pool.length < 4) return null;
+  const emojis = shuffleArray(pool).slice(0, 4);
+  const shown = shuffleArray(emojis);
+  let answer = shuffleArray(emojis);
+  for (let i = 0; i < 20 && answer.join(" ") === shown.join(" "); i += 1) answer = shuffleArray(emojis);
+  if (answer.join(" ") === shown.join(" ")) answer = [...shown.slice(1), shown[0]];
+  return { shown: shown.join(" "), answer: answer.join(" ") };
+}
+
 async function persistMemoryEmojiPromptState(client?, cfg?, game?, promptMessageId?) {
   if (!client || !cfg?.channelId || !game || !promptMessageId) return;
   game.promptMessageId = promptMessageId;
@@ -271,9 +294,11 @@ async function startMemoryEmojiGame(client?, cfg?, options?) {
   if (gameCfg === false) return false;
   if (options?.requiresEvent && (!gameCfg?.eventLive || !gameCfg?.unlocked)) return false;
 
-  const pick = pickQuestionAvoidRecent(channelId, type, options?.bank || [], displayMemorySequence, 20);
-  const sequence = displayMemorySequence(shuffleMemoryEmojiRow(pick));
-  const displaySequence = sequence;
+  /* emoji mostrate in un ordine, da scrivere in un altro ordine segreto (va indovinato) */
+  const round = randomMemoryRound(options?.bank || []);
+  const fallback = displayMemorySequence(shuffleMemoryEmojiRow(pickQuestionAvoidRecent(channelId, type, options?.bank || [], displayMemorySequence, 20)));
+  const sequence = round?.answer || fallback;
+  const displaySequence = round?.shown || fallback;
   const normalizedSequence = normalizeMemorySequence(sequence);
   if (!sequence || !normalizedSequence) return false;
 
@@ -304,8 +329,8 @@ async function startMemoryEmojiGame(client?, cfg?, options?) {
   }
   const displaySecs = Math.max(1, Math.round(displayMs / 1000));
   const startPrompt = sequenceImage
-    ? `Memorizza questa sequenza e riscrivila per ottenere **${rewardExp} exp**.\nLa sequenza sparirà tra **${displaySecs} secondi**.`
-    : `Memorizza questa sequenza e riscrivila per ottenere **${rewardExp} exp**.\n${displaySequence}\nLa sequenza sparirà tra **${displaySecs} secondi**.`;
+    ? `Memorizza queste emoji: l'ordine giusto è **un altro**, indovinalo per ottenere **${rewardExp} exp**.\nLa sequenza sparirà tra **${displaySecs} secondi**.`
+    : `Memorizza queste emoji: l'ordine giusto è **un altro**, indovinalo per ottenere **${rewardExp} exp**.\n${displaySequence}\nLa sequenza sparirà tra **${displaySecs} secondi**.`;
   const sequenceMessage = await sendMinigameMessage(
     channel,
     { embeds: [sequenceEmbed], files: sequenceFiles },

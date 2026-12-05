@@ -52,6 +52,14 @@ const TOT_STATE_SUFFIX = ":halloweenTrickOrTreat";
 async function saveActiveGame(client?, cfg?, payload?) {
   const channelId = cfg?.channelId;
   if (!channelId) return false;
+  /* impiccato / indovina il numero: modalità lenta 5 s sul canale per tutta la partita */
+  try {
+    const { applyMinigameSlowmode, SLOWMODE_TYPES } = require("./minigameCooldowns") as typeof import("./minigameCooldowns");
+    if (SLOWMODE_TYPES.has(String(payload?.type || ""))) {
+      const ch = await getChannelCached(client, channelId);
+      await applyMinigameSlowmode(ch, payload.type);
+    }
+  } catch (_) {}
   let guildId = cfg?.guildId || null;
   if (!guildId) {
     const channel = await getChannelCached(client, channelId);

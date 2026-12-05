@@ -614,6 +614,12 @@ async function bootstrapMinigameScheduler(client?) {
 
   const channelId = String(cfg?.channelId || "").trim();
   const hasLive = channelId ? activeGames.has(channelId) : false;
+  /* dopo un riavvio senza impiccato/numero in corso: via la modalità lenta rimasta da prima */
+  try {
+    const { releaseMinigameSlowmode, SLOWMODE_TYPES } = require("./minigameCooldowns") as typeof import("./minigameCooldowns");
+    const liveType = channelId ? String(activeGames.get(channelId)?.type || "") : "";
+    if (channelId && !SLOWMODE_TYPES.has(liveType)) void releaseMinigameSlowmode(client, channelId);
+  } catch (_) {}
   let catchUpStarted = false;
   if (!hasLive && channelId && cfg?.enabled) {
     let forceOnce = false;

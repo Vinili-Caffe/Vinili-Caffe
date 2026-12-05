@@ -349,7 +349,7 @@ function buildMemorySequenceEmbed(sequence?, rewardExp?, displayMs?, imageName =
     .setColor(MINIGAME_EMBED_COLOR)
     .setTitle(`Memoria ${E.VC_Exclamation}`)
     .setDescription([
-      `${E.VC_EXP} Memorizza la sequenza e riscrivila per ottenere **${rewardExp} exp**.`,
+      `${E.VC_EXP} Memorizza queste emoji: l'ordine giusto è **un altro**, indovinalo per ottenere **${rewardExp} exp**.`,
       "",
       `> ${E.VC_pixeltime} La sequenza sparirà tra **${seconds} secondi**.`,
       `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
@@ -369,8 +369,8 @@ function buildMemoryRecallEmbed(durationMs?, imageName = null, rewardExp = null)
   const exp = Math.max(0, Math.floor(Number(rewardExp) || 0));
   const lead =
     exp > 0
-      ? `${E.VC_EXP} Ora riscrivi la sequenza di emoji esatta per ottenere **${exp} exp**.`
-      : `${E.VC_EXP} Riscrivi la sequenza di emoji esatta per ottenere **${rewardExp} exp**.`;
+      ? `${E.VC_EXP} Ora scrivi le emoji che hai visto **nell'ordine giusto** (non è quello mostrato) per ottenere **${exp} exp**. Il numero sotto la tua risposta dice quante sono già al posto giusto.`
+      : `${E.VC_EXP} Scrivi le emoji che hai visto **nell'ordine giusto** (non è quello mostrato) per ottenere **${rewardExp} exp**.`;
   const embed = new EmbedBuilder()
     .setColor(MINIGAME_EMBED_COLOR)
     .setTitle(`Sequenza di emoji svanita ${E.VC_Exclamation}`)

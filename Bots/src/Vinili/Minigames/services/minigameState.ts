@@ -52,6 +52,11 @@ async function clearActiveGame(client?, cfg?, gameHint = null) {
   if (!channelId) return;
   activeGames.delete(channelId);
   blockMinigameRehydrate(channelId);
+  /* partita finita: se c'era la modalità lenta del minigioco, si rimette com'era */
+  try {
+    const { releaseMinigameSlowmode } = require("./minigameCooldowns") as typeof import("./minigameCooldowns");
+    void releaseMinigameSlowmode(client, channelId);
+  } catch (_) {}
   let guildId = cfg?.guildId || null;
   if (!guildId) {
     const channel = await getChannelCached(client, channelId);

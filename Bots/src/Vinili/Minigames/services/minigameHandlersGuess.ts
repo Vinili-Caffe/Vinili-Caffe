@@ -19,6 +19,20 @@ const {
 
 const MINIGAME_COOLDOWN_EMOJI = E.VC_Loading__969578;
 
+/** Quante emoji del tentativo sono al posto giusto (null se non usa esattamente le emoji della partita). */
+function memoryEmojiRightPlaces(content?, sequence?) {
+  const clean = (x?) => String(x || "").normalize("NFC").replace(/️/g, "");
+  const want = String(sequence || "").split(/\s+/).map(clean).filter(Boolean);
+  if (want.length < 2) return null;
+  const Seg = (Intl as any).Segmenter;
+  if (typeof Seg !== "function") return null;
+  const seg = new Seg("it", { granularity: "grapheme" });
+  const got = [...seg.segment(clean(content).replace(/[\s,;|`*_~>"'’·•]+/g, ""))].map((p: any) => p.segment);
+  if (got.length !== want.length) return null;
+  if ([...got].sort().join("|") !== [...want].sort().join("|")) return null;
+  return got.reduce((n, g, i) => n + (g === want[i] ? 1 : 0), 0);
+}
+
 async function handleGuessMessage(message?, client?, cfg?, game?, content?, contentForGuess?) {
   if (game.type === "guessNumber") {
     if (await rejectMinigameShotgunListingGuess(message, content, "multiline")) return false;
@@ -238,6 +252,11 @@ async function handleGuessMessage(message?, client?, cfg?, game?, content?, cont
     if (memoryEmojiMessageMatches(content, game.normalizedSequence)) {
       await handleMinigameWin(message, game, cfg);
       return true;
+    }
+    /* tentativo con le emoji giuste in un ordine sbagliato: numero di emoji già al posto giusto */
+    const posti = memoryEmojiRightPlaces(content, game.sequence);
+    if (posti != null) {
+      await message.react(["0️⃣", "1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣"][posti] || "❌").catch(() => {});
     }
     await reactMinigameWrongIfAttempt(message, content, game);
     return false;

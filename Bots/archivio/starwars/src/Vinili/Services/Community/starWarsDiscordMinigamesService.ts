@@ -4044,6 +4044,11 @@ function startStarWarsMinigamesLoop(client?) {
 
 async function handleStarWarsMessage(message?, client?) {
   if (!message?.guild || message.author?.bot) return false;
+  /* risposta sbagliata da poco: qualche secondo prima di riprovare (anche nei minigiochi speciali) */
+  try {
+    const { minigameWrongCooldownLeft } = require(__eventCoreVinili("Minigames/services/minigameCooldowns"));
+    if (minigameWrongCooldownLeft(message) > 0) return false;
+  } catch (_) {}
   if (await tryOrdine66Mention(message, client)) return true;
   if (await tryCacciatoreMention(message, client)) return true;
   if (await tryScovaMessage(message, client)) return true;

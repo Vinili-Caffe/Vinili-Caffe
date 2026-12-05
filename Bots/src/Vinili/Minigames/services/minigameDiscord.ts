@@ -413,6 +413,11 @@ async function reactMinigameWin(message?) {
 }
 
 async function reactMinigameWrongEmoji(message?, _game = null) {
+  /* risposta sbagliata: qualche secondo prima di poter riprovare */
+  try {
+    const { markMinigameWrongAnswer } = require("./minigameCooldowns") as typeof import("./minigameCooldowns");
+    markMinigameWrongAnswer(message, _game);
+  } catch (_) {}
   let reacted = false;
   try {
     await message.react(MINIGAME_WRONG_EMOJI);

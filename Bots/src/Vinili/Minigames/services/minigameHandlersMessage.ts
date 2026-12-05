@@ -134,6 +134,17 @@ async function handleMinigameMessage(message?, client?) {
 
   if (game._roundClosed || game._claiming || isMinigameChannelClosing(chId)) return true;
 
+  /* freni allo spam: dopo una risposta sbagliata qualche secondo di attesa; a impiccato e numero
+     una risposta ogni 5 secondi a testa (anche per chi salta la modalità lenta di Discord) */
+  {
+    const { minigameWrongCooldownLeft, isMinigameSlowAnswerBlocked } = require("./minigameCooldowns") as typeof import("./minigameCooldowns");
+    if (minigameWrongCooldownLeft(message) > 0 || isMinigameSlowAnswerBlocked(message, game)) {
+      const { E: EM } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
+      await message.react(EM.VC_Loading__969578).catch(() => null);
+      return true;
+    }
+  }
+
   const content = String(message.content || "").trim();
   const contentForGuess = normalizeUserAnswerText(content);
 
