@@ -15,6 +15,9 @@ const MENTION_MADE_MIN = 80;
 const GIF_MIN = 40;
 const CMD_MIN = 50;
 const EMOJI_MIN = 30;
+/** repost + quote (fatti o ricevuti) per avere la scheda Bacheca */
+const BOARD_MIN = 5;
+const BOARD_MIN_MONTH = 2;
 
 export type StoryCard = {
   key: string;
@@ -202,6 +205,39 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
         pctLine(a.minigameBetterThanPct) ||
         (a.bestStreak > 1 ? "I minigames ti conoscono per nome e per streak!" : undefined),
     });
+  }
+
+  /* —— BACHECA: repost e quote, fatti e ricevuti —— */
+  const reposts = a.repostsMade ?? 0;
+  const quotes = a.quotesMade ?? 0;
+  const made = reposts + quotes;
+  const repostedBy = a.repostedByOthers ?? 0;
+  const quotedBy = a.quotedByOthers ?? 0;
+  const got = repostedBy + quotedBy;
+  const boardMin = monthly ? BOARD_MIN_MONTH : BOARD_MIN;
+  if (made >= boardMin || got >= boardMin) {
+    const volte = (n: number) => (n === 1 ? "1 volta" : `${fmt(n)} volte`);
+    const madeLine = [reposts ? `${fmt(reposts)} repost` : "", quotes ? `${fmt(quotes)} quote` : ""].filter(Boolean).join(" e ");
+    const gotLine = [repostedBy ? `repostato ${volte(repostedBy)}` : "", quotedBy ? `quotato ${volte(quotedBy)}` : ""].filter(Boolean).join(" e ");
+    if (got > made) {
+      cards.push({
+        key: "board",
+        kicker: "Bacheca",
+        title: "Citazione vivente",
+        stat: `${fmt(got)} volte in bacheca`,
+        body: `Quello che scrivi finisce dritto in bacheca: gli altri ti hanno ${gotLine}. Dici cose che restano.`,
+        footnote: made > 0 ? `E tu ne hai messi ${fmt(made)} in bacheca.` : undefined,
+      });
+    } else {
+      cards.push({
+        key: "board",
+        kicker: "Bacheca",
+        title: "Archivista della chat",
+        stat: `${fmt(made)} repost e quote`,
+        body: `Niente ti sfugge: hai fatto ${madeLine}. Se una frase merita di restare, ci pensi tu.`,
+        footnote: got > 0 ? `Ti hanno ${gotLine}.` : undefined,
+      });
+    }
   }
 
   /* —— TI RENDE PARTICOLARE: una sola, priorità —— */

@@ -73,6 +73,11 @@ export type WrappedPayload = {
     rolePings?: number;
     commandsTotal?: number;
     topEmoji?: { key: string; name: string; count: number } | null;
+    /** bacheca nel periodo: repost e quote fatti, e quante volte gli altri hanno repostato/quotato te */
+    repostsMade?: number;
+    quotesMade?: number;
+    repostedByOthers?: number;
+    quotedByOthers?: number;
   };
   recent: {
     days: number;

@@ -4,6 +4,7 @@ const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 const { getUserRanks } = require("../../Level/services/expService") as typeof import("../../Level/services/expService");
 const { guildMemberDisplayAvatarUrlForSite, memberDisplayName } = require("../../../shared/discord/guildDiscordIdentity") as typeof import("../../../shared/discord/guildDiscordIdentity");
 const { animatedDiscordCdnAvatarUrl } = require("./siteLiveAvatars") as typeof import("./siteLiveAvatars");
+const { GuildRepost, GuildQuoteBoard } = require("../../Community/schemas/guildBoardPostSchema") as typeof import("../../Community/schemas/guildBoardPostSchema");
 
 const RECENT_DAYS = 90;
 const LEVEL_MILESTONES = [10, 20, 30, 50, 70, 100, 125, 150, 200];
@@ -57,6 +58,42 @@ function yearStartDayKey(year?) {
 /** Approx CET/CEST: 1 gen è sempre UTC+1 a Roma. */
 function yearStartMsRome(year?) {
   return Date.parse(`${yearStartDayKey(year)}T00:00:00+01:00`);
+}
+
+/** Mezzanotte (ora di Roma) del giorno «YYYY-MM-DD», in ms: +01:00 d'inverno, +02:00 d'estate. */
+function romeDayStartMs(dateKey?) {
+  const key = String(dateKey || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return NaN;
+  for (const off of ["+01:00", "+02:00"]) {
+    const ms = Date.parse(`${key}T00:00:00${off}`);
+    if (romeDayKey(new Date(ms)) === key && romeDayKey(new Date(ms - 1)) !== key) return ms;
+  }
+  return Date.parse(`${key}T00:00:00+01:00`);
+}
+
+/**
+ * Bacheca nel periodo: repost e quote fatti dall'utente, e quante volte gli altri hanno
+ * repostato i suoi messaggi o l'hanno quotato (quelli fatti su se stessi non contano).
+ * Contano solo i post ancora in bacheca: chi toglie un repost/quote cancella anche la riga.
+ */
+async function countBoardActivity(guildId?, userId?, fromKey?, toKey?) {
+  const start = romeDayStartMs(fromKey);
+  const end = romeDayStartMs(addDaysToKey(toKey, 1));
+  const createdAt = Number.isFinite(start) && Number.isFinite(end) ? { $gte: new Date(start), $lt: new Date(end) } : undefined;
+  const base = { guildId, ...(createdAt ? { createdAt } : {}) };
+  const count = (q?) => q.maxTimeMS(4000).catch(() => 0);
+  const [repostsMade, quotesMade, repostedByOthers, quotedByOthers] = await Promise.all([
+    count(GuildRepost.countDocuments({ ...base, reposterUserId: userId })),
+    count(GuildQuoteBoard.countDocuments({ ...base, creatorUserId: userId })),
+    count(GuildRepost.countDocuments({ ...base, sourceAuthorId: userId, reposterUserId: { $ne: userId } })),
+    count(GuildQuoteBoard.countDocuments({ ...base, quotedUserId: userId, creatorUserId: { $ne: userId } })),
+  ]);
+  return {
+    repostsMade: nInt(repostsMade),
+    quotesMade: nInt(quotesMade),
+    repostedByOthers: nInt(repostedByOthers),
+    quotedByOthers: nInt(quotedByOthers),
+  };
 }
 
 function nInt(v?) {
@@ -718,7 +755,7 @@ async function getSiteWrapped(client?, payload?) {
   const nightMessages = nInt(hourSummary.nightMessages);
   const guild = client?.guilds?.cache?.get?.(guildId) || null;
   const channelBag = windowStats.messages > 0 || windowStats.voiceSeconds > 0 ? windowStats : recent;
-  const [messagesHigher, voiceHigher, minigameHigher, topText, topVoice] = await Promise.all([
+  const [messagesHigher, voiceHigher, minigameHigher, topText, topVoice, board] = await Promise.all([
     ActivityUserProfile.countDocuments({
       guildId,
       "profile.totals.messagesTotal": { $gt: messagesLifetime },
@@ -733,6 +770,7 @@ async function getSiteWrapped(client?, payload?) {
     }).catch(() => 0),
     labelTopChannels(guild, topFromMap(channelBag.textChannels, 3), "count"),
     labelTopChannels(guild, topFromMap(channelBag.voiceChannels, 3), "seconds"),
+    countBoardActivity(guildId, userId, windowFrom, windowTo),
   ]);
 
   const voteLeaf = exp?.bumpVoteRewards?.discadia_vote || {};
@@ -879,6 +917,11 @@ async function getSiteWrapped(client?, payload?) {
       rolePings: nInt(totals.rolePings),
       commandsTotal: nInt(totals.commandsTotal),
       topEmoji,
+      /* bacheca nel periodo: repost e quote fatti e ricevuti */
+      repostsMade: board.repostsMade,
+      quotesMade: board.quotesMade,
+      repostedByOthers: board.repostedByOthers,
+      quotedByOthers: board.quotedByOthers,
     },
     recent: {
       days: recentDays,

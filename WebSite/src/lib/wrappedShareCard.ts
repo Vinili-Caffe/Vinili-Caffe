@@ -755,18 +755,20 @@ async function makeSlideCard(
     if (card.footnote) {
       const fs = Math.round(22 * k);
       ctx.font = `700 ${fs}px ${FONT_BODY}`;
-      const text = fit(ctx, card.footnote, innerW - fs * 2);
-      const pw = ctx.measureText(text).width + fs * 2;
-      const ph = Math.round(fs * 2.2);
+      /* se non sta su una riga va a capo (al massimo due) */
+      const lines = wrapLines(ctx, card.footnote, innerW - fs * 2, 2);
+      const lh = Math.round(fs * 1.3);
+      const pw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + fs * 2;
+      const ph = Math.round(fs * 0.9 + lh * lines.length);
       const top = h + Math.round(26 * k);
       ops.push((dy) => {
         ctx.font = `700 ${fs}px ${FONT_BODY}`;
-        roundRect(ctx, cx + ip, dy + top, pw, ph, ph / 2);
+        roundRect(ctx, cx + ip, dy + top, pw, ph, Math.min(ph / 2, fs * 1.1));
         ctx.fillStyle = ink;
         ctx.fill();
         ctx.fillStyle = paper;
         ctx.textBaseline = "middle";
-        ctx.fillText(text, cx + ip + fs, dy + top + ph / 2 + 1);
+        lines.forEach((ln, i) => ctx.fillText(ln, cx + ip + fs, dy + top + fs * 0.45 + lh * i + lh / 2 + 1));
         ctx.textBaseline = "alphabetic";
       });
       h = top + ph;

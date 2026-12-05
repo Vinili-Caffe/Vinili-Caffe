@@ -8,6 +8,7 @@ export type WrappedMoodId =
   | "support"
   | "boost"
   | "games"
+  | "board"
   | "particular"
   | "role"
   | "share"
@@ -115,6 +116,18 @@ const MOODS: Record<WrappedMoodId, WrappedMood> = {
     particle: "note",
     motif: [392, 494, 587, 494],
     motifKind: "arpeggio",
+  },
+  board: {
+    id: "board",
+    paper: "#e8b4a6",
+    ink: "#3a1410",
+    mark: "#8c2f1f",
+    bg: "radial-gradient(100% 85% at 25% 15%, #4a2420 0%, #1e100e 50%, #0a0605 100%)",
+    glow: "rgba(240,160,140,0.3)",
+    accent: "#f4b8a4",
+    particle: "spark",
+    motif: [330, 415, 494, 659],
+    motifKind: "twinkle",
   },
   particular: {
     id: "particular",
