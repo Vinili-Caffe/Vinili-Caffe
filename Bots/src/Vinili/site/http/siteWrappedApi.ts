@@ -4,7 +4,7 @@ const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 const { getUserRanks } = require("../../Level/services/expService") as typeof import("../../Level/services/expService");
 const { guildMemberDisplayAvatarUrlForSite, memberDisplayName } = require("../../../shared/discord/guildDiscordIdentity") as typeof import("../../../shared/discord/guildDiscordIdentity");
 const { animatedDiscordCdnAvatarUrl } = require("./siteLiveAvatars") as typeof import("./siteLiveAvatars");
-const { GuildRepost, GuildQuoteBoard } = require("../../Community/schemas/guildBoardPostSchema") as typeof import("../../Community/schemas/guildBoardPostSchema");
+const { GuildRepost, GuildQuoteBoard, GuildSkullPost } = require("../../Community/schemas/guildBoardPostSchema") as typeof import("../../Community/schemas/guildBoardPostSchema");
 
 const RECENT_DAYS = 90;
 const LEVEL_MILESTONES = [10, 20, 30, 50, 70, 100, 125, 150, 200];
@@ -94,6 +94,45 @@ async function countBoardActivity(guildId?, userId?, fromKey?, toKey?) {
     repostedByOthers: nInt(repostedByOthers),
     quotedByOthers: nInt(quotedByOthers),
   };
+}
+
+/** testo del messaggio pulito per il sito: niente menzioni, emoji personalizzate e link, al massimo 140 caratteri */
+function plainSnippet(raw?) {
+  const t = String(raw || "")
+    .replace(/<a?:([A-Za-z0-9_~]{1,64}):\d{15,22}>/g, ":$1:")
+    .replace(/<[@#][!&]?\d{15,22}>/g, "")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return t.length > 140 ? `${t.slice(0, 139).trimEnd()}…` : t;
+}
+
+/**
+ * Teschi 💀 nel periodo: quanti tuoi messaggi sono finiti in bacheca col 💀, quanti teschi in tutto
+ * e quello che ne ha presi di più (testo, se c'è).
+ */
+async function countSkulls(guildId?, userId?, fromKey?, toKey?) {
+  const start = romeDayStartMs(fromKey);
+  const end = romeDayStartMs(addDaysToKey(toKey, 1));
+  const match: Record<string, any> = { guildId, sourceAuthorId: userId };
+  if (Number.isFinite(start) && Number.isFinite(end)) match.createdAt = { $gte: new Date(start), $lt: new Date(end) };
+  try {
+    const [agg, top] = await Promise.all([
+      GuildSkullPost.aggregate([{ $match: match }, { $group: { _id: null, posts: { $sum: 1 }, skulls: { $sum: { $ifNull: ["$skullCount", 1] } } } }])
+        .option({ maxTimeMS: 4000 })
+        .catch(() => []),
+      GuildSkullPost.findOne(match).sort({ skullCount: -1, createdAt: 1 }).select("skullCount content").maxTimeMS(4000).lean().catch(() => null),
+    ]);
+    const row = (agg as any[])?.[0] || {};
+    const posts = nInt(row.posts);
+    return {
+      skullPosts: posts,
+      skullTotal: Math.max(posts, nInt(row.skulls)),
+      skullTop: posts && top ? { count: Math.max(1, nInt((top as any).skullCount)), text: plainSnippet((top as any).content) } : null,
+    };
+  } catch {
+    return { skullPosts: 0, skullTotal: 0, skullTop: null };
+  }
 }
 
 function nInt(v?) {
@@ -188,6 +227,8 @@ function summarizeRecentDaily(daily?, fromKey?, toKey?) {
   const textChannels: Record<string, any> = {};
   const voiceChannels: Record<string, any> = {};
   let peak = null;
+  /* il giorno con più messaggi (senza contare la vocale): per la scheda «giorno record» */
+  let peakText = null;
   for (const [dateKey, row] of Object.entries(bag)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) continue;
     if (from && dateKey < from) continue;
@@ -202,12 +243,13 @@ function summarizeRecentDaily(daily?, fromKey?, toKey?) {
     if (!peak || score > peak.score) {
       peak = { dateKey, messages: text, voiceSeconds: voice, score };
     }
+    if (text > 0 && (!peakText || text > peakText.messages)) peakText = { dateKey, messages: text };
     const tc = row?.textChannels && typeof row.textChannels === "object" ? row.textChannels : {};
     const vc = row?.voiceChannels && typeof row.voiceChannels === "object" ? row.voiceChannels : {};
     for (const [cid, n] of Object.entries(tc)) textChannels[cid] = nInt(textChannels[cid]) + nInt(n);
     for (const [cid, n] of Object.entries(vc)) voiceChannels[cid] = nInt(voiceChannels[cid]) + nInt(n);
   }
-  return { messages, voiceSeconds, activeDays, textChannels, voiceChannels, peak };
+  return { messages, voiceSeconds, activeDays, textChannels, voiceChannels, peak, peakText };
 }
 
 function summarizeHourlyOwl(hourly?, fromDayKey = null, toDayKey = null) {
@@ -240,6 +282,16 @@ function summarizeHourlyOwl(hourly?, fromDayKey = null, toDayKey = null) {
   if (bestVal <= 0) {
     return { owl: null, nightMessages };
   }
+  /* quanto pesa ogni fascia del giorno (percentuali intere) */
+  const sumH = (a?, b?) => byHour.slice(a, b).reduce((x?, y?) => x + y, 0);
+  const bandRaw = { mattina: sumH(5, 12), pomeriggio: sumH(12, 18), sera: sumH(18, 22), notte: sumH(22, 24) + sumH(0, 5) };
+  const bandTot = Math.max(1, bandRaw.mattina + bandRaw.pomeriggio + bandRaw.sera + bandRaw.notte);
+  const bands = {
+    mattina: Math.round((bandRaw.mattina / bandTot) * 100),
+    pomeriggio: Math.round((bandRaw.pomeriggio / bandTot) * 100),
+    sera: Math.round((bandRaw.sera / bandTot) * 100),
+    notte: Math.round((bandRaw.notte / bandTot) * 100),
+  };
   let vibe = "pomeriggio";
   if (bestHour >= 5 && bestHour < 12) vibe = "mattina";
   else if (bestHour >= 12 && bestHour < 18) vibe = "pomeriggio";
@@ -251,6 +303,7 @@ function summarizeHourlyOwl(hourly?, fromDayKey = null, toDayKey = null) {
       label: `${String(bestHour).padStart(2, "0")}:00`,
       vibe,
       score: bestVal,
+      bands,
     },
     nightMessages,
   };
@@ -755,7 +808,7 @@ async function getSiteWrapped(client?, payload?) {
   const nightMessages = nInt(hourSummary.nightMessages);
   const guild = client?.guilds?.cache?.get?.(guildId) || null;
   const channelBag = windowStats.messages > 0 || windowStats.voiceSeconds > 0 ? windowStats : recent;
-  const [messagesHigher, voiceHigher, minigameHigher, topText, topVoice, board] = await Promise.all([
+  const [messagesHigher, voiceHigher, minigameHigher, topText, topVoice, board, skulls] = await Promise.all([
     ActivityUserProfile.countDocuments({
       guildId,
       "profile.totals.messagesTotal": { $gt: messagesLifetime },
@@ -771,6 +824,7 @@ async function getSiteWrapped(client?, payload?) {
     labelTopChannels(guild, topFromMap(channelBag.textChannels, 3), "count"),
     labelTopChannels(guild, topFromMap(channelBag.voiceChannels, 3), "seconds"),
     countBoardActivity(guildId, userId, windowFrom, windowTo),
+    countSkulls(guildId, userId, windowFrom, windowTo),
   ]);
 
   const voteLeaf = exp?.bumpVoteRewards?.discadia_vote || {};
@@ -922,6 +976,14 @@ async function getSiteWrapped(client?, payload?) {
       quotesMade: board.quotesMade,
       repostedByOthers: board.repostedByOthers,
       quotedByOthers: board.quotedByOthers,
+      /* teschi 💀 nel periodo */
+      skullPosts: skulls.skullPosts,
+      skullTotal: skulls.skullTotal,
+      skullTop: skulls.skullTop,
+      /* il giorno con più messaggi del periodo (non degli ultimi 90 giorni) */
+      peakDay: windowStats.peakText
+        ? { dateKey: windowStats.peakText.dateKey, label: formatDayLabel(windowStats.peakText.dateKey), messages: windowStats.peakText.messages }
+        : null,
     },
     recent: {
       days: recentDays,

@@ -33,6 +33,7 @@ import {
   unlockWrappedAudio,
 } from "@/lib/wrappedAudio";
 import { moodForStoryKey, type WrappedMood } from "@/lib/wrappedMoods";
+import { entranceFor } from "@/lib/wrappedEntrances";
 import { isWrappedSeason, isWrappedYearlySeason } from "@/lib/site-effects";
 import { loadStaffAccess } from "@/lib/staff";
 import {
@@ -429,10 +430,12 @@ export function WrappedBoard() {
             <motion.div
               key={field.key}
               custom={dir}
-              initial={reduce ? { opacity: 0 } : { opacity: 0, x: dir * 40 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, x: dir * -30 }}
-              transition={{ duration: reduce ? 0.15 : 0.4, ease }}
+              /* ogni schermata entra a modo suo (wrappedEntrances) */
+              initial={entranceFor(field.key, reduce).initial}
+              animate={entranceFor(field.key, reduce).animate}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, x: dir * -30, transition: { duration: 0.25, ease } }}
+              transition={entranceFor(field.key, reduce).transition}
+              style={{ transformPerspective: 1100 }}
               className={cn("mx-auto w-full max-w-4xl", field.key === "share" && "my-auto text-center")}
             >
               {field.key === "share" ? (

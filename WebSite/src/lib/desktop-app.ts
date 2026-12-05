@@ -124,3 +124,56 @@ export function desktopWindowAway(): boolean {
   if (!isDesktopApp() || typeof document === "undefined") return false;
   return document.hidden || !document.hasFocus();
 }
+
+type SavePickerWindow = Window & {
+  showSaveFilePicker?: (opts: {
+    suggestedName?: string;
+    types?: { description?: string; accept: Record<string, string[]> }[];
+  }) => Promise<{ createWritable: () => Promise<{ write: (data: Blob) => Promise<void>; close: () => Promise<void> }> }>;
+};
+
+/**
+ * Nell'app per computer i download «classici» (link blob: con download) non partono: l'app li tratta
+ * come link esterni. Qui il file si salva con la finestra «Salva con nome» di Windows; se non c'è,
+ * l'immagine va negli appunti. Fuori dall'app non fa niente («unsupported»).
+ */
+export async function desktopSaveFile(blob: Blob, fileName: string): Promise<"saved" | "aborted" | "copied" | "unsupported"> {
+  if (!isDesktopApp() || typeof window === "undefined") return "unsupported";
+  const w = window as SavePickerWindow;
+  if (typeof w.showSaveFilePicker === "function") {
+    try {
+      const ext = (fileName.match(/\.[a-z0-9]+$/i)?.[0] || ".jpg").toLowerCase();
+      const handle = await w.showSaveFilePicker({
+        suggestedName: fileName,
+        types: [{ description: "Immagine", accept: { [blob.type || "image/jpeg"]: [ext] } }],
+      });
+      const out = await handle.createWritable();
+      await out.write(blob);
+      await out.close();
+      return "saved";
+    } catch (err) {
+      if ((err as { name?: string })?.name === "AbortError") return "aborted";
+      /* finestra non disponibile: si prova con gli appunti */
+    }
+  }
+  try {
+    if (blob.type.startsWith("image/") && typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+      /* negli appunti le immagini vanno in PNG */
+      const png = blob.type === "image/png" ? blob : await toPng(blob);
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      return "copied";
+    }
+  } catch {
+    /* niente */
+  }
+  return "unsupported";
+}
+
+async function toPng(blob: Blob): Promise<Blob> {
+  const bmp = await createImageBitmap(blob);
+  const c = document.createElement("canvas");
+  c.width = bmp.width;
+  c.height = bmp.height;
+  c.getContext("2d")?.drawImage(bmp, 0, 0);
+  return new Promise((ok, ko) => c.toBlob((b) => (b ? ok(b) : ko(new Error("png"))), "image/png"));
+}

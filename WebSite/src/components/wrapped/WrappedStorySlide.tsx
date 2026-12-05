@@ -8,6 +8,7 @@ import { VinylRecord } from "@/components/VinylRecord";
 import type { WrappedPayload } from "@/lib/wrapped";
 import type { WrappedMood } from "@/lib/wrappedMoods";
 import type { StoryCard } from "@/lib/wrappedStories";
+import { statEntranceFor } from "@/lib/wrappedEntrances";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -18,9 +19,12 @@ function splitStat(stat?: string) {
     .trim()
     .match(/^([\d.,]+)\s*(.*)$/);
   if (!m) return null;
+  /* «41% di sera»: il % resta attaccato al numero */
+  const pct = (m[2] || "").startsWith("%");
+  const rest = pct ? m[2]!.slice(1).trim() : m[2] || "";
   /* «h» e «min» per esteso: sotto un numero enorme si leggono meglio */
-  const unit = m[2] === "h" ? "ore" : m[2] === "min" ? "minuti" : m[2] || "";
-  return { num: m[1]!, unit };
+  const unit = rest === "h" ? "ore" : rest === "min" ? "minuti" : rest;
+  return { num: m[1]!, unit, suffix: pct ? "%" : "" };
 }
 
 /** Intero da stringa it-IT («1.272.342» / «112.103» / «155» / «12,5»). */
@@ -226,13 +230,14 @@ export function WrappedStorySlide({ card, mood, data }: { card: StoryCard; mood:
       {stat ? (
         <>
           <motion.p
-            initial={reduce ? false : { opacity: 0, y: 40, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+            initial={reduce ? false : statEntranceFor(card.key)}
+            animate={{ opacity: 1, x: 0, y: 0, scale: 1, rotate: 0, rotateX: 0, skewX: 0, filter: "blur(0px)" }}
+            style={{ color: mood.ink, transformPerspective: 900 }}
             transition={{ delay: 0.1, duration: 0.7, ease }}
             className="mt-4 font-display text-[clamp(5rem,26vw,13rem)] font-semibold leading-[0.82] tracking-tight lining-nums"
-            style={{ color: mood.ink }}
           >
             <CountUp key={stat.num} value={stat.num} />
+            {stat.suffix}
           </motion.p>
           {stat.unit ? (
             <motion.p

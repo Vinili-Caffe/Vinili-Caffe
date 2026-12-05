@@ -312,14 +312,16 @@ mod win {
     }
 
     fn jump_list() -> windows::core::Result<()> {
-        let exe = std::env::current_exe().map_err(|_| windows::core::Error::empty())?;
-        let exe = HSTRING::from(exe.as_os_str());
+        let exe_path = std::env::current_exe().map_err(|_| windows::core::Error::empty())?;
+        let exe = HSTRING::from(exe_path.as_os_str());
+        /* le icone delle voci stanno accanto all'eseguibile (installabile e Store), nella cartella icone-barra */
+        let cartella_icone = exe_path.parent().map(|d| d.join("icone-barra"));
         /* solo pagine aperte a tutti: il menu si vede anche senza accesso e ad app chiusa */
-        let voci: [(&str, &str); 4] = [
-            ("Giochi del giorno", "viniliecaffe://quiz/"),
-            ("Classifiche", "viniliecaffe://classifiche/"),
-            ("Il mio profilo", "viniliecaffe://profilo/"),
-            ("Notifiche", "viniliecaffe://notifications/"),
+        let voci: [(&str, &str, &str); 4] = [
+            ("Giochi del giorno", "viniliecaffe://quiz/", "giochi.ico"),
+            ("Classifiche", "viniliecaffe://classifiche/", "classifiche.ico"),
+            ("Il mio profilo", "viniliecaffe://profilo/", "profilo.ico"),
+            ("Notifiche", "viniliecaffe://notifications/", "notifiche.ico"),
         ];
         unsafe {
             let lista: ICustomDestinationList =
@@ -328,11 +330,15 @@ mod win {
             let _tolti: IObjectArray = lista.BeginList(&mut min)?;
             let insieme: IObjectCollection =
                 CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
-            for (titolo, arg) in voci {
+            for (titolo, arg, icona) in voci {
                 let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
                 link.SetPath(&exe)?;
                 link.SetArguments(&HSTRING::from(arg))?;
-                link.SetIconLocation(&exe, 0)?;
+                /* l'icona della voce (dado, coppa, persona, campanella); se il file manca, quella dell'app */
+                match cartella_icone.as_ref().map(|d| d.join(icona)).filter(|f| f.is_file()) {
+                    Some(f) => link.SetIconLocation(&HSTRING::from(f.as_os_str()), 0)?,
+                    None => link.SetIconLocation(&exe, 0)?,
+                }
                 link.SetDescription(&HSTRING::from(titolo))?;
                 let ps: IPropertyStore = link.cast()?;
                 ps.SetValue(&PKEY_Title, &PROPVARIANT::from(titolo))?;

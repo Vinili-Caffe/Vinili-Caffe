@@ -773,6 +773,11 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
             if is_inside(u) {
                 return true;
             }
+            /* file creati dalla pagina (immagini del Rewind, esportazioni): sono download, restano qui
+               e li salva l'app; prima finivano al browser, che non li apre, e non si scaricava niente */
+            if u.scheme() == "blob" || u.scheme() == "data" {
+                return true;
+            }
             /* tutto il resto (YouTube, Twitch, social…) nel browser */
             let _ = handle.opener().open_url(u.as_str(), None::<&str>);
             false

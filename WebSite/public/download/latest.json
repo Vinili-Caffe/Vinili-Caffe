@@ -1,11 +1,11 @@
 {
-  "version": "0.5.2",
-  "notes": "Il menu vicino all'orologio si chiude quando la barra delle applicazioni si nasconde o clicchi fuori, e non resta più bloccato sullo schermo",
-  "pub_date": "2026-12-04T23:54:50.251Z",
+  "version": "0.5.3",
+  "notes": "Le immagini del Rewind si salvano anche dall'app; menu del tasto destro su misura senza «Salva con nome»; icone nuove nel menu della barra delle applicazioni",
+  "pub_date": "2026-12-05T01:35:42.317Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUWJabDV1aGRveko0MHduK1ZyODFvZGhibUFvVkJMS2o3TmVhcXhrSmE1bFNLU0toWUwzVkJtLzZUNHRaYi9HaVhiOW5vZ1VkUkgrUG9kMzh6M0dZcWdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDI4MzgxCWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuNS4yX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjUuMgpSMVdaVW5iQzQwZFJnTjV2K3lzb1U2bEdBYTZuZ3EvRWNnRFZTazAzVzVGUHB0MFFkM2lzUm5jQ3pMTTdQbGF5YWhtWGxIeW1qQ3h2NDZYblhXODZEUT09Cg==",
-      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.5.2_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUVZUb0R0VkFmTE90bk1WYytabFVZRHV6ZnNSZlJ6WDJYZ1RGcFZRZHEya3QvajJ6aFcwWG5FVzBqSE1ZSnRJbDg1SGsveDZPVGU5eFlSYU9Nd0Y1THdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDM0NTI0CWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuNS4zX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjUuMwpuQ1NJTGdqRlRmTW1YdDg3bmlNWUNraDZnT2pWV1JNTllqUDZ0a1hUZVBqMGJJMExYRkdBUWEreGc3OVAxNk1LaVp0NmJ1N3dlWVFxVS9OWmhYd1dEZz09Cg==",
+      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.5.3_x64-setup.exe"
     }
   }
 }

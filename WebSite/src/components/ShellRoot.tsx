@@ -40,6 +40,7 @@ const PwaShellHealth = dynamic(() => import("./effects/PwaShellHealth").then((m)
 const VinylMusicRoot = dynamic(() => import("./vinyl/VinylMusicRoot").then((m) => m.VinylMusicRoot), { ssr: false });
 const ItsTimeIntro = dynamic(() => import("./effects/ItsTimeIntro").then((m) => m.ItsTimeIntro), { ssr: false });
 const EventoMusic = dynamic(() => import("./evento/EventoMusic").then((m) => m.EventoMusic), { ssr: false });
+const DesktopContextMenu = dynamic(() => import("./effects/DesktopContextMenu").then((m) => m.DesktopContextMenu), { ssr: false });
 const OfflineQueueBoot = dynamic(() => import("./effects/OfflineQueueBoot").then((m) => m.OfflineQueueBoot), { ssr: false });
 
 export type SiteShellChrome = "site" | "evento" | "app" | "activity";
@@ -147,6 +148,8 @@ export function ShellRoot({ children }: { children: ReactNode }) {
                     {!activity ? <CommandPalette /> : null}
                     {/* app del Microsoft Store non aggiornata: avviso fisso finché non aggiorni */}
                     {!activity ? <DesktopUpdateBar /> : null}
+                    {/* app per computer: tasto destro su misura (niente «Salva con nome»), Ctrl+S bloccato */}
+                    {!activity ? <DesktopContextMenu /> : null}
                   </EventoChromeProvider>
                 ) : null}
               </ViewAsProvider>

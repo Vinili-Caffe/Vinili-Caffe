@@ -18,6 +18,25 @@ const EMOJI_MIN = 30;
 /** repost + quote (fatti o ricevuti) per avere la scheda Bacheca */
 const BOARD_MIN = 5;
 const BOARD_MIN_MONTH = 2;
+/** giorno record: messaggi minimi in quel giorno */
+const PEAK_MIN = 30;
+const PEAK_MIN_MONTH = 15;
+/** seconda casa: messaggi minimi nel canale */
+const CHANNEL_MIN = 50;
+const CHANNEL_MIN_MONTH = 15;
+/** teschi: messaggi finiti in bacheca col 💀 */
+const SKULL_MIN = 2;
+const SKULL_MIN_MONTH = 1;
+
+const cap = (t: string) => (t ? t[0]!.toUpperCase() + t.slice(1) : t);
+
+/** soprannome e fascia per l'ora in cui sei più attivo */
+const OWL_STYLE: Record<string, { title: string; band: string; line: string }> = {
+  mattina: { title: "Caffè delle sette", band: "di mattina", line: "Arrivi quando la moka è ancora calda." },
+  pomeriggio: { title: "Pausa caffè perenne", band: "di pomeriggio", line: "Il tuo momento è dopo pranzo, quando il lavoro può aspettare." },
+  sera: { title: "Aperitivo lungo", band: "di sera", line: "Ti fai vivo quando la giornata è finita e si chiacchiera meglio." },
+  notte: { title: "Nottambulo", band: "di notte", line: "Quando gli altri dormono, tu sei ancora al bancone." },
+};
 
 export type StoryCard = {
   key: string;
@@ -99,6 +118,35 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
     });
   }
 
+  /* —— GIORNO RECORD —— */
+  const peak = a.peakDay;
+  if (peak && peak.messages >= (monthly ? PEAK_MIN_MONTH : PEAK_MIN)) {
+    cards.push({
+      key: "peak",
+      kicker: "Il tuo giorno record",
+      title: cap(peak.label),
+      stat: `${fmt(peak.messages)} messaggi`,
+      body: monthly
+        ? `Quel giorno hai scritto ${fmt(peak.messages)} messaggi, più che in qualsiasi altro giorno del mese. Cos'era successo?`
+        : `Quel giorno hai scritto ${fmt(peak.messages)} messaggi, il tuo massimo dell'anno. Cos'era successo?`,
+    });
+  }
+
+  /* —— SECONDA CASA: il canale di testo dove scrivi di più —— */
+  const topText = r.topTextChannels?.[0];
+  const topTextCount = topText?.count ?? 0;
+  if (topText?.resolved && topText.name && topTextCount >= (monthly ? CHANNEL_MIN_MONTH : CHANNEL_MIN)) {
+    const share = msg > 0 ? Math.round((topTextCount / msg) * 100) : 0;
+    cards.push({
+      key: "channel",
+      kicker: "La tua seconda casa",
+      title: topText.name,
+      stat: `${fmt(topTextCount)} messaggi`,
+      body: `È qui che hai scritto di più: ${fmt(topTextCount)} messaggi in ${topText.name}. Ormai hai le chiavi.`,
+      footnote: share >= 5 && share <= 100 ? `Il ${share}% di tutto quello che hai scritto.` : undefined,
+    });
+  }
+
   const voiceH = a.voiceTotalSeconds / 3600;
   const homeVc = voiceHomeLabel(data);
   if (a.voiceTotalSeconds <= 0) {
@@ -143,6 +191,21 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
         : `Hai passato ${hours(a.voiceTotalSeconds)} in call. Né fantasma né inquilino fisso.`,
       footnote: pctLine(a.voiceBetterThanPct),
       stat: hours(a.voiceTotalSeconds),
+    });
+  }
+
+  /* —— DI GIORNO O DI NOTTE —— */
+  const owl = r.owl;
+  const owlStyle = owl ? OWL_STYLE[owl.vibe] : undefined;
+  const owlPct = owl?.bands ? owl.bands[owl.vibe as keyof typeof owl.bands] ?? 0 : 0;
+  const owlShown = Boolean(owl && owlStyle && owlPct > 0);
+  if (owl && owlStyle && owlPct > 0) {
+    cards.push({
+      key: "owl",
+      kicker: "Di giorno o di notte",
+      title: owlStyle.title,
+      stat: `${owlPct}% ${owlStyle.band}`,
+      body: `${owlStyle.line} La tua ora preferita sono le ${owl.label}.`,
     });
   }
 
@@ -240,6 +303,25 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
     }
   }
 
+  /* —— TESCHI 💀 —— */
+  const skullPosts = a.skullPosts ?? 0;
+  const skullTotal = a.skullTotal ?? 0;
+  if (skullPosts >= (monthly ? SKULL_MIN_MONTH : SKULL_MIN)) {
+    const top = a.skullTop;
+    const quote = top?.text ? (top.text.length > 90 ? `${top.text.slice(0, 89).trimEnd()}…` : top.text) : "";
+    cards.push({
+      key: "skull",
+      kicker: "Teschi",
+      title: "Fai ridere, ammettilo",
+      stat: `${fmt(skullTotal)} teschi`,
+      body:
+        skullPosts === 1
+          ? `Un tuo messaggio è finito in bacheca col 💀, con ${fmt(skullTotal)} teschi.`
+          : `${fmt(skullPosts)} tuoi messaggi sono finiti in bacheca col 💀, per un totale di ${fmt(skullTotal)} teschi.`,
+      footnote: quote && skullPosts > 1 ? `Il più votato (${fmt(top!.count)} 💀): «${quote}»` : quote ? `«${quote}»` : undefined,
+    });
+  }
+
   /* —— TI RENDE PARTICOLARE: una sola, priorità —— */
   const night = a.nightMessages ?? r.nightMessages ?? 0;
   const mentionsRecv = a.mentionsReceived ?? 0;
@@ -250,7 +332,8 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
   type Particular = { score: number; card: StoryCard };
   const candidates: Particular[] = [];
 
-  if (night >= NIGHT_MSG_MIN) {
+  /* se la scheda «di giorno o di notte» dice già notte, non si ripete */
+  if (night >= NIGHT_MSG_MIN && !(owlShown && owl?.vibe === "notte")) {
     candidates.push({
       score: night,
       card: {

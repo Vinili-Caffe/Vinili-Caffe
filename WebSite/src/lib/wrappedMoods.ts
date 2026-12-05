@@ -9,6 +9,10 @@ export type WrappedMoodId =
   | "boost"
   | "games"
   | "board"
+  | "peak"
+  | "channel"
+  | "owl"
+  | "skull"
   | "particular"
   | "role"
   | "share"
@@ -128,6 +132,54 @@ const MOODS: Record<WrappedMoodId, WrappedMood> = {
     particle: "spark",
     motif: [330, 415, 494, 659],
     motifKind: "twinkle",
+  },
+  peak: {
+    id: "peak",
+    paper: "#2d55a8",
+    ink: "#eef3ff",
+    mark: "#ffd36b",
+    bg: "radial-gradient(100% 85% at 70% 15%, #1c2c55 0%, #0f1426 50%, #06080f 100%)",
+    glow: "rgba(140,170,255,0.3)",
+    accent: "#9cb8ff",
+    particle: "spark",
+    motif: [262, 330, 392, 523],
+    motifKind: "rise",
+  },
+  channel: {
+    id: "channel",
+    paper: "#bfe3cf",
+    ink: "#0f2e22",
+    mark: "#2f7a55",
+    bg: "radial-gradient(100% 85% at 30% 20%, #1d3a2c 0%, #0f1c16 50%, #060a08 100%)",
+    glow: "rgba(150,230,190,0.28)",
+    accent: "#9fe0bd",
+    particle: "wave",
+    motif: [294, 370, 440],
+    motifKind: "chord",
+  },
+  owl: {
+    id: "owl",
+    paper: "#3b2a1e",
+    ink: "#f7e7c6",
+    mark: "#f0a64a",
+    bg: "radial-gradient(100% 85% at 60% 10%, #3a2616 0%, #1a110b 50%, #090604 100%)",
+    glow: "rgba(240,166,74,0.3)",
+    accent: "#f0a64a",
+    particle: "star",
+    motif: [440, 554, 659, 880],
+    motifKind: "twinkle",
+  },
+  skull: {
+    id: "skull",
+    paper: "#2a2a2e",
+    ink: "#f4f1ea",
+    mark: "#c6ff5e",
+    bg: "radial-gradient(100% 85% at 50% 15%, #2a2d22 0%, #141512 50%, #080807 100%)",
+    glow: "rgba(198,255,94,0.25)",
+    accent: "#c6ff5e",
+    particle: "spark",
+    motif: [196, 185, 175, 165],
+    motifKind: "pulse",
   },
   particular: {
     id: "particular",

@@ -51,6 +51,16 @@ fs.copyFileSync(exe, path.join(layout, "vinili-e-caffe.exe"));
 for (const a of ["StoreLogo.png", "Square44x44Logo.png", "Square150x150Logo.png", "Square71x71Logo.png"]) {
   fs.copyFileSync(path.join(TAURI, "icons", a), path.join(layout, "Assets", a));
 }
+/* icone piccole senza sfondo (barra, menu della barra, Start): senza queste Windows mette il logo
+   su un riquadro del colore di sistema (viola, blu…). Le sceglie dal resources.pri creato più sotto. */
+for (const f of fs.readdirSync(path.join(TAURI, "icons", "store")).filter((n) => n.endsWith(".png"))) {
+  fs.copyFileSync(path.join(TAURI, "icons", "store", f), path.join(layout, "Assets", f));
+}
+/* icone delle voci del menu della barra delle applicazioni (accanto all'eseguibile, come nell'installabile) */
+fs.mkdirSync(path.join(layout, "icone-barra"), { recursive: true });
+for (const f of fs.readdirSync(path.join(TAURI, "icone-barra")).filter((n) => n.endsWith(".ico"))) {
+  fs.copyFileSync(path.join(TAURI, "icone-barra", f), path.join(layout, "icone-barra", f));
+}
 
 const manifest = `<?xml version="1.0" encoding="utf-8"?>
 <Package
@@ -108,6 +118,16 @@ const sdk = fs.existsSync(kits)
   : null;
 if (!sdk) throw new Error("Manca makeappx.exe: installa il Windows SDK.");
 const makeappx = path.join(kits, sdk, "x64", "makeappx.exe");
+
+/* indice delle risorse: dice a Windows quale icona usare per ogni misura (targetsize, senza sfondo) */
+const makepri = path.join(kits, sdk, "x64", "makepri.exe");
+const priconfig = path.join(TAURI, "target", "store", "priconfig.xml");
+execFileSync(makepri, ["createconfig", "/cf", priconfig, "/dq", "it-IT", "/pv", "10.0.0", "/o"], { stdio: "inherit" });
+execFileSync(
+  makepri,
+  ["new", "/pr", layout, "/cf", priconfig, "/mn", path.join(layout, "AppxManifest.xml"), "/of", path.join(layout, "resources.pri"), "/o"],
+  { stdio: "inherit" },
+);
 
 const outDir = path.join(ROOT, "dist-store");
 fs.mkdirSync(outDir, { recursive: true });

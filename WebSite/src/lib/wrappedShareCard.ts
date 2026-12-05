@@ -1,3 +1,4 @@
+import { desktopSaveFile } from "@/lib/desktop-app";
 import { sizedDiscordCdn } from "@/lib/discord-cdn";
 import { cdnUrl } from "@/lib/site";
 import { fmt, wrappedPeriodLabel, type WrappedPayload } from "@/lib/wrapped";
@@ -154,8 +155,11 @@ function plainName(raw: string) {
 function splitStat(stat?: string) {
   const m = String(stat || "").match(/^([\d.,]+)\s*(.*)$/);
   if (!m) return { num: String(stat || ""), unit: "" };
-  const unit = m[2] === "h" ? "ore" : m[2] === "min" ? "minuti" : m[2] || "";
-  return { num: m[1]!, unit };
+  /* «41% di sera»: il % resta attaccato al numero */
+  const pct = (m[2] || "").startsWith("%");
+  const rest = pct ? m[2]!.slice(1).trim() : m[2] || "";
+  const unit = rest === "h" ? "ore" : rest === "min" ? "minuti" : rest;
+  return { num: pct ? `${m[1]!}%` : m[1]!, unit };
 }
 
 /* retino a puntini, come una stampa */
@@ -931,6 +935,11 @@ export async function shareWrappedCard(
   } catch (err) {
     if ((err as { name?: string })?.name === "AbortError") return "aborted";
   }
+
+  /* app per computer: lì il download normale non parte */
+  const fromApp = await desktopSaveFile(card.blob, card.file.name);
+  if (fromApp === "aborted") return "aborted";
+  if (fromApp !== "unsupported") return "downloaded";
 
   const url = URL.createObjectURL(card.blob);
   const a = document.createElement("a");

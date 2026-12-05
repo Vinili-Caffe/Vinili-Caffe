@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Download, Loader2, Share2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { desktopSaveFile } from "@/lib/desktop-app";
 import { buildShareText, type WrappedPayload } from "@/lib/wrapped";
 import type { StoryCard } from "@/lib/wrappedStories";
 import {
+  canShareFiles,
   buildWrappedShareCards,
   buildWrappedSlideCards,
   objectUrlFromCard,
@@ -62,6 +64,15 @@ export function WrappedShareSheet({ open, data, onClose, slide }: Props) {
   }, [open, data, slide]);
 
   const card = cards?.[picked] || cards?.[0] || null;
+  /* telefono/tablet: dito al posto del mouse */
+  const [touchDevice, setTouchDevice] = useState(false);
+  useEffect(() => {
+    try {
+      setTouchDevice(window.matchMedia("(pointer: coarse)").matches);
+    } catch {
+      setTouchDevice(false);
+    }
+  }, []);
   const text = buildShareText(data);
   const stillBuilding = Boolean(busy && cards?.length === 1);
 
@@ -93,6 +104,30 @@ export function WrappedShareSheet({ open, data, onClose, slide }: Props) {
 
   async function onDownload() {
     if (!card) return;
+    setError(null);
+    /* Su telefono il download «classico» non porta l'immagine in galleria (iPhone la mette in File,
+       l'app installata e i browser di Discord/Instagram non scaricano proprio): si apre il menu del
+       telefono con la sola immagine, dove c'è «Salva immagine». Senza testo, se no iPhone a volte
+       quella voce non la mostra. */
+    if (touchDevice && canShareFiles([card.file])) {
+      try {
+        await navigator.share({ files: [card.file] });
+        setHint("Salvata");
+        window.setTimeout(() => setHint(""), 1600);
+        return;
+      } catch (err) {
+        if ((err as { name?: string })?.name === "AbortError") return;
+        /* menu non disponibile: si prova col download */
+      }
+    }
+    /* app per computer: lì il download normale non parte */
+    const fromApp = await desktopSaveFile(card.blob, card.file.name);
+    if (fromApp !== "unsupported") {
+      if (fromApp === "aborted") return;
+      setHint(fromApp === "copied" ? "Copiata negli appunti" : "Salvata");
+      window.setTimeout(() => setHint(""), 2200);
+      return;
+    }
     const url = previewUrl || objectUrlFromCard(card);
     const a = document.createElement("a");
     a.href = url;
@@ -201,6 +236,9 @@ export function WrappedShareSheet({ open, data, onClose, slide }: Props) {
                     <Loader2 className="size-6 animate-spin text-[#e8c49a]" />
                   </div>
                 ) : null}
+                {card && previewUrl && touchDevice ? (
+                  <p className="mt-2 text-center text-[0.7rem] text-[#f4e9d8]/50">Se non si salva, tieni premuto sull&apos;immagine e scegli «Salva immagine».</p>
+                ) : null}
 
                 <div className="mt-4 grid gap-2">
                   <button
@@ -208,7 +246,7 @@ export function WrappedShareSheet({ open, data, onClose, slide }: Props) {
                     onClick={() => void onShare()}
                     className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#d99a5b] font-semibold text-[#1a100c]"
                   >
-                    {hint === "Condivisa" || hint === "Salvata" ? <Check className="size-4" /> : <Share2 className="size-4" />}
+                    {hint === "Condivisa" || hint === "Salvata" || hint === "Copiata negli appunti" ? <Check className="size-4" /> : <Share2 className="size-4" />}
                     {hint || "Condividi immagine"}
                   </button>
                   <div className="grid grid-cols-2 gap-2">

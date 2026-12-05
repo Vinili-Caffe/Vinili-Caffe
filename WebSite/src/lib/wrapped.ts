@@ -78,6 +78,12 @@ export type WrappedPayload = {
     quotesMade?: number;
     repostedByOthers?: number;
     quotedByOthers?: number;
+    /** teschi 💀 nel periodo: messaggi finiti in bacheca, teschi in tutto, il più votato */
+    skullPosts?: number;
+    skullTotal?: number;
+    skullTop?: { count: number; text: string } | null;
+    /** il giorno con più messaggi del periodo */
+    peakDay?: { dateKey: string; label: string; messages: number } | null;
   };
   recent: {
     days: number;
@@ -88,7 +94,14 @@ export type WrappedPayload = {
     voiceSeconds: number;
     avgMessagesPerActiveDay: number;
     peakDay: { dateKey: string; label: string; messages: number; voiceSeconds: number } | null;
-    owl: { hour: number; label: string; vibe: string; score: number } | null;
+    owl: {
+      hour: number;
+      label: string;
+      vibe: string;
+      score: number;
+      /** percentuali dell'attività per fascia del giorno */
+      bands?: { mattina: number; pomeriggio: number; sera: number; notte: number };
+    } | null;
     nightMessages?: number;
     topTextChannels: WrappedChannel[];
     topVoiceChannels: WrappedChannel[];
