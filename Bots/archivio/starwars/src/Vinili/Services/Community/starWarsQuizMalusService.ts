@@ -209,22 +209,35 @@ async function listFactionMembers(client?, factionIds = ["repubblica", "separati
     .select({
       userId: 1,
       [SW_FACTION_PATH]: 1,
+      "profile.totals.messagesDaily": 1,
+      "profile.totals.messagesDailyKey": 1,
       "profile.totals.messagesWeekly": 1,
-      "profile.totals.exp.total": 1,
-      "profile.totals.exp.minigame.totalExp": 1,
+      "profile.totals.messagesWeeklyKey": 1,
+      "profile.totals.voiceDailySeconds": 1,
+      "profile.totals.voiceDailyKey": 1,
+      "profile.totals.voiceWeeklySeconds": 1,
+      "profile.totals.voiceWeeklyKey": 1,
     })
     .lean()
     .catch(() => []);
 
+  const { getDayKey, getWeekKey } = require(__eventCoreVinili("Community/services/activityTime")) as typeof import("../../../../../../src/Vinili/Community/services/activityTime");
+  const dayKey = String(getDayKey(new Date()));
+  const weekKey = String(getWeekKey(new Date()));
   const byUser = new Map();
   for (const row of Array.isArray(rows) ? rows : []) {
     const uid = normalizeId(row?.userId);
     const fid = normalizeId(row?.profile?.events?.starwars?.factionId || row?.[SW_FACTION_PATH]).toLowerCase();
     if (!uid || !wanted.has(fid)) continue;
+    /* attività recente, non l'esperienza di sempre (prima vinceva sempre chi aveva più EXP in assoluto):
+       oggi conta il doppio della settimana; contatori di giorni/settimane vecchie = 0 */
+    const t = row?.profile?.totals || {};
+    const oggi = (v?, k?) => (String(k || "") === dayKey ? safeInt(v) : 0);
+    const sett = (v?, k?) => (String(k || "") === weekKey ? safeInt(v) : 0);
     const activity =
-      safeInt(row?.profile?.totals?.messagesWeekly) * 10 +
-      safeInt(row?.profile?.totals?.exp?.minigame?.totalExp) +
-      safeInt(row?.profile?.totals?.exp?.total);
+      2 * (oggi(t.messagesDaily, t.messagesDailyKey) + Math.floor(oggi(t.voiceDailySeconds, t.voiceDailyKey) / 120)) +
+      sett(t.messagesWeekly, t.messagesWeeklyKey) +
+      Math.floor(sett(t.voiceWeeklySeconds, t.voiceWeeklyKey) / 120);
     const prev = byUser.get(uid);
     if (!prev || activity > prev.activity) byUser.set(uid, { userId: uid, factionId: fid, activity });
   }
@@ -235,14 +248,33 @@ async function listFactionMembers(client?, factionIds = ["repubblica", "separati
  * Freeze 1 più attivo + (count-1) random nella fazione.
  * Campo (sospensione) = globale su ogni fazione; Hansicle = una sola fazione.
  */
+/** «Attivi» degli ultimi malus (uno per fazione): il prossimo non ripesca subito gli stessi. */
+const lastActiveIds = new Set<string>();
+
 function pickFreezeTargetsForFaction(members?, count = 3) {
   const list = (Array.isArray(members) ? members : []).slice();
   if (!list.length) {
     return { userIds: [], activeUserId: null, randomUserIds: [] };
   }
   list.sort((a, b) => b.activity - a.activity || a.userId.localeCompare(b.userId));
-  const activeUserId = list[0].userId;
-  const rest = list.slice(1);
+  /* «attivo»: a caso tra i 5 più attivi (chi è più attivo ha più probabilità), non sempre il primo;
+     chi era l'attivo del malus precedente viene saltato se c'è qualcun altro */
+  const top = list.filter((m) => m.activity > 0).slice(0, 5);
+  const pool = top.length > 1 ? top.filter((m) => !lastActiveIds.has(m.userId)) : top;
+  const scelta = pool.length ? pool : top.length ? top : list;
+  const pesi = scelta.map((m, i) => Math.max(1, m.activity) * (scelta.length - i));
+  let r = Math.random() * pesi.reduce((a, b) => a + b, 0);
+  let activeUserId = scelta[0].userId;
+  for (let i = 0; i < scelta.length; i += 1) {
+    r -= pesi[i];
+    if (r <= 0) {
+      activeUserId = scelta[i].userId;
+      break;
+    }
+  }
+  lastActiveIds.add(activeUserId);
+  if (lastActiveIds.size > 4) lastActiveIds.delete(lastActiveIds.values().next().value);
+  const rest = list.filter((m) => m.userId !== activeUserId);
   for (let i = rest.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
     const t = rest[i];
