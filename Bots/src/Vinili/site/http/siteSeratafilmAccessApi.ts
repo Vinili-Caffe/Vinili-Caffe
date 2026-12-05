@@ -170,6 +170,77 @@ function resolveSeratafilmFilmSource() {
   return { kind: "missing", path: "", url: "" };
 }
 
+/**
+ * Copia locale del film (sulla VPS): nginx lo manda da sé con X-Accel-Redirect (salti nel film, chi chiude la
+ * pagina, tanta gente insieme) senza passare dal CDN durante la serata. Prima il server rigirava il video dal
+ * CDN pezzo per pezzo e, sotto carico, il CDN a volte rifiutava le richieste: il player si bloccava a caso.
+ * Il file si scarica da solo in background la prima volta che serve (o all'avvio).
+ */
+const FILM_CACHE_DIR = String(process.env.VC_SERATAFILM_CACHE_DIR || "/var/www/seratafilm-cache").trim();
+const FILM_CACHE_URI = "/_seratafilm_files/";
+let filmDownload: Promise<void> | null = null;
+
+function filmCacheName(url?) {
+  try {
+    return path.basename(new URL(String(url || "")).pathname).replace(/[^A-Za-z0-9._-]/g, "_");
+  } catch {
+    return "";
+  }
+}
+
+function cachedFilmReady(url?) {
+  const name = filmCacheName(url);
+  if (!name) return "";
+  const full = path.join(FILM_CACHE_DIR, name);
+  try {
+    const meta = JSON.parse(fs.readFileSync(`${full}.ok`, "utf8"));
+    const st = fs.statSync(full);
+    if (st.isFile() && Number(meta?.size) === st.size && st.size > 0) return name;
+  } catch (_) {}
+  return "";
+}
+
+function ensureFilmCached(url?) {
+  const u = String(url || "").trim();
+  const name = filmCacheName(u);
+  if (!name || filmDownload || cachedFilmReady(u)) return;
+  filmDownload = (async () => {
+    const full = path.join(FILM_CACHE_DIR, name);
+    const tmp = `${full}.part`;
+    try {
+      fs.mkdirSync(FILM_CACHE_DIR, { recursive: true });
+      const r = await fetch(u, { headers: { "User-Agent": "ViniliSerataFilmCache/1" }, redirect: "follow" });
+      if (!r.ok || !r.body) throw new Error(`status ${r.status}`);
+      const { Readable } = require("stream") as typeof import("stream");
+      const { pipeline } = require("stream/promises") as typeof import("stream/promises");
+      await pipeline(Readable.fromWeb(r.body as any), fs.createWriteStream(tmp));
+      const size = fs.statSync(tmp).size;
+      const expected = Number(r.headers.get("content-length") || 0);
+      if (expected && expected !== size) throw new Error(`incompleto ${size}/${expected}`);
+      fs.renameSync(tmp, full);
+      fs.writeFileSync(`${full}.ok`, JSON.stringify({ size, url: u, at: new Date().toISOString() }));
+      /* tieni solo il film attuale */
+      for (const f of fs.readdirSync(FILM_CACHE_DIR)) {
+        if (f !== name && f !== `${name}.ok`) fs.rmSync(path.join(FILM_CACHE_DIR, f), { force: true });
+      }
+      console.log(`[SERATAFILM] film copiato sul server: ${name} (${Math.round(size / 1048576)} MB)`);
+    } catch (err) {
+      fs.rmSync(tmp, { force: true });
+      global.logger?.warn?.("[SERATAFILM] copia del film non riuscita:", (err as any)?.message || err);
+    } finally {
+      filmDownload = null;
+    }
+  })();
+}
+
+/** All'avvio: prepara subito la copia del film della settimana. */
+setTimeout(() => {
+  try {
+    const src = resolveSeratafilmFilmSource();
+    if (src.kind === "url" && src.url) ensureFilmCached(src.url);
+  } catch (_) {}
+}, 30_000).unref?.();
+
 function resolveFilmStreamUrlForUser(userId?) {
   /* Sempre same-origin: il player può leggere i frame (skip titoli) senza CORS CDN. */
   return buildFilmStreamUrl(userId);
@@ -188,8 +259,11 @@ async function proxyCdnVideoRange(req?, res?, remoteUrl?) {
   };
   if (range) headers.Range = range;
   let upstream;
+  /* chi chiude la pagina o salta avanti: si smette di scaricare dal CDN (prima continuava fino alla fine) */
+  const ctrl = new AbortController();
+  res.on("close", () => ctrl.abort());
   try {
-    upstream = await fetch(url, { headers, redirect: "follow" });
+    upstream = await fetch(url, { headers, redirect: "follow", signal: ctrl.signal });
   } catch {
     res.status(502).type("text/plain").send("upstream_error");
     return;
@@ -213,7 +287,9 @@ async function proxyCdnVideoRange(req?, res?, remoteUrl?) {
     return;
   }
   const { Readable } = require("stream") as typeof import("stream");
-  Readable.fromWeb(upstream.body as any).pipe(res);
+  const body = Readable.fromWeb(upstream.body as any);
+  body.on("error", () => res.destroy());
+  body.pipe(res);
 }
 
 function pipeVideoRange(req?, res?, filePath?) {
@@ -397,6 +473,14 @@ async function handleSiteSeratafilmFilmGet(client?, req?, res?) {
     }
     const src = resolveSeratafilmFilmSource();
     if (src.kind === "url" && src.url) {
+      /* copia sul server pronta: la manda nginx (vedi Deploy/nginx-sito.conf, /_seratafilm_files/) */
+      const cached = cachedFilmReady(src.url);
+      if (cached) {
+        res.setHeader("X-Accel-Redirect", `${FILM_CACHE_URI}${encodeURIComponent(cached)}`);
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.status(200).end();
+      }
+      ensureFilmCached(src.url);
       return proxyCdnVideoRange(req, res, src.url);
     }
     if (src.kind !== "file" || !src.path) {

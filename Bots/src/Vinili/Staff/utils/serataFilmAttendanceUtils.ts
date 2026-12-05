@@ -168,7 +168,10 @@ async function canServeSerataFilmStream(now = new Date()) {
   if (t < lockFromMs) return true;
   const hardUnlockMs = getSerataFilmHardUnlockMs(weekSat);
   if (Number.isFinite(hardUnlockMs) && hardUnlockMs > 0 && t >= hardUnlockMs) return true;
-  /* In serata: stream ok finché l'evento non è chiuso; alla chiusura si spegne. */
+  /* Sabato sera (dalle 20:45 per ~6 ore) il film resta sempre visibile: prima, se lo stato risultava
+     «palco chiuso» per sbaglio (es. dopo un riavvio), il film veniva bloccato a tutti a metà serata. */
+  if (t < lockFromMs + 6 * 60 * 60 * 1000) return true;
+  /* Dopo: stream ok finché l'evento non è chiuso; alla chiusura si spegne. */
   if (await isSerataFilmEventClosed(now)) return false;
   return true;
 }
