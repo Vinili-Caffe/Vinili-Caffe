@@ -148,7 +148,7 @@ export function ShellRoot({ children }: { children: ReactNode }) {
                     {!activity ? <CommandPalette /> : null}
                     {/* app del Microsoft Store non aggiornata: avviso fisso finché non aggiorni */}
                     {!activity ? <DesktopUpdateBar /> : null}
-                    {/* app per computer: tasto destro su misura (niente «Salva con nome»), Ctrl+S bloccato */}
+                    {/* tasto destro su misura per tutti (niente «Salva con nome»); nell'app anche Ctrl+S bloccato */}
                     {!activity ? <DesktopContextMenu /> : null}
                   </EventoChromeProvider>
                 ) : null}

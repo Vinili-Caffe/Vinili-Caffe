@@ -1,9 +1,12 @@
 "use client";
 
 /**
- * Menu del tasto destro nell'app per computer: al posto di quello di Windows (che ha «Salva con nome»
- * e «Stampa»), uno nello stile del sito con le cose che servono davvero. Nei campi di testo resta
- * quello normale (incolla, correttore). Nel browser non fa niente. Nell'app blocca anche Ctrl+S.
+ * Menu del tasto destro per tutti, nello stile del sito, al posto di quello del browser/di Windows
+ * (che ha «Salva con nome» e «Stampa»; nel browser il blocco del sito lo toglieva del tutto).
+ * - nei campi di testo resta quello normale (incolla, correttore)
+ * - su telefono/tablet la pressione lunga resta com'era
+ * - nel browser, chi ha il blocco del sito spento (proprietario) tiene il menu del browser
+ * - nell'app per computer: per tutti (Maiusc + tasto destro = quello di Windows per il proprietario), e Ctrl+S bloccato
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -47,7 +50,16 @@ function buildGroups(target: EventTarget | null): Group[] {
   if (href && /^https?:/i.test(href)) {
     groups.push([
       /* window.open: l'app tiene dentro il sito e apre il resto nel browser */
-      { id: "open-link", label: "Apri link", icon: <ExternalLink className="size-4" />, run: () => void window.open(href) },
+      {
+        id: "open-link",
+        label: "Apri link",
+        icon: <ExternalLink className="size-4" />,
+        /* nel sito: stessa scheda; fuori: scheda nuova (nell'app window.open apre il browser) */
+        run: () => {
+          if (new URL(href).origin === location.origin) location.assign(href);
+          else window.open(href, "_blank", "noopener");
+        },
+      },
       { id: "copy-link", label: "Copia indirizzo del link", icon: <Link2 className="size-4" />, run: () => void copyText(href) },
     ]);
   }
@@ -81,10 +93,20 @@ export function DesktopContextMenu() {
 
   useEffect(() => {
     const onContext = (ev: MouseEvent) => {
-      if (!isDesktopApp()) return;
       if (editable(ev.target)) return;
-      /* Maiusc + tasto destro: il menu di Windows, solo per chi ha il blocco del sito spento (proprietario) */
-      if (ev.shiftKey && window.__vcSourceGuardOff) return;
+      const app = isDesktopApp();
+      if (!app) {
+        /* telefono/tablet: la pressione lunga non apre questo menu */
+        try {
+          if (window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches) return;
+        } catch {
+          /* niente */
+        }
+        /* proprietario nel browser: menu del browser (serve per controllare il sito) */
+        if (window.__vcSourceGuardOff) return;
+      }
+      /* Maiusc + tasto destro nell'app: il menu di Windows, solo per chi ha il blocco del sito spento (proprietario) */
+      if (app && ev.shiftKey && window.__vcSourceGuardOff) return;
       ev.preventDefault();
       ev.stopPropagation();
       ev.stopImmediatePropagation();

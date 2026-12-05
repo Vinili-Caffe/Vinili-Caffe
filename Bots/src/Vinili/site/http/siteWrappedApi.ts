@@ -229,6 +229,8 @@ function summarizeRecentDaily(daily?, fromKey?, toKey?) {
   let peak = null;
   /* il giorno con più messaggi (senza contare la vocale): per la scheda «giorno record» */
   let peakText = null;
+  /* e quello con più tempo in vocale */
+  let peakVoice = null;
   for (const [dateKey, row] of Object.entries(bag)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) continue;
     if (from && dateKey < from) continue;
@@ -244,12 +246,13 @@ function summarizeRecentDaily(daily?, fromKey?, toKey?) {
       peak = { dateKey, messages: text, voiceSeconds: voice, score };
     }
     if (text > 0 && (!peakText || text > peakText.messages)) peakText = { dateKey, messages: text };
+    if (voice > 0 && (!peakVoice || voice > peakVoice.voiceSeconds)) peakVoice = { dateKey, voiceSeconds: voice };
     const tc = row?.textChannels && typeof row.textChannels === "object" ? row.textChannels : {};
     const vc = row?.voiceChannels && typeof row.voiceChannels === "object" ? row.voiceChannels : {};
     for (const [cid, n] of Object.entries(tc)) textChannels[cid] = nInt(textChannels[cid]) + nInt(n);
     for (const [cid, n] of Object.entries(vc)) voiceChannels[cid] = nInt(voiceChannels[cid]) + nInt(n);
   }
-  return { messages, voiceSeconds, activeDays, textChannels, voiceChannels, peak, peakText };
+  return { messages, voiceSeconds, activeDays, textChannels, voiceChannels, peak, peakText, peakVoice };
 }
 
 function summarizeHourlyOwl(hourly?, fromDayKey = null, toDayKey = null) {
@@ -983,6 +986,10 @@ async function getSiteWrapped(client?, payload?) {
       /* il giorno con più messaggi del periodo (non degli ultimi 90 giorni) */
       peakDay: windowStats.peakText
         ? { dateKey: windowStats.peakText.dateKey, label: formatDayLabel(windowStats.peakText.dateKey), messages: windowStats.peakText.messages }
+        : null,
+      /* il giorno con più tempo in vocale del periodo */
+      peakVoiceDay: windowStats.peakVoice
+        ? { dateKey: windowStats.peakVoice.dateKey, label: formatDayLabel(windowStats.peakVoice.dateKey), voiceSeconds: windowStats.peakVoice.voiceSeconds }
         : null,
     },
     recent: {

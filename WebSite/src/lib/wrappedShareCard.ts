@@ -31,7 +31,7 @@ let cache: CacheEntry | null = null;
 let inflight: { key: string; promise: Promise<WrappedShareCard[]> } | null = null;
 
 function cacheKey(data: WrappedPayload) {
-  return `${data.user.id}:${data.period || "yearly"}:${data.monthKey || data.year}:${data.allTime.level}:${data.allTime.messagesTotal}:${data.allTime.voiceTotalSeconds}:${data.allTime.votesTotal}:${data.archetype.id}:sleeve2`;
+  return `${data.user.id}:${data.period || "yearly"}:${data.monthKey || data.year}:${data.allTime.level}:${data.allTime.messagesTotal}:${data.allTime.voiceTotalSeconds}:${data.allTime.votesTotal}:${data.archetype.id}:sleeve3:${buildStoryCards(data).length}`;
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -233,7 +233,10 @@ async function makeCard(
 
   const stories = buildStoryCards(data);
   const role = stories.find((c) => c.key === "role");
-  const tiles = stories.filter((c) => c.key !== "hello" && c.key !== "share" && c.key !== "role" && c.stat).slice(0, 8);
+  /* tutte le schede con un dato (prima solo le prime 8) */
+  const tiles = stories.filter((c) => c.key !== "hello" && c.key !== "share" && c.key !== "role" && c.stat);
+  /* più di 8: riquadri su 3 colonne e busta più piccola, così c'è posto per tutte */
+  const many = tiles.length > 8;
   const a = data.allTime;
   /* livello, classifica e top %: le pillole sotto la busta, come nel resoconto */
   const pills: { label: string; strong?: boolean }[] = [
@@ -293,7 +296,10 @@ async function makeCard(
   ctx.fillText("Rewind", titleX, y);
 
   /* la busta: in basso a destra nel quadrato, al centro nella storia */
-  const sleeve = story ? 400 : 300;
+  /* S = misura «piena» con cui si disegna l'interno; sleeve = misura vera sulla card (più piccola se le schede sono tante) */
+  const S = story ? 400 : 300;
+  const sleeve = story ? (many ? 300 : 400) : many ? 240 : 300;
+  const sf = sleeve / S;
   const sx = story ? (width - sleeve) / 2 - 40 : width - pad - sleeve + 10;
   const sy = story ? y + 46 : pad + 10;
   /* il disco che spunta a destra */
@@ -303,13 +309,16 @@ async function makeCard(
   ctx.translate(sx + sleeve / 2, sy + sleeve / 2);
   ctx.rotate((-2 * Math.PI) / 180);
   ctx.translate(-(sx + sleeve / 2), -(sy + sleeve / 2));
+  ctx.translate(sx, sy);
+  ctx.scale(sf, sf);
+  ctx.translate(-sx, -sy);
   ctx.shadowColor = "rgba(0,0,0,0.6)";
   ctx.shadowBlur = 50;
   ctx.shadowOffsetY = 26;
   ctx.fillStyle = "#f2e6d0";
-  ctx.fillRect(sx, sy, sleeve, sleeve);
+  ctx.fillRect(sx, sy, S, S);
   ctx.shadowColor = "transparent";
-  paintDots(ctx, sx + sleeve * 0.55, sy + sleeve * 0.55, sleeve * 0.45, sleeve * 0.45, "rgba(200,85,61,0.3)", story ? 16 : 12, story ? 2.4 : 1.8);
+  paintDots(ctx, sx + S * 0.55, sy + S * 0.55, S * 0.45, S * 0.45, "rgba(200,85,61,0.3)", story ? 16 : 12, story ? 2.4 : 1.8);
 
   const ip = story ? 34 : 22;
   ctx.fillStyle = "rgba(27,20,16,0.7)";
@@ -317,7 +326,7 @@ async function makeCard(
   ctx.textAlign = "left";
   ctx.fillText("VINILI REWIND", sx + ip, sy + ip + (story ? 14 : 10));
   ctx.textAlign = "right";
-  ctx.fillText(period.toUpperCase(), sx + sleeve - ip, sy + ip + (story ? 14 : 10));
+  ctx.fillText(period.toUpperCase(), sx + S - ip, sy + ip + (story ? 14 : 10));
 
   const av = story ? 124 : 76;
   const acx = sx + ip + av / 2;
@@ -332,10 +341,10 @@ async function makeCard(
   const nameSize = story ? 56 : 38;
   ctx.fillStyle = "#1b1410";
   ctx.font = `600 ${nameSize}px ${FONT_DISPLAY}`;
-  ctx.fillText(fit(ctx, name, sleeve - ip * 2), sx + ip, sy + sleeve - ip - (story ? 54 : 34));
+  ctx.fillText(fit(ctx, name, S - ip * 2), sx + ip, sy + S - ip - (story ? 54 : 34));
   ctx.fillStyle = "#c8553d";
   ctx.font = `700 ${story ? 19 : 13}px ${FONT_BODY}`;
-  ctx.fillText(fit(ctx, `LATO A · ${(role?.title || data.archetype.label).toUpperCase()}`, sleeve - ip * 2), sx + ip, sy + sleeve - ip - (story ? 14 : 8));
+  ctx.fillText(fit(ctx, `LATO A · ${(role?.title || data.archetype.label).toUpperCase()}`, S - ip * 2), sx + ip, sy + S - ip - (story ? 14 : 8));
   ctx.restore();
 
   /* le pillole: nella storia sotto la busta, nel quadrato sotto il titolo (a capo se non stanno) */
@@ -373,12 +382,12 @@ async function makeCard(
 
   /* ogni scheda con un dato, in un riquadro a colore pieno (colori delle schede) */
   if (tiles.length) {
-    const cols = 2;
+    const cols = many ? 3 : 2;
     const gap = story ? 14 : 10;
     const top = (story ? pillsBottom : Math.max(sy + sleeve, pillsBottom)) + (story ? 30 : 24);
     const bottom = height - (story ? 76 : 42);
     const rows = Math.ceil(tiles.length / cols);
-    const tw = (width - pad * 2 - gap) / cols;
+    const tw = (width - pad * 2 - gap * (cols - 1)) / cols;
     const th = Math.min(story ? 150 : 120, (bottom - top - gap * (rows - 1)) / rows);
     const k = th / (story ? 150 : 120);
     tiles.forEach((t, i) => {

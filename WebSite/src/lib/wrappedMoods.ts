@@ -11,6 +11,7 @@ export type WrappedMoodId =
   | "board"
   | "peak"
   | "channel"
+  | "voicechannel"
   | "owl"
   | "skull"
   | "particular"
@@ -156,6 +157,18 @@ const MOODS: Record<WrappedMoodId, WrappedMood> = {
     particle: "wave",
     motif: [294, 370, 440],
     motifKind: "chord",
+  },
+  voicechannel: {
+    id: "voicechannel",
+    paper: "#a63d40",
+    ink: "#fff0ea",
+    mark: "#ffc2a8",
+    bg: "radial-gradient(100% 85% at 70% 20%, #4a1c1e 0%, #1f0d0e 50%, #0b0505 100%)",
+    glow: "rgba(255,154,138,0.3)",
+    accent: "#ff9a8a",
+    particle: "wave",
+    motif: [220, 262, 330, 262],
+    motifKind: "arpeggio",
   },
   owl: {
     id: "owl",

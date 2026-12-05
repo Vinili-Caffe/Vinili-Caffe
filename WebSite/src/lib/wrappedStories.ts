@@ -24,6 +24,11 @@ const PEAK_MIN_MONTH = 15;
 /** seconda casa: messaggi minimi nel canale */
 const CHANNEL_MIN = 50;
 const CHANNEL_MIN_MONTH = 15;
+/** giorno record e canale vocale: ore minime */
+const PEAK_VOICE_MIN_H = 2;
+const PEAK_VOICE_MIN_H_MONTH = 1;
+const VOICE_CHANNEL_MIN_H = 2;
+const VOICE_CHANNEL_MIN_H_MONTH = 1;
 /** teschi: messaggi finiti in bacheca col 💀 */
 const SKULL_MIN = 2;
 const SKULL_MIN_MONTH = 1;
@@ -53,12 +58,6 @@ function pctLine(betterThanPct: number): string | undefined {
   if (betterThanPct <= 0) return undefined;
   if (betterThanPct >= 98) return `Sei nel top ${Math.max(1, 100 - betterThanPct)}%.`;
   return `Meglio del ${betterThanPct}% degli utenti attivi.`;
-}
-
-function voiceHomeLabel(data: WrappedPayload): string {
-  const ch = data.recent.topVoiceChannels[0];
-  if (ch?.resolved && ch.name) return ch.name;
-  return "un canale vocale";
 }
 
 /** Schede Wrapped con copy a soglie. */
@@ -118,17 +117,36 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
     });
   }
 
-  /* —— GIORNO RECORD —— */
+  /* —— GIORNO RECORD: messaggi e vocale —— */
   const peak = a.peakDay;
-  if (peak && peak.messages >= (monthly ? PEAK_MIN_MONTH : PEAK_MIN)) {
+  const peakV = a.peakVoiceDay;
+  const peakMsgOk = Boolean(peak && peak.messages >= (monthly ? PEAK_MIN_MONTH : PEAK_MIN));
+  const peakVoiceOk = Boolean(peakV && peakV.voiceSeconds >= (monthly ? PEAK_VOICE_MIN_H_MONTH : PEAK_VOICE_MIN_H) * 3600);
+  const maxOf = monthly ? "più che in qualsiasi altro giorno del mese" : "il tuo massimo dell'anno";
+  if (peak && peakMsgOk) {
+    /* il record della vocale nella nota: stesso giorno o un altro */
+    const voiceNote =
+      peakV && peakVoiceOk
+        ? peakV.dateKey === peak.dateKey
+          ? `E quel giorno anche ${hours(peakV.voiceSeconds)} in vocale: record pure lì.`
+          : `Record in vocale: ${peakV.label}, con ${hours(peakV.voiceSeconds)}.`
+        : undefined;
     cards.push({
       key: "peak",
       kicker: "Il tuo giorno record",
       title: cap(peak.label),
       stat: `${fmt(peak.messages)} messaggi`,
-      body: monthly
-        ? `Quel giorno hai scritto ${fmt(peak.messages)} messaggi, più che in qualsiasi altro giorno del mese. Cos'era successo?`
-        : `Quel giorno hai scritto ${fmt(peak.messages)} messaggi, il tuo massimo dell'anno. Cos'era successo?`,
+      body: `Quel giorno hai scritto ${fmt(peak.messages)} messaggi, ${maxOf}. Cos'era successo?`,
+      footnote: voiceNote,
+    });
+  } else if (peakV && peakVoiceOk) {
+    /* pochi messaggi ma tanta vocale: il record è quello della vocale */
+    cards.push({
+      key: "peak",
+      kicker: "Il tuo giorno record",
+      title: cap(peakV.label),
+      stat: hours(peakV.voiceSeconds),
+      body: `Quel giorno sei stato in vocale per ${hours(peakV.voiceSeconds)}, ${maxOf}. Chissà di cosa si parlava.`,
     });
   }
 
@@ -148,7 +166,6 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
   }
 
   const voiceH = a.voiceTotalSeconds / 3600;
-  const homeVc = voiceHomeLabel(data);
   if (a.voiceTotalSeconds <= 0) {
     cards.push({
       key: "voice",
@@ -174,10 +191,10 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
     cards.push({
       key: "voice",
       kicker: "Vocale",
-      title: homeVc.startsWith("#") ? `Residente in ${homeVc}` : "Residente vocale",
+      title: "Residente vocale",
       body: monthly
-        ? `Questo mese hai praticamente vissuto in ${homeVc}: ${hours(a.voiceTotalSeconds)}.`
-        : `Praticamente hai preso la residenza in ${homeVc}. Ci hai passato ${hours(a.voiceTotalSeconds)}. Ormai la stanza è un po’ tua.`,
+        ? `Questo mese hai praticamente vissuto in vocale: ${hours(a.voiceTotalSeconds)} in tutto.`
+        : `In tutto hai passato ${hours(a.voiceTotalSeconds)} nei canali vocali. Ormai ci abiti.`,
       footnote: pctLine(a.voiceBetterThanPct),
       stat: hours(a.voiceTotalSeconds),
     });
@@ -191,6 +208,21 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
         : `Hai passato ${hours(a.voiceTotalSeconds)} in call. Né fantasma né inquilino fisso.`,
       footnote: pctLine(a.voiceBetterThanPct),
       stat: hours(a.voiceTotalSeconds),
+    });
+  }
+
+  /* —— IL TUO CANALE VOCALE: dove hai passato più tempo in vocale —— */
+  const topVoice = r.topVoiceChannels?.[0];
+  const topVoiceSec = topVoice?.seconds ?? 0;
+  if (topVoice?.resolved && topVoice.name && topVoiceSec >= (monthly ? VOICE_CHANNEL_MIN_H_MONTH : VOICE_CHANNEL_MIN_H) * 3600) {
+    const share = a.voiceTotalSeconds > 0 ? Math.round((topVoiceSec / a.voiceTotalSeconds) * 100) : 0;
+    cards.push({
+      key: "voicechannel",
+      kicker: "Il tuo canale vocale",
+      title: topVoice.name,
+      stat: hours(topVoiceSec),
+      body: `È qui che hai passato più tempo in vocale: ${hours(topVoiceSec)} in ${topVoice.name}. La stanza è un po' tua.`,
+      footnote: share >= 5 && share <= 100 ? `Il ${share}% di tutto il tempo in vocale.` : undefined,
     });
   }
 

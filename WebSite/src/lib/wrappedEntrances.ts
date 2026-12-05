@@ -23,6 +23,8 @@ const ENTRANCES: Record<string, Entrance> = {
   channel: { initial: { opacity: 0, x: -140, rotateY: 25 }, animate: base, transition: { duration: 0.7, ease } },
   /* vocale: gira entrando, come un disco sul piatto */
   voice: { initial: { opacity: 0, rotate: -10, y: 50 }, animate: base, transition: { duration: 0.8, ease } },
+  /* canale vocale: sale ruotando, come una manopola del volume */
+  voicechannel: { initial: { opacity: 0, x: 120, rotate: 6 }, animate: base, transition: { duration: 0.75, ease } },
   /* giorno o notte: scende dall'alto, come il sole o la luna */
   owl: { initial: { opacity: 0, y: -100 }, animate: base, transition: { duration: 0.85, ease } },
   /* sostegno: cade e rimbalza */
@@ -61,6 +63,7 @@ const STAT_IN: Record<string, TargetAndTransition> = {
   peak: { opacity: 0, scale: 1.7 },
   channel: { opacity: 0, x: -60 },
   voice: { opacity: 0, rotate: -14, y: 30 },
+  voicechannel: { opacity: 0, x: 50, rotate: 10 },
   owl: { opacity: 0, y: -50 },
   support: { opacity: 0, y: -70 },
   boost: { opacity: 0, scale: 0.4 },

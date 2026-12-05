@@ -84,6 +84,8 @@ export type WrappedPayload = {
     skullTop?: { count: number; text: string } | null;
     /** il giorno con più messaggi del periodo */
     peakDay?: { dateKey: string; label: string; messages: number } | null;
+    /** il giorno con più tempo in vocale del periodo */
+    peakVoiceDay?: { dateKey: string; label: string; voiceSeconds: number } | null;
   };
   recent: {
     days: number;
