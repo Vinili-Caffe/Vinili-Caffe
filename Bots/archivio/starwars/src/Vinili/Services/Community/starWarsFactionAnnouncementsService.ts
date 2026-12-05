@@ -363,6 +363,7 @@ export = {
   CHANNEL_LEFT,
   CHANNEL_RIGHT,
   rememberClient,
+  sendToFaction,
   announceNewRecruit,
   announceRankChange,
   announceTroopPurchase,

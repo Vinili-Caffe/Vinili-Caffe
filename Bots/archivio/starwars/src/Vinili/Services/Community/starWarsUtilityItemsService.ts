@@ -118,7 +118,7 @@ async function enrichedWallet(guildId?, userId?, eventKey?) {
 
 async function useStarWarsUtilityItem(
   client?,
-  { guildId, userId, itemId }: { guildId?: string | null; userId?: string | null; itemId?: string | null } = {},
+  { guildId, userId, itemId, targetUserId = null }: { guildId?: string | null; userId?: string | null; itemId?: string | null; targetUserId?: string | null } = {},
 ) {
   const g = normalizeId(guildId);
   const u = normalizeId(userId);
@@ -198,6 +198,11 @@ async function useStarWarsUtilityItem(
     };
   }
 
+  /* Datapad / Wayfinder: sabotaggio della fazione avversaria (una volta ogni 24 ore per oggetto) */
+  if (iid === "datapad" || iid === "wayfinder") {
+    return useSabotageItem(client, { g, u, iid, eventKey, targetUserId });
+  }
+
   const doc = await loadRawWalletDoc(g, u);
   const sw = readRawSw(doc);
   const qty = safeInt(sw?.items?.[iid]);
@@ -257,6 +262,102 @@ async function useStarWarsUtilityItem(
   };
 }
 
+async function useSabotageItem(client?, { g, u, iid, eventKey, targetUserId }: any = {}) {
+  const B = require("./starWarsItemBlocksService") as typeof import("./starWarsItemBlocksService");
+  const wallet = await getStarWarsWallet(g, u, eventKey);
+  const fail = async (status: number, error: string, message: string) => ({
+    ok: false,
+    status,
+    error,
+    message,
+    wallet: await enrichedWallet(g, u, eventKey),
+  });
+  if (!wallet.factionId) return fail(403, "no_faction", "Devi prima fare lo smistamento.");
+  const doc = await loadRawWalletDoc(g, u);
+  const sw = readRawSw(doc);
+  if (safeInt(sw?.items?.[iid]) < 1) return fail(409, "no_item", "Non hai questo oggetto.");
+  const lastUsed = Date.parse(String(sw?.itemCooldowns?.[iid] || ""));
+  const now = Date.now();
+  if (Number.isFinite(lastUsed) && now - lastUsed < B.ITEM_COOLDOWN_MS) {
+    const left = B.ITEM_COOLDOWN_MS - (now - lastUsed);
+    const h = Math.floor(left / 3_600_000);
+    const m = Math.ceil((left % 3_600_000) / 60_000);
+    return fail(409, "cooldown", `Puoi usarlo di nuovo tra ${h > 0 ? `${h} h ` : ""}${m} min.`);
+  }
+  let target = "";
+  if (iid === "wayfinder") {
+    target = normalizeId(targetUserId);
+    if (!target) return fail(400, "no_target", "Scegli chi bloccare.");
+    if (target === u) return fail(400, "bad_target", "Non puoi bloccare te stesso.");
+    const tw = await getStarWarsWallet(g, target, eventKey);
+    if (!tw?.factionId || B.sameSide(tw.factionId, wallet.factionId)) {
+      return fail(400, "bad_target", "Puoi bloccare solo un utente della fazione avversaria.");
+    }
+  }
+  const nowIso = new Date(now).toISOString();
+  const itemPath = `${ROOT}.items.${iid}`;
+  const updated = await ActivityUserProfile.findOneAndUpdate(
+    { guildId: g, userId: u, [itemPath]: { $gte: 1 } },
+    {
+      $inc: { [itemPath]: -1 },
+      $set: { [`${ROOT}.eventKey`]: eventKey, [`${ROOT}.updatedAt`]: nowIso, [`${ROOT}.itemCooldowns.${iid}`]: nowIso },
+    },
+    { new: true },
+  ).catch(() => null);
+  if (!updated) return fail(409, "no_item", "Non hai questo oggetto.");
+  const until = iid === "datapad" ? await B.blockOpposingSide(wallet.factionId) : await B.blockUser(target);
+  await B.announceItemBlock(client, { itemId: iid, attackerFactionId: wallet.factionId, targetUserId: target || null, until });
+  const ora = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" }).format(new Date(until));
+  return {
+    ok: true,
+    status: 200,
+    itemId: iid,
+    label: UTILITY_ITEM_LABELS[iid],
+    effect: iid === "datapad" ? "faction_blocked" : "user_blocked",
+    expiresAt: new Date(until).toISOString(),
+    message:
+      iid === "datapad"
+        ? `Datapad usato: la fazione avversaria non può vincere minigiochi fino alle ${ora}.`
+        : `Wayfinder usato: l'utente scelto non può vincere minigiochi fino alle ${ora}.`,
+    wallet: await enrichedWallet(g, u, eventKey),
+  };
+}
+
+/** Utenti della fazione avversaria (per scegliere chi bloccare col wayfinder). */
+async function listSabotageTargets(client?, { guildId, userId }: any = {}) {
+  const B = require("./starWarsItemBlocksService") as typeof import("./starWarsItemBlocksService");
+  const g = normalizeId(guildId);
+  const u = normalizeId(userId);
+  const cfg = resolveStarWarsEventConfig(client);
+  const eventKey = cfg.eventKey || ADVENT_EVENT_KEY;
+  const wallet = await getStarWarsWallet(g, u, eventKey);
+  if (!wallet.factionId) return { ok: false, status: 403, error: "no_faction", targets: [] };
+  const rows = await ActivityUserProfile.find({ guildId: g, [`${ROOT}.factionId`]: { $exists: true, $type: "string", $ne: "" } })
+    .select({ userId: 1, [`${ROOT}.factionId`]: 1 })
+    .lean()
+    .catch(() => []);
+  const ids = (Array.isArray(rows) ? rows : [])
+    .filter((r?) => {
+      const f = normalizeId(readRawSw(r)?.factionId);
+      return f && !B.sameSide(f, wallet.factionId);
+    })
+    .map((r?) => normalizeId(r.userId))
+    .filter(Boolean);
+  const guild = client?.guilds?.cache?.get(g) || (await client?.guilds?.fetch?.(g).catch(() => null));
+  const targets: { userId: string; displayName: string; avatarUrl: string | null }[] = [];
+  for (const id of ids.slice(0, 300)) {
+    const member = guild?.members?.cache?.get(id) || (await guild?.members?.fetch?.(id).catch(() => null));
+    if (!member) continue;
+    let avatarUrl: string | null = null;
+    try {
+      avatarUrl = member.user?.displayAvatarURL?.({ size: 64, extension: "png" }) || null;
+    } catch (_) {}
+    targets.push({ userId: id, displayName: String(member.displayName || member.user?.username || id), avatarUrl });
+  }
+  targets.sort((a, b) => a.displayName.localeCompare(b.displayName, "it"));
+  return { ok: true, status: 200, targets };
+}
+
 async function hasActiveBuff(guildId?, userId?, buffId?) {
   const bid = normalizeId(buffId);
   if (bid === "sconto_mercato_nero") {
@@ -302,6 +403,7 @@ async function shopDiscountMultiplier(guildId?, userId?) {
 }
 
 export = {
+  listSabotageTargets,
   UTILITY_ITEM_IDS,
   UTILITY_ITEM_LABELS,
   UTILITY_ITEM_BLURBS,

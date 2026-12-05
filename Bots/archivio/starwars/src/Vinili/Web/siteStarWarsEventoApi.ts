@@ -760,11 +760,30 @@ async function handleSiteEventoItemUsePost(client?, req?, res?) {
       guildId: mainGuildId(client),
       userId: auth.userId,
       itemId: body.itemId || body.item || body.id,
+      targetUserId: body.targetUserId || null,
     });
     return res.status(Number(out.status) || (out.ok ? 200 : 500)).json(out);
   } catch (err) {
     global.logger?.error?.("[WEBHOOK] site-evento item use:", err);
     return res.status(500).json({ ok: false, error: "internal" });
+  }
+}
+
+/** Wayfinder: utenti della fazione avversaria da cui scegliere chi bloccare. */
+async function handleSiteEventoItemTargetsGet(client?, req?, res?) {
+  try {
+    const auth = await resolveAuth(client, req);
+    if (!auth?.userId) {
+      return res.status(401).json({ ok: false, error: "missing_token", message: "Accedi con Discord." });
+    }
+    const access = accessFlags(client, auth);
+    if (!requireParticipate(access, res)) return;
+    const { listSabotageTargets } = require("../Services/Community/starWarsUtilityItemsService");
+    const out = await listSabotageTargets(client, { guildId: mainGuildId(client), userId: auth.userId });
+    return res.status(Number(out.status) || 200).json(out);
+  } catch (err) {
+    global.logger?.error?.("[WEBHOOK] site-evento item targets:", err);
+    return res.status(500).json({ ok: false, error: "internal", targets: [] });
   }
 }
 
@@ -1180,6 +1199,7 @@ export = {
   handleSiteEventoMinigamesGet,
   handleSiteEventoCrateOpenPost: serializedPerUser(handleSiteEventoCrateOpenPost),
   handleSiteEventoItemUsePost: serializedPerUser(handleSiteEventoItemUsePost),
+  handleSiteEventoItemTargetsGet,
   handleSiteEventoAccademiaGet,
   handleSiteEventoAccademiaPost: serializedPerUser(handleSiteEventoAccademiaPost),
   handleSiteEventoGaraGet,

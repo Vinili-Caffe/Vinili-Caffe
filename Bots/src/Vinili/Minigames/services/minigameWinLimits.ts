@@ -34,6 +34,16 @@ async function minigameWinBlockReason(guildId?, userId?): Promise<string | null>
   const gid = String(guildId || "").trim();
   const uid = String(userId || "").trim();
   if (!gid || !uid) return null;
+  /* datapad / wayfinder della fazione avversaria (evento Star Wars) */
+  try {
+    const B = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsItemBlocksService");
+    const reason = await B.itemBlockReason(uid, async () => {
+      const { getStarWarsWallet } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsEventWalletService");
+      const w = await getStarWarsWallet(gid, uid);
+      return String(w?.factionId || "");
+    });
+    if (reason) return reason;
+  } catch (_) {}
   const st = await readStreak(gid);
   if (st.pausedUserId === uid && Number(st.closed || 0) < Number(st.pauseUntilClosed || 0)) {
     return `hai vinto ${STREAK_FOR_PAUSE} partite di fila: questa la lasci agli altri, dalla prossima puoi tornare a vincere!`;

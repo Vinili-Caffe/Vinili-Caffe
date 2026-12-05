@@ -8,7 +8,12 @@ const UTILITY_ITEM_IDS = Object.freeze([
   "festival_ancestors",
   "riciclaggio_hutt",
   "sconto_mercato_nero",
+  "datapad",
+  "wayfinder",
 ]);
+
+/** Oggetti di sabotaggio contro la fazione avversaria (vedi starWarsItemBlocksService). */
+const SABOTAGE_ITEM_IDS = Object.freeze(["datapad", "wayfinder"]);
 
 /** Arsenale fazione (non inventario personale). */
 const FACTION_UTILITY_ITEM_IDS = Object.freeze(["bacta", "sconto_mercato_nero"]);
@@ -18,6 +23,8 @@ const UTILITY_ITEM_LABELS = Object.freeze({
   festival_ancestors: "Festival Ancestors",
   riciclaggio_hutt: "Riciclaggio degli Hutt",
   sconto_mercato_nero: "Sconto mercato nero",
+  datapad: "Datapad",
+  wayfinder: "Wayfinder",
 });
 
 const UTILITY_ITEM_BLURBS = Object.freeze({
@@ -25,6 +32,18 @@ const UTILITY_ITEM_BLURBS = Object.freeze({
   festival_ancestors: "Crediti ed exp doppi dai voti per 24 ore.",
   riciclaggio_hutt: "+10% crediti dai minigames per 24 ore.",
   sconto_mercato_nero: "Shop al −20% per tutta la fazione, per 24 ore.",
+  datapad: "Blocca tutta la fazione avversaria per 1 ora: nessuno di loro può vincere minigiochi. Si usa una volta ogni 24 ore.",
+  wayfinder: "Scegli un utente della fazione avversaria e bloccalo per 2 ore: non può vincere minigiochi. Si usa una volta ogni 24 ore.",
+});
+
+/** Quanto spesso esce ciascun oggetto quando una cassa ne dà uno (il datapad è il più raro: è il più forte). */
+const UTILITY_ITEM_WEIGHTS = Object.freeze({
+  bacta: 1,
+  festival_ancestors: 1,
+  riciclaggio_hutt: 1,
+  sconto_mercato_nero: 1,
+  wayfinder: 0.6,
+  datapad: 0.2,
 });
 
 /** Durata buff attivabili (ms). Bacta è istantaneo. */
@@ -72,7 +91,7 @@ function publicUtilityCatalog() {
     id,
     label: UTILITY_ITEM_LABELS[id],
     blurb: UTILITY_ITEM_BLURBS[id],
-    kind: id === "bacta" ? "instant" : "buff_24h",
+    kind: id === "bacta" ? "instant" : id === "datapad" ? "faction_block_1h" : id === "wayfinder" ? "user_block_2h" : "buff_24h",
     emoji: emojiOf(id) || "",
   }));
 }
@@ -82,13 +101,20 @@ function rollUtilityItemDrop(resolvedCrateId?) {
   const cid = normalizeId(resolvedCrateId);
   const chance = Number(CRATE_ITEM_DROP_CHANCE[cid] || 0);
   if (!(chance > 0) || Math.random() >= chance) return null;
-  const pick = UTILITY_ITEM_IDS[Math.floor(Math.random() * UTILITY_ITEM_IDS.length)];
-  return pick || null;
+  const total = UTILITY_ITEM_IDS.reduce((s, id) => s + Number(UTILITY_ITEM_WEIGHTS[id] || 0), 0);
+  let r = Math.random() * total;
+  for (const id of UTILITY_ITEM_IDS) {
+    r -= Number(UTILITY_ITEM_WEIGHTS[id] || 0);
+    if (r <= 0) return id;
+  }
+  return UTILITY_ITEM_IDS[0] || null;
 }
 
 export = {
   UTILITY_ITEM_IDS,
   FACTION_UTILITY_ITEM_IDS,
+  SABOTAGE_ITEM_IDS,
+  UTILITY_ITEM_WEIGHTS,
   UTILITY_ITEM_LABELS,
   UTILITY_ITEM_BLURBS,
   BUFF_DURATION_MS,

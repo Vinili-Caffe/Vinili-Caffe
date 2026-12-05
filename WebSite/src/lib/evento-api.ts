@@ -21,7 +21,9 @@ export type EventoUtilityItemId =
   | "bacta"
   | "festival_ancestors"
   | "riciclaggio_hutt"
-  | "sconto_mercato_nero";
+  | "sconto_mercato_nero"
+  | "datapad"
+  | "wayfinder";
 
 export type EventoBuff = {
   active: boolean;
@@ -700,12 +702,26 @@ export async function openEventoCrate(token: string, crateId: string) {
   }
 }
 
-export async function activateEventoItem(token: string, itemId: string) {
+/** Wayfinder: utenti della fazione avversaria da cui scegliere chi bloccare. */
+export async function fetchEventoItemTargets(token: string) {
+  try {
+    const r = await fetch(apiUrl("/webhooks/site-evento/items/targets"), { headers: authHeaders(token), cache: "no-store" });
+    const j = (await r.json().catch(() => null)) as {
+      ok: boolean;
+      targets?: Array<{ userId: string; displayName: string; avatarUrl: string | null }>;
+    } | null;
+    return j?.ok ? j.targets || [] : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function activateEventoItem(token: string, itemId: string, targetUserId?: string | null) {
   try {
     const r = await fetch(apiUrl("/webhooks/site-evento/items/use"), {
       method: "POST",
       headers: { ...authHeaders(token), "Content-Type": "application/json" },
-      body: JSON.stringify({ itemId }),
+      body: JSON.stringify({ itemId, ...(targetUserId ? { targetUserId } : {}) }),
       cache: "no-store",
     });
     return (await r.json().catch(() => null)) as {

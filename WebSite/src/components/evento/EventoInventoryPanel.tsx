@@ -6,6 +6,7 @@ import {
   fetchEventoStatus,
   openEventoCrate,
   activateEventoItem,
+  fetchEventoItemTargets,
   type EventoUtilityItemId,
   type EventoWallet,
 } from "@/lib/evento-api";
@@ -30,17 +31,23 @@ const TABS: Array<{ id: TabId; label: string }> = [
 ];
 
 /** Solo inventario personale — Bacta/Sconto vivono nella pagina Fazione. */
-const PERSONAL_ITEM_IDS: EventoUtilityItemId[] = ["festival_ancestors", "riciclaggio_hutt"];
+const PERSONAL_ITEM_IDS: EventoUtilityItemId[] = ["festival_ancestors", "riciclaggio_hutt", "wayfinder", "datapad"];
 
 const FALLBACK_LABELS: Record<string, string> = {
   festival_ancestors: "Festival Ancestors",
   riciclaggio_hutt: "Riciclaggio degli Hutt",
+  datapad: "Datapad",
+  wayfinder: "Wayfinder",
 };
 
 const FALLBACK_BLURBS: Record<string, string> = {
   festival_ancestors: "Crediti ed exp doppi dai voti per 24 ore.",
   riciclaggio_hutt: "+10% crediti dai minigames per 24 ore.",
+  datapad: "Blocca tutta la fazione avversaria per 1 ora: nessuno di loro può vincere minigiochi. Si usa una volta ogni 24 ore.",
+  wayfinder: "Scegli un utente della fazione avversaria e bloccalo per 2 ore: non può vincere minigiochi. Si usa una volta ogni 24 ore.",
 };
+
+type Target = { userId: string; displayName: string; avatarUrl: string | null };
 
 function utilityQty(items: Record<string, unknown> | undefined, id: string) {
   const v = items?.[id];
@@ -70,6 +77,10 @@ export function EventoInventoryPanel() {
   >([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [loot, setLoot] = useState<CrateLootPayload | null>(null);
+  /* wayfinder: scelta dell'avversario; datapad: conferma */
+  const [picker, setPicker] = useState<Target[] | null>(null);
+  const [query, setQuery] = useState("");
+  const [confirmDatapad, setConfirmDatapad] = useState(false);
 
   const reload = useCallback(async () => {
     if (!ready) return;
@@ -152,10 +163,28 @@ export function EventoInventoryPanel() {
     else void reload();
   }
 
-  async function activateOne(itemId: string) {
+  async function activateOne(itemId: string, targetUserId?: string) {
     if (!token || busy) return;
+    if (itemId === "wayfinder" && !targetUserId) {
+      setBusy(itemId);
+      const list = await fetchEventoItemTargets(token);
+      setBusy(null);
+      if (!list.length) {
+        showToast("Nessun utente della fazione avversaria da bloccare.", true);
+        return;
+      }
+      setQuery("");
+      setPicker(list);
+      return;
+    }
+    if (itemId === "datapad" && !confirmDatapad) {
+      setConfirmDatapad(true);
+      return;
+    }
+    setConfirmDatapad(false);
+    setPicker(null);
     setBusy(itemId);
-    const out = await activateEventoItem(token, itemId);
+    const out = await activateEventoItem(token, itemId, targetUserId);
     setBusy(null);
     if (!out?.ok) {
       showToast(out?.message || "Uso fallito.", true);
@@ -308,6 +337,66 @@ export function EventoInventoryPanel() {
       <AnimatePresence>
         {loot ? <EventoCrateOpenOverlay loot={loot} onClose={() => setLoot(null)} /> : null}
       </AnimatePresence>
+
+      {/* Datapad: conferma prima di bloccare tutta la fazione avversaria */}
+      {confirmDatapad ? (
+        <div className="fixed inset-0 z-[80] grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setConfirmDatapad(false)}>
+          <div
+            className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#0d1b2a] to-black p-6 text-center ring-1 ring-cyan-300/30 shadow-[0_0_60px_-10px_rgba(34,211,238,0.45)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <EventoUtilityIcon itemId="datapad" size="md" alt="Datapad" className="mx-auto" />
+            <p className="mt-3 font-semibold text-crema">Usare il datapad?</p>
+            <p className="mt-1 text-sm text-crema/60">Per 1 ora nessuno della fazione avversaria potrà vincere minigiochi. Poi dovrai aspettare 24 ore per usarne un altro.</p>
+            <div className="mt-5 flex gap-2">
+              <EventoBtn className="flex-1" onClick={() => setConfirmDatapad(false)}>Annulla</EventoBtn>
+              <EventoBtn className="flex-1" onClick={() => void activateOne("datapad")}>Usa</EventoBtn>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Wayfinder: scegli chi bloccare */}
+      {picker ? (
+        <div className="fixed inset-0 z-[80] grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setPicker(null)}>
+          <div
+            className="flex max-h-[80dvh] w-full max-w-md flex-col rounded-3xl bg-gradient-to-b from-[#0d1b2a] to-black p-5 ring-1 ring-cyan-300/30 shadow-[0_0_60px_-10px_rgba(34,211,238,0.45)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <EventoUtilityIcon itemId="wayfinder" size="md" alt="Wayfinder" />
+              <div>
+                <p className="font-semibold text-crema">Chi vuoi rintracciare?</p>
+                <p className="text-xs text-crema/55">Per 2 ore non potrà vincere minigiochi.</p>
+              </div>
+            </div>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Cerca un nome…"
+              className="mt-4 w-full rounded-xl bg-black/50 px-3 py-2 text-sm text-crema ring-1 ring-cyan-300/20 outline-none placeholder:text-crema/35 focus:ring-cyan-300/50"
+            />
+            <ul className="mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
+              {picker
+                .filter((t) => t.displayName.toLowerCase().includes(query.trim().toLowerCase()))
+                .map((t) => (
+                  <li key={t.userId}>
+                    <button
+                      type="button"
+                      disabled={Boolean(busy)}
+                      onClick={() => void activateOne("wayfinder", t.userId)}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm text-crema transition hover:bg-cyan-300/10 hover:shadow-[0_0_18px_-6px_rgba(34,211,238,0.6)] disabled:opacity-50"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {t.avatarUrl ? <img src={t.avatarUrl} alt="" className="size-8 rounded-full ring-1 ring-white/10" /> : <span className="size-8 rounded-full bg-white/10" />}
+                      <span className="truncate">{t.displayName}</span>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
