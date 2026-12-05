@@ -120,9 +120,11 @@ function countHumanMembersInVoiceChannel(channel?, botUserId = "") {
   return channel.members.filter((member?) => !member.user?.bot && String(member.id) !== botId).size;
 }
 
-function guildVoiceBusyForFindBotMinigame(guildId?) {
+function guildVoiceBusyForFindBotMinigame(guildId?, guild = null) {
   const gid = String(guildId || "").trim();
   if (!gid || findBotVoiceSessionByGuild.has(gid)) return false;
+  /* Vinili già in una vocale (radio e musica passano da Lavalink, non da qui): è occupato */
+  if (String(guild?.members?.me?.voice?.channelId || "").trim()) return true;
   try {
     const { getVoiceConnection, VoiceConnectionStatus } = require("@discordjs/voice") as typeof import("@discordjs/voice");
     const conn = getVoiceConnection(gid);
@@ -220,6 +222,9 @@ function resolveFindBotVoiceBotChannelId(guild?, game?) {
   const fromGame = String(game?.channelId || game?.voiceChannelId || "").trim();
   const hiderId = findBotVoiceHiderId(guild, game);
   const fromVoice = String(guild?.voiceStates?.cache?.get(hiderId)?.channelId || "").trim();
+  /* la vocale scelta per il gioco vale più di dove si trova il bot (prima: se Vinili restava nella vocale della radio,
+     quella diventava la vocale da trovare, piena di gente) */
+  if (fromSession || fromGame) return fromSession || fromGame;
   return fromVoice || fromSession || fromGame;
 }
 
@@ -377,7 +382,7 @@ async function startFindBotVoiceGame(client?, cfg?) {
   if (!mainChannel?.guild) return false;
   const guildId = String(mainChannel.guild.id || "");
   /* Vinili già in vocale (radio, musica, TTS): si nasconde Caffè o Groove, quello libero */
-  const vinileOccupato = guildVoiceBusyForFindBotMinigame(guildId);
+  const vinileOccupato = guildVoiceBusyForFindBotMinigame(guildId, mainChannel.guild);
   const H = require("../../../shared/minigames/findBotVoiceHelper") as typeof import("../../../shared/minigames/findBotVoiceHelper");
   const helper = vinileOccupato ? await H.pickFreeFindBotVoiceHelper(mainChannel.guild) : null;
   if (vinileOccupato && !helper) return false;
