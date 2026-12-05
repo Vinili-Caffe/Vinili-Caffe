@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-schermo-intero"
+description = "Enables the schermo_intero command without any pre-configured scope."
+commands.allow = ["schermo_intero"]
+
+[[permission]]
+identifier = "deny-schermo-intero"
+description = "Denies the schermo_intero command without any pre-configured scope."
+commands.deny = ["schermo_intero"]
