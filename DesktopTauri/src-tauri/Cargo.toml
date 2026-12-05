@@ -1,6 +1,6 @@
 [package]
 name = "vinili-e-caffe"
-version = "0.5.3"
+version = "0.5.4"
 description = "Vinili & Caffè per computer"
 authors = ["Vinili & Caffè"]
 edition = "2021"
@@ -53,6 +53,8 @@ windows = { version = "0.62", features = [
   "Foundation",
   "Foundation_Collections",
   "Services_Store",
+  # dallo Store: «Avvia con Windows» (StartupTask del pacchetto)
+  "ApplicationModel",
   # ora locale (orario silenzioso)
   "Win32_System_SystemInformation",
 ] }

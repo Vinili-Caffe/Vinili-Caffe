@@ -472,7 +472,7 @@ fn menu_stato(app: AppHandle) -> serde_json::Value {
         "nonLette": UNREAD.load(Ordering::Relaxed),
         "store": store::da_store(),
         "nuovaVersione": aggiornamenti::store_nuova(),
-        "avvio": !store::da_store() && app.autolaunch().is_enabled().unwrap_or(false),
+        "avvio": if store::da_store() { store::avvio_store_attivo() } else { app.autolaunch().is_enabled().unwrap_or(false) },
         "gruppi": GRUPPI.iter().map(|(id, label)| serde_json::json!({ "id": id, "label": label, "on": pref.gruppo(id) })).collect::<Vec<_>>(),
         "suoni": pref.suoni,
         "silenzio": pref.silenzio,
@@ -705,11 +705,23 @@ fn on_menu(app: &AppHandle, id: &str) {
         "musica" => musica_play_pausa(app),
         "lettore" => lettore::apri(app),
         "avvio" => {
-            let al = app.autolaunch();
-            let on = al.is_enabled().unwrap_or(false);
-            let _ = if on { al.disable() } else { al.enable() };
-            refresh_tray(app);
+            if store::da_store() {
+                /* dallo Store: avvio del pacchetto (in un altro thread: chiede a Windows e aspetta la risposta) */
+                let a = app.clone();
+                std::thread::spawn(move || {
+                    store::avvio_store_cambia();
+                    let b = a.clone();
+                    let _ = a.run_on_main_thread(move || refresh_tray(&b));
+                });
+            } else {
+                let al = app.autolaunch();
+                let on = al.is_enabled().unwrap_or(false);
+                let _ = if on { al.disable() } else { al.enable() };
+                refresh_tray(app);
+            }
         }
+        /* dallo Store gli aggiornamenti li fa lo Store: si apre la pagina dell'app */
+        "aggiorna" if store::da_store() => aggiornamenti::apri_store(app),
         "aggiorna" => aggiornamenti::controlla(app.clone(), true),
         "store_agg" => aggiornamenti::apri_store(app),
         "ricarica" => {

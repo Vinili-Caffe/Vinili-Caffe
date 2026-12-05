@@ -67,16 +67,17 @@ export function FilmTicket({
       className="mx-auto mt-8 flex w-full max-w-xl text-left text-ink drop-shadow-[0_20px_30px_rgba(0,0,0,0.55)]"
     >
       {/* corpo del biglietto */}
-      <div className="relative flex min-w-0 flex-1 gap-4 rounded-l-2xl bg-paper p-4 sm:p-5">
+      <div className="relative flex min-w-0 flex-1 gap-3 rounded-l-2xl bg-paper p-3.5 sm:gap-4 sm:p-5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={poster} alt="" className="h-28 w-[4.6rem] shrink-0 rounded-md object-cover shadow-md ring-1 ring-black/20 sm:h-32 sm:w-[5.3rem]" />
+        <img src={poster} alt="" className="h-24 w-16 shrink-0 rounded-md object-cover shadow-md ring-1 ring-black/20 sm:h-32 sm:w-[5.3rem]" />
         <div className="min-w-0 flex-1">
-          <p className="inline-flex items-center gap-1.5 text-[0.6rem] font-bold uppercase tracking-[0.28em] text-[#8a4b22]">
+          <p className="inline-flex items-center gap-1.5 text-[0.55rem] font-bold uppercase tracking-[0.2em] text-[#8a4b22] sm:text-[0.6rem] sm:tracking-[0.28em]">
             <Clapperboard className="size-3" /> Biglietto · Serata film
           </p>
-          <p className="mt-1 line-clamp-2 font-display text-2xl font-semibold leading-tight sm:text-3xl">{title}</p>
-          <dl className="mt-3 grid grid-cols-3 gap-2 text-[0.6rem] uppercase tracking-[0.14em] text-ink/55">
-            <div>
+          <p className="mt-1 line-clamp-3 font-display text-xl font-semibold leading-tight [overflow-wrap:anywhere] sm:line-clamp-2 sm:text-3xl">{title}</p>
+          <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-[0.6rem] uppercase tracking-[0.14em] text-ink/55 sm:grid-cols-3">
+            {/* da telefono la data prende tutta la riga, ora e sala sotto */}
+            <div className="col-span-2 sm:col-span-1">
               <dt>Data</dt>
               <dd className="mt-0.5 text-[0.75rem] font-bold normal-case tracking-normal text-ink first-letter:uppercase">{date}</dd>
             </div>
@@ -99,7 +100,7 @@ export function FilmTicket({
       </div>
 
       {/* la matrice: tratteggio, codice a barre, si strappa */}
-      <div className="relative w-24 shrink-0 sm:w-28">
+      <div className="relative w-[4.6rem] shrink-0 sm:w-28">
         <AnimatePresence>
           {!locked ? (
             <motion.button
@@ -112,9 +113,10 @@ export function FilmTicket({
               className="group flex size-full flex-col items-center justify-between rounded-r-2xl border-l-2 border-dashed border-ink/25 bg-paper px-2 py-4 disabled:opacity-50"
             >
               <span className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-ink/50 [writing-mode:vertical-rl]">Ammesso</span>
-              <span aria-hidden className="flex h-10 items-end gap-px">
+              {/* codice a barre largo quanto la matrice (le righe si restringono, non escono più fuori) */}
+              <span aria-hidden className="flex h-10 w-full items-end gap-px overflow-hidden">
                 {code.map((w, i) => (
-                  <span key={i} className="h-full bg-ink" style={{ width: w }} />
+                  <span key={i} className={`h-full min-w-px bg-ink ${i >= 20 ? "hidden sm:block" : ""}`} style={{ flex: `${w} 1 0` }} />
                 ))}
               </span>
               <span className="inline-flex items-center gap-1 text-[0.55rem] font-semibold text-[#8a4b22] opacity-70 transition group-hover:opacity-100">
