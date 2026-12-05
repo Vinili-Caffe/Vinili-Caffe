@@ -70,7 +70,14 @@ export function CustomChannel({
   const iconBtn = useRef<HTMLButtonElement>(null);
   const emojiBtn = useRef<HTMLButtonElement>(null);
 
+  /* I campi si ricaricano dal server solo quando cambia il ruolo/vocale (creato, cancellato, altro slot):
+     prima si ricaricavano a ogni salvataggio, e un colore scelto ma non ancora applicato tornava quello vecchio
+     (es. scegli il colore, cambi nome, poi «Applica colore» mandava il colore di prima). */
+  const loadedKey = useRef<string | null>(null);
   useEffect(() => {
+    const key = `${target}:${entity ? String((entity as { id?: string }).id || "new") : "none"}`;
+    if (loadedKey.current === key) return;
+    loadedKey.current = key;
     if (!entity) {
       setName("");
       setIcon("");
