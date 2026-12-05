@@ -620,6 +620,13 @@ async function bootstrapMinigameScheduler(client?) {
     global.logger?.error?.("[MINIGAMES] restoreActiveGames failed:", err?.message || err);
   }
 
+  /* vittorie di oggi ricostruite dalla chat (una volta al giorno): servono a pausa e tetto giornaliero */
+  try {
+    const { rebuildTodayMinigameWins } = require("./minigameWinLimits") as typeof import("./minigameWinLimits");
+    const ch = cfg?.channelId ? await getChannelCached(client, cfg.channelId) : null;
+    void rebuildTodayMinigameWins(client, ch?.guild?.id || cfg?.guildId, cfg?.channelId).catch(() => null);
+  } catch (_) {}
+
   let activityBackfill = { ok: false, count: 0 };
   try {
     activityBackfill = await backfillRecentChatActivityFromHistory(client, cfg);

@@ -575,7 +575,36 @@ async function consumeSpecialMalus(payload?) {
   } catch (_) {}
 }
 
-async function claimRound(kind?, userId?) {
+/**
+ * Vittoria di un minigioco speciale. Prima: pausa dopo 2 vittorie di fila / massimo 10 al giorno (come i
+ * minigiochi normali): se la persona è bloccata la vittoria non vale, il suo messaggio sparisce (anche da +snipe)
+ * e compare un avviso breve. Dopo: la vittoria conta per pausa e tetto.
+ */
+async function claimRound(kind?, userId?, ctx: { message?: any; channel?: any } = {}) {
+  const guildIdForLimits = normalizeId(ctx?.message?.guildId || ctx?.channel?.guildId || IDs.guilds?.main);
+  try {
+    const L = require(__eventCoreVinili("Minigames/services/minigameWinLimits"));
+    const reason = await L.minigameWinBlockReason(guildIdForLimits, userId);
+    if (reason) {
+      if (ctx?.message) {
+        const { deleteMinigameMessageQuietly } = require(__eventCoreVinili("Minigames/services/minigameCooldowns"));
+        await deleteMinigameMessageQuietly(ctx.message);
+      }
+      await L.sendMinigameWinBlockedNotice(ctx?.message?.channel || ctx?.channel, userId, reason);
+      return null;
+    }
+  } catch (_) {}
+  const res = await claimRoundRaw(kind, userId);
+  if (res) {
+    try {
+      const L = require(__eventCoreVinili("Minigames/services/minigameWinLimits"));
+      await L.recordMinigameWinForLimits(guildIdForLimits, userId);
+    } catch (_) {}
+  }
+  return res;
+}
+
+async function claimRoundRaw(kind?, userId?) {
   const now = new Date();
   return SiteDocument.findOneAndUpdate(
     { docType: DOC_TYPE, ownerId: OWNER, dedupeKey: dedupe(kind), "payload.status": "active" },
@@ -1076,7 +1105,7 @@ async function handleStarWarsReaction(client?, reaction?, user?) {
         return true;
       }
       if (gate.payload !== round.payload) await setRound(kind, gate.payload).catch(() => null);
-      const claimed = await claimRound(kind, user.id);
+      const claimed = await claimRound(kind, user.id, { message: reaction.message, channel: reaction.message?.channel });
       if (!claimed) return true;
       clearReactTimeout(kind);
       await grantStarWarsMinigameWinReward(client, {
@@ -1217,7 +1246,7 @@ async function handleStarWarsButton(interaction?) {
     return true;
   }
   if (gate.payload !== round.payload) await setRound(kind, gate.payload).catch(() => null);
-  const claimed = await claimRound(kind, interaction.user.id);
+  const claimed = await claimRound(kind, interaction.user.id, { channel: interaction.channel });
   if (!claimed) {
     await interaction.editReply({ content: "<a:VC_Alert:1482706673176150077> Qualcun altro è stato più veloce." }).catch(() => null);
     return true;
@@ -1489,7 +1518,7 @@ async function tryOrdine66Mention(message?, client?) {
   }
   if (gate.payload !== round.payload) await setRound("ordine66", gate.payload).catch(() => null);
 
-  const claimed = await claimRound("ordine66", message.author.id);
+  const claimed = await claimRound("ordine66", message.author.id, { message });
   if (!claimed) {
     await reactSwWrong(message);
     return true;
@@ -1732,7 +1761,7 @@ async function tryCacciatoreMention(message?, client?) {
   }
   if (gate.payload !== round.payload) await setRound("cacciatore", gate.payload).catch(() => null);
 
-  const claimed = await claimRound("cacciatore", message.author.id);
+  const claimed = await claimRound("cacciatore", message.author.id, { message });
   if (!claimed) {
     await reactSwWrong(message);
     return true;
@@ -1943,7 +1972,7 @@ async function tryScovaMessage(message?, client?) {
   }
   if (gate.payload !== round.payload) await setRound("scova", gate.payload).catch(() => null);
 
-  const claimed = await claimRound("scova", message.author.id);
+  const claimed = await claimRound("scova", message.author.id, { message });
   if (!claimed) {
     await reactSwWrong(message);
     return true;
@@ -2718,7 +2747,7 @@ async function handleConvoglioButtonLocked(interaction?, parts?) {
     await hopMsg?.delete?.().catch(() => null);
 
     if (currentHop >= needHops) {
-      const claimedConvoy = await claimRound("convoglio", interaction.user.id);
+      const claimedConvoy = await claimRound("convoglio", interaction.user.id, { channel: interaction.channel });
       if (!claimedConvoy) {
         await interaction.reply({ content: "Convoglio già arrivato a destinazione.", flags: 1 << 6 }).catch(() => null);
         return true;
@@ -3427,7 +3456,7 @@ async function tryDeckMessage(message?, client?) {
     }
     if (gate.payload !== round.payload) await setRound(kind, gate.payload).catch(() => null);
 
-    const claimed = await claimRound(kind, message.author.id);
+    const claimed = await claimRound(kind, message.author.id, { message });
     if (!claimed) {
       await reactSwWrong(message);
       return true;
