@@ -209,14 +209,18 @@ function ensureFilmCached(url?) {
     const tmp = `${full}.part`;
     try {
       fs.mkdirSync(FILM_CACHE_DIR, { recursive: true });
-      const r = await fetch(u, { headers: { "User-Agent": "ViniliSerataFilmCache/1" }, redirect: "follow" });
-      if (!r.ok || !r.body) throw new Error(`status ${r.status}`);
-      const { Readable } = require("stream") as typeof import("stream");
-      const { pipeline } = require("stream/promises") as typeof import("stream/promises");
-      await pipeline(Readable.fromWeb(r.body as any), fs.createWriteStream(tmp));
+      /* con curl: il controllo anti-robot del CDN a volte rifiuta le richieste di Node dal server */
+      const { execFile } = require("child_process") as typeof import("child_process");
+      await new Promise<void>((ok, ko) =>
+        execFile("curl", ["-sSfL", "-A", "ViniliSerataFilmCache/1", "-o", tmp, u], { timeout: 60 * 60 * 1000 }, (err) =>
+          err ? ko(err) : ok(),
+        ),
+      );
       const size = fs.statSync(tmp).size;
-      const expected = Number(r.headers.get("content-length") || 0);
+      const head = await fetch(u, { method: "HEAD", headers: { "User-Agent": "ViniliSerataFilmCache/1" } }).catch(() => null);
+      const expected = Number(head?.headers?.get("content-length") || 0);
       if (expected && expected !== size) throw new Error(`incompleto ${size}/${expected}`);
+      if (size < 1024 * 1024) throw new Error(`file troppo piccolo (${size})`);
       fs.renameSync(tmp, full);
       fs.writeFileSync(`${full}.ok`, JSON.stringify({ size, url: u, at: new Date().toISOString() }));
       /* tieni solo il film attuale */
