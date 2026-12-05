@@ -1,4 +1,8 @@
-/** Minigiochi: menzione ruolo sull’avvio (stesso messaggio dell’embed), con anti-doppione anche dopo un riavvio. */
+/**
+ * Minigiochi: menzione del ruolo all'avvio, in un messaggio a parte (fuori dall'embed) che arriva 5-10 secondi
+ * prima del minigioco. Durante l'evento Star Wars si pinga il ruolo dell'evento invece di quello dei minigiochi.
+ * Anti-doppione anche dopo un riavvio.
+ */
 const { SiteDocument, SITE_DOCUMENT_TYPE } = require("../../Community/schemas/communitySchemas") as typeof import("../../Community/schemas/communitySchemas");
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 const mongoose = require("mongoose") as typeof import("mongoose");
@@ -62,41 +66,43 @@ async function clearPersistedRolePing(channelId?) {
   await SiteDocument.deleteMany({ docType: MINIGAME_ROLE_PING_DOC_TYPE, dedupeKey: chId }).catch(() => null);
 }
 
+/** Ruolo dell'evento Star Wars (durante l'evento sostituisce quello dei minigiochi). */
+const STAR_WARS_EVENT_ROLE_ID = String((IDs.roles as any)?.StarWarsEventParticipant || "1572319166638194779").trim();
+
+function resolveMinigamePingRoleId(cfg?, extraRoleId?) {
+  const minigamesRole = String(cfg?.roleId || IDs.roles?.Minigames || "").trim();
+  const asked = String(extraRoleId || "").trim();
+  /* durante l'evento: ruolo dell'evento al posto di quello dei minigiochi (un ruolo diverso chiesto apposta resta) */
+  if (cfg?.starWarsEventLive && STAR_WARS_EVENT_ROLE_ID && (!asked || asked === minigamesRole)) return STAR_WARS_EVENT_ROLE_ID;
+  return asked || minigamesRole;
+}
+
 function buildMinigameRolePingContent(cfg?, extraRoleId?) {
-  const roleIds = [];
-  const seen = new Set();
-  const push = (id?) => {
-    const rid = String(id || "").trim();
-    if (!rid || seen.has(rid)) return;
-    seen.add(rid);
-    roleIds.push(rid);
-  };
-  push(extraRoleId || cfg?.roleId);
-  if (!roleIds.length) push(IDs.roles?.Minigames);
-  if (!roleIds.length) return "";
-  return roleIds.map((id?) => `<@&${id}>`).join(" ");
+  const rid = resolveMinigamePingRoleId(cfg, extraRoleId);
+  return rid ? `<@&${rid}>` : "";
 }
 
 /**
- * Claim del ping per il prossimo messaggio di start (non invia nulla da solo).
- * Restituisce il content menzione, o "" se già pingato di recente.
+ * Manda il ping in un messaggio a parte e aspetta 5-10 secondi prima che parta il minigioco.
+ * Restituisce il content mandato, o null se il canale era già stato pingato di recente.
  */
 async function sendMinigameRolePing(channel?, cfg?, extraRoleId?) {
   const content = buildMinigameRolePingContent(cfg, extraRoleId);
   const chId = String(channel?.id || "").trim();
-  if (!content || !chId) return null;
-  if (rolePingSentThisStart.has(chId)) {
-    const pending = pendingRolePingByChannel.get(chId);
-    return pending || null;
-  }
+  if (!content || !chId || typeof channel?.send !== "function") return null;
+  if (rolePingSentThisStart.has(chId)) return null;
   if (await hasRecentPersistedRolePing(chId)) {
     rolePingSentThisStart.add(chId);
     return null;
   }
   rolePingSentThisStart.add(chId);
-  pendingRolePingByChannel.set(chId, content);
   const guildId = String(cfg?.guildId || channel?.guild?.id || "").trim();
   await persistRolePingSent(chId, guildId);
+  const rid = resolveMinigamePingRoleId(cfg, extraRoleId);
+  const sent = await channel.send({ content, allowedMentions: { roles: [rid] } }).catch(() => null);
+  if (!sent) return null;
+  /* il minigioco arriva 5-10 secondi dopo il ping */
+  await new Promise((r) => setTimeout(r, 5000 + Math.floor(Math.random() * 5000)));
   return content;
 }
 
