@@ -126,6 +126,15 @@ async function handleMinigameReaction(client?, reaction?, user?) {
       return false;
     }
     if (game._claiming) return true;
+    {
+      const { minigameWinBlockReason, sendMinigameWinBlockedNotice } = require("./minigameWinLimits") as typeof import("./minigameWinLimits");
+      const reason = await minigameWinBlockReason(message.guild?.id, user.id);
+      if (reason) {
+        await liveReaction.users.remove(user.id).catch(() => {});
+        await sendMinigameWinBlockedNotice(message.channel, user.id, reason);
+        return true;
+      }
+    }
     game.hadParticipation = true;
     game._claiming = true;
     blockMinigameRehydrate(cfg.channelId);
@@ -207,6 +216,14 @@ async function handleMinigameButtonWin(interaction?, game?, cfg?) {
         interaction.reply({ content, flags: 1 << 6 }).catch(() => null),
     });
     return;
+  }
+  {
+    const { minigameWinBlockReason } = require("./minigameWinLimits") as typeof import("./minigameWinLimits");
+    const reason = await minigameWinBlockReason(interaction.guild?.id, interaction.user?.id);
+    if (reason) {
+      await interaction.reply({ content: `${E.cancel} ${reason.charAt(0).toUpperCase()}${reason.slice(1)}`, flags: 1 << 6 }).catch(() => null);
+      return;
+    }
   }
   clearNoParticipationDelay(cfg.channelId);
   const client = interaction.client;

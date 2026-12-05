@@ -249,6 +249,18 @@ async function handleMinigameWin(message?, game?, cfg?) {
     } catch (_) {}
   }
 
+  /* pausa dopo 2 vittorie di fila / tetto di 10 al giorno: la risposta non vale e sparisce (niente copia) */
+  {
+    const { minigameWinBlockReason, sendMinigameWinBlockedNotice } = require("./minigameWinLimits") as typeof import("./minigameWinLimits");
+    const reason = await minigameWinBlockReason(message.guild?.id, message.author?.id);
+    if (reason) {
+      const { deleteMinigameMessageQuietly } = require("./minigameCooldowns") as typeof import("./minigameCooldowns");
+      await deleteMinigameMessageQuietly(message);
+      await sendMinigameWinBlockedNotice(message.channel, message.author?.id, reason);
+      return;
+    }
+  }
+
   // Claim SINCRONO prima di qualsiasi await: evita multi-vincitori sullo stesso round
   if (game?._roundClosed || game?._claiming) return;
   if (channelId && channelWinClosing.has(channelId)) return;
@@ -306,7 +318,12 @@ async function handleMinigameWin(message?, game?, cfg?) {
         mentionUserId: message.author.id,
         guild: message.guild,
       });
-      await message.reply(replyPayload).catch(() => { });
+      /* come all'evento di Hogwarts: la risposta giusta si cancella (anche da +snipe), l'annuncio va nel canale */
+      await message.channel.send(replyPayload).catch(() => { });
+      {
+        const { deleteMinigameMessageQuietly } = require("./minigameCooldowns") as typeof import("./minigameCooldowns");
+        await deleteMinigameMessageQuietly(message);
+      }
       if (award.member) {
         await handleExpReward(client, award.member, award.nextTotal);
       }

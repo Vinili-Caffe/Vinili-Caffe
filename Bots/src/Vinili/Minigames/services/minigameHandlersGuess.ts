@@ -246,7 +246,8 @@ async function handleGuessMessage(message?, client?, cfg?, game?, content?, cont
 
   if (game.type === "memoryEmoji") {
     if (!game.promptMessageId || Date.now() < Number(game.acceptsAt || 0)) {
-      await message.react(MINIGAME_COOLDOWN_EMOJI).catch(() => { });
+      const { deleteMinigameMessageQuietly } = require("./minigameCooldowns") as typeof import("./minigameCooldowns");
+      await deleteMinigameMessageQuietly(message);
       return false;
     }
     if (memoryEmojiMessageMatches(content, game.normalizedSequence)) {

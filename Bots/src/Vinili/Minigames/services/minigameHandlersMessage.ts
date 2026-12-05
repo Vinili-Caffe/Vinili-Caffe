@@ -137,10 +137,10 @@ async function handleMinigameMessage(message?, client?) {
   /* freni allo spam: dopo una risposta sbagliata qualche secondo di attesa; a impiccato e numero
      una risposta ogni 5 secondi a testa (anche per chi salta la modalità lenta di Discord) */
   {
-    const { minigameWrongCooldownLeft, isMinigameSlowAnswerBlocked } = require("./minigameCooldowns") as typeof import("./minigameCooldowns");
+    const { minigameWrongCooldownLeft, isMinigameSlowAnswerBlocked, deleteMinigameMessageQuietly } = require("./minigameCooldowns") as typeof import("./minigameCooldowns");
     if (minigameWrongCooldownLeft(message) > 0 || isMinigameSlowAnswerBlocked(message, game)) {
-      const { E: EM } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
-      await message.react(EM.VC_Loading__969578).catch(() => null);
+      /* in attesa: il messaggio non conta e sparisce (anche da +snipe) */
+      await deleteMinigameMessageQuietly(message);
       return true;
     }
   }

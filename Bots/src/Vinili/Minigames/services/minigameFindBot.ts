@@ -498,6 +498,15 @@ async function handleFindBotClaimWin(client?, guild?, user?, game?, cfg?, { ephe
     }
     return false;
   }
+  {
+    const { minigameWinBlockReason, sendMinigameWinBlockedNotice } = require("./minigameWinLimits") as typeof import("./minigameWinLimits");
+    const reason = await minigameWinBlockReason(guild.id, user.id);
+    if (reason) {
+      if (typeof ephemeralReply === "function") await ephemeralReply(`${E.cancel} ${reason}`).catch?.(() => null);
+      else await sendMinigameWinBlockedNotice(await getChannelCached(client, channelId), user.id, reason);
+      return false;
+    }
+  }
   clearNoParticipationDelay(channelId);
   const closed = await beginMinigameWinClose(client, winCfg, game);
   if (!closed) {
@@ -612,6 +621,14 @@ async function handleFindBotVoiceWin(client?, guild?, member?, game?, cfg?) {
   if (!channelId || !member?.user || member.user.bot) return false;
   const malusGate = await applyFindBotMalusGate(client, member.user, game, guild);
   if (!malusGate.ok) return false;
+  {
+    const { minigameWinBlockReason, sendMinigameWinBlockedNotice } = require("./minigameWinLimits") as typeof import("./minigameWinLimits");
+    const reason = await minigameWinBlockReason(guild?.id, member.user.id);
+    if (reason) {
+      await sendMinigameWinBlockedNotice(await getChannelCached(client, channelId), member.user.id, reason);
+      return false;
+    }
+  }
   clearNoParticipationDelay(channelId);
   const closed = await beginMinigameWinClose(client, winCfg, game);
   if (!closed) return false;

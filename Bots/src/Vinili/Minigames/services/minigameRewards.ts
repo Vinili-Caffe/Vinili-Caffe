@@ -176,6 +176,11 @@ async function awardMinigameWinToUser({
   rewardExp,
   channelId = null,
 }: Record<string, any>) {
+  /* conta per pausa (2 di fila) e tetto giornaliero */
+  try {
+    const { recordMinigameWinForLimits } = require("./minigameWinLimits") as typeof import("./minigameWinLimits");
+    await recordMinigameWinForLimits(guild?.id, userId);
+  } catch (_) {}
   const baseExp = normalizeRewardExp(rewardExp || 0);
   const startedAt = game?.startedAt ?? 0;
   const elapsed = typeof startedAt === "number" ? Date.now() - startedAt : Infinity;

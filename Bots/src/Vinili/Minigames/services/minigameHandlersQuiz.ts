@@ -226,7 +226,8 @@ async function handleQuizMessage(message?, client?, cfg?, game?, content?, conte
         const last = Number(game.userLastAnswerAt[userId] || 0);
         const nowMs = Date.now();
         if (last && nowMs - last < cooldownMs) {
-          await message.react(MINIGAME_COOLDOWN_EMOJI).catch(() => { });
+          const { deleteMinigameMessageQuietly } = require("./minigameCooldowns") as typeof import("./minigameCooldowns");
+          await deleteMinigameMessageQuietly(message);
           return false;
         }
         game.userLastAnswerAt[userId] = nowMs;

@@ -74,6 +74,20 @@ function isMinigameSlowAnswerBlocked(message?, game?) {
   return false;
 }
 
+/** Messaggio da togliere senza lasciare tracce: cancellato e nascosto anche a +snipe. */
+async function deleteMinigameMessageQuietly(message?) {
+  if (!message) return;
+  try {
+    const { suppressMinigameSnipe } = require("./minigameSnipe") as typeof import("./minigameSnipe");
+    suppressMinigameSnipe(message.client, String(message.channelId || ""), String(message.id || ""));
+  } catch (_) {}
+  await message.delete?.().catch(() => null);
+  try {
+    const { suppressMinigameSnipe } = require("./minigameSnipe") as typeof import("./minigameSnipe");
+    suppressMinigameSnipe(message.client, String(message.channelId || ""), String(message.id || ""));
+  } catch (_) {}
+}
+
 /** Inizio di una partita a impiccato / indovina il numero: modalità lenta sul canale. */
 async function applyMinigameSlowmode(channel?, type?) {
   if (!SLOWMODE_TYPES.has(String(type || ""))) return;
@@ -114,6 +128,7 @@ export = {
   markMinigameWrongAnswer,
   minigameWrongCooldownLeft,
   isMinigameSlowAnswerBlocked,
+  deleteMinigameMessageQuietly,
   applyMinigameSlowmode,
   releaseMinigameSlowmode,
   SLOWMODE_TYPES,

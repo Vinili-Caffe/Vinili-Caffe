@@ -50,6 +50,10 @@ function clearNoParticipationDelay(channelId?) {
 async function clearActiveGame(client?, cfg?, gameHint = null) {
   const channelId = cfg?.channelId;
   if (!channelId) return;
+  /* partita davvero aperta (contata una sola volta anche se si chiude da più punti) */
+  const closingGame: any = activeGames.get(channelId) || gameHint;
+  const countClose = Boolean(closingGame && typeof closingGame === "object" && !closingGame._closeCounted);
+  if (countClose) closingGame._closeCounted = true;
   activeGames.delete(channelId);
   blockMinigameRehydrate(channelId);
   /* partita finita: se c'era la modalità lenta del minigioco, si rimette com'era */
@@ -64,6 +68,13 @@ async function clearActiveGame(client?, cfg?, gameHint = null) {
   }
   if (!guildId) return;
   await minigameStateDeleteOne({ guildId, channelId }).catch(() => { });
+  /* una partita in meno da saltare per chi è in pausa */
+  if (countClose) {
+    try {
+      const { noteMinigameRoundClosed } = require("./minigameWinLimits") as typeof import("./minigameWinLimits");
+      void noteMinigameRoundClosed(guildId);
+    } catch (_) {}
+  }
   if (!activeGames.has(channelId) && !pendingGames.has(channelId)) {
     try {
       const { scheduleRepostRouletteAfterMinigame } = require("../../Community/services/repostRouletteService") as typeof import("../../Community/services/repostRouletteService");
