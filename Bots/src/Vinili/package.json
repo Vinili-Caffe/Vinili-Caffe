@@ -27,7 +27,7 @@
     "axios": "^1.12.2",
     "canvas": "^2.11.2",
     "decode-gif": "^1.0.1",
-    "discord-api-types": "^0.37.120",
+    "discord-api-types": "^0.38.62",
     "discord.js": "14.25.1",
     "dotenv": "17.2.3",
     "emoji-name-map": "2.0.3",
