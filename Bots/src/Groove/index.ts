@@ -10,7 +10,7 @@ try {
 } catch (err) {
   console.warn("[i18n] traduttore dei messaggi non attivo:", (err as Error)?.message || err);
 }
-const { E } = require("../shared/emojis/emojiCatalog") as typeof import("../shared/emojis/emojiCatalog");
+const twinE = require("../shared/emojis/twinSafeEmojis") as typeof import("../shared/emojis/twinSafeEmojis");
 const { Client, IntentsBitField } = discord;
 const GatewayIntentBits = discord.GatewayIntentBits || IntentsBitField?.Flags || {};
 const Partials = discord.Partials || {};
@@ -33,11 +33,13 @@ try {
   const { setMusicBotHooks } = require("../shared/music/musicBotHooks") as typeof import("../shared/music/musicBotHooks");
   const loadSharedTts = () =>
     require("../shared/tts/services/ttsService") as typeof import("../shared/tts/services/ttsService");
+  const loadVoiceCapture = () =>
+    require("../Vinili/Community/services/voiceContinuousCaptureService") as typeof import("../Vinili/Community/services/voiceContinuousCaptureService");
   setMusicBotHooks({
     profile: "groove",
     nowPlayingTitle: "Now playing",
-    nowPlayingVerifiedPrefix: E.VC_Verified,
-    enableVoiceCapture: false,
+    nowPlayingVerifiedPrefix: twinE.ok,
+    enableVoiceCapture: true,
     purgeTtsVoicePersistence: async (guildId?, client?) => {
       const tts = loadSharedTts();
       if (typeof tts.purgeTtsVoicePersistence === "function") {
@@ -50,9 +52,9 @@ try {
         return tts.leaveTtsGuild(guildId, client);
       }
     },
-    startVoiceContinuousCapture: async () => {},
-    stopVoiceContinuousCapture: async () => {},
-    isVoiceCaptureActive: () => false,
+    startVoiceContinuousCapture: async (opts?) => loadVoiceCapture().startVoiceContinuousCapture(opts),
+    stopVoiceContinuousCapture: async (guildId?, client?) => loadVoiceCapture().stopVoiceContinuousCapture(guildId, client),
+    isVoiceCaptureActive: (guildId?) => loadVoiceCapture().isVoiceCaptureActive(guildId),
   });
 } catch (_) {}
 try {

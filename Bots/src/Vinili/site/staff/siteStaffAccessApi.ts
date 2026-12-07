@@ -501,6 +501,8 @@ async function handleSiteStaffAccessGet(client?, req?, res?) {
       userAvatarUrlDynamic(user, { size: 128 }) ||
       discordDefaultAvatarUrl(user || { id: userId }, { size: 128 });
     const isHighStaff = memberHasAnyRoleKey(member, STAFF_HIGH_STAFF_ELIGIBLE_KEYS);
+    /* Ladder staff (Helper→Founder): per badge candidature «Aperte» serve anche PM + Blogger. */
+    const hasStaffTrack = Boolean(memberHasStaffRole(member) || isHighStaff);
     const pmRole = String(IDs.roles.PartnerManager || "").trim();
     const isPm = Boolean(pmRole && member?.roles?.cache?.has?.(pmRole));
     const bloggerRole = String(IDs.roles.Blogger || "").trim();
@@ -521,6 +523,7 @@ async function handleSiteStaffAccessGet(client?, req?, res?) {
       ok: true,
       canManage: isHighStaff,
       isHighStaff,
+      hasStaffTrack,
       isPm,
       isBlogger,
       isPmGestore,
@@ -539,6 +542,7 @@ async function handleSiteStaffAccessGet(client?, req?, res?) {
         staff: true,
         highStaff: isHighStaff,
         canManage: isHighStaff,
+        hasStaffTrack,
         isPm,
         isBlogger,
         isPmGestore,

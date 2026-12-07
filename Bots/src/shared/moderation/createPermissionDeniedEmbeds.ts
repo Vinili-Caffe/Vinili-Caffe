@@ -13,6 +13,11 @@ const { E } = require("../emojis/emojiCatalog") as typeof import("../emojis/emoj
  */
 function createPermissionDeniedEmbeds(options: Record<string, any> = {}) {
   const color = options.color || "#6f4e37";
+  const em = options.emojis && typeof options.emojis === "object" ? options.emojis : {};
+  const attention = String(em.attention || E.VC_Attention);
+  const lock = String(em.lock || E.VC_Lock);
+  const rocket = String(em.rocket || E.VC_Rocket);
+  const arrow = String(em.arrow || E.VC_Arrow);
   const normalizeRoleList =
     typeof options.normalizeRoleList === "function"
       ? options.normalizeRoleList
@@ -33,20 +38,20 @@ function createPermissionDeniedEmbeds(options: Record<string, any> = {}) {
     }
     const rolesText = roles.length
       ? roles.map((id?) => `<@&${id}>`).join(", ")
-      : `${E.VC_Attention} Nessun ruolo configurato.`;
+      : `${attention} Nessun ruolo configurato.`;
     const description =
       customDescription != null
         ? customDescription
-        : `${E.VC_Lock} Questo ${entityLabel} è riservato ad una categoria di utenti specifici.`;
+        : `${lock} Questo ${entityLabel} è riservato ad una categoria di utenti specifici.`;
 
     const embed = new EmbedBuilder()
       .setColor(color)
-      .setTitle(`${E.VC_Lock} **Non hai i permessi**`)
+      .setTitle(`${lock} **Non hai i permessi**`)
       .setDescription(description);
     if (roles.length > 0) {
       embed.addFields({
-        name: `${E.VC_Rocket} **Per sbloccarlo:**`,
-        value: `${E.VC_Arrow} Ottieni uno dei seguenti ruoli: ${rolesText}`,
+        name: `${rocket} **Per sbloccarlo:**`,
+        value: `${arrow} Ottieni uno dei seguenti ruoli: ${rolesText}`,
       });
     }
     return embed;
@@ -62,15 +67,15 @@ function createPermissionDeniedEmbeds(options: Record<string, any> = {}) {
 
     const embed = new EmbedBuilder()
       .setColor(color)
-      .setTitle(`${E.VC_Lock} **Non hai i permessi**`)
+      .setTitle(`${lock} **Non hai i permessi**`)
       .setDescription(
-        `${E.VC_Lock} Questo ${entityLabel} è disponibile solo in canali specifici.`,
+        `${lock} Questo ${entityLabel} è disponibile solo in canali specifici.`,
       );
 
     if (hasVisibleChannels) {
       embed.addFields({
-        name: `${E.VC_Rocket} **Per sbloccarlo:**`,
-        value: `${E.VC_Arrow} Usa il comando in uno dei seguenti canali: ${channelsText}`,
+        name: `${rocket} **Per sbloccarlo:**`,
+        value: `${arrow} Usa il comando in uno dei seguenti canali: ${channelsText}`,
       });
       return embed;
     }
@@ -82,14 +87,14 @@ function createPermissionDeniedEmbeds(options: Record<string, any> = {}) {
 
     if (rawIds.some((id?) => /^\d{5,30}$/.test(String(id || "").trim()))) {
       embed.addFields({
-        name: `${E.VC_Rocket} **Per sbloccarlo:**`,
+        name: `${rocket} **Per sbloccarlo:**`,
         value:
-          `${E.VC_Arrow} Usa il comando in un canale consentito a cui hai accesso.`,
+          `${arrow} Usa il comando in un canale consentito a cui hai accesso.`,
       });
     } else {
       embed.addFields({
-        name: `${E.VC_Rocket} **Per sbloccarlo:**`,
-        value: `${E.VC_Attention} Nessun canale configurato.`,
+        name: `${rocket} **Per sbloccarlo:**`,
+        value: `${attention} Nessun canale configurato.`,
       });
     }
     return embed;
@@ -98,9 +103,9 @@ function createPermissionDeniedEmbeds(options: Record<string, any> = {}) {
   function buildGlobalNotYourControlEmbed() {
     return new EmbedBuilder()
       .setColor(color)
-      .setTitle(`${E.VC_Lock} **Accesso negato**`)
+      .setTitle(`${lock} **Accesso negato**`)
       .setDescription(
-        `${E.VC_Attention} Questo controllo non è associato al tuo comando.`,
+        `${attention} Questo controllo non è associato al tuo comando.`,
       );
   }
 

@@ -1,5 +1,7 @@
 const {
   getVoiceConnection,
+  joinVoiceChannel,
+  entersState,
   VoiceConnectionStatus,
   EndBehaviorType,
 } = require("@discordjs/voice") as typeof import("@discordjs/voice");
@@ -10,10 +12,10 @@ const PCM_SAMPLE_RATE = 48000;
 const DECODE_CHANNELS = 2;
 const PCM_CHANNELS = 1;
 const PCM_BYTES_PER_SEC = PCM_SAMPLE_RATE * PCM_CHANNELS * 2;
-/* perfP2: ring PCM più corto (default 20s, env override) */
+/* Ring PCM: default 60s (clip 1–60); override con VC_VOICE_PCM_RING_SEC */
 const CAPTURE_MAX_SEC = Math.max(
   10,
-  Math.min(30, Math.floor(Number(process.env.VC_VOICE_PCM_RING_SEC || 20) || 20)),
+  Math.min(60, Math.floor(Number(process.env.VC_VOICE_PCM_RING_SEC || 60) || 60)),
 );
 const PAD_TICK_MS = 200;
 
@@ -50,6 +52,11 @@ function markCaptureOpusUnavailable(capture?, err?) {
 }
 
 const captureByGuild = new Map();
+/** Evita join nativi paralleli sullo stesso guild (AbortError / “operation was aborted”). */
+const nativeJoinInFlightByGuild = new Map();
+const captureStartInFlightByGuild = new Map();
+const nativeJoinCooldownUntilByGuild = new Map();
+let lastNativeJoinFailLogAt = 0;
 
 class PcmRingBuffer {
   declare buffer: any;
@@ -152,8 +159,11 @@ class PcmRingBuffer {
   }
 
   readLast(seconds?) {
-    const want = Math.min(this.size, Math.max(1, seconds) * PCM_BYTES_PER_SEC);
-    if (want <= 0) return Buffer.alloc(0);
+    /* Accetta frazioni di secondo (una sola parola ~0.3s); prima era sempre ≥1s. */
+    const sec = Math.max(0, Number(seconds) || 0);
+    let want = Math.min(this.size, Math.floor(sec * PCM_BYTES_PER_SEC));
+    want -= want % 2;
+    if (want < 2) return Buffer.alloc(0);
     const out = Buffer.alloc(want);
     const start = (this.head - want + this.capacity) % this.capacity;
     if (start + want <= this.capacity) {
@@ -168,6 +178,10 @@ class PcmRingBuffer {
 
   bufferedSeconds() {
     return Math.floor(this.size / PCM_BYTES_PER_SEC);
+  }
+
+  bufferedSecondsExact() {
+    return this.size / PCM_BYTES_PER_SEC;
   }
 }
 
@@ -281,6 +295,117 @@ function resolveConnection(guildId?) {
   return conn;
 }
 
+/**
+ * Radio/Musica via Lavalink non espongono un receiver locale: per ascoltare gli utenti
+ * serve una VoiceConnection @discordjs/voice. Se c’è solo Shoukaku, la liberiamo e joinamo nativo.
+ */
+async function ensureNativeVoiceConnectionForCapture(guildId?, voiceChannel?, client?) {
+  const gid = String(guildId || "").trim();
+  if (!gid || !voiceChannel?.isVoiceBased?.() || !voiceChannel.guild?.voiceAdapterCreator) {
+    return { ok: false, reason: "invalid", connection: null };
+  }
+
+  const existingFlight = nativeJoinInFlightByGuild.get(gid);
+  if (existingFlight) return existingFlight;
+
+  const coolUntil = Number(nativeJoinCooldownUntilByGuild.get(gid) || 0);
+  if (Date.now() < coolUntil) {
+    const live = resolveConnection(gid);
+    if (live && String(live.joinConfig?.channelId || "") === String(voiceChannel.id) && live.state?.status === VoiceConnectionStatus.Ready) {
+      return { ok: true, connection: live, reused: true };
+    }
+    return { ok: false, reason: "join_cooldown", connection: null };
+  }
+
+  const flight = (async () => {
+    let connection = resolveConnection(gid);
+    if (connection && String(connection.joinConfig?.channelId || "") === String(voiceChannel.id)) {
+      try {
+        if (connection.state?.status !== VoiceConnectionStatus.Ready) {
+          await entersState(connection, VoiceConnectionStatus.Ready, 8_000);
+        }
+        return { ok: true, connection, reused: true };
+      } catch (_) {
+        try {
+          connection.destroy();
+        } catch (_) {}
+        connection = null;
+      }
+    }
+
+    const clientRef = client || voiceChannel.client;
+    let hadShoukaku = false;
+    try {
+      const sh = clientRef?.shoukaku;
+      hadShoukaku = Boolean(sh?.connections?.get?.(gid) || sh?.players?.get?.(gid));
+    } catch (_) {}
+
+    if (hadShoukaku) {
+      try {
+        const { forceClearShoukakuGuildVoice } = require("../../../shared/music/services/musicVoice") as typeof import("../../../shared/music/services/musicVoice");
+        await forceClearShoukakuGuildVoice(clientRef, gid);
+      } catch (_) {}
+      try {
+        const { musicPurgeTts } = require("../../../shared/music/services/musicVoice") as typeof import("../../../shared/music/services/musicVoice");
+        await musicPurgeTts(gid, clientRef).catch(() => null);
+      } catch (_) {}
+      /* Discord deve digerire il leave Lavalink prima del join nativo. */
+      await new Promise((r?) => setTimeout(r, 1200));
+    }
+
+    try {
+      connection = joinVoiceChannel({
+        channelId: String(voiceChannel.id),
+        guildId: gid,
+        adapterCreator: voiceChannel.guild.voiceAdapterCreator,
+        selfDeaf: false,
+        selfMute: false,
+      });
+      await entersState(connection, VoiceConnectionStatus.Ready, 20_000);
+      nativeJoinCooldownUntilByGuild.delete(gid);
+      return { ok: true, connection, reused: false };
+    } catch (err) {
+      try {
+        connection?.destroy?.();
+      } catch (_) {}
+      /* Niente retry ogni 2.5s: altrimenti leave/join ×4 a ogni riavvio. */
+      nativeJoinCooldownUntilByGuild.set(gid, Date.now() + 30_000);
+      const now = Date.now();
+      if (now - lastNativeJoinFailLogAt > 120_000) {
+        lastNativeJoinFailLogAt = now;
+        global.logger?.warn?.("[VOICE CAPTURE] join nativo fallito:", err?.message || err);
+      }
+      return { ok: false, reason: "join_failed", connection: null };
+    }
+  })();
+
+  /* Hold PRIMA di qualsiasi await: alwaysOn non deve riprendere Lavalink a metà join. */
+  nativeJoinInFlightByGuild.set(gid, flight);
+  try {
+    return await flight;
+  } finally {
+    if (nativeJoinInFlightByGuild.get(gid) === flight) nativeJoinInFlightByGuild.delete(gid);
+  }
+}
+
+function isVoiceCaptureConnectionLive(guildId?) {
+  const gid = String(guildId || "").trim();
+  const capture = captureByGuild.get(gid);
+  if (!capture) return false;
+  const conn = capture.connection || resolveConnection(gid);
+  if (!conn || conn.state?.status === VoiceConnectionStatus.Destroyed) return false;
+  if (String(conn.joinConfig?.channelId || "") !== String(capture.voiceChannelId || "")) return false;
+  return true;
+}
+
+/** Join nativo / start capture in corso: la radio non deve riprendere Lavalink (altrimenti AbortError). */
+function isVoiceCaptureHoldActive(guildId?) {
+  const gid = String(guildId || "").trim();
+  if (!gid) return false;
+  if (nativeJoinInFlightByGuild.has(gid) || captureStartInFlightByGuild.has(gid)) return true;
+  return isVoiceCaptureActive(gid);
+}
+
 async function ensureCaptureReceive(guild?, capture?) {
   const me = guild?.members?.me;
   if (!me?.voice) return;
@@ -289,6 +414,10 @@ async function ensureCaptureReceive(guild?, capture?) {
     await me.voice.setDeaf(false).catch(() => {
       capture.restoreBotDeaf = false;
     });
+  }
+  /* Radio nativa: se resta selfMute Discord non manda l’audio in canale. */
+  if (me.voice.mute || me.voice.selfMute) {
+    await me.voice.setMute(false).catch(() => null);
   }
 }
 
@@ -434,70 +563,107 @@ function stopCaptureSubscriptions(capture?) {
   }
 }
 
-async function startVoiceContinuousCapture({ guildId, voiceChannel, client, botUserId }) {
+async function startVoiceContinuousCapture({ guildId, voiceChannel, client, botUserId, allowNativeJoin = false }) {
   const gid = String(guildId || "").trim();
   if (!gid || !voiceChannel?.isVoiceBased?.()) return { ok: false, reason: "invalid" };
 
-  const connection = resolveConnection(gid);
-  if (!connection) return { ok: false, reason: "no_connection" };
+  const existingFlight = captureStartInFlightByGuild.get(gid);
+  if (existingFlight) return existingFlight;
 
-  const existing = captureByGuild.get(gid);
-  if (existing && String(existing.voiceChannelId) === String(voiceChannel.id)) {
-    existing.connection = connection;
-    await ensureCaptureReceive(voiceChannel.guild, existing);
-    seedCaptureMembers(existing, voiceChannel, { force: false });
-    if (!existing.padTimer) startCapturePadTicker(existing);
-    return { ok: true, reused: true };
-  }
-  if (existing) await stopVoiceContinuousCapture(gid, client);
-
-  const capture = {
-    guildId: gid,
-    voiceChannelId: String(voiceChannel.id),
-    voiceChannelName: String(voiceChannel.name || "Vocale"),
-    connection,
-    client,
-    botUserId: String(botUserId || client?.user?.id || ""),
-    users: new Map(),
-    masterRing: new PcmRingBuffer(CAPTURE_MAX_SEC),
-    startedAt: Date.now(),
-    restoreBotDeaf: false,
-    onSpeakingStart: null,
-    padTimer: null,
-  };
-
-  // Undeafen PRIMA di subscribe: da deaf Discord non manda l'audio degli altri.
-  await ensureCaptureReceive(voiceChannel.guild, capture);
-  /* Lascia propagare selfDeaf=false al voice server prima del seed. */
-  await new Promise((r?) => setTimeout(r, 350));
-
-  capture.onSpeakingStart = (userId?) => {
-    const uid = String(userId || "").trim();
-    if (!uid) return;
-    const row = capture.users.get(uid);
-    if (row) row.spokeAt = Date.now();
-    /* clipAllVoices3: force solo se zombie / mai audio — altrimenti lascia la sub viva */
-    subscribeCaptureUser(capture, uid, { force: needsForceResubscribe(row) });
-  };
-
-  connection.receiver.speaking.on("start", capture.onSpeakingStart);
-  seedCaptureMembers(capture, voiceChannel, { force: true });
-  startCapturePadTicker(capture);
-  captureByGuild.set(gid, capture);
-
-  /* Secondo seed dopo Ready/undeafen stabile */
-  setTimeout(() => {
-    const live = captureByGuild.get(gid);
-    if (!live || live !== capture) return;
-    try {
-      const ch =
-        voiceChannel.guild?.channels?.cache?.get(capture.voiceChannelId) || voiceChannel;
-      seedCaptureMembers(live, ch, { force: false });
-    } catch {
+  const flight = (async () => {
+    let connection = resolveConnection(gid);
+    if (
+      allowNativeJoin &&
+      (!connection || String(connection.joinConfig?.channelId || "") !== String(voiceChannel.id))
+    ) {
+      const ensured = await ensureNativeVoiceConnectionForCapture(gid, voiceChannel, client);
+      if (!ensured?.ok || !ensured.connection) {
+        return { ok: false, reason: ensured?.reason || "no_connection" };
+      }
+      connection = ensured.connection;
     }
-  }, 1200).unref?.();
+    if (!connection) return { ok: false, reason: "no_connection" };
 
-  return { ok: true };
+    const existing = captureByGuild.get(gid);
+    if (existing && String(existing.voiceChannelId) === String(voiceChannel.id) && isVoiceCaptureConnectionLive(gid)) {
+      existing.connection = connection;
+      await ensureCaptureReceive(voiceChannel.guild, existing);
+      seedCaptureMembers(existing, voiceChannel, { force: false });
+      if (!existing.padTimer) startCapturePadTicker(existing);
+      if (allowNativeJoin && client) {
+        try {
+          const { ensureAlwaysOnForGuild } = require("../../../shared/music/services/musicAlwaysOn") as typeof import("../../../shared/music/services/musicAlwaysOn");
+          void ensureAlwaysOnForGuild(client, gid, { force: true }).catch(() => {});
+        } catch (_) {}
+      }
+      return { ok: true, reused: true };
+    }
+    if (existing) await stopVoiceContinuousCapture(gid, client);
+
+    const capture = {
+      guildId: gid,
+      voiceChannelId: String(voiceChannel.id),
+      voiceChannelName: String(voiceChannel.name || "Vocale"),
+      connection,
+      client,
+      botUserId: String(botUserId || client?.user?.id || ""),
+      users: new Map(),
+      masterRing: new PcmRingBuffer(CAPTURE_MAX_SEC),
+      startedAt: Date.now(),
+      restoreBotDeaf: false,
+      onSpeakingStart: null,
+      padTimer: null,
+      holdNativeForListen: Boolean(allowNativeJoin),
+    };
+
+    // Undeafen PRIMA di subscribe: da deaf Discord non manda l'audio degli altri.
+    await ensureCaptureReceive(voiceChannel.guild, capture);
+    /* Lascia propagare selfDeaf=false al voice server prima del seed. */
+    await new Promise((r?) => setTimeout(r, 350));
+
+    capture.onSpeakingStart = (userId?) => {
+      const uid = String(userId || "").trim();
+      if (!uid) return;
+      const row = capture.users.get(uid);
+      if (row) row.spokeAt = Date.now();
+      /* clipAllVoices3: force solo se zombie / mai audio — altrimenti lascia la sub viva */
+      subscribeCaptureUser(capture, uid, { force: needsForceResubscribe(row) });
+    };
+
+    connection.receiver.speaking.on("start", capture.onSpeakingStart);
+    seedCaptureMembers(capture, voiceChannel, { force: true });
+    startCapturePadTicker(capture);
+    captureByGuild.set(gid, capture);
+
+    /* Secondo seed dopo Ready/undeafen stabile */
+    setTimeout(() => {
+      const live = captureByGuild.get(gid);
+      if (!live || live !== capture) return;
+      try {
+        const ch =
+          voiceChannel.guild?.channels?.cache?.get(capture.voiceChannelId) || voiceChannel;
+        seedCaptureMembers(live, ch, { force: false });
+      } catch {
+      }
+    }, 1200).unref?.();
+
+    /* Con join nativo (chill+automod): attacca subito la radio 24/7 sullo stesso socket. */
+    if (allowNativeJoin && client) {
+      try {
+        const { ensureAlwaysOnForGuild } = require("../../../shared/music/services/musicAlwaysOn") as typeof import("../../../shared/music/services/musicAlwaysOn");
+        void ensureAlwaysOnForGuild(client, gid, { force: true }).catch(() => {});
+      } catch (_) {}
+    }
+
+    return { ok: true };
+  })();
+
+  captureStartInFlightByGuild.set(gid, flight);
+  try {
+    return await flight;
+  } finally {
+    if (captureStartInFlightByGuild.get(gid) === flight) captureStartInFlightByGuild.delete(gid);
+  }
 }
 
 async function stopVoiceContinuousCapture(guildId?, client?) {
@@ -506,6 +672,10 @@ async function stopVoiceContinuousCapture(guildId?, client?) {
   if (!capture) return false;
 
   stopCaptureSubscriptions(capture);
+  try {
+    const { stopNativeAlwaysOnRadio } = require("../../../shared/music/services/nativeAlwaysOnRadio") as typeof import("../../../shared/music/services/nativeAlwaysOnRadio");
+    stopNativeAlwaysOnRadio(gid);
+  } catch (_) {}
   const guild = client?.guilds?.cache?.get(gid) || capture.client?.guilds?.cache?.get(gid);
   if (guild) await restoreCaptureReceive(guild, capture);
   captureByGuild.delete(gid);
@@ -618,13 +788,111 @@ function isVoiceCaptureActive(guildId?) {
   return captureByGuild.has(String(guildId || "").trim());
 }
 
+function listVoiceCaptureUserStates(guildId?) {
+  const capture = captureByGuild.get(String(guildId || "").trim());
+  if (!capture) return null;
+  const users = [];
+  for (const [userId, row] of capture.users.entries()) {
+    users.push({
+      userId: String(userId),
+      lastAudioAt: Number(row?.lastAudioAt || 0),
+      spokeAt: Number(row?.spokeAt || 0),
+      bufferedSec: Number(row?.ring?.bufferedSeconds?.() || 0),
+    });
+  }
+  return {
+    voiceChannelId: String(capture.voiceChannelId || ""),
+    users,
+  };
+}
+
+function trimPcmToSpeech(pcm?, threshold = 70, padMs = 80) {
+  if (!pcm?.length || pcm.length < 4) return pcm;
+  let first = -1;
+  let last = -1;
+  for (let i = 0; i + 1 < pcm.length; i += 2) {
+    if (Math.abs(pcm.readInt16LE(i)) > threshold) {
+      if (first < 0) first = i;
+      last = i;
+    }
+  }
+  if (first < 0 || last < first) return pcm;
+  const padBytes = Math.floor((PCM_SAMPLE_RATE * padMs) / 1000) * 2;
+  const start = Math.max(0, first - padBytes);
+  const end = Math.min(pcm.length, last + 2 + padBytes);
+  const sliced = pcm.subarray(start - (start % 2), end - (end % 2));
+  return sliced.length >= 4 ? sliced : pcm;
+}
+
+function extractVoiceCaptureUserClip(guildId?, userId?, seconds?, options: Record<string, any> = {}) {
+  const capture = captureByGuild.get(String(guildId || "").trim());
+  if (!capture) return { ok: false, reason: "not_capturing" };
+  const uid = String(userId || "").trim();
+  if (!uid) return { ok: false, reason: "no_user" };
+  const row = capture.users.get(uid);
+  if (!row?.ring) return { ok: false, reason: "no_user" };
+
+  try {
+    row.ring.padSilenceToNow();
+  } catch {
+  }
+
+  const minSec = Math.max(0.25, Number(options.minSec) || 0.3);
+  const availableSec =
+    typeof row.ring.bufferedSecondsExact === "function"
+      ? row.ring.bufferedSecondsExact()
+      : row.ring.bufferedSeconds();
+  if (availableSec < minSec) {
+    return {
+      ok: false,
+      reason: "empty",
+      availableSec,
+      lastAudioAt: Number(row.lastAudioAt || 0),
+      spokeAt: Number(row.spokeAt || 0),
+      voiceChannelId: String(capture.voiceChannelId || ""),
+    };
+  }
+
+  const wantSec = Math.max(minSec, Number(seconds) || minSec);
+  const durationSec = Math.min(CAPTURE_MAX_SEC, availableSec, wantSec);
+  const raw = row.ring.readLast(durationSec);
+  if (!raw?.length || !pcmBufferHasAudio(raw, 6)) {
+    return {
+      ok: false,
+      reason: "silent",
+      availableSec,
+      lastAudioAt: Number(row.lastAudioAt || 0),
+      spokeAt: Number(row.spokeAt || 0),
+      voiceChannelId: String(capture.voiceChannelId || ""),
+    };
+  }
+
+  const trimmed = trimPcmToSpeech(raw, 60, 60);
+  const speech = trimmed?.length && pcmBufferHasAudio(trimmed, 6) ? trimmed : raw;
+
+  return {
+    ok: true,
+    pcm: peakNormalizePcm(Buffer.from(speech)),
+    durationSec: speech.length / PCM_BYTES_PER_SEC,
+    availableSec,
+    lastAudioAt: Number(row.lastAudioAt || 0),
+    spokeAt: Number(row.spokeAt || 0),
+    voiceChannelId: String(capture.voiceChannelId || ""),
+  };
+}
+
 export = {
   CAPTURE_MAX_SEC,
   PCM_SAMPLE_RATE,
   PCM_CHANNELS,
   extractVoiceCaptureClip,
+  extractVoiceCaptureUserClip,
+  listVoiceCaptureUserStates,
   getVoiceCaptureInfo,
   isVoiceCaptureActive,
+  isVoiceCaptureConnectionLive,
+  isVoiceCaptureHoldActive,
+  ensureNativeVoiceConnectionForCapture,
   startVoiceContinuousCapture,
   stopVoiceContinuousCapture,
   syncCaptureVoiceChannelMember,

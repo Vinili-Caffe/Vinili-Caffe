@@ -56,21 +56,21 @@ function Holopad({
       initial={reduce ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay, ease: EASE }}
-      className={cn("relative", wide && "lg:col-span-2")}
+      className={cn("relative min-w-0", wide && "lg:col-span-2")}
     >
       <div
-        className="relative rounded-2xl p-px"
+        className="relative min-w-0 rounded-2xl p-px"
         style={{
           background:
             "linear-gradient(160deg, rgba(228,199,107,0.5), rgba(56,189,248,0.16) 48%, rgba(14,165,233,0.3))",
         }}
       >
-        <div className="relative rounded-[0.95rem] bg-[#070d18]/92 px-4 py-5 sm:rounded-[1.05rem] sm:px-5 sm:py-6">
+        <div className="relative min-w-0 overflow-hidden rounded-[0.95rem] bg-[#070d18]/92 px-3 py-5 sm:rounded-[1.05rem] sm:px-5 sm:py-6">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#e4c76b]/40 to-transparent"
           />
-          <header className="relative mb-5 flex items-start gap-3">
+          <header className="relative mb-5 flex min-w-0 items-start gap-3">
             <span className="mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#2ea8ff]/12 text-[#7dd3fc] ring-1 ring-[#2ea8ff]/30">
               {icon}
             </span>
@@ -81,7 +81,7 @@ function Holopad({
               <p className="mt-1.5 text-sm leading-snug text-[#f0e6c8]/55">{subtitle}</p>
             </div>
           </header>
-          <div className="relative">{children}</div>
+          <div className="relative min-w-0">{children}</div>
         </div>
       </div>
     </motion.section>
@@ -126,7 +126,7 @@ function UserRows({
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.05 * i, duration: 0.4, ease: EASE }}
           className={cn(
-            "relative flex items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 ring-1",
+            "relative flex min-w-0 items-center gap-2 overflow-hidden rounded-2xl px-2.5 py-2.5 ring-1 sm:gap-3 sm:px-3",
             r.rank === 1
               ? "bg-[linear-gradient(115deg,rgba(240,193,74,0.16),rgba(0,0,0,0.4))] ring-[#e4c76b]/40"
               : "bg-black/35 ring-white/10",
@@ -139,7 +139,7 @@ function UserRows({
               src={r.avatarUrl || undefined}
               name={r.displayName || r.userId}
               className={cn(
-                "size-10 ring-1",
+                "size-9 ring-1 sm:size-10",
                 r.rank === 1 ? "ring-[#e4c76b]/50" : "ring-white/15",
               )}
             />
@@ -157,8 +157,8 @@ function UserRows({
               </p>
             ) : null}
           </div>
-          <div className="shrink-0 text-right">
-            <p className="font-mono text-lg font-bold tabular-nums tracking-tight text-cyan-50">
+          <div className="max-w-[42%] shrink-0 text-right sm:max-w-none">
+            <p className="truncate font-mono text-base font-bold tabular-nums tracking-tight text-cyan-50 sm:text-lg">
               {fmt(r.value, digits)}
             </p>
             <p className="font-mono text-[0.58rem] uppercase tracking-[0.2em] text-sky-100/40">{unit}</p>
@@ -225,7 +225,7 @@ export function EventoClassifiche() {
 
   if (!token) {
     return (
-      <div className="mx-auto max-w-4xl px-6">
+      <div className="mx-auto w-full min-w-0 max-w-4xl overflow-x-clip px-4 sm:px-6">
         <EventoLoginGate label="Accedi con Discord per sintonizzare le proiezioni di comando." onLogin={login} />
       </div>
     );
@@ -233,7 +233,7 @@ export function EventoClassifiche() {
 
   if (loading && !boards) {
     return (
-      <div className="mx-auto max-w-5xl px-6">
+      <div className="mx-auto w-full min-w-0 max-w-5xl overflow-x-clip px-4 sm:px-6">
         <div className="h-72 animate-pulse rounded-[1.35rem] bg-[linear-gradient(145deg,rgba(56,189,248,0.08),rgba(0,0,0,0.35))] ring-1 ring-cyan-300/20" />
       </div>
     );
@@ -241,43 +241,44 @@ export function EventoClassifiche() {
 
   if (!boards) {
     return (
-      <div className="mx-auto max-w-4xl px-6 text-center text-sm text-crema/55">
+      <div className="mx-auto w-full min-w-0 max-w-4xl overflow-x-clip px-4 text-center text-sm text-crema/55 sm:px-6">
         Trasmissione interrotta. Riprova tra poco.
       </div>
     );
   }
 
   return (
-    <div className="relative mx-auto max-w-5xl px-6">
-      {/* ambient stars wash */}
+    <div className="relative mx-auto w-full min-w-0 max-w-5xl overflow-x-clip px-4 sm:px-6">
+      {/* ambient stars wash — niente inset negativo (su mobile usciva dallo schermo) */}
       <div
         aria-hidden
-        className="pointer-events-none absolute -inset-x-8 -top-16 h-64 opacity-70"
+        className="pointer-events-none absolute inset-x-0 -top-16 h-64 opacity-70"
         style={{
           background:
             "radial-gradient(ellipse 70% 55% at 50% 0%, rgba(56,189,248,0.16), transparent 70%)",
         }}
       />
 
-      <div className="relative mb-7 flex flex-col gap-5 sm:mb-9 sm:flex-row sm:items-end sm:justify-between">
+      <div className="relative mb-7 flex min-w-0 flex-col gap-4 sm:mb-9 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
         <motion.div
           initial={reduce ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, ease: EASE }}
+          className="min-w-0"
         >
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-black/45 px-3 py-1 ring-1 ring-[#c9a227]/30">
+          <div className="mb-2 inline-flex max-w-full items-center gap-2 rounded-full bg-black/45 px-3 py-1 ring-1 ring-[#c9a227]/30">
             <span
               className={cn(
-                "size-1.5 rounded-full bg-[#2ea8ff]",
+                "size-1.5 shrink-0 rounded-full bg-[#2ea8ff]",
                 livePulse && !reduce && "animate-pulse",
               )}
             />
-            <span className="text-[0.62rem] font-semibold uppercase tracking-[0.26em] text-[#e4c76b]/85">
+            <span className="truncate text-[0.62rem] font-semibold uppercase tracking-[0.26em] text-[#e4c76b]/85">
               Canale · comando
             </span>
-            <Radio className="size-3 text-[#e4c76b]/70" aria-hidden />
+            <Radio className="size-3 shrink-0 text-[#e4c76b]/70" aria-hidden />
           </div>
-          <h2 className="font-display text-3xl font-semibold tracking-tight text-crema sm:text-[2.35rem]">
+          <h2 className="font-display text-[1.85rem] font-semibold leading-tight tracking-tight text-crema sm:text-[2.35rem]">
             Miglior <span className="italic text-[#e4c76b]">schieramento</span>
           </h2>
         </motion.div>
@@ -285,12 +286,12 @@ export function EventoClassifiche() {
         <div
           role="tablist"
           aria-label="Ambito classifica"
-          className="relative inline-flex self-start overflow-hidden rounded-full bg-black/55 p-1 ring-1 ring-white/12"
+          className="relative flex w-full min-w-0 max-w-full overflow-hidden rounded-full bg-black/55 p-1 ring-1 ring-white/12 sm:w-auto sm:self-start"
         >
           {(
             [
-              { id: "period" as const, label: "Tutto il periodo" },
-              { id: "phase" as const, label: "Solo fase" },
+              { id: "period" as const, label: "Tutto il periodo", short: "Periodo" },
+              { id: "phase" as const, label: "Solo fase", short: "Fase" },
             ] as const
           ).map((t) => (
             <button
@@ -300,7 +301,7 @@ export function EventoClassifiche() {
               aria-selected={scope === t.id}
               onClick={() => setScope(t.id)}
               className={cn(
-                "relative z-10 rounded-full px-4 py-2 text-sm font-semibold transition",
+                "relative z-10 min-w-0 flex-1 rounded-full px-2.5 py-2 text-center text-xs font-semibold transition sm:flex-none sm:px-4 sm:text-sm",
                 scope === t.id ? "text-ink" : "text-crema/60 hover:text-crema",
               )}
             >
@@ -311,7 +312,8 @@ export function EventoClassifiche() {
                   transition={{ type: "spring", stiffness: 380, damping: 32 }}
                 />
               ) : null}
-              {t.label}
+              <span className="sm:hidden">{t.short}</span>
+              <span className="hidden sm:inline">{t.label}</span>
             </button>
           ))}
         </div>
@@ -330,9 +332,9 @@ export function EventoClassifiche() {
                 "linear-gradient(120deg, rgba(201,162,39,0.45), rgba(46,168,255,0.22))",
             }}
           >
-            <div className="relative rounded-[0.95rem] bg-[#070d18]/92 px-4 py-4 sm:px-5 sm:py-5">
-              <div className="relative flex flex-wrap items-center gap-4">
-                <div className="relative">
+            <div className="relative min-w-0 rounded-[0.95rem] bg-[#070d18]/92 px-3 py-4 sm:px-5 sm:py-5">
+              <div className="relative flex min-w-0 flex-wrap items-center gap-3 sm:gap-4">
+                <div className="relative shrink-0">
                   <Avatar
                     userId={user?.id || me.displayName || "me"}
                     src={user ? avatarUrl(user, 96) : me.avatarUrl || undefined}
@@ -340,20 +342,20 @@ export function EventoClassifiche() {
                     className="size-12 ring-2 ring-[#c9a227]/40"
                   />
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-crema">{me.displayName || "Pilota"}</p>
-                  <p className="mt-1 text-sm text-crema/55">
+                <div className="min-w-0 flex-1 basis-[8rem]">
+                  <p className="truncate font-semibold text-crema">{me.displayName || "Pilota"}</p>
+                  <p className="mt-1 truncate text-sm text-crema/55">
                     PEI #{me.peiRank || "—"} · EXP #{me.expRank || "—"}
                   </p>
                 </div>
-                <div className="flex gap-2.5">
-                  <div className="min-w-[4.5rem] rounded-2xl bg-black/45 px-3 py-2 text-center ring-1 ring-white/10">
+                <div className="flex min-w-0 gap-2 sm:gap-2.5">
+                  <div className="min-w-0 rounded-2xl bg-black/45 px-2.5 py-2 text-center ring-1 ring-white/10 sm:min-w-[4.5rem] sm:px-3">
                     <p className="text-[0.58rem] uppercase tracking-[0.2em] text-crema/45">PEI</p>
-                    <p className="font-mono text-lg font-bold tabular-nums text-crema">{fmt(me.pei, 1)}</p>
+                    <p className="font-mono text-base font-bold tabular-nums text-crema sm:text-lg">{fmt(me.pei, 1)}</p>
                   </div>
-                  <div className="min-w-[4.5rem] rounded-2xl bg-black/45 px-3 py-2 text-center ring-1 ring-[#c9a227]/25">
+                  <div className="min-w-0 rounded-2xl bg-black/45 px-2.5 py-2 text-center ring-1 ring-[#c9a227]/25 sm:min-w-[4.5rem] sm:px-3">
                     <p className="text-[0.58rem] uppercase tracking-[0.2em] text-crema/45">EXP</p>
-                    <p className="font-mono text-lg font-bold tabular-nums text-[#f0d78c]">{fmt(me.exp)}</p>
+                    <p className="font-mono text-base font-bold tabular-nums text-[#f0d78c] sm:text-lg">{fmt(me.exp)}</p>
                   </div>
                 </div>
               </div>
@@ -362,7 +364,7 @@ export function EventoClassifiche() {
         ) : null}
       </AnimatePresence>
 
-      <div className="relative grid gap-5 lg:grid-cols-2">
+      <div className="relative grid min-w-0 gap-5 lg:grid-cols-2">
         <Holopad
           title="Top 5 PEI"
           subtitle={scope === "period" ? "I più influenti di tutta la stagione" : "Chi sta dominando questa epoca"}

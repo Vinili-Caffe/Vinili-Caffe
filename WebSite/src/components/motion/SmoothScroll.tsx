@@ -5,6 +5,7 @@ import { ReactLenis, type LenisRef } from "lenis/react";
 import { cancelFrame, frame } from "motion/react";
 import "lenis/dist/lenis.css";
 import { useDeviceFx } from "@/components/effects/DeviceFxProvider";
+import { isGeckoEngine } from "@/lib/device-fx";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 
 type Props = {
@@ -21,8 +22,12 @@ type Props = {
 export function SmoothScroll({ children, disabled = false }: Props) {
   const lenisRef = useRef<LenisRef>(null);
   const reduce = useReducedMotionSafe();
-  const { allowMotion, ready } = useDeviceFx();
-  const softOff = reduce || (ready && !allowMotion);
+  const { allowMotion, ready, caps } = useDeviceFx();
+  /* Gecko / continuous off / scrollChrome off = niente Lenis (niente classe/listener). */
+  const softOff =
+    reduce ||
+    (ready && (!allowMotion || !caps.continuous || !caps.scrollChrome)) ||
+    (ready && isGeckoEngine());
 
   useEffect(() => {
     if (disabled || softOff) return;
@@ -33,7 +38,11 @@ export function SmoothScroll({ children, disabled = false }: Props) {
     return () => cancelFrame(update);
   }, [disabled, softOff]);
 
-  if (disabled) return <>{children}</>;
+  /*
+   * Gecko / continuous off / scrollChrome off: niente wrapper Lenis (niente classe/listener).
+   * Solo dopo `ready` così SSR e primo paint client restano uguali (children).
+   */
+  if (disabled || (ready && softOff)) return <>{children}</>;
 
   /* allowNestedScroll: la rotella dentro pannelli e liste che scorrono (es. pannello laterale con la chat pratica)
      scorre loro, non la pagina (che con il pannello aperto è bloccata, quindi non scorreva niente) */

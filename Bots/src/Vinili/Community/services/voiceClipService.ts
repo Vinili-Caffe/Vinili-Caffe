@@ -22,13 +22,17 @@ const {
 } = require("./voiceContinuousCaptureService") as typeof import("./voiceContinuousCaptureService");
 const { isTenantClipTranscriptionEnabledSync } = require("../../../MultiGuild/core/tenantGuildSettings") as typeof import("../../../MultiGuild/core/tenantGuildSettings");
 
-const CLIP_MIN_SEC = 3;
+const CLIP_MIN_SEC = 1;
 const CLIP_DEFAULT_SEC = 30;
 /* negli embed scritti come oggetto il colore va come numero: "#826bc2" faceva rifiutare il messaggio da Discord
    (la risposta di +clip restava ferma su "Estrazione in corso…") */
 const CLIP_COLOR = parseInt(String(TENANT_EMBED_COLOR).replace("#", ""), 16) || 0x826bc2;
 const MIN_MP3_BYTES = 8_192;
 const exportingClipByGuild = new Set();
+
+function resolveBotPrefix(client?) {
+  return String(client?.config?.prefix || "+").trim() || "+";
+}
 
 function resolveClipConfig(client?) {
   const cfg = client?.config?.voiceClip;
@@ -44,11 +48,12 @@ function resolveClipConfig(client?) {
 
 function parseClipDurationSec(rawArgs?, client?) {
   const cfg = resolveClipConfig(client);
+  const prefix = resolveBotPrefix(client);
   const token = String(Array.isArray(rawArgs) ? rawArgs[0] : rawArgs || "").trim();
   if (!token) return { ok: true, seconds: cfg.defaultDurationSec };
   const n = Number(token);
   if (!Number.isFinite(n) || n <= 0) {
-    return { ok: false, message: `Indica i secondi da estrarre, es. \`+clip 30\` (min ${CLIP_MIN_SEC}, max ${cfg.maxDurationSec}).` };
+    return { ok: false, message: `Indica i secondi da estrarre, es. \`${prefix}clip 30\` (min ${CLIP_MIN_SEC}, max ${cfg.maxDurationSec}).` };
   }
   const seconds = Math.floor(n);
   if (seconds < CLIP_MIN_SEC || seconds > cfg.maxDurationSec) {
@@ -166,6 +171,7 @@ function isGuildClipRecording(guildId?) {
 
 function validateClipExportAccess(guild?, memberVoiceChannel?, client?) {
   const guildId = String(guild?.id || "");
+  const prefix = resolveBotPrefix(client);
   if (!guildId) return { ok: false, message: "Server non valido." };
   if (exportingClipByGuild.has(guildId)) {
     return { ok: false, message: "C'è già un clip in elaborazione in questo server." };
@@ -177,7 +183,7 @@ function validateClipExportAccess(guild?, memberVoiceChannel?, client?) {
   if (!botChannelId) {
     return {
       ok: false,
-      message: "Il bot non è in vocale. Usa `+join` o avvia la musica, poi `+clip`.",
+      message: `Il bot non è in vocale. Usa \`${prefix}join\` o avvia la musica, poi \`${prefix}clip\`.`,
     };
   }
   if (botChannelId !== String(memberVoiceChannel.id)) {
@@ -189,7 +195,7 @@ function validateClipExportAccess(guild?, memberVoiceChannel?, client?) {
   if (!isVoiceCaptureActive(guildId)) {
     return {
       ok: false,
-      message: "Registrazione vocale non attiva. Fai entrare il bot in vocale con `+join` o musica.",
+      message: `Registrazione vocale non attiva. Fai entrare il bot in vocale con \`${prefix}join\` o musica.`,
     };
   }
   const capture = getVoiceCaptureInfo(guildId);
@@ -500,7 +506,14 @@ async function exportClipFromCommand(ctx?) {
 
 export = {
   CAPTURE_MAX_SEC,
+  CLIP_MIN_SEC,
+  CLIP_DEFAULT_SEC,
+  buildClipAckEmbed,
+  buildClipBoardEmbed,
   exportClipFromCommand,
   isGuildClipRecording,
   parseClipDurationSec,
+  pcmBufferToMp3,
+  resolveClipConfig,
+  validateClipExportAccess,
 };

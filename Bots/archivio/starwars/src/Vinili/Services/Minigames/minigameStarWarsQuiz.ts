@@ -20,6 +20,7 @@ const {
   scheduleMinigameRoundTimeout,
   scheduleGenericHint,
 } = require(__eventCoreVinili("Minigames/services/minigameRound"));
+const { armPromptFlashAfterStart } = require(__eventCoreVinili("Minigames/services/minigamePromptFlash"));
 
 function prepareQuizPick(raw?) {
   if (!raw?.question || !Array.isArray(raw?.answers)) return null;
@@ -170,6 +171,7 @@ async function startStarWarsQuizGame(client?, cfg?, options: Record<string, any>
     gameMessageId: gameMessage?.id || null,
   });
   markSent(channelId);
+  await armPromptFlashAfterStart(client, cfg, channel, channelId);
   return true;
 }
 

@@ -280,9 +280,10 @@ function computePmAction(weeklyPartners?, pmPexedInWeek?) {
 }
 
 function computeBloggerAction(weeklyArticles?, bloggerPexedInWeek?) {
+  /* Blogger: niente richiami/valutazioni staff — solo Nulla (ok) o Depex (sotto quota). */
   if (bloggerPexedInWeek) return "Nulla";
   const articles = Math.max(0, Math.floor(toSafeNumber(weeklyArticles)));
-  if (articles < BLOGGER_WEEKLY_ARTICLES_MIN_FOR_OK) return "Richiamo";
+  if (articles < BLOGGER_WEEKLY_ARTICLES_MIN_FOR_OK) return "Depex";
   return "Nulla";
 }
 
@@ -298,7 +299,8 @@ function pmActionToKey(action?) {
 }
 
 function bloggerActionToKey(action?) {
-  return pmActionToKey(action);
+  if (action === "Depex") return "dp";
+  return "nl";
 }
 
 export = {

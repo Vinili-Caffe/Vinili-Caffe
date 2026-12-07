@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 /** Coda leggera in localStorage per azioni da ritentare al ritorno online. */
 
-export type OfflineActionType = "vote" | "react" | "draft";
+export type OfflineActionType = "vote" | "react" | "draft" | "candidature";
 
 export type OfflineAction = {
   id: string;
@@ -42,7 +42,7 @@ function readRaw(): OfflineAction[] {
         if (!row || typeof row !== "object") return null;
         const o = row as Record<string, unknown>;
         const type = o.type;
-        if (type !== "vote" && type !== "react" && type !== "draft") return null;
+        if (type !== "vote" && type !== "react" && type !== "draft" && type !== "candidature") return null;
         const id = String(o.id || "").trim();
         if (!id) return null;
         const payload = o.payload && typeof o.payload === "object" && !Array.isArray(o.payload) ? (o.payload as Record<string, unknown>) : {};
@@ -193,4 +193,5 @@ export function useOfflineQueueFlush(handler: (item: OfflineAction) => Promise<b
 export const OFFLINE_TOAST_VOTE = "Sei offline: il voto parte appena torna la connessione";
 export const OFFLINE_TOAST_REACT = "Sei offline: la reazione parte appena torna la connessione";
 export const OFFLINE_TOAST_DRAFT = "Bozza salvata in coda";
+export const OFFLINE_TOAST_CANDIDATURE = "Sei offline: la candidatura parte appena torna la connessione";
 export const OFFLINE_TOAST_FLUSH_OK = "Azioni in coda inviate";

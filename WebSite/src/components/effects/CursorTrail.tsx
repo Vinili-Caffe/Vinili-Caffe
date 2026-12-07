@@ -109,13 +109,20 @@ export function CursorTrail() {
       path.setAttribute("d", buildD());
     };
 
+    let frame = 0;
     const tick = () => {
       if (document.hidden || !mouse.active) {
         clear();
         return;
       }
-      simulate();
-      draw();
+      frame += 1;
+      /* ogni 2 frame: meno setAttribute SVG su Chromium senza perdere la scia */
+      if (frame % 2 === 0) {
+        simulate();
+        draw();
+      } else {
+        simulate();
+      }
       if (performance.now() - lastMoveAt > IDLE_MS) {
         clear();
         return;

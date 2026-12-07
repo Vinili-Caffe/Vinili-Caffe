@@ -38,6 +38,14 @@ function startPrimaryLoops(client?, engagementTick?) {
 
   const loopStarters = [
     ["[LIVE VOICE EXP] Failed to start loop", () => startLiveVoiceExpLoop(client)],
+    ["[VOICE AUTOMOD STT] Failed to start loop", () => {
+      const { startVoiceAutomodListenLoop } = require("../../../Moderation/services/voiceAutomodListenService") as typeof import("../../../Moderation/services/voiceAutomodListenService");
+      startVoiceAutomodListenLoop(client);
+    }],
+    ["[CLIP PUBLISH HANDOFF] Failed to start worker", () => {
+      const { startClipPublishWorker } = require("../../../Community/services/clipPublishWorker") as typeof import("../../../Community/services/clipPublishWorker");
+      startClipPublishWorker(client);
+    }],
     ["[MINIGAMES] Failed to start loop", () => {
       /* MINIGAMES_EXTERNAL=1 → slot timer su bot-workers; gateway resta restore/expire/spawn-consumer */
       void bootstrapMinigameScheduler(client).catch((err?) => global.logger?.error?.("[MINIGAMES] bootstrap failed:", err?.message || err));

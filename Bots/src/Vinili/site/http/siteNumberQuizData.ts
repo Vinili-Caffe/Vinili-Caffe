@@ -2001,8 +2001,20 @@ function buildNow(cat: NQCategory): Promise<Stored | null> {
       items = items.map((x) => ({ ...x, image: x.image || undefined, sub: x.sub || undefined }));
       if (cat.max) items = items.slice(0, cat.max);
       if (items.length < 12) {
-        global.logger?.warn?.(`[number-quiz] ${cat.id}: solo ${items.length} voci, tengo i dati vecchi`);
-        return mem.get(cat.id) || null;
+        if (items.length === 0) {
+          /* fonte morta / finita: inutile tenere lo snapshot vecchio */
+          mem.delete(cat.id);
+          try {
+            fs.unlinkSync(fileOf(cat.id));
+          } catch {
+            /* ignore */
+          }
+          return null;
+        }
+        /* scrape parziale: tieni i vecchi solo se ci sono */
+        const prev = mem.get(cat.id) || readDisk(cat.id);
+        if (prev?.items?.length) return prev;
+        return null;
       }
       const s = { at: Date.now(), items };
       mem.set(cat.id, s);

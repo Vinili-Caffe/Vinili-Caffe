@@ -1,0 +1,29 @@
+{
+  "glyphs": [
+    "🇮🇱",
+    "卍",
+    "卐",
+    "࿕",
+    "࿖",
+    "࿗",
+    "࿘",
+    "☭",
+    "✡",
+    "✡️",
+    "𛈄",
+    "✠",
+    "ᛋᛋ",
+    "⚡⚡",
+    "𒀱"
+  ],
+  "glyphsWithProhibition": [
+    "☭⃠",
+    "🏳️‍🌈⃠",
+    "🇮🇱⃠",
+    "✡⃠",
+    "✡️⃠",
+    "卍⃠",
+    "卐⃠"
+  ],
+  "notes": "Glifi/simboli bloccati dall'automod (hate / simboli politici estremi / sticker «vietato»). Sync Discord keyword: solo i termini in automodRacistWords/*.json."
+}

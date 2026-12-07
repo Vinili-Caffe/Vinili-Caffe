@@ -7,7 +7,8 @@ Il presente avviso copre l'ecosistema Vinili & Caffè, incluso:
 
   • repository, codice sorgente, script, configurazioni, asset e documentazione;
   • sito web, dashboard e materiali correlati;
-  • bot Discord e relativi asset/branding;
+  • app desktop ufficiale «Vinili & Caffè» (Microsoft Store e altri canali ufficiali);
+  • bot Discord Vinili, Caffè e Groove e relativi asset/branding;
   • server Discord ufficiale della community (brand, icone, banner,
     emoji/sticker personalizzati e materiali creati dallo staff).
 
@@ -15,7 +16,7 @@ CONCESSIONE
 -----------
 
 Non viene concessa alcuna licenza, esplicita o implicita, a terzi per l'uso di
-questo software, dei contenuti del sito/bot o degli asset del server ufficiale,
+questo software, dei contenuti del sito/app/bot o degli asset del server ufficiale,
 salvo autorizzazione scritta dei titolari.
 
 È espressamente vietato, senza previa autorizzazione scritta dei titolari:
@@ -33,16 +34,16 @@ USO AUTORIZZATO
 
 L'uso del codice e degli asset protetti è consentito esclusivamente al
 personale autorizzato di Vinili & Caffè, per finalità interne e operative
-concordate dai titolari. L'uso della community (sito/bot/server) da parte
+concordate dai titolari. L'uso della community (sito/app/bot/server) da parte
 degli utenti è regolato dai Termini di Servizio e non trasferisce proprietà
 su brand, codice o asset ufficiali.
 
 TERZE PARTI
 -----------
 
-Componenti di terze parti (librerie npm, script vendor, tool in deploy/tools)
-e la piattaforma Discord restano soggetti alle rispettive licenze/policy.
-Il presente documento non estende diritti su tali componenti.
+Componenti di terze parti (librerie npm, script vendor, tool in deploy/tools),
+la piattaforma Discord e Microsoft Store restano soggetti alle rispettive
+licenze/policy. Il presente documento non estende diritti su tali componenti.
 
 CONTENUTI UTENTE
 ----------------

@@ -11,6 +11,7 @@ const { sendMinigameRolePing } = require("./minigameRolePing") as typeof import(
 const { sendMinigameMessage } = require("./minigameDiscord") as typeof import("./minigameDiscord");
 const { minigameDraftVars } = require("./minigameDraftSend") as typeof import("./minigameDraftSend");
 const { markSent, saveActiveGame, sendMinigameTimeoutAndClose, scheduleGenericHint } = require("./minigameRound") as typeof import("./minigameRound");
+const { armPromptFlashAfterStart } = require("./minigamePromptFlash") as typeof import("./minigamePromptFlash");
 const { translateToItalian } = require("./quizSources") as typeof import("./quizSources");
 
 const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
@@ -355,6 +356,7 @@ async function startDrivingQuizGame(client?, cfg?) {
 
   if (!saved) return false;
   markSent(channelId);
+  await armPromptFlashAfterStart(client, cfg, channel, channelId);
   return true;
 }
 

@@ -428,6 +428,8 @@ const activityUserProfileSchema = new Schema(
       },
             modCases: { type: [modCaseEntrySchema], default: [] },
       postUnmuteRolesReconciledAt: { type: Date, default: null },
+      /* Finestra anti-spam: dopo restore snapshot mute non rimandare join/ruoli. */
+      muteRestoreQuietUntil: { type: Date, default: null },
     },
     profile: {
       totals: {

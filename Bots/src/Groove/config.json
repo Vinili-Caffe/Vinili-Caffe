@@ -28,5 +28,11 @@
     "restoreOnRestart": true,
     "restoreLookbackMs": 7200000,
     "restoreFetchLimit": 50
+  },
+  "voiceClip": {
+    "maxDurationSec": 60,
+    "defaultDurationSec": 30,
+    "language": "it",
+    "provider": "auto"
   }
 }

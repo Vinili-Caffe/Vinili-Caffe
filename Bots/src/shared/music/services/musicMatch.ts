@@ -3,7 +3,7 @@ function sourceRank(sourceName?) {
   const s = String(sourceName || "").toLowerCase();
   if (s === "youtube" || s === "youtubemusic") return 1;
   if (s === "soundcloud") return 2;
-  if (s === "spotify") return 9;
+  if (s === "spotify" || s === "applemusic" || s === "apple music" || s === "apple") return 9;
   return 3;
 }
 
@@ -189,7 +189,12 @@ function cloneTrackWithRequester(fromTrack?, pick?, fallbackInfo?, matchScore = 
   const fromSrc = String(fromTrack?.info?.sourceName || info?.sourceName || "").toLowerCase();
   /* nameSearchOrig1: seed Spotify → SEMPRE tieni title/author/uri Spotify sull’embed
      (soglia 0.85 lasciava “Skye - Topic” sul label). */
-  const preserveIdentity = fromSrc === "spotify" || Number(matchScore) >= 0.85;
+  const mirrorOnly =
+    fromSrc === "spotify" ||
+    fromSrc === "applemusic" ||
+    fromSrc === "apple music" ||
+    fromSrc === "apple";
+  const preserveIdentity = mirrorOnly || Number(matchScore) >= 0.85;
   return {
     encoded: pick.encoded,
     info: {

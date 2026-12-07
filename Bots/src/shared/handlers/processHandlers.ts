@@ -1,5 +1,8 @@
 const { flushAllRecoverySnapshots } = require("../recovery/shutdownCheckpoint") as typeof import("../recovery/shutdownCheckpoint");
-const { isRecoverableVoiceOrMusicError } = require("../discord/voiceTransportErrors") as typeof import("../discord/voiceTransportErrors");
+const {
+  isRecoverableVoiceOrMusicError,
+  isSilentRecoverableVoiceError,
+} = require("../discord/voiceTransportErrors") as typeof import("../discord/voiceTransportErrors");
 
 function installProcessHandlers(options: Record<string, any> = {}) {
   const flag = String(options.flag || "__vcProcessHandlersInstalled");
@@ -41,9 +44,15 @@ function installProcessHandlers(options: Record<string, any> = {}) {
     void exitAfterFlush("SIGTERM");
   });
   process.on("uncaughtException", (err?) => {
+    if (isSilentRecoverableVoiceError(err)) return;
+    if (isRecoverableVoiceOrMusicError(err)) {
+      logWarn(`Voice/music transport (recovered): ${err?.message || err}`);
+      return;
+    }
     logError(`UNCAUGHT EXCEPTION: ${err?.stack || err}`);
   });
   process.on("unhandledRejection", (err?: any) => {
+    if (isSilentRecoverableVoiceError(err)) return;
     if (isRecoverableVoiceOrMusicError(err)) {
       logWarn(`Voice/music transport (recovered): ${err?.message || err}`);
       return;

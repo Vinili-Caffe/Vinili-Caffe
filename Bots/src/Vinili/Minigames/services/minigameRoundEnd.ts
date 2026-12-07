@@ -349,7 +349,7 @@ async function closeExpiredMinigameState(client?, cfg?, channel?, state?) {
       embeds: [buildTreasureHuntTimeoutEmbed(url)],
     }).catch(() => { });
     if (candidateIds.length) removeTreasureHuntReactions(channel, candidateIds, decoy, winner).catch(() => { });
-    await minigameStateDeleteOne({ guildId, channelId }).catch(() => { });
+    await clearActiveGame(client, { ...cfg, guildId, channelId }, { type: "treasureHunt" });
     return;
   }
   if (type === "findBot") {

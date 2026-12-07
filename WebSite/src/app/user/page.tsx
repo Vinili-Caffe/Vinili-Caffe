@@ -13,6 +13,8 @@ const ProfileView = dynamic(
 
 export const metadata: Metadata = {
   ...pageSocialMeta({ path: "/user/", title: "Profilo", description: "Il profilo di un membro di Vinili & Caffè: livello, posizione nelle classifiche, rank card e ruoli." }),
+  /* shell statica senza ?id=: noindex; ProfileView alza index + canonical /user/?id=… a runtime */
+  robots: { index: false, follow: true },
 };
 
 export default function UserPage() {

@@ -3,8 +3,8 @@
 /**
  * Lingua nell'indirizzo: /it/faq/, /en/faq/…
  *
- * Le pagine esistono una volta sola (export statico); su Vercel `/:lingua/:percorso` viene servito
- * come `/:percorso` (vercel.json, e next.config in sviluppo). Qui:
+ * Le pagine esistono una volta sola (export statico); in prod nginx riscrive `/:lingua/:percorso`
+ * come `/:percorso` (sito-nginx.json, e next.config in sviluppo). Qui:
  *  - `stripLocale` toglie la lingua dal percorso, così il resto del sito ragiona come prima;
  *  - `useSitePathname` è `usePathname` senza lingua;
  *  - `withLocale` aggiunge la lingua ai link interni.

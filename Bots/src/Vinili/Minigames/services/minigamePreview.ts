@@ -256,7 +256,13 @@ async function render(type: string, client?): Promise<PreviewOut> {
       return photoCardOut([img], "Indovina il cantante", "guess_singer", ["Chi è questo cantante?"], client, "Anteprima senza foto del cantante.");
     }
     case "guessSong": {
-      const info: any = await src.fetchPopularSong(cfg).catch(() => null);
+      /* Durante SW (o se guessSong non è in rotazione) non chiamare MusicBrainz/Deezer: solo sample locale. */
+      let liveGuessSong = true;
+      try {
+        const { getAvailableGameTypes } = require("./minigameConfig") as typeof import("./minigameConfig");
+        liveGuessSong = getAvailableGameTypes(cfg).includes("guessSong");
+      } catch (_) {}
+      const info: any = liveGuessSong ? await src.fetchPopularSong(cfg).catch(() => null) : null;
       const artwork = String(info?.artwork || SAMPLE.album[0] || "");
       const img = artwork ? await censored(artwork, "minigame_song.png", "Indovina la canzone") : "";
       if (img?.startsWith("data:")) return { image: img, source: "canvas" };
@@ -397,14 +403,21 @@ function startMinigamePreviewWorker(client?) {
   };
   previewWorker = setInterval(() => void tick(), 20_000);
   previewWorker.unref?.();
-  /* all'avvio, piano piano: tutti i tipi senza immagine o vecchi */
+  /* all'avvio: prima i tipi in rotazione live, poi il resto (senza rifare API esterne inutili) */
   void (async () => {
     let types: string[] = [];
     try {
       const { MINIGAME_TYPE_LABELS } = require("./minigameClassicDrafts") as typeof import("./minigameClassicDrafts");
       types = Object.keys(MINIGAME_TYPE_LABELS || {});
     } catch {}
-    for (const t of types) {
+    let live: string[] = [];
+    try {
+      const { getConfig, getAvailableGameTypes } = require("./minigameConfig") as typeof import("./minigameConfig");
+      live = getAvailableGameTypes(getConfig(client) || minigameConfig(client));
+    } catch (_) {}
+    const liveSet = new Set(live);
+    const ordered = [...live.filter((t) => types.includes(t)), ...types.filter((t) => !liveSet.has(t))];
+    for (const t of ordered) {
       const stored = await readStoredPreview(t);
       if (stored?.image && Date.now() - Number(stored.at || 0) < FRESH_MS) continue;
       await renderAndStore(t, client).catch(() => null);

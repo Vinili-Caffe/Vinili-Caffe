@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
+import { useInViewFx } from "@/lib/use-in-view-fx";
+import { useRichFx } from "@/components/effects/DeviceFxProvider";
+import { isGeckoEngine } from "@/lib/device-fx";
 import { ChevronDown, Sparkles } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -11,7 +14,7 @@ import { HeroStage } from "./HeroStage";
 import { GradientText, Magnet } from "./react-bits";
 import { RotatingText } from "./ui/rotating-text";
 
-const EMBERS = Array.from({ length: 12 }, (_, i) => ({
+const EMBERS = Array.from({ length: 8 }, (_, i) => ({
   left: `${(i * 37 + 11) % 100}%`,
   size: 3 + ((i * 7) % 4),
   delay: (i * 0.9) % 7,
@@ -37,8 +40,18 @@ export function Hero() {
   const bgY = useTransform(scrollYProgress, [0, 1], ["0%", "16%"]);
   const fade = useTransform(scrollYProgress, [0.6, 0.98], [1, 0]);
   const reduce = useReducedMotionSafe();
+  const richFx = useRichFx();
+  const heroInView = useInViewFx(ref, { rootMargin: "10% 0px", threshold: 0.08 });
+  const [gecko, setGecko] = useState(false);
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setMounted(true);
+    setGecko(isGeckoEngine());
+  }, []);
+  /* Chromium: spegne embers/bob fuori viewport; Gecko: niente loop Infinity. */
+  const liveFx = mounted && !reduce && richFx && !gecko && heroInView;
+  /* parallax solo in vista: altrimenti useScroll tiene vivo il frame loop Motion */
+  const scrollFx = mounted && !reduce && richFx && !gecko && heroInView;
 
   useEffect(() => {
     if (!ready) return;
@@ -76,7 +89,7 @@ export function Hero() {
 
   return (
     <section ref={ref} data-vc-hero className="relative isolate flex min-h-dvh items-center overflow-hidden pt-24">
-      <motion.div style={reduce ? undefined : { y: bgY }} className="absolute inset-0 -z-20">
+      <motion.div style={scrollFx ? { y: bgY } : undefined} className="absolute inset-0 -z-20">
         <HeroBackdrop priority imgClassName="size-full scale-[1.08] object-cover" objectPosition="55% 40%" />
       </motion.div>
       <div
@@ -90,15 +103,15 @@ export function Hero() {
         }}
       />
 
-      {mounted && !reduce && (
+      {mounted && liveFx && (
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
           {EMBERS.map((e, i) => (
             <motion.span
               key={i}
               className="absolute bottom-0 rounded-full bg-ember shadow-[0_0_12px_3px_rgba(240,180,110,0.55)]"
               style={{ left: e.left, width: e.size, height: e.size }}
-              initial={{ y: 0, x: 0, opacity: 0 }}
-              animate={{ y: "-95vh", x: e.drift, opacity: [0, 0.85, 0.85, 0] }}
+              initial={{ transform: "translate3d(0px, 0px, 0px)", opacity: 0 }}
+              animate={{ transform: `translate3d(${e.drift}px, -95vh, 0px)`, opacity: [0, 0.85, 0.85, 0] }}
               transition={{ duration: e.duration, delay: e.delay, repeat: Infinity, ease: "easeOut" }}
             />
           ))}
@@ -106,7 +119,7 @@ export function Hero() {
       )}
 
       <motion.div
-        style={reduce ? undefined : { opacity: fade }}
+        style={scrollFx ? { opacity: fade } : undefined}
         className="scheme-dark mx-auto grid w-full max-w-6xl items-center gap-10 px-6 pb-24 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8"
       >
         <div className="@container min-w-0 text-center lg:text-left">
@@ -171,8 +184,8 @@ export function Hero() {
         href="#numeri"
         aria-label={t("home.scroll")}
         className="absolute bottom-6 left-1/2 flex -translate-x-1/2 flex-col items-center gap-1.5 text-sand transition-colors hover:text-crema"
-        animate={reduce ? undefined : { y: [0, 8, 0] }}
-        transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+        animate={liveFx ? { transform: ["translateY(0px)", "translateY(8px)", "translateY(0px)"] } : { transform: "translateY(0px)" }}
+        transition={liveFx ? { duration: 2.2, repeat: Infinity, ease: "easeInOut" } : { duration: 0 }}
       >
         <span className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-caramel/90">
           {t("home.scrollHint")}

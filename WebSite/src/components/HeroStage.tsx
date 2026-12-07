@@ -10,6 +10,9 @@ import {
 } from "react";
 import { animate, motion, useMotionValue } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
+import { useInViewFx } from "@/lib/use-in-view-fx";
+import { useFxCap, useRichFx } from "@/components/effects/DeviceFxProvider";
+import { isGeckoEngine } from "@/lib/device-fx";
 import { DISCORD_INVITE } from "@/lib/site";
 import { useI18n } from "@/lib/i18n";
 import { getVinylMusicApi, subscribeVinylMusic } from "@/lib/vinyl-music-bus";
@@ -54,12 +57,16 @@ function ChatBubble({
   className,
   delay = 0,
   large,
+  live = false,
 }: {
   className?: string;
   delay?: number;
   large?: boolean;
+  live?: boolean;
 }) {
   const reduce = useReducedMotionSafe();
+  /* live = continuous + in-view dal parent; Gecko resta escluso a monte */
+  const bob = !reduce && live;
   return (
     <motion.div
       aria-hidden
@@ -71,8 +78,8 @@ function ChatBubble({
         large ? "px-4 py-3" : "px-3 py-2",
         className,
       )}
-      animate={reduce ? undefined : { y: [0, -4, 0] }}
-      transition={{ duration: 3.2 + delay, delay, repeat: Infinity, ease: "easeInOut" }}
+      animate={bob ? { transform: ["translateY(0px)", "translateY(-4px)", "translateY(0px)"] } : { transform: "translateY(0px)" }}
+      transition={bob ? { duration: 3.2 + delay, delay, repeat: Infinity, ease: "easeInOut" } : { duration: 0 }}
     >
       <span className={cn("flex", large ? "gap-1.5" : "gap-1")}>
         {[0, 1, 2].map((i) => (
@@ -93,6 +100,13 @@ function ChatBubble({
 export function HeroStage({ className }: { className?: string }) {
   const { t } = useI18n();
   const reduce = useReducedMotionSafe();
+  const richFx = useRichFx();
+  const orbs = useFxCap("orbs");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const inView = useInViewFx(rootRef, { rootMargin: "15% 0px", threshold: 0.05 });
+  const [gecko, setGecko] = useState(false);
+  useEffect(() => setGecko(isGeckoEngine()), []);
+  const liveFx = !reduce && richFx && !gecko && inView;
   const vinyl = useSyncExternalStore(subscribeVinylMusic, getVinylMusicApi, () => null);
   const playing = Boolean(vinyl?.on);
   const playingRef = useRef(playing);
@@ -184,11 +198,15 @@ export function HeroStage({ className }: { className?: string }) {
     const tick = (now: number) => {
       const dt = Math.min(64, now - last);
       last = now;
-      if (!scrubbingRef.current && Math.abs(spinSpeed.current) > 0.001) {
+      const speed = spinSpeed.current;
+      const moving = !scrubbingRef.current && Math.abs(speed) > 0.001;
+      if (moving) {
         const degPerMs = 360 / (SEC_PER_REV * 1000);
-        platterRotate.set(platterRotate.get() + degPerMs * dt * spinSpeed.current);
+        platterRotate.set(platterRotate.get() + degPerMs * dt * speed);
       }
-      raf = requestAnimationFrame(tick);
+      /* fermo: niente rAF a vuoto (su Gecko teneva il main thread caldo anche a riposo) */
+      if (moving || Math.abs(speed) > 0.001) raf = requestAnimationFrame(tick);
+      else raf = 0;
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
@@ -352,21 +370,29 @@ export function HeroStage({ className }: { className?: string }) {
 
   return (
     <motion.div
+      ref={rootRef}
       initial={reduce ? false : { opacity: 0, y: 28, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ delay: 0.12, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
       className={cn("relative mx-auto w-full max-w-[21.5rem] sm:max-w-[25rem]", className)}
     >
       {/* Alone decorativo: classe senza blur-2xl/3xl nel parent della UI (gate opacity). */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -inset-10 -z-10 rounded-[3rem] bg-[radial-gradient(circle_at_50%_40%,rgba(217,154,91,0.42),transparent_62%)] opacity-90"
-        style={{ filter: "blur(42px)" }}
-      />
+      {orbs ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -inset-10 -z-10 rounded-[3rem] bg-[radial-gradient(circle_at_50%_40%,rgba(217,154,91,0.42),transparent_62%)] opacity-90"
+          style={{ filter: "blur(42px)" }}
+        />
+      ) : (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -inset-8 -z-10 rounded-[3rem] bg-[radial-gradient(circle_at_50%_40%,rgba(217,154,91,0.28),transparent_62%)] opacity-80"
+        />
+      )}
 
       <motion.div
-        animate={reduce ? undefined : { y: [0, -6, 0] }}
-        transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+        animate={liveFx ? { transform: ["translateY(0px)", "translateY(-6px)", "translateY(0px)"] } : { transform: "translateY(0px)" }}
+        transition={liveFx ? { duration: 7, repeat: Infinity, ease: "easeInOut" } : { duration: 0 }}
         className={cn(
           "relative overflow-visible rounded-[1.9rem]",
           /* opaco: niente glass / backdrop-blur (matchava gate opacity 0.14) */
@@ -408,8 +434,8 @@ export function HeroStage({ className }: { className?: string }) {
             />
           </a>
           <div className="pointer-events-none flex flex-col items-end gap-2 pt-0.5" aria-hidden>
-            <ChatBubble className="scale-[0.88] opacity-90" delay={0.4} />
-            <ChatBubble large delay={0} />
+            <ChatBubble className="scale-[0.88] opacity-90" delay={0.4} live={liveFx} />
+            <ChatBubble large delay={0} live={liveFx} />
           </div>
         </div>
 

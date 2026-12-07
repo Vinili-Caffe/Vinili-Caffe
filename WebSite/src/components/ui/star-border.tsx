@@ -47,14 +47,14 @@ export function StarMagnet({
         aria-hidden
         className="pointer-events-none absolute -bottom-[11px] right-[-250%] h-1/2 w-[300%] rounded-full opacity-70"
         style={{ background: `radial-gradient(circle, ${color}, transparent 12%)` }}
-        animate={{ x: ["0%", "-100%"], opacity: [1, 0] }}
+        animate={{ transform: ["translateX(0%)", "translateX(-100%)"], opacity: [1, 0] }}
         transition={{ duration: speed, repeat: Infinity, ease: "linear", repeatType: "loop" }}
       />
       <motion.span
         aria-hidden
         className="pointer-events-none absolute -top-[10px] left-[-250%] h-1/2 w-[300%] rounded-full opacity-70"
         style={{ background: `radial-gradient(circle, ${color}, transparent 12%)` }}
-        animate={{ x: ["0%", "100%"], opacity: [1, 0] }}
+        animate={{ transform: ["translateX(0%)", "translateX(100%)"], opacity: [1, 0] }}
         transition={{ duration: speed, repeat: Infinity, ease: "linear", repeatType: "loop" }}
       />
       <span className="relative z-[1] inline-flex">{children}</span>

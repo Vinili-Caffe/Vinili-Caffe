@@ -50,7 +50,6 @@ async function runGaraRemindTick(client?) {
       });
       if (ok) sent += 1;
     }
-    if (ready.length) global.logger?.info?.(`[SW GARA REMIND] pronti=${ready.length} avvisati=${sent}`);
     return { ok: true, ready: ready.length, sent };
   } catch (err) {
     global.logger?.error?.("[SW GARA REMIND] tick failed:", err?.message || err);

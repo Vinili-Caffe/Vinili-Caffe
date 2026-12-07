@@ -1,7 +1,7 @@
 /** Musica: richiesta di riproduzione (ricerca, coda, avvio). */
 const { EmbedBuilder } = require("discord.js") as typeof import("discord.js");
 const { memberDisplayName, userAvatarUrlDynamic } = require("../../discord/guildDiscordIdentity") as typeof import("../../discord/guildDiscordIdentity");
-const { getMusicSearchMode, isYoutubeLikeUrl, logMusic, lavalinkErrorHint, isPlainTextMusicQuery, normalizeOpenSpotifyHttpUrl, isSpotifyPodcastOnlyInput, isOpenSpotifyMusicUrlInput } = require("./musicSearch") as typeof import("./musicSearch");
+const { getMusicSearchMode, isYoutubeLikeUrl, logMusic, lavalinkErrorHint, isPlainTextMusicQuery, normalizeOpenSpotifyHttpUrl, normalizeAppleMusicHttpUrl, isSpotifyPodcastOnlyInput, isOpenSpotifyMusicUrlInput, isAppleMusicUrlInput } = require("./musicSearch") as typeof import("./musicSearch");
 const { safeDiscordLinkLabel, resolveSpotifyWebUrl, formatTrackTitleMarkdownLink } = require("./musicSpotifyLinks") as typeof import("./musicSpotifyLinks");
 const { notifyBotPresenceVoiceActivity } = require("../../discord/botPresenceActivity") as typeof import("../../discord/botPresenceActivity");
 const { playWithMirrorFallbacks, resolvePlayableTracks, describeTrack, encodedFromPlayerTrack } = require("./musicMirror") as typeof import("./musicMirror");
@@ -92,9 +92,53 @@ function claimUserMusicTakeover(session?, requesterUser?) {
   session.alwaysOn = false;
   session.alwaysOnKey = null;
   session.alwaysOnLabel = null;
+  session.alwaysOnNative = false;
+  session.radioOwnerUserId = null;
   session._userTakeoverAt = Date.now();
   setSessionCurrentRequesterFromUser(session, requesterUser);
   if (requesterUser?.id) session.musicSessionOwnerId = String(requesterUser.id);
+}
+
+/** Spegne radio PCM nativa (twin / Vinili duplex) prima del join Lavalink di +play. */
+async function stopNativeRadioForPlayTakeover(client?, guildId?, session?) {
+  const gid = String(guildId || "").trim();
+  if (!gid) return false;
+  let nativeUp = Boolean(session?.alwaysOnNative);
+  try {
+    const {
+      isNativeAlwaysOnRadioPresent,
+      isNativeAlwaysOnRadioActive,
+      stopNativeAlwaysOnRadio,
+    } = require("./nativeAlwaysOnRadio") as typeof import("./nativeAlwaysOnRadio");
+    nativeUp =
+      nativeUp || isNativeAlwaysOnRadioPresent(gid) || isNativeAlwaysOnRadioActive(gid);
+    if (nativeUp) stopNativeAlwaysOnRadio(gid);
+  } catch (_) {}
+  if (!nativeUp) return false;
+  try {
+    const {
+      stopVoiceContinuousCapture,
+    } = require("../../../Vinili/Community/services/voiceContinuousCaptureService") as typeof import("../../../Vinili/Community/services/voiceContinuousCaptureService");
+    await stopVoiceContinuousCapture(gid).catch(() => null);
+  } catch (_) {}
+  try {
+    const { getVoiceConnection } = require("@discordjs/voice") as typeof import("@discordjs/voice");
+    const leftover = getVoiceConnection(gid);
+    if (leftover) {
+      try {
+        leftover.destroy();
+      } catch (_) {}
+    }
+  } catch (_) {}
+  if (session) {
+    session.alwaysOnNative = false;
+    session.alwaysOn = false;
+    session.alwaysOnKey = null;
+    session.alwaysOnLabel = null;
+    session.radioOwnerUserId = null;
+  }
+  await new Promise((r?) => setTimeout(r, 350));
+  return true;
 }
 
 /**
@@ -103,7 +147,14 @@ function claimUserMusicTakeover(session?, requesterUser?) {
  */
 function isUserMusicPlayingNow(player?, session?) {
   if (!isMusicPlayingNow(player, session)) return false;
-  if (session?.alwaysOn || session?.alwaysOnKey || session?.alwaysOnLabel) return false;
+  if (
+    session?.alwaysOn ||
+    session?.alwaysOnKey ||
+    session?.alwaysOnLabel ||
+    session?.alwaysOnNative
+  ) {
+    return false;
+  }
   if (playerLooksLikeLiveStream(player)) return false;
   const hasRequester =
     Boolean(String(session?.currentRequesterUserId || "").trim()) ||
@@ -175,6 +226,33 @@ async function playMusicRequest(ctx?, query?) {
       };
     }
   }
+  /* Radio nativa (stesso canale): spegni PCM prima del clear TTS / join Lavalink. */
+  {
+    const preSession = getSession(guildId);
+    const nativeSameChannel =
+      Boolean(preSession?.alwaysOnNative) ||
+      (() => {
+        try {
+          const {
+            isNativeAlwaysOnRadioPresent,
+            isNativeAlwaysOnRadioActive,
+            getNativeAlwaysOnConnection,
+          } = require("./nativeAlwaysOnRadio") as typeof import("./nativeAlwaysOnRadio");
+          if (!isNativeAlwaysOnRadioPresent(guildId) && !isNativeAlwaysOnRadioActive(guildId)) {
+            return false;
+          }
+          const conn = getNativeAlwaysOnConnection(guildId);
+          const ch = String(conn?.joinConfig?.channelId || preSession?.voiceChannelId || "").trim();
+          return !ch || ch === String(voiceChannel.id);
+        } catch (_) {
+          return false;
+        }
+      })();
+    if (nativeSameChannel) {
+      await stopNativeRadioForPlayTakeover(client, guildId, preSession);
+    }
+  }
+
   /* noVoiceSteal1: se il bot è in un ALTRO canale per il TTS, la musica non lo porta via */
   const ttsChannelId = nativeVoiceChannelId(guildId);
   if (ttsChannelId && ttsChannelId !== String(voiceChannel.id)) {
@@ -230,7 +308,10 @@ async function playMusicRequest(ctx?, query?) {
   if (!trimmedInput) {
     return { ok: false, message: "Indica un titolo o un link." };
   }
-  const trimmed = normalizeOpenSpotifyHttpUrl(trimmedInput) || trimmedInput;
+  const trimmed =
+    normalizeOpenSpotifyHttpUrl(trimmedInput) ||
+    normalizeAppleMusicHttpUrl(trimmedInput) ||
+    trimmedInput;
   if (isSpotifyPodcastOnlyInput(trimmed)) {
     return {
       ok: false,
@@ -242,7 +323,7 @@ async function playMusicRequest(ctx?, query?) {
     return {
       ok: false,
       message:
-        "È attiva la modalità **solo Spotify** (`MUSIC_SEARCH_MODE=spotify`): i link YouTube non sono accettati. Usa link **open.spotify.com** / **spotify:** oppure cerca per titolo.",
+        "È attiva la modalità **solo Spotify** (`MUSIC_SEARCH_MODE=spotify`): i link YouTube non sono accettati. Usa link **open.spotify.com** / **spotify:** / **music.apple.com** oppure cerca per titolo.",
     };
   }
 
@@ -257,7 +338,9 @@ async function playMusicRequest(ctx?, query?) {
   const alwaysOnCfgOn = guildAlwaysOnEnabledSync(guildId);
   const earlyHasUserQueue = Array.isArray(session.tracks) && session.tracks.length > 0;
   const earlyUserPlaying = isUserMusicPlayingNow(earlyPlayer, session);
-  const hadAlwaysOn = Boolean(session.alwaysOn || session.alwaysOnKey || session.alwaysOnLabel);
+  const hadAlwaysOn = Boolean(
+    session.alwaysOn || session.alwaysOnKey || session.alwaysOnLabel || session.alwaysOnNative,
+  );
   const earlyRadioLike =
     !earlyUserPlaying &&
     !earlyHasUserQueue &&
@@ -303,8 +386,10 @@ async function playMusicRequest(ctx?, query?) {
     let msg = "Non ho trovato niente per questa ricerca o questo link.";
     if (isOpenSpotifyMusicUrlInput(trimmed)) {
       msg += " Se il link di Spotify non funziona, prova a scrivere **titolo e artista**.";
+    } else if (isAppleMusicUrlInput(trimmed)) {
+      msg += " Se il link di Apple Music non funziona, prova a scrivere **titolo e artista**.";
     } else if (isPlainTextMusicQuery(trimmed)) {
-      msg += " Prova con **titolo e artista**, oppure incolla un link.";
+      msg += " Prova con **titolo e artista**, oppure incolla un link Spotify / Apple Music.";
     }
     return {
       ok: false,
@@ -318,7 +403,8 @@ async function playMusicRequest(ctx?, query?) {
     replaceLiveStream ||
     Boolean(session.alwaysOn) ||
     Boolean(session.alwaysOnKey) ||
-    Boolean(session.alwaysOnLabel)
+    Boolean(session.alwaysOnLabel) ||
+    Boolean(session.alwaysOnNative)
   ) {
     claimUserMusicTakeover(session, requesterUser);
     session.nowPlaying = null;
@@ -407,6 +493,7 @@ async function playMusicRequest(ctx?, query?) {
     !replaceLiveStream &&
     (Boolean(session.alwaysOn) ||
       Boolean(session.alwaysOnKey) ||
+      Boolean(session.alwaysOnNative) ||
       playerLooksLikeLiveStream(player) ||
       (alwaysOnCfgOn && Boolean(encodedFromPlayerTrack(player?.track)) && !isUserMusicPlayingNow(player, session)))
   ) {

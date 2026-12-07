@@ -9,9 +9,9 @@ export const SITE_ORIGIN = "https://www.viniliecaffe.it";
  */
 export const API_ORIGIN = "https://api.viniliecaffe.it";
 /**
- * false = fetch same-origin `/webhooks/*` (rewrite Vercel → api): niente CORS in console.
+ * false = fetch same-origin `/webhooks/*` (rewrite nginx → api): niente CORS in console.
  * Cookie sessione è Domain=.viniliecaffe.it → arriva comunque al proxy.
- * Il WebSocket realtime resta su API_ORIGIN (Vercel non fa da proxy WS).
+ * Il WebSocket realtime resta su API_ORIGIN (il rewrite HTTP nginx non proxya l’upgrade WS).
  */
 export const USE_API_ORIGIN = false;
 
@@ -52,6 +52,8 @@ export type NavLink = {
   gate?: "highStaff" | "evento" | "albero" | "wrapped" | "propositi";
   /** bollino «Novità» sulla voce e «!» sul gruppo, solo per chi la può aprire */
   isNew?: boolean;
+  /** bollino rosso «Aperto» (es. candidature) */
+  badge?: "open";
 };
 
 /** Blur / non cliccabile in nav, footer, explore. */
@@ -76,6 +78,24 @@ export function navLinkSeasonLive(l: NavLink, now = new Date()): boolean {
   if (l.gate === "propositi") return isPropositiSeason(now);
   /* Evento SW: vedi `@/lib/nav-season` (evita import circolare con evento-starwars). */
   return false;
+}
+
+/** Chi ha già staff + PM + blogger non vede il bollino «Aperte» sulle candidature. */
+export type NavOpenBadgeTracks = {
+  hasStaffTrack?: boolean;
+  isPm?: boolean;
+  isBlogger?: boolean;
+} | null;
+
+export function candidatureTracksComplete(tracks?: NavOpenBadgeTracks): boolean {
+  return Boolean(tracks?.hasStaffTrack && tracks?.isPm && tracks?.isBlogger);
+}
+
+/** Bollino rosso fisso «Aperto» (candidature, ecc.). */
+export function navLinkOpenBadge(l: NavLink, tracks?: NavOpenBadgeTracks): boolean {
+  if (l.badge !== "open") return false;
+  if (candidatureTracksComplete(tracks)) return false;
+  return true;
 }
 
 /** Confessionale ↔ Buoni propositi: in stagione si sostituisce la voce in Giochi. */
@@ -271,7 +291,7 @@ export const NAV_GROUPS: NavGroup[] = [
     labelKey: "nav.requests",
     links: [
       { labelKey: "nav.appeals", href: page("/appelli/"), hintKey: "nav.hint.appeals" },
-      { labelKey: "nav.applications", href: page("/candidature/"), hintKey: "nav.hint.applications" },
+      { labelKey: "nav.applications", href: page("/candidature/"), hintKey: "nav.hint.applications", badge: "open" },
       { labelKey: "nav.suggestions", href: page("/feedback/"), hintKey: "nav.hint.suggestions" },
       { labelKey: "nav.tickets", href: page("/tickets/"), hintKey: "nav.hint.tickets" },
     ],

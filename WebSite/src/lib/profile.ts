@@ -90,7 +90,7 @@ export async function loadProfile(userId: string, origin = "", token = ""): Prom
   }
 }
 
-/** Img src → api (non www): trailingSlash su Vercel loopa /webhooks/* senza slash. */
+/** Img src → api (non www): trailingSlash su www loopa /webhooks/* senza slash. */
 export const rankCardUrl = (userId: string) =>
   apiUrl(`/webhooks/site-rank-card-public?userId=${encodeURIComponent(userId)}`);
 

@@ -11,7 +11,13 @@ const { activeGames, clearNoParticipationDelay, clearActiveGame, beginMinigameWi
 const { sendMinigameRolePing } = require("./minigameRolePing") as typeof import("./minigameRolePing");
 const { sendMinigameMessage } = require("./minigameDiscord") as typeof import("./minigameDiscord");
 const { minigameDraftVars } = require("./minigameDraftSend") as typeof import("./minigameDraftSend");
-const { handleExpReward, mergeHalloweenCandyDropIntoMessage, mergeStarWarsQuizRewardIntoMessage, awardMinigameWinToUser } = require("./minigameRewards") as typeof import("./minigameRewards");
+const {
+  handleExpReward,
+  mergeHalloweenCandyDropIntoMessage,
+  mergeStarWarsQuizRewardIntoMessage,
+  winDraftExpFromAward,
+  awardMinigameWinToUser,
+} = require("./minigameRewards") as typeof import("./minigameRewards");
 const { markSent, saveActiveGame, deleteFindMinigameRemoteMessage, sendMinigameTimeoutAndClose, scheduleMinuteHint, findBotVoiceSessionByGuild, leaveFindBotVoiceChannel } = require("./minigameRound") as typeof import("./minigameRound");
 const { getConfig } = require("./minigameConfig") as typeof import("./minigameConfig");
 const { shouldUseStarWarsTheme } = require("../utils/starWarsMinigameHooks") as typeof import("../utils/starWarsMinigameHooks");
@@ -539,6 +545,7 @@ async function handleFindBotClaimWin(client?, guild?, user?, game?, cfg?, { ephe
     );
     const mainChannel = await getChannelCached(client, cfg.channelId);
     if (mainChannel) {
+      const draftExp = winDraftExpFromAward(award, award.effectiveExp, award.nextTotal);
       await sendMinigameMessage(
         mainChannel,
         mergeStarWarsQuizRewardIntoMessage(
@@ -551,8 +558,8 @@ async function handleFindBotClaimWin(client?, guild?, user?, game?, cfg?, { ephe
           kind: "win",
           vars: minigameDraftVars(mainChannel, {
             user: `<@${user.id}>`,
-            exp: award.effectiveExp,
-            total: award.nextTotal,
+            exp: draftExp.exp,
+            total: draftExp.total,
             streak: award.details?.newStreak ?? (award as any).newStreak ?? 1,
           }),
           mentionUserId: user.id,
@@ -576,7 +583,7 @@ async function handleFindBotClaimWin(client?, guild?, user?, game?, cfg?, { ephe
     warnMinigame(err);
     return false;
   } finally {
-    await clearActiveGame(client, winCfg).catch(() => {});
+    await clearActiveGame(client, winCfg, game).catch(() => {});
     endMinigameWinClose(channelId);
   }
 }
@@ -675,8 +682,7 @@ async function handleFindBotVoiceWin(client?, guild?, member?, game?, cfg?) {
           kind: "win",
           vars: minigameDraftVars(mainChannel, {
             user: `<@${member.id}>`,
-            exp: award.effectiveExp,
-            total: award.nextTotal,
+            ...winDraftExpFromAward(award, award.effectiveExp, award.nextTotal),
             streak: award.details?.newStreak ?? (award as any).newStreak ?? 1,
           }),
           mentionUserId: member.id,
@@ -693,7 +699,7 @@ async function handleFindBotVoiceWin(client?, guild?, member?, game?, cfg?) {
     return false;
   } finally {
     await leaveFindBotVoiceChannel(guild.id);
-    await clearActiveGame(client, winCfg).catch(() => {});
+    await clearActiveGame(client, winCfg, game).catch(() => {});
     endMinigameWinClose(channelId);
   }
 }

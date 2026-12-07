@@ -98,13 +98,16 @@ async function countBoardActivity(guildId?, userId?, fromKey?, toKey?) {
 
 /** testo del messaggio pulito per il sito: niente menzioni, emoji personalizzate e link, al massimo 140 caratteri */
 function plainSnippet(raw?) {
+  /* non cancellare menzioni/canali: altrimenti restano frasi mozzate («… DI» senza il nome) */
   const t = String(raw || "")
     .replace(/<a?:([A-Za-z0-9_~]{1,64}):\d{15,22}>/g, ":$1:")
-    .replace(/<[@#][!&]?\d{15,22}>/g, "")
+    .replace(/<@!?(\d{15,22})>/g, "@utente")
+    .replace(/<@&(\d{15,22})>/g, "@ruolo")
+    .replace(/<#(\d{15,22})>/g, "#canale")
     .replace(/https?:\/\/\S+/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  return t.length > 140 ? `${t.slice(0, 139).trimEnd()}…` : t;
+  return t.length > 160 ? `${t.slice(0, 159).trimEnd()}…` : t;
 }
 
 /**
@@ -217,7 +220,41 @@ function topFromMap(mapLike?, limit = 3) {
     .slice(0, limit);
 }
 
-function summarizeRecentDaily(daily?, fromKey?, toKey?) {
+/** Un giorno civile / un'ora wall-clock: tetti anti-overcount (flush duplicati). */
+const MAX_VOICE_SECONDS_PER_DAY = 24 * 60 * 60;
+const MAX_VOICE_SECONDS_PER_HOUR = 60 * 60;
+/** Oltre questa soglia, senza breakdown orario affidabile, non fidiamoci del «record vocale». */
+const PLAUSIBLE_VOICE_DAY_SEC = 16 * 60 * 60;
+
+function pad2(n?) {
+  return String(Math.max(0, Math.floor(Number(n) || 0))).padStart(2, "0");
+}
+
+/** Vocale di un giorno: preferisci somma ore (ognuna max 1h), non il totalone daily gonfiato. */
+function resolveDayVoiceSeconds(dateKey?, dailyRow?, hourly?) {
+  const dk = String(dateKey || "");
+  const rawDaily = Math.min(nInt(dailyRow?.voiceSeconds), MAX_VOICE_SECONDS_PER_DAY);
+  const bag = hourly && typeof hourly === "object" ? hourly : null;
+  if (!bag || !/^\d{4}-\d{2}-\d{2}$/.test(dk)) return rawDaily;
+
+  let fromHours = 0;
+  let hoursHit = 0;
+  for (let h = 0; h < 24; h += 1) {
+    const row = bag[`${dk}T${pad2(h)}`];
+    const v = nInt(row?.voiceSeconds);
+    if (v <= 0) continue;
+    fromHours += Math.min(v, MAX_VOICE_SECONDS_PER_HOUR);
+    hoursHit += 1;
+  }
+  if (hoursHit <= 0) {
+    /* daily senza ore: se è un «pieno 24h» sospetto (overcount storico), non usarlo come record */
+    return rawDaily >= PLAUSIBLE_VOICE_DAY_SEC ? 0 : rawDaily;
+  }
+  /* tra daily e somma ore capped, prendi il minore: i minuti doppi spariscono fascia per fascia */
+  return Math.min(rawDaily > 0 ? rawDaily : fromHours, fromHours, MAX_VOICE_SECONDS_PER_DAY);
+}
+
+function summarizeRecentDaily(daily?, fromKey?, toKey?, hourly?) {
   const bag = daily && typeof daily === "object" ? daily : {};
   const from = fromKey && /^\d{4}-\d{2}-\d{2}$/.test(String(fromKey)) ? String(fromKey) : null;
   const to = toKey && /^\d{4}-\d{2}-\d{2}$/.test(String(toKey)) ? String(toKey) : null;
@@ -236,7 +273,7 @@ function summarizeRecentDaily(daily?, fromKey?, toKey?) {
     if (from && dateKey < from) continue;
     if (to && dateKey > to) continue;
     const text = nInt(row?.textCount);
-    const voice = nInt(row?.voiceSeconds);
+    const voice = resolveDayVoiceSeconds(dateKey, row, hourly);
     if (text <= 0 && voice <= 0) continue;
     activeDays += 1;
     messages += text;
@@ -784,7 +821,8 @@ async function getSiteWrapped(client?, payload?) {
   }
 
   /* Activity Wrapped = finestra periodo (YTD oppure mese) dai daily/hourly. */
-  const windowStats = summarizeRecentDaily(totals.daily, windowFrom, windowTo);
+  const hourlyBag = totals.hourly;
+  const windowStats = summarizeRecentDaily(totals.daily, windowFrom, windowTo, hourlyBag);
   const messagesLifetime = nInt(totals.messagesTotal);
   const voiceLifetime = nInt(totals.voiceTotalSeconds);
   const messagesTotal =
@@ -805,7 +843,7 @@ async function getSiteWrapped(client?, payload?) {
   const recentTo = isMonthly ? windowTo : romeDayKey();
   const recent = isMonthly
     ? windowStats
-    : summarizeRecentDaily(totals.daily, cutoffKey, recentTo);
+    : summarizeRecentDaily(totals.daily, cutoffKey, recentTo, hourlyBag);
   const hourSummary = summarizeHourlyOwl(totals.hourly, windowFrom, windowTo);
   const owl = hourSummary.owl;
   const nightMessages = nInt(hourSummary.nightMessages);

@@ -213,7 +213,7 @@ export function DatiBoard() {
             <p className="font-script text-3xl text-caramel">L&apos;archivio</p>
             <p className="mt-1 text-crema/65">
               Qui puoi esercitare i diritti GDPR sui dati personali trattati da <strong className="text-crema">Vinili &amp; Caffè</strong>{" "}
-              (sito web e bot Discord) collegati al tuo account Discord.
+              (sito web, app desktop e bot Discord Vinili, Caffè e Groove) collegati al tuo account Discord.
             </p>
             <p className="mt-2 text-sm text-crema/50">
               Per i dettagli sul trattamento consulta la{" "}

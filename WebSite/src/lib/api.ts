@@ -1,6 +1,6 @@
 /**
  * Origine API.
- * - Produzione: same-origin `/webhooks/*` (rewrite Vercel) se `USE_API_ORIGIN` è false
+ * - Produzione: same-origin `/webhooks/*` (rewrite nginx → api) se `USE_API_ORIGIN` è false
  * - Con `USE_API_ORIGIN`: fetch diretto su `https://api.viniliecaffe.it` (CORS)
  * - `API_FETCH_BOOT`: credentials include + (opz.) rewrite verso API_ORIGIN
  */

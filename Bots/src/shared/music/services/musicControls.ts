@@ -132,6 +132,18 @@ async function stopGuild(interaction?) {
   const member = interaction.member || guild.members.cache.get(requester.id) || null;
   const stopGate = assertMusicCommandAllowed(client, guild, member, requester.id);
   if (!stopGate.ok) return stopGate;
+  /* Radio (manual o 24/7): stop non spegne — solo `radio off` sui twin; su Vinili dalla dashboard. */
+  if (session?.alwaysOn || session?.alwaysOnNative) {
+    const prefix = String(client?.config?.prefix || "+").trim() || "+";
+    let message = `Durante la radio usa \`${prefix}radio off\` (non \`${prefix}stop\`).`;
+    try {
+      const { botHonorsMusicAlwaysOn } = require("../musicBotHooks") as typeof import("../musicBotHooks");
+      if (botHonorsMusicAlwaysOn()) {
+        message = "La radio 24/7 si spegne dalla dashboard Vocale, non con stop.";
+      }
+    } catch (_) {}
+    return { ok: false, message };
+  }
   guildQueues.delete(guildId);
   endListeners.delete(guildId);
   if (player) {

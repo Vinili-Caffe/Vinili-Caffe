@@ -175,12 +175,15 @@ async function awardMinigameWinToUser({
   game,
   rewardExp,
   channelId = null,
+  skipWinLimits = false,
 }: Record<string, any>) {
-  /* conta per pausa (2 di fila) e tetto giornaliero */
-  try {
-    const { recordMinigameWinForLimits } = require("./minigameWinLimits") as typeof import("./minigameWinLimits");
-    await recordMinigameWinForLimits(guild?.id, userId);
-  } catch (_) {}
+  /* conta per pausa (2 di fila) e tetto giornaliero — gli speciali SW lo fanno già in claimRound */
+  if (!skipWinLimits) {
+    try {
+      const { recordMinigameWinForLimits } = require("./minigameWinLimits") as typeof import("./minigameWinLimits");
+      await recordMinigameWinForLimits(guild?.id, userId);
+    } catch (_) {}
+  }
   const baseExp = normalizeRewardExp(rewardExp || 0);
   const startedAt = game?.startedAt ?? 0;
   const elapsed = typeof startedAt === "number" ? Date.now() - startedAt : Infinity;
@@ -266,63 +269,90 @@ async function awardMinigameWinToUser({
   return { effectiveExp, nextTotal, details, member, halloweenCandyDrop, starWarsQuizReward, newStreak, bestStreak };
 }
 
+/**
+ * Allinea l’embed vittoria classico a quelli speciali SW:
+ * EXP/totale nell’embed = EXP evento (non profilo); sotto solo crediti/casse.
+ */
 function mergeStarWarsQuizRewardIntoMessage(basePayload?, award?, winnerUserId?) {
   const sw = award?.starWarsQuizReward;
   if (!sw?.ok) return basePayload || {};
   const out = { ...(basePayload || {}) };
   const embeds = Array.isArray(out.embeds) ? out.embeds.slice() : [];
-  /* stesse righe per tutti i minigiochi dell'evento; __swExtras le porta anche nel messaggio della dashboard */
-  const lead = [];
-  if (sw.exp > 0) lead.push(`${E.VC_EXP} **+${Number(sw.exp).toLocaleString("it-IT")}** exp evento`);
-  if (sw.credits > 0) lead.push(`${E.VC_crediti} **+${Number(sw.credits).toLocaleString("it-IT")}** crediti evento`);
+  const uid = String(winnerUserId || "").trim();
+  const eventExp = Math.max(0, Math.floor(Number(sw.exp) || 0));
+  const eventTotal = Math.max(0, Math.floor(Number(sw.eventTotal) || 0));
+  out.__swDraftExp = eventExp;
+  out.__swDraftTotal = eventTotal;
+
+  let imageUrl = null;
+  try {
+    imageUrl = embeds[0]?.data?.image?.url || embeds[0]?.image?.url || null;
+  } catch (_) {
+    imageUrl = null;
+  }
+
+  /* stessa testata degli speciali: "hai vinto e guadagnato **X exp**" + totale evento */
+  try {
+    const { buildWinEmbed } = require("./minigameEmbeds") as typeof import("./minigameEmbeds");
+    embeds[0] = buildWinEmbed(uid, eventExp, eventTotal, null, imageUrl);
+  } catch (_) {
+    /* keep previous embed */
+  }
+
+  const prizeBits = [];
+  if (sw.credits > 0) prizeBits.push(`${E.VC_crediti} **+${Number(sw.credits).toLocaleString("it-IT")}** crediti evento`);
+  if (sw.sideCredits > 0 || sw.bankCredits > 0) {
+    prizeBits.push(
+      `${E.VC_crediti} **+${Number(sw.sideCredits || 0)}** personali · **+${Number(sw.bankCredits || 0)}** banca fazione`,
+    );
+  }
+  if (sw.crateId && sw.crateQty > 0) {
+    try {
+      const { formatCrateMention } = require("../../../../archivio/starwars/src/Vinili/Utils/Eventi/starWarsCrateEmojis") as typeof import("../../../../archivio/starwars/src/Vinili/Utils/Eventi/starWarsCrateEmojis");
+      prizeBits.push(`+${formatCrateMention(sw.crateId, sw.crateQty, { open: true })} (${sw.quizCorrectTotal}ª vittoria)`);
+    } catch (_) {
+      prizeBits.push(`**+${sw.crateQty} Cassa Alpha** (${sw.quizCorrectTotal}ª vittoria)`);
+    }
+  } else if (sw.untilNextCrate > 0) {
+    try {
+      const { formatCrateMention } = require("../../../../archivio/starwars/src/Vinili/Utils/Eventi/starWarsCrateEmojis") as typeof import("../../../../archivio/starwars/src/Vinili/Utils/Eventi/starWarsCrateEmojis");
+      prizeBits.push(`${formatCrateMention("alpha")} tra **${sw.untilNextCrate}** vittorie`);
+    } catch (_) {
+      prizeBits.push(`Cassa Alpha tra **${sw.untilNextCrate}** vittorie`);
+    }
+  }
+
   out.__swExtras = [];
-  if (lead.length) out.__swExtras.push(`🌌 **Premi evento** · ${lead.join(" · ")}`);
-  if (embeds[0] && typeof embeds[0].data?.description === "string") {
-    const extras = [];
-    if (lead.length) extras.push(out.__swExtras[0]);
-    if (sw.sideCredits > 0 || sw.bankCredits > 0) {
-      extras.push(
-        `${E.VC_crediti} **+${Number(sw.sideCredits || 0)}** personali · **+${Number(sw.bankCredits || 0)}** banca fazione`,
-      );
-    }
-    if (sw.crateId && sw.crateQty > 0) {
+  if (prizeBits.length) {
+    const line = `🌌 **Premi evento** · ${prizeBits.join(" · ")}`;
+    out.__swExtras.push(line);
+    if (embeds[0]) {
       try {
-        const { formatCrateMention } = require("../../../../archivio/starwars/src/Vinili/Utils/Eventi/starWarsCrateEmojis") as typeof import("../../../../archivio/starwars/src/Vinili/Utils/Eventi/starWarsCrateEmojis");
-        extras.push(
-          `+${formatCrateMention(sw.crateId, sw.crateQty, { open: true })} (${sw.quizCorrectTotal}ª vittoria)`,
-        );
-      } catch (_) {
-        extras.push(`**+${sw.crateQty} Cassa Alpha** (${sw.quizCorrectTotal}ª vittoria)`);
-      }
-    } else if (sw.untilNextCrate > 0) {
-      try {
-        const { formatCrateMention } = require("../../../../archivio/starwars/src/Vinili/Utils/Eventi/starWarsCrateEmojis") as typeof import("../../../../archivio/starwars/src/Vinili/Utils/Eventi/starWarsCrateEmojis");
-        extras.push(`${formatCrateMention("alpha")} tra **${sw.untilNextCrate}** vittorie`);
-      } catch (_) {
-        extras.push(`Cassa Alpha tra **${sw.untilNextCrate}** vittorie`);
-      }
+        const desc = String(embeds[0].data?.description || "");
+        embeds[0] = EmbedBuilder.from(embeds[0]).setDescription(`${desc}\n\n${line}`);
+      } catch (_) {}
+    } else {
+      const lineContent = `🌌 <@${uid}>: ${prizeBits.join(" · ")}`;
+      out.content = out.content ? `${out.content}\n${lineContent}` : lineContent;
     }
-    out.__swExtras = extras.slice();
-    if (extras.length) {
-      const desc = `${embeds[0].data.description}\n\n${extras.join("\n")}`;
-      embeds[0] = EmbedBuilder.from(embeds[0]).setDescription(desc);
-    }
-  } else if (sw.credits > 0 || sw.crateId) {
-    const bits = [];
-    if (sw.credits > 0) bits.push(`${E.VC_crediti} +${Number(sw.credits).toLocaleString("it-IT")} crediti`);
-    if (sw.crateId) {
-      try {
-        const { formatCrateMention } = require("../../../../archivio/starwars/src/Vinili/Utils/Eventi/starWarsCrateEmojis") as typeof import("../../../../archivio/starwars/src/Vinili/Utils/Eventi/starWarsCrateEmojis");
-        bits.push(`+${formatCrateMention(sw.crateId, 1, { open: true })}`);
-      } catch (_) {
-        bits.push(`+Cassa Alpha`);
-      }
-    }
-    const line = `🌌 <@${winnerUserId}>: ${bits.join(" · ")}`;
-    out.content = out.content ? `${out.content}\n${line}` : line;
   }
   out.embeds = embeds;
   return out;
+}
+
+/** Per draft `{exp}`/`{total}`: durante SW usa EXP evento (come gli speciali). */
+function winDraftExpFromAward(award?, fallbackExp = 0, fallbackTotal = 0) {
+  const sw = award?.starWarsQuizReward;
+  if (sw?.ok) {
+    return {
+      exp: Math.max(0, Math.floor(Number(sw.exp) || 0)),
+      total: Math.max(0, Math.floor(Number(sw.eventTotal) || 0)),
+    };
+  }
+  return {
+    exp: Math.max(0, Math.floor(Number(fallbackExp) || 0)),
+    total: Math.max(0, Math.floor(Number(fallbackTotal) || 0)),
+  };
 }
 
 export = {
@@ -330,5 +360,6 @@ export = {
   computeMinigameAwardForUser,
   mergeHalloweenCandyDropIntoMessage,
   mergeStarWarsQuizRewardIntoMessage,
+  winDraftExpFromAward,
   awardMinigameWinToUser,
 };

@@ -79,6 +79,12 @@ function isPlainTextMusicQuery(q?) {
   return true;
 }
 
+/** Source LavaSrc solo-metadata (serve remirror YouTube/http). */
+function isMirrorOnlySourceName(sourceName?) {
+  const s = String(sourceName || "").toLowerCase().trim();
+  return s === "spotify" || s === "applemusic" || s === "apple music" || s === "apple";
+}
+
 const OPEN_SPOTIFY_PATH_RE =
   /^https?:\/\/open\.spotify\.com\/(?:intl-[a-z]{2,}(?:-[a-z]+)?\/)?(playlist|album|track)\/([a-zA-Z0-9]+)\/?(?:[?#].*)?$/i;
 
@@ -111,6 +117,43 @@ function isOpenSpotifyMusicUrlInput(query?) {
   const lower = q.toLowerCase();
   if (!lower.includes("open.spotify.com")) return false;
   return /\/(?:intl-[a-z]{2,}(?:-[a-z]+)?\/)?(playlist|album|track)\//i.test(lower);
+}
+
+/* music.apple.com/{cc}/playlist|album|song|artist/...  (+ album?i= song) */
+const APPLE_MUSIC_PATH_RE =
+  /^https?:\/\/(?:geo\.)?music\.apple\.com\/([a-z]{2})\/(playlist|album|song|artist)\/[^?\s]+/i;
+
+function normalizeAppleMusicHttpUrl(raw?) {
+  const s = String(raw || "").trim();
+  if (!s) return null;
+  try {
+    const u = new URL(s);
+    const host = String(u.hostname || "").toLowerCase();
+    if (host !== "music.apple.com" && host !== "geo.music.apple.com") return null;
+    const parts = String(u.pathname || "")
+      .split("/")
+      .filter(Boolean);
+    /* /it/playlist/name/pl.xxx  oppure /it/album/name/id */
+    if (parts.length < 3) return null;
+    const kind = String(parts[1] || "").toLowerCase();
+    if (!["playlist", "album", "song", "artist"].includes(kind)) return null;
+    const qs = u.search || "";
+    return `https://music.apple.com/${parts.join("/")}${qs}`;
+  } catch (_) {
+    return APPLE_MUSIC_PATH_RE.test(s) ? s.split(/\s/)[0] : null;
+  }
+}
+
+function isAppleMusicUrlInput(query?) {
+  const q = String(query || "").trim();
+  if (!q) return false;
+  const lower = q.toLowerCase();
+  if (!lower.includes("music.apple.com")) return false;
+  return Boolean(normalizeAppleMusicHttpUrl(q)) || /\/(playlist|album|song|artist)\//i.test(lower);
+}
+
+function isCatalogMusicUrlInput(query?) {
+  return isOpenSpotifyMusicUrlInput(query) || isAppleMusicUrlInput(query);
 }
 
 function isLikelySpotifyPodcastTrack(t?) {
@@ -194,6 +237,8 @@ function buildResolveAttempts(userQuery?) {
   attempts.push(primary);
   const spotifyUriAlt = openSpotifyHttpsToSpotifyUri(raw);
   if (spotifyUriAlt && !attempts.includes(spotifyUriAlt)) attempts.push(spotifyUriAlt);
+  const appleCanon = normalizeAppleMusicHttpUrl(raw);
+  if (appleCanon && !attempts.includes(appleCanon)) attempts.unshift(appleCanon);
   return [...new Set(attempts)];
 }
 
@@ -251,4 +296,24 @@ function normalizeLavalinkResolveQuery(raw?) {
   return `${p}${q}`;
 }
 
-export = { getMusicSearchMode, isYoutubeLikeUrl, logMusic, normalizeLavalinkLoadType, tracksFromResolve, lavalinkErrorHint, isPlainTextMusicQuery, normalizeOpenSpotifyHttpUrl, isSpotifyPodcastOnlyInput, isOpenSpotifyMusicUrlInput, filterOutSpotifyPodcastTracks, parsePlainMusicQueryHint, buildResolveAttempts, fetchSpotifyOembedMeta, buildStableRemirrorAttempts };
+export = {
+  getMusicSearchMode,
+  isYoutubeLikeUrl,
+  logMusic,
+  normalizeLavalinkLoadType,
+  tracksFromResolve,
+  lavalinkErrorHint,
+  isPlainTextMusicQuery,
+  isMirrorOnlySourceName,
+  normalizeOpenSpotifyHttpUrl,
+  isSpotifyPodcastOnlyInput,
+  isOpenSpotifyMusicUrlInput,
+  normalizeAppleMusicHttpUrl,
+  isAppleMusicUrlInput,
+  isCatalogMusicUrlInput,
+  filterOutSpotifyPodcastTracks,
+  parsePlainMusicQueryHint,
+  buildResolveAttempts,
+  fetchSpotifyOembedMeta,
+  buildStableRemirrorAttempts,
+};

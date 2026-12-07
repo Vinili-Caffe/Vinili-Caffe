@@ -92,7 +92,6 @@ async function main() {
         : "";
       /* Rispondi subito: evita timeout lato Top.gg se Mongo è lento. */
       res.status(200).send("Queued");
-      console.log(`[TOPGG INTAKE] accepted user=${userId}`);
       void enqueuePendingTopggVote(guildId, userId, {
         source: "intake",
         rawSnippet,

@@ -214,7 +214,7 @@ async function fixSerataFilmLinkInRecentMessages(client?) {
       }
     }
   }
-  console.log("[MOVIE NIGHT] link serata film corretti:", fixed.length ? fixed.join(", ") : "nessuno");
+  if (fixed.length) console.log("[MOVIE NIGHT] link serata film corretti:", fixed.join(", "));
   return { ok: true, fixed };
 }
 
@@ -223,7 +223,10 @@ async function fixSerataFilmLinkInRecentMessages(client?) {
 async function fixMovieNightMessagesNow(client?) {
   try {
     const r = await repairFinalMovieNightAnnouncementDescription(client).catch((e?) => ({ ok: false, error: String(e?.message || e) }));
-    console.log("[MOVIE NIGHT] annuncio ridisegnato:", JSON.stringify(r).slice(0, 200));
+    /* noop già a posto (already_correct): niente log a ogni restart */
+    if (r && !(r as any).skipped) {
+      console.log("[MOVIE NIGHT] annuncio ridisegnato:", JSON.stringify(r).slice(0, 200));
+    }
   } catch (_) {}
   await fixSerataFilmLinkInRecentMessages(client).catch((e?) => console.log("[MOVIE NIGHT] link: errore", e?.message || e));
   try {
@@ -231,12 +234,9 @@ async function fixMovieNightMessagesNow(client?) {
     const { ensureMovieNightScheduledEventPoster } = require("./movieNightEventPoster") as typeof import("./movieNightEventPoster");
     const guild = await client.guilds.fetch(String(IDs.guilds?.main || "")).catch(() => null);
     const event = guild ? await findCurrentWeekMovieNightEvent(guild, new Date()).catch(() => null) : null;
-    if (!event) return console.log("[MOVIE NIGHT] poster evento: nessun evento della settimana trovato");
-    const r = await ensureMovieNightScheduledEventPoster(event, { force: true, reason: "SERATA FILM: poster della settimana" });
-    console.log("[MOVIE NIGHT] poster evento:", JSON.stringify({ name: event.name, start: event.scheduledStartAt, ...r }));
-  } catch (e) {
-    console.log("[MOVIE NIGHT] poster evento: errore", e?.message || e);
-  }
+    if (!event) return;
+    await ensureMovieNightScheduledEventPoster(event, { force: true, reason: "SERATA FILM: poster della settimana" });
+  } catch (_) {}
 }
 
 export = { fixMovieNightMessagesNow, fixSerataFilmLinkInRecentMessages, maybePublishMovieNightStaffCommunication, repairFinalMovieNightAnnouncementDescription, repairMovieNightStaffCommunication, ensureMovieNightStaffCommunicationOnStartup };

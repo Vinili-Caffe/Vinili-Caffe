@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { navGroupsForSeason, navLinkLocked } from "@/lib/site";
+import { navGroupsForSeason, navLinkLocked, navLinkOpenBadge } from "@/lib/site";
 import { navLinkSeasonLive } from "@/lib/nav-season";
 import { useI18n } from "@/lib/i18n";
 import { NavIcon } from "@/lib/nav-icons";
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/lib/auth";
-import { loadStaffAccess } from "@/lib/staff";
+import { loadStaffAccess, type StaffAccess } from "@/lib/staff";
 import { isEventoHighStaff, isEventoPublicWindowOpen } from "@/lib/evento-starwars";
 import { MotionLink } from "./SmartLink";
 import { Reveal } from "./Reveal";
@@ -21,6 +21,7 @@ export function Explore() {
   const { t } = useI18n();
   const { token } = useAuth();
   const [highStaff, setHighStaff] = useState(false);
+  const [openBadgeTracks, setOpenBadgeTracks] = useState<StaffAccess | null>(null);
   const { tick: seasonTick, ready: seasonReady } = useNavSeasonTick();
   const navGroups = navGroupsForSeason();
   void seasonTick;
@@ -29,12 +30,19 @@ export function Explore() {
   useEffect(() => {
     if (!token) {
       setHighStaff(false);
+      setOpenBadgeTracks(null);
       return;
     }
     let alive = true;
     loadStaffAccess(token).then((r) => {
       if (!alive) return;
-      setHighStaff(r.ok ? isEventoHighStaff(r.data) : false);
+      if (r.ok) {
+        setOpenBadgeTracks(r.data);
+        setHighStaff(isEventoHighStaff(r.data));
+      } else {
+        setOpenBadgeTracks(null);
+        setHighStaff(false);
+      }
     });
     return () => {
       alive = false;
@@ -119,7 +127,11 @@ export function Explore() {
                           <span className="min-w-0 flex-1 truncate text-sm font-medium text-crema sm:text-[0.95rem]">
                             {t(l.labelKey)}
                           </span>
-                          {seasonReady && navLinkSeasonLive(l) ? <SeasonLiveNavTag /> : null}
+                          {seasonReady && navLinkSeasonLive(l) ? (
+                            <SeasonLiveNavTag />
+                          ) : navLinkOpenBadge(l, openBadgeTracks) ? (
+                            <SeasonLiveNavTag label={t("nav.open")} tone="live" />
+                          ) : null}
                           <ArrowUpRight className="size-3.5 shrink-0 text-crema/30 transition-[color,transform] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-caramel sm:size-4" />
                         </MotionLink>
                       </li>

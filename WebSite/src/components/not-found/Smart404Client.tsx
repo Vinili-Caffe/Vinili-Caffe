@@ -12,7 +12,7 @@ export function Smart404Client({ hintId }: { hintId: string }) {
   const pathname = useSitePathname() || "/";
   const resolved = useMemo(() => resolveSmart404(pathname), [pathname]);
 
-  /* localeSoftNav1: soft-nav Next su /it/faq/ → 404, ma /faq/ esiste: hard reload con rewrite Vercel */
+  /* localeSoftNav1: soft-nav Next su /it/faq/ → 404, ma /faq/ esiste: hard reload con rewrite nginx */
   useEffect(() => {
     const bare = withSlash(pathname);
     if (!knownRoutes().has(bare)) return;

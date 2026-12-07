@@ -41,7 +41,13 @@ function resolveResocontoChannelId(channelId?) {
 
 function buildWebResocontoAlternatives(kind?) {
   const k = String(kind || "");
-  if (k === "p" || k === "b") {
+  if (k === "b") {
+    return [
+      { actionKey: "nl", label: "Nulla" },
+      { actionKey: "dp", label: "Depex" },
+    ];
+  }
+  if (k === "p") {
     return [
       { actionKey: "rc", label: "Richiamo" },
       { actionKey: "dp", label: "Depex" },
@@ -226,8 +232,12 @@ async function decideResocontoFromWeb(guild?, actorMember?, opts: Record<string,
   if (kind === "s" && effectiveActionKey && !STAFF_ACTIONS.has(effectiveActionKey)) {
     return { ok: false, status: 400, error: "bad_action_key", message: "Azione staff non valida." };
   }
-  if ((kind === "p" || kind === "b") && effectiveActionKey && !PM_ACTIONS.has(effectiveActionKey)) {
+  if (kind === "p" && effectiveActionKey && !PM_ACTIONS.has(effectiveActionKey)) {
     return { ok: false, status: 400, error: "bad_action_key", message: "Azione non valida." };
+  }
+  /* Blogger: solo Nulla / Depex (niente richiamo né valutazioni staff). */
+  if (kind === "b" && effectiveActionKey && !["nl", "dp"].includes(effectiveActionKey)) {
+    return { ok: false, status: 400, error: "bad_action_key", message: "Azione Blogger non valida." };
   }
 
   const payload = {

@@ -545,7 +545,6 @@ async function runDueBlogArticles(client?) {
         { $set: { status: "sent", sentAt: new Date(), resultThreadId: newId, lastError: "" } },
       );
       await closeSource(client, row, newId);
-      global.logger?.info?.(`[BLOG SCHEDULE] pubblicato ${row.sourceThreadId} → ${newId}`);
     } catch (err) {
       const msg = String(err?.message || err);
       const failed = Number(row.attempts || 1) >= MAX_ATTEMPTS;

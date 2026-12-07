@@ -10,6 +10,7 @@ const { sendMinigameRolePing } = require("./minigameRolePing") as typeof import(
 const { sendMinigameMessage } = require("./minigameDiscord") as typeof import("./minigameDiscord");
 const { minigameDraftVars } = require("./minigameDraftSend") as typeof import("./minigameDraftSend");
 const { markSent, saveActiveGame, scheduleMinigameRoundTimeout, sendMinigameTimeoutAndClose, scheduleGenericHint } = require("./minigameRound") as typeof import("./minigameRound");
+const { armPromptFlashAfterStart } = require("./minigamePromptFlash") as typeof import("./minigamePromptFlash");
 
 async function startGuessCapitalGame(client?, cfg?) {
   const channelId = cfg.channelId;
@@ -150,6 +151,7 @@ async function startGuessRegionCapitalGame(client?, cfg?) {
 
   if (!saved) return false;
   markSent(channelId);
+  await armPromptFlashAfterStart(client, cfg, channel, channelId);
   return true;
 }
 
@@ -223,6 +225,7 @@ async function startGuessReverseCapitalGame(client?, cfg?) {
 
   if (!saved) return false;
   markSent(channelId);
+  await armPromptFlashAfterStart(client, cfg, channel, channelId);
   return true;
 }
 

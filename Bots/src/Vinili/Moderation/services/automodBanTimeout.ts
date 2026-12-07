@@ -132,13 +132,20 @@ async function timeoutMember(message?, state?, violations?, options: Record<stri
   const timeoutReason = regolaDot
     ? `AutoMod: reg. ${regolaDot} (heat ${Number(state.heat || 0).toFixed(1)})`
     : `AutoMod: heat ${Number(state.heat || 0).toFixed(1)}`;
+  try {
+    const { captureMuteRoleSnapshot } = require("./mutedMirrorRoleService") as typeof import("./mutedMirrorRoleService");
+    await captureMuteRoleSnapshot(member, { reason: timeoutReason || "AutoMod timeout (pre-timeout)" });
+  } catch (err) {
+    global.logger?.warn?.("[automod] pre-timeout snapshot:", err?.message || err);
+  }
   const timedOut = await member.timeout(durationMs, truncateText(timeoutReason, 480))
     .then(() => true)
     .catch(() => false);
   if (!timedOut) return false;
   try {
     const { applyActiveMuteMirror } = require("./mutedMirrorRoleService") as typeof import("./mutedMirrorRoleService");
-    await applyActiveMuteMirror(member, { reason: timeoutReason || "AutoMod timeout" });
+    const fresh = (await message.guild.members.fetch(member.id).catch(() => null)) || member;
+    await applyActiveMuteMirror(fresh, { reason: timeoutReason || "AutoMod timeout" });
   } catch (err) {
     global.logger?.warn?.("[automod] active mute mirror after timeout:", err?.message || err);
   }

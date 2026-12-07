@@ -1,8 +1,0 @@
-﻿*.mp4
-.env.r2
-.env
-Bots/node_modules
-Bots/build
-**/*.mp4
-!WebSite/public/images/albero-salotto-natale.mp4
-Watch *

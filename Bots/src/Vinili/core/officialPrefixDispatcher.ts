@@ -44,7 +44,6 @@ const { getSecurityLockState } = require("../Security/services/securityOrchestra
 const { EPHEMERAL_TTL_SHORT_MS } = require("../../shared/utils/ephemeralMessageTtl") as typeof import("../../shared/utils/ephemeralMessageTtl");
 const { createOfficialPrefixDispatcher } = require("../../shared/prefix/createOfficialPrefixDispatcher") as typeof import("../../shared/prefix/createOfficialPrefixDispatcher");
 const { getCachedOrFetchMember } = require("../Community/services/officialMessageAutomationHandlers") as typeof import("../Community/services/officialMessageAutomationHandlers");
-const { isCoffeePrefixCommandToken } = require("../../shared/discord/coffeePrefixCommandTokens") as typeof import("../../shared/discord/coffeePrefixCommandTokens");
 const { createDispatchPrefixMessage } = require("../../shared/prefix/createDispatchPrefixMessage") as typeof import("../../shared/prefix/createDispatchPrefixMessage");
 
 const REMOVED_PREFIX_COMMANDS = new Set([
@@ -447,11 +446,6 @@ const dispatch = createDispatchPrefixMessage({
   handleOfficialPrefixMessage: official.handleOfficialPrefixMessage,
   getCachedOrFetchMember,
   defaultPrefixFallback: "+",
-  skipWrongPrefixHintForToken: (token?, usedPrefix?) => {
-    if (usedPrefix === "-" && isCoffeePrefixCommandToken(token)) return true;
-    return false;
-  },
-  skipWrongPrefixHintForCommand: (commandName?) => String(commandName || "").toLowerCase() === "help",
 });
 
 export = {

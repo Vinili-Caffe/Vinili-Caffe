@@ -233,9 +233,7 @@ async function applyBloggerAction(guild?, payload?, reasonOverride = null, actor
     return `${E.VC_Alert} Nessuna azione applicata.`;
   }
   if (payload.actionKey === "rc") {
-    const reason = String(reasonOverride || "").trim() || "Richiamo resoconto Blogger";
-    fireResocontoOutcomeNotif(guild, actor, payload.userId, "rc", reason, payload.messageId);
-    return `${E.VC_Alert} Richiamo non applica modifiche automatiche.`;
+    return `${E.VC_Alert} I Blogger non hanno richiami: usa Nulla o Depex.`;
   }
   if (payload.actionKey !== "dp") return `${E.VC_Alert} Nessuna operazione eseguita.`;
   if (!ROLE_BLOGGER) return `${E.VC_Alert} Ruolo Blogger non configurato.`;

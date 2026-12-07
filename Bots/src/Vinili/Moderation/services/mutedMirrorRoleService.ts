@@ -80,11 +80,6 @@ async function syncMutedMirrorRoleFromMemberUpdate(oldMember?, newMember?) {
       snapshotIds = collectSnapshotRoleIds(oldMember, ctx.mutedRoleId);
     }
     if (!snapshotIds.length) {
-      global.logger?.warn?.(
-        "[mutedMirrorRole] snapshot vuoto al mute: applico solo Muted, nessuna strip ruoli",
-        guild.id,
-        newMember.id,
-      );
       await newMember.roles.add(ctx.mutedRoleId, reasonIn).catch((err?) => {
         global.logger?.warn?.("[mutedMirrorRole] add failed:", guild.id, newMember.id, err?.message || err);
       });
@@ -166,7 +161,7 @@ async function runSweepExpiredCommunicationTimeoutMirrors(client?, options: Reco
 
     const guild = await getClientGuildCached(client, guildId);
     if (!guild) {
-      await clearSnapshot(guildId, userId);
+      /* Non cancellare lo snapshot: guild fetch fallito ≠ mute finito. */
       continue;
     }
     const member = await getGuildMemberCached(guild, userId, { preferFresh: true }).catch(() => null);
@@ -183,9 +178,6 @@ async function runSweepExpiredCommunicationTimeoutMirrors(client?, options: Reco
     });
     if (result?.restored && result?.reason !== "already_reconciled") {
       reconciled += 1;
-      global.logger?.info?.(
-        `[mutedMirrorRole] restored guild=${guildId} user=${userId} reason=${result?.reason || "ok"}`,
-      );
     }
   }
 
@@ -242,9 +234,6 @@ async function runSweepExpiredCommunicationTimeoutMirrors(client?, options: Reco
         }
         if (result?.restored && result?.reason !== "already_reconciled") {
           reconciled += 1;
-          global.logger?.info?.(
-            `[mutedMirrorRole] restored guild=${guild.id} user=${member.id} reason=${result?.reason || "ok"}`,
-          );
         }
       }
     }
@@ -255,9 +244,6 @@ async function runSweepExpiredCommunicationTimeoutMirrors(client?, options: Reco
     : { recovered: 0 };
   reconciled += Number(recent?.recovered || 0);
 
-  if (reconciled > 0) {
-    global.logger?.info?.(`[mutedMirrorRole] sweep reconciled ${reconciled} member(s), scanned=${scanned}`);
-  }
   return { reconciled, scanned };
 }
 
@@ -310,9 +296,6 @@ async function sweepRecentUnmuteProfileRecovery(client?, options: Record<string,
     }
   }
 
-  if (recovered > 0) {
-    global.logger?.info?.(`[mutedMirrorRole] recent unmute profile recovery: ${recovered} member(s), scanned=${scanned}`);
-  }
   return { recovered, scanned };
 }
 
@@ -440,12 +423,6 @@ async function enforceMutedStripIfNeeded(member?, options: Record<string, any> =
 
     if (timeoutActive && !(await hasSnapshot(guild.id, member.id))) {
     markEmptySnapshotCooldown(guild.id, member.id);
-    global.logger?.warn?.(
-      "[mutedMirrorRole] enforce strip abortito: snapshot vuoto con ruoli extra",
-      guild.id,
-      member.id,
-      `(cooldown ${Math.round(EMPTY_SNAPSHOT_COOLDOWN_MS / 60000)}m)`,
-    );
     if (!member.roles.cache.has(ctx.mutedRoleId)) {
       await member.roles.add(ctx.mutedRoleId, String(options.reason || "Timeout Discord / +mute")).catch(() => null);
     }
@@ -547,9 +524,6 @@ async function runReconcileIncompleteActiveMuteMirrors(client?, options: Record<
     if (!beforeMuted || result.reason === "enforced" || result.reason === "rejoin_apply") {
       if (afterMuted || result.reason === "enforced") {
         fixed += 1;
-        global.logger?.info?.(
-          `[mutedMirrorRole] active mute reconciled guild=${gid} user=${uid} via=${result.reason}`,
-        );
       }
     }
   };
@@ -601,11 +575,6 @@ async function runReconcileIncompleteActiveMuteMirrors(client?, options: Record<
     }
   }
 
-  if (fixed > 0) {
-    global.logger?.info?.(
-      `[mutedMirrorRole] active mute reconcile scanned=${scanned} fixed=${fixed} skippedNoTimeout=${skippedNoTimeout}`,
-    );
-  }
   return { scanned, fixed, skippedNoTimeout };
 }
 

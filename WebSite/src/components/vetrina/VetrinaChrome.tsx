@@ -8,6 +8,7 @@ import { avatarUrl, displayName, useAuth } from "@/lib/auth";
 import { checkStaffAccess, loadBoardsConfig } from "@/lib/boards";
 import { loadStaffAccess } from "@/lib/staff";
 import { cdnUrl, page } from "@/lib/site";
+import { setClientIndexable } from "@/lib/clientSeo";
 import { cn } from "@/lib/cn";
 import { AccessHomeRedirect } from "@/components/AccessHomeRedirect";
 import { SiteShell } from "@/components/SiteShell";
@@ -369,7 +370,19 @@ export function VetrinaGate({ children, allowLoggedInPreview = false }: { childr
       alive = false;
     };
   }, [ready, token, allowLoggedInPreview]);
+  /* anteprima chiusa / shell vuota = soft-404 in GSC: non indicizzare finché non è open */
+  useEffect(() => {
+    if (state === "open") setClientIndexable(true);
+    else if (state === "denied" || state === "checking") setClientIndexable(false);
+  }, [state]);
   if (state === "denied") return <AccessHomeRedirect active />;
-  if (state === "checking") return <div className="min-h-[80dvh]" aria-busy="true" />;
+  if (state === "checking") {
+    return (
+      <div className="mx-auto min-h-[80dvh] max-w-3xl px-6 py-24 text-center" aria-busy="true">
+        <h1 className="font-display text-4xl font-semibold text-crema/90">Vetrina</h1>
+        <p className="mt-3 text-crema/55">Server e bot Discord presentati dalla community di Vinili &amp; Caffè.</p>
+      </div>
+    );
+  }
   return <>{children}</>;
 }

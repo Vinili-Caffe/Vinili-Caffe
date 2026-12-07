@@ -311,9 +311,23 @@ async function botDefaults(client?, payload: Record<string, any> = {}) {
 /* cartelle dei comandi con prefisso che non si mostrano al pubblico */
 const HIDDEN_PREFIX_FOLDERS = /^(staff|admin|administration|dev|developer|owner|partner|moderation|moderazione|mod|security|sicurezza|backup|config)$/i;
 
+/** Firma stabile: aggiorniamo la vetrina solo se i comandi cambiano davvero. */
+function commandsFingerprint(list?) {
+  const rows = (Array.isArray(list) ? list : []).map((c: any) => ({
+    name: String(c?.name || ""),
+    description: String(c?.description || ""),
+    type: String(c?.type || ""),
+    usage: String(c?.usage || ""),
+    category: String(c?.category || ""),
+  }));
+  rows.sort((a, b) => `${a.type}:${a.name}`.localeCompare(`${b.type}:${b.name}`));
+  return crypto.createHash("sha256").update(JSON.stringify(rows)).digest("hex");
+}
+
 /**
  * Nel bot principale (con i comandi caricati): manda alla sua scheda in vetrina
- * tutti i comandi pubblici, slash e con prefisso. All'avvio e poi ogni 6 ore.
+ * i comandi pubblici (slash + prefisso) solo se diversi da quelli già salvati.
+ * Parte dopo il ready: i comandi cambiano con un deploy/restart.
  */
 async function syncRuntimeCommands(client?) {
   const botId = String(client?.user?.id || "");
@@ -337,16 +351,21 @@ async function syncRuntimeCommands(client?) {
   }
   const commands = sanitizeCommands(out);
   if (!commands.length) return;
-  const upd = await SiteDocument.updateOne({ docType: BL, boardKind: "bot", boardDiscordId: botId }, { $set: { boardCommands: commands } }).catch(() => null);
-  if (upd?.modifiedCount) global.logger?.info?.(`[site-boards] comandi del bot in vetrina: ${commands.length}`);
+  const doc: any = await SiteDocument.findOne({ docType: BL, boardKind: "bot", boardDiscordId: botId })
+    .select({ boardCommands: 1 })
+    .lean()
+    .catch(() => null);
+  if (!doc?._id) return;
+  if (commandsFingerprint(doc.boardCommands) === commandsFingerprint(commands)) return;
+  await SiteDocument.updateOne({ _id: doc._id, docType: BL }, { $set: { boardCommands: commands } }).catch(() => null);
+  global.logger?.info?.(`[site-boards] comandi del bot in vetrina aggiornati: ${commands.length}`);
 }
 
-let runtimeTimer: NodeJS.Timeout | null = null;
+let runtimeSyncScheduled = false;
 function startRuntimeCommandsSync(client?) {
-  if (runtimeTimer) return;
+  if (runtimeSyncScheduled) return;
+  runtimeSyncScheduled = true;
   setTimeout(() => void syncRuntimeCommands(client).catch(() => null), 60_000).unref?.();
-  runtimeTimer = setInterval(() => void syncRuntimeCommands(client).catch(() => null), 6 * 3_600_000);
-  runtimeTimer.unref?.();
 }
 
 export = { startRuntimeCommandsSync, backfillBotIcons, getBotApi, regenerateBotApiKey, saveBotCommands, postBotStats, listSupportCandidates, setSupportServer, enrichBotListing, botDefaults, sanitizeCommands };

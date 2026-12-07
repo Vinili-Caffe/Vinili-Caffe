@@ -77,7 +77,7 @@ async function onStafferDellaSettimanaRoleAdded(guildId?, userId?) {
   try {
     const { grantCompitiSwapBonus } = require("../../site/staff/siteStaffCompitiApi") as typeof import("../../site/staff/siteStaffCompitiApi");
     const swap = await grantCompitiSwapBonus(guildId, userId, 1, { weekKey, monthKey });
-    if (!swap?.ok || Number(swap.granted || 0) < 1) {
+    if (!swap?.ok || (Number(swap.granted || 0) < 1 && !swap?.skipped)) {
       global.logger?.warn?.("[STAFFER SETTIMANA] compiti swap grant:", swap);
     }
   } catch (err) {

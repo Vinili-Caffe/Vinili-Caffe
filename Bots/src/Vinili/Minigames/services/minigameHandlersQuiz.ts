@@ -1,7 +1,13 @@
 /** Minigiochi: risposte a quiz, patente, matematica, halloween e Star Wars. */
 const { normalizeCountryName } = require("./minigameImages") as typeof import("./minigameImages");
-const { DRIVING_QUIZ_LETTERS } = require("./minigameEmbeds") as typeof import("./minigameEmbeds");
-const { compactNoSpaces, normalizeTruthValue, parseMathGuess } = require("./minigameText") as typeof import("./minigameText");
+const { DRIVING_QUIZ_LETTERS, buildHintEmbed } = require("./minigameEmbeds") as typeof import("./minigameEmbeds");
+const {
+  compactNoSpaces,
+  normalizeTruthValue,
+  parseMathGuess,
+  parseStrictWholeNumberGuess,
+  resolveNumericQuizTarget,
+} = require("./minigameText") as typeof import("./minigameText");
 const { reactMinigameWrongEmoji } = require("./minigameDiscord") as typeof import("./minigameDiscord");
 const { handleMinigameWin } = require("./minigameRound") as typeof import("./minigameRound");
 const { rejectMinigameShotgunListingGuess, reactMinigameNearOrWrong, isLooseAliasGuessCorrect } = require("./minigameGuessMatchers") as typeof import("./minigameGuessMatchers");
@@ -9,6 +15,17 @@ const { rejectMinigameShotgunListingGuess, reactMinigameNearOrWrong, isLooseAlia
 const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
 const MINIGAME_COOLDOWN_EMOJI = E.VC_Loading__969578;
 const DRIVING_QUIZ_USER_ANSWER_COOLDOWN_DEFAULT_MS = 5000;
+
+/** Come indovina-il-numero: Più alto / Più basso se la risposta del quiz è un anno/numero. */
+async function replyNumericHighLowHint(message?, game?, content?, targetNum?) {
+  const guessNum = parseStrictWholeNumberGuess(content);
+  if (guessNum == null || !Number.isFinite(targetNum)) return false;
+  const diff = Math.abs(guessNum - Number(targetNum));
+  if (diff <= 2) await message.react(E.VC_Flame).catch(() => { });
+  else await reactMinigameWrongEmoji(message, game);
+  await message.reply({ embeds: [buildHintEmbed(guessNum < Number(targetNum))] }).catch(() => { });
+  return true;
+}
 
 /** MC: lettera/numero solo se il messaggio è SOLO quella; altrimenti testo (Anakin ≠ A). */
 function resolveMultipleChoiceGuess(contentForGuess?, choices = [], correctIndex?, answers = [], displayChoices = null) {
@@ -126,6 +143,8 @@ async function handleQuizMessage(message?, client?, cfg?, game?, content?, conte
       return maybeHandleStarWarsQuizWin(message, game, cfg, true);
     }
     if (await maybeHandleStarWarsQuizWin(message, game, cfg, false)) return true;
+    const swNumTarget = resolveNumericQuizTarget(game.answers);
+    if (swNumTarget != null && (await replyNumericHighLowHint(message, game, content, swNumTarget))) return true;
     await reactMinigameNearOrWrong(message, contentForGuess, game, game.answers, {
       maxDistance: 2,
       maxRatio: 0.25,
@@ -146,6 +165,8 @@ async function handleQuizMessage(message?, client?, cfg?, game?, content?, conte
       await handleMinigameWin(message, game, cfg);
       return true;
     }
+    const gkNumTarget = resolveNumericQuizTarget(game.answers);
+    if (gkNumTarget != null && (await replyNumericHighLowHint(message, game, content, gkNumTarget))) return true;
     await reactMinigameNearOrWrong(message, contentForGuess, game, game.answers, {
       maxDistance: 2,
       maxRatio: 0.25,

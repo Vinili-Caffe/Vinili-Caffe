@@ -376,12 +376,19 @@ export function VinylMusicRoot() {
     } catch {
       /* ignore */
     }
-    if (saved.wantPlay && !saveData && online) ensureYt();
-    /* Warm idle: carica API + player in pausa dopo idle/pointer, senza autoplay. */
+    let mediaHeavy = true;
+    try {
+      mediaHeavy = document.documentElement.dataset.vcCapMedia !== "0";
+    } catch {
+      /* ignore */
+    }
+    /* wantPlay: carica subito solo se rete/media ok; altrimenti al primo Play (gesto). */
+    if (saved.wantPlay && !saveData && online && mediaHeavy) ensureYt();
+    /* Warm: solo gesto utente — niente timer (YT iframe pesa anche in pausa su Chromium/Gecko/Tauri). */
     const timers: number[] = [];
     let armed = false;
     const warm = () => {
-      if (saveData || !online || yt.current || booting.current) return;
+      if (saveData || !online || !mediaHeavy || yt.current || booting.current) return;
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       ensureYt();
     };
@@ -393,7 +400,6 @@ export function VinylMusicRoot() {
     const onIntent = () => armWarm();
     window.addEventListener("pointerdown", onIntent, { once: true, passive: true });
     window.addEventListener("keydown", onIntent, { once: true });
-    timers.push(window.setTimeout(armWarm, 1200));
     return () => {
       for (const id of timers) window.clearTimeout(id);
       window.removeEventListener("pointerdown", onIntent);

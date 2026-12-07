@@ -28,7 +28,7 @@ export function CircularText({
         viewBox="0 0 200 200"
         aria-hidden
         className="absolute inset-0 size-full"
-        animate={rich ? { rotate: 360 } : undefined}
+        animate={rich ? { transform: ["rotate(0deg)", "rotate(360deg)"] } : undefined}
         transition={{ duration, repeat: Infinity, ease: "linear" }}
       >
         <defs>

@@ -64,6 +64,7 @@ async function syncLiveVoiceSessionsFromGateway(client?) {
       try {
         const channelId = String(doc.profile?.totals?.sessionChannelId || "");
         const flushedBefore = Math.max(0, Number(doc.profile?.totals?.voiceActivityBucketFlushSeconds || 0));
+        const sessionStartedAt = doc.profile?.totals?.sessionStartedAt || null;
         let member = null;
         try {
           member = await guild.members.fetch(userId).catch(() => null);
@@ -77,9 +78,20 @@ async function syncLiveVoiceSessionsFromGateway(client?) {
         }).catch(() => false);
         const elapsedSeconds = await recordVoiceSessionEnd(doc, now, guild, ignored, channelId || null);
         const remainingBucket = Math.max(0, Number(elapsedSeconds || 0) - flushedBefore);
-        if (channelId && remainingBucket > 0) {
-          await bumpDailyVoice(guildId, userId, channelId, remainingBucket);
-          await bumpHourlyVoice(guildId, userId, channelId, remainingBucket);
+        if (channelId && remainingBucket > 0 && sessionStartedAt) {
+          const claim = await ActivityUserProfile.updateOne(
+            {
+              guildId,
+              userId,
+              "profile.totals.sessionStartedAt": sessionStartedAt,
+              "profile.totals.voiceActivityBucketFlushSeconds": flushedBefore,
+            },
+            { $inc: { "profile.totals.voiceActivityBucketFlushSeconds": remainingBucket } },
+          ).catch(() => null);
+          if (Number(claim?.modifiedCount || 0) > 0) {
+            await bumpDailyVoice(guildId, userId, channelId, remainingBucket, now);
+            await bumpHourlyVoice(guildId, userId, channelId, remainingBucket);
+          }
         }
         if (!doc.profile) doc.profile = {};
         if (!doc.profile.totals) doc.profile.totals = {};
@@ -167,14 +179,24 @@ async function runLiveVoiceExpTick(client?) {
     const flushed = Math.max(0, Math.floor(Number(row?.profile?.totals?.voiceActivityBucketFlushSeconds || 0)));
     const pendingBucket = Math.max(0, elapsedSeconds - flushed);
     if (pendingBucket >= VOICE_ACTIVITY_BUCKET_FLUSH_SEC && isValidGuildUserIdChannelId(guildId, userId, channelId)) {
-      await bumpDailyVoice(guildId, userId, channelId, pendingBucket);
-      await bumpHourlyVoice(guildId, userId, channelId, pendingBucket);
       const rowId = row?._id;
+      /* claim atomico del bucket prima del bump: evita doppio conteggio se due tick/processi leggono lo stesso flushed */
+      let claimed = false;
       if (rowId) {
-        await ActivityUserProfile.updateOne(
-          { _id: rowId },
+        const claim = await ActivityUserProfile.updateOne(
+          {
+            _id: rowId,
+            "profile.totals.sessionStartedAt": startedAt,
+            "profile.totals.voiceActivityBucketFlushSeconds": flushed,
+          },
           { $inc: { "profile.totals.voiceActivityBucketFlushSeconds": pendingBucket } },
-        ).catch(() => { });
+        ).catch(() => null);
+        claimed = Number(claim?.modifiedCount || 0) > 0;
+      }
+      if (claimed) {
+        const bucketEndedAt = new Date(new Date(startedAt).getTime() + elapsedSeconds * 1000);
+        await bumpDailyVoice(guildId, userId, channelId, pendingBucket, bucketEndedAt);
+        await bumpHourlyVoice(guildId, userId, channelId, pendingBucket);
       }
     }
 

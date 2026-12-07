@@ -40,6 +40,7 @@ import {
 import { cn } from "@/lib/cn";
 import { setOsAppBadge } from "@/lib/os-badge";
 import { NotifPrefs } from "./NotifPrefs";
+import { InstallForPushHint } from "./InstallForPushHint";
 import { PushCard } from "./PushCard";
 import { StaffInbox } from "./StaffInbox";
 import { EmojiText } from "@/components/discord/EmojiText";
@@ -503,6 +504,7 @@ export function NotificationsBoard() {
         </div>
       ) : (
         <>
+          <InstallForPushHint />
           <PushCard token={token} />
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-crema/50 lining-nums" aria-live="polite">

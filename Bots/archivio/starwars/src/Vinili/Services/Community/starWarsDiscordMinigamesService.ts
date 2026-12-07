@@ -195,11 +195,13 @@ async function pingMinigamesRole(client?, channel?) {
 async function sendSwStart(channel?, type?, payload?, { durationMs = SW_EXTRA_DURATION_MS, keepLayout = false } = {}) {
   if (!channel?.send) return null;
   const RP = require(__eventCoreVinili("Minigames/services/minigameRolePing"));
+  let msg = null;
   try {
     if (keepLayout) {
       const ping = RP.takePendingMinigameRolePing(channel.id) || "";
       const roles = [...String(ping).matchAll(/<@&(\d+)>/g)].map((m?) => m[1]);
-      return await channel.send({ ...(payload || {}), ...(ping ? { content: ping, allowedMentions: { roles } } : {}) });
+      msg = await channel.send({ ...(payload || {}), ...(ping ? { content: ping, allowedMentions: { roles } } : {}) });
+      return msg;
     }
     const { sendMinigameMessage } = require(__eventCoreVinili("Minigames/services/minigameDiscord"));
     const { minigameDraftVars } = require(__eventCoreVinili("Minigames/services/minigameDraftSend"));
@@ -226,7 +228,7 @@ async function sendSwStart(channel?, type?, payload?, { durationMs = SW_EXTRA_DU
         ].join("\n"),
       );
     if (json.image?.url) embed.setImage(String(json.image.url));
-    const msg = await sendMinigameMessage(
+    msg = await sendMinigameMessage(
       channel,
       { embeds: [embed], files: payload?.files || [] },
       { type, kind: "start", vars: minigameDraftVars(channel, { durationMs }) },
@@ -235,6 +237,9 @@ async function sendSwStart(channel?, type?, payload?, { durationMs = SW_EXTRA_DU
   } finally {
     try {
       RP.clearRolePingSentThisStart(channel.id);
+      /* stesso cleanup del pool classico: ok → togli tracking; fail → cancella ping orfano */
+      if (msg?.id) await RP.clearPersistedRolePing(channel.id).catch(() => null);
+      else await RP.deleteOrphanMinigameRolePing(channel).catch(() => null);
     } catch (_) {}
   }
 }
@@ -490,8 +495,30 @@ async function getActiveRound(kind?) {
     .catch(() => null);
 }
 
+async function getRoundDoc(kind?) {
+  return SiteDocument.findOne({ docType: DOC_TYPE, ownerId: OWNER, dedupeKey: dedupe(kind) })
+    .lean()
+    .catch(() => null);
+}
+
+/**
+ * Stessa coda pausa dei minigiochi classici (`noteMinigameRoundClosed`):
+ * speciali e normali devono avanzare lo stesso contatore `closed`.
+ */
+function noteSharedMinigameRoundClosed(guildId?) {
+  const gid = normalizeId(guildId) || mainGuildId();
+  if (!gid) return;
+  try {
+    const L = require(__eventCoreVinili("Minigames/services/minigameWinLimits"));
+    void L.noteMinigameRoundClosed(gid);
+  } catch (_) {}
+}
+
 async function setRound(kind?, payload?) {
   const guildId = normalizeId(payload?.guildId) || mainGuildId() || "0";
+  const prev = await getRoundDoc(kind);
+  const prevStatus = String(prev?.payload?.status || "");
+  const nextStatus = String(payload?.status || "");
   await SiteDocument.findOneAndUpdate(
     { docType: DOC_TYPE, ownerId: OWNER, dedupeKey: dedupe(kind) },
     {
@@ -500,6 +527,13 @@ async function setRound(kind?, payload?) {
     },
     { upsert: true },
   ).catch(() => null);
+  /* active → completed/expired/aborted: conta come round chiuso per la pausa “2 di fila” */
+  if (
+    prevStatus === "active" &&
+    (nextStatus === "completed" || nextStatus === "expired" || nextStatus === "aborted")
+  ) {
+    noteSharedMinigameRoundClosed(payload?.guildId || prev?.payload?.guildId || prev?.guildId || guildId);
+  }
 }
 
 /** Aggancia malus attivo a qualsiasi speciale Discord (freeze / testo / geonosiana). */
@@ -586,9 +620,11 @@ async function claimRound(kind?, userId?, ctx: { message?: any; channel?: any } 
     const L = require(__eventCoreVinili("Minigames/services/minigameWinLimits"));
     const reason = await L.minigameWinBlockReason(guildIdForLimits, userId);
     if (reason) {
-      if (ctx?.message) {
+      /* Solo messaggi utente (quiz/risposte). Mai cancellare il board del bot (podrace/react). */
+      const msg = ctx?.message;
+      if (msg && !msg.author?.bot) {
         const { deleteMinigameMessageQuietly } = require(__eventCoreVinili("Minigames/services/minigameCooldowns"));
-        await deleteMinigameMessageQuietly(ctx.message);
+        await deleteMinigameMessageQuietly(msg);
       }
       await L.sendMinigameWinBlockedNotice(ctx?.message?.channel || ctx?.channel, userId, reason);
       return null;
@@ -600,6 +636,8 @@ async function claimRound(kind?, userId?, ctx: { message?: any; channel?: any } 
       const L = require(__eventCoreVinili("Minigames/services/minigameWinLimits"));
       await L.recordMinigameWinForLimits(guildIdForLimits, userId);
     } catch (_) {}
+    /* claimRoundRaw non passa da setRound: avanza comunque la coda condivisa */
+    noteSharedMinigameRoundClosed(guildIdForLimits || res?.payload?.guildId || res?.guildId);
   }
   return res;
 }
@@ -1108,22 +1146,35 @@ async function handleStarWarsReaction(client?, reaction?, user?) {
       const claimed = await claimRound(kind, user.id, { message: reaction.message, channel: reaction.message?.channel });
       if (!claimed) return true;
       clearReactTimeout(kind);
-      await grantStarWarsMinigameWinReward(client, {
-        guildId: walletGuildId(client) || guildId,
-        userId: user.id,
-        reason: kind,
-        grant: { crateId: meta.crate, crateQty: 1, exp: meta.exp },
-      });
-      const winPayload = await buildSwWinPayload(client, {
-        userId: user.id,
-        type: kind,
-        exp: meta.exp,
-        prize: `${formatCrateMention(meta.crate, 1, { open: true })} · **+5** ${CREDITI} (+10 alla banca della fazione)`,
-        imageUrl: meta.winImage || null,
-        channel: reaction.message?.channel || null,
-      });
-      await reaction.message?.reply?.(winPayload).catch(() => null);
-      await reactSwWin(reaction.message).catch(() => null);
+      try {
+        await grantStarWarsMinigameWinReward(client, {
+          guildId: walletGuildId(client) || guildId,
+          userId: user.id,
+          reason: kind,
+          grant: { crateId: meta.crate, crateQty: 1, exp: meta.exp },
+        });
+      } catch (err) {
+        global.logger?.warn?.(`[SW MG] ${kind} grant win:`, err?.message || err);
+      }
+      try {
+        const winPayload = await buildSwWinPayload(client, {
+          userId: user.id,
+          type: kind,
+          exp: meta.exp,
+          prize: `${formatCrateMention(meta.crate, 1, { open: true })} · **+5** ${CREDITI} (+10 alla banca della fazione)`,
+          imageUrl: meta.winImage || null,
+          channel: reaction.message?.channel || null,
+        });
+        const board = reaction.message;
+        let sent = await board?.reply?.(winPayload).catch(() => null);
+        if (!sent) {
+          sent = await board?.channel?.send?.(winPayload).catch(() => null);
+        }
+        if (!sent) global.logger?.warn?.(`[SW MG] ${kind} win announce failed user=${user.id}`);
+        await reactSwWin(board).catch(() => null);
+      } catch (err) {
+        global.logger?.warn?.(`[SW MG] ${kind} win announce:`, err?.message || err);
+      }
       await consumeSpecialMalus(gate.payload || claimed.payload || round.payload);
       return true;
     } finally {
@@ -2016,6 +2067,17 @@ async function tryScovaMessage(message?, client?) {
     guildId: walletGid,
     userId: message.author.id,
   }).catch(() => null);
+  try {
+    const { awardSpecialDiscordWinToSiteMinigames } = require("./starWarsRewardsService") as typeof import("./starWarsRewardsService");
+    await awardSpecialDiscordWinToSiteMinigames(clientRef, {
+      guildId: walletGid,
+      userId: message.author.id,
+      reason: "scova",
+      siteRewardExp: 100,
+    });
+  } catch (err) {
+    global.logger?.warn?.("[SW MG] scova site minigame award:", (err as any)?.message || err);
+  }
 
   const sector = round.payload.coord ? formatScovaGridCoord(round.payload.coord) : "";
   const bankName =
@@ -2328,6 +2390,17 @@ async function applyAttaccaBaseHit(message?, client?) {
   let winner = null;
   let payload = basePayload;
   if (next <= 0) {
+    const limitsGuild = normalizeId(walletGuildId(client || message.client) || message.guildId) || mainGuildId();
+    try {
+      const L = require(__eventCoreVinili("Minigames/services/minigameWinLimits"));
+      const reason = await L.minigameWinBlockReason(limitsGuild, uid);
+      if (reason) {
+        /* come claimRound: niente kill, round resta aperto per gli altri */
+        await L.sendMinigameWinBlockedNotice(message.channel, uid, reason);
+        await setRound("attacca_base", basePayload);
+        return true;
+      }
+    } catch (_) {}
     const winGate = await guardSpecialMalusAttempt(message, basePayload, true);
     if (!winGate.ok) {
       /* geonosiana: niente kill finché non è teamReady; HP invariati */
@@ -2353,6 +2426,11 @@ async function applyAttaccaBaseHit(message?, client?) {
 
   if (winner) {
     clearAttaccaTimeout();
+    const limitsGuild = normalizeId(walletGuildId(client || message.client) || message.guildId) || mainGuildId();
+    try {
+      const L = require(__eventCoreVinili("Minigames/services/minigameWinLimits"));
+      await L.recordMinigameWinForLimits(limitsGuild, uid);
+    } catch (_) {}
     await grantStarWarsMinigameWinReward(client || message.client, {
       guildId: walletGuildId(client || message.client) || message.guildId,
       userId: uid,
@@ -3870,15 +3948,22 @@ async function catchUpPodraceFromHistory(client?) {
   const msg = await channel.messages.fetch(messageId).catch(() => null);
   if (!msg) return false;
   const candidates = await listReactionClaimUsers(msg, meta.emoji, client);
+  if (!candidates.length) {
+    global.logger?.info?.("[SW MG] catch-up podrace: no human reactors");
+    return false;
+  }
+  global.logger?.info?.(`[SW MG] catch-up podrace: ${candidates.length} candidate(s)`);
   for (const { user, reaction } of candidates) {
-    const fakeReaction = { ...reaction, message: msg, emoji: reaction.emoji, users: reaction.users };
-    const ok = await handleStarWarsReaction(client, fakeReaction, user);
-    if (ok) {
-      const fresh = await getActiveRound(kind);
-      if (!fresh || fresh.payload?.status !== "active") {
-        global.logger?.info?.(`[SW MG] catch-up win podrace from ${user.id}`);
-        return true;
-      }
+    try {
+      const fakeReaction = { ...reaction, message: msg, emoji: reaction.emoji, users: reaction.users };
+      await handleStarWarsReaction(client, fakeReaction, user);
+    } catch (err) {
+      global.logger?.warn?.(`[SW MG] catch-up podrace user=${user?.id}:`, err?.message || err);
+    }
+    const fresh = await getActiveRound(kind);
+    if (!fresh || fresh.payload?.status !== "active") {
+      global.logger?.info?.(`[SW MG] catch-up win podrace from ${user.id}`);
+      return true;
     }
   }
   return false;

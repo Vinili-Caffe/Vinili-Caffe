@@ -34,6 +34,8 @@ const {
   sendMinigameRolePing,
   takePendingMinigameRolePing,
   clearRolePingSentThisStart,
+  clearPersistedRolePing,
+  deleteOrphanMinigameRolePing,
 } = require(__eventCoreVinili("Minigames/services/minigameRolePing"));
 const { getConfig } = require(__eventCoreVinili("Minigames/services/minigameConfig"));
 const { buildVcRichFromClassicFields } = require(__eventCoreVinili("../shared/embeds/vcPageEmbedV2"));
@@ -485,8 +487,6 @@ async function announceAndActivateMalus(client?, { malusId = null, channelId = n
     geoFactionId: geoFaction,
   };
 
-  await setActiveMalus(payload);
-
   let msg = null;
   try {
     /* Ping ruolo commemorativo SW (partecipante evento), stesso anti-doppione dei minigiochi. */
@@ -518,12 +518,18 @@ async function announceAndActivateMalus(client?, { malusId = null, channelId = n
     } catch (_) {}
   }
 
-  if (msg?.id) {
-    payload.announceMessageId = msg.id;
-    await setActiveMalus(payload);
+  if (!msg?.id) {
+    /* ping mandato ma annuncio fallito/interrotto → togli il messaggio orfano; niente malus attivo silenzioso */
+    await deleteOrphanMinigameRolePing(channel).catch(() => null);
+    return { ok: false, error: "announce_failed", def };
   }
 
-  return { ok: true, payload, def, messageId: msg?.id || null };
+  payload.announceMessageId = msg.id;
+  await setActiveMalus(payload);
+  /* annuncio ok: tieni il ping in chat, ma togli il tracking così un riavvio non lo cancella come orfano */
+  await clearPersistedRolePing(channel.id).catch(() => null);
+
+  return { ok: true, payload, def, messageId: msg.id };
 }
 
 /** Peek senza agganciarsi: per trasformare il display prima dell'invio. */

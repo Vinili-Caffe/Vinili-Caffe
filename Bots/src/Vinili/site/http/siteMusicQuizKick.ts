@@ -91,7 +91,9 @@ function cleanupOldSubscriptions() {
         const r = await kickApi(`/events/subscriptions?id=${encodeURIComponent(String(s.id))}`, { method: "DELETE" }).catch(() => null);
         if (!r?.ok) failed += 1;
       }
-      global.logger?.info?.(`[kick] riavvio: ${old.length} iscrizioni vecchie, ${old.length - failed} cancellate${failed ? `, ${failed} rifiutate da Kick` : ""}`);
+      if (old.length) {
+        global.logger?.info?.(`[kick] riavvio: ${old.length} iscrizioni vecchie, ${old.length - failed} cancellate${failed ? `, ${failed} rifiutate da Kick` : ""}`);
+      }
     })().catch(() => {});
   }
   return startupCleanup;

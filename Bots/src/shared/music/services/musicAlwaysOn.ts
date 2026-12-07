@@ -93,6 +93,162 @@ async function resolveFirstPlayableTrack(node?, urls: string[] = []) {
   return null;
 }
 
+async function ensureNativeDuplexAlwaysOn(
+  client?,
+  guildId?,
+  voiceChannel?,
+  session?,
+  target?,
+  opts: { keepTts?: boolean } = {},
+) {
+  const gid = String(guildId || "").trim();
+  if (!gid || !client || !voiceChannel || !target) return false;
+
+  const wantKey = alwaysOnKey(target.kind, target.id);
+  const {
+    isVoiceCaptureActive,
+    isVoiceCaptureConnectionLive,
+    startVoiceContinuousCapture,
+  } = require("../../../Vinili/Community/services/voiceContinuousCaptureService") as typeof import("../../../Vinili/Community/services/voiceContinuousCaptureService");
+  const {
+    ensureNativeAlwaysOnRadio,
+    resolveNativePlayableUrls,
+    isNativeAlwaysOnRadioActive,
+    isNativeAlwaysOnRadioAudible,
+    reclaimNativeAlwaysOnSubscription,
+    isTtsDuckHoldActive,
+  } = require("./nativeAlwaysOnRadio") as typeof import("./nativeAlwaysOnRadio");
+  const { getVoiceConnection } = require("@discordjs/voice") as typeof import("@discordjs/voice");
+
+  /* TTS in corso sulla radio nativa: non purgare / non riprendere la subscription. */
+  if (isTtsDuckHoldActive(gid)) {
+    session.alwaysOn = true;
+    session.alwaysOnNative = true;
+    session.alwaysOnKey = wantKey;
+    session.alwaysOnLabel = target.label;
+    return true;
+  }
+
+  const urls = resolveNativePlayableUrls(
+    Array.isArray(target.urls) && target.urls.length ? target.urls : [target.url],
+    { allowChillFallback: true },
+  );
+  const liveConn = getVoiceConnection(gid);
+  const captureLive =
+    isVoiceCaptureActive(gid) &&
+    isVoiceCaptureConnectionLive(gid) &&
+    liveConn;
+  const radioLive = urls.length ? isNativeAlwaysOnRadioActive(gid) : true;
+  const radioAudible = urls.length ? isNativeAlwaysOnRadioAudible(gid) : true;
+  if (
+    captureLive &&
+    radioLive &&
+    radioAudible &&
+    session?.alwaysOnNative === true &&
+    String(session?.alwaysOnKey || "") === wantKey
+  ) {
+    /* Solo undeafen/unmute: reclaim a ogni tick taglierebbe l’audio. */
+    try {
+      const me = voiceChannel.guild?.members?.me;
+      if (me?.voice) {
+        if (me.voice.deaf || me.voice.selfDeaf) await me.voice.setDeaf(false).catch(() => null);
+        if (me.voice.mute || me.voice.selfMute) await me.voice.setMute(false).catch(() => null);
+      }
+    } catch (_) {}
+    return true;
+  }
+  /* Stream vivo ma muto in canale (subscription rubata dal TTS / reconnect): reclaim prima di ripartire da zero. */
+  if (captureLive && radioLive && !radioAudible && session?.alwaysOnNative === true) {
+    const reclaimed = reclaimNativeAlwaysOnSubscription(gid, liveConn);
+    if (reclaimed?.ok && isNativeAlwaysOnRadioAudible(gid)) {
+      session.alwaysOn = true;
+      session.alwaysOnNative = true;
+      session.alwaysOnKey = wantKey;
+      session.alwaysOnLabel = target.label;
+      return true;
+    }
+  }
+
+  try {
+    const { forceClearShoukakuGuildVoice, musicPurgeTts } = require("./musicVoice") as typeof import("./musicVoice");
+    /* Radio manuale / TTS duck: non buttare la coda TTS. */
+    if (!opts.keepTts) await musicPurgeTts(gid, client).catch(() => null);
+    await forceClearShoukakuGuildVoice(client, gid).catch(() => null);
+  } catch (_) {}
+
+  const started = await startVoiceContinuousCapture({
+    guildId: gid,
+    voiceChannel,
+    client,
+    botUserId: client?.user?.id,
+    allowNativeJoin: true,
+  }).catch(() => null);
+  if (!started?.ok) {
+    logMusic("alwaysOn native capture fail", { guildId: gid, reason: started?.reason || "start_failed" });
+    return false;
+  }
+
+  const connection = getVoiceConnection(gid);
+  if (!connection) {
+    logMusic("alwaysOn native no connection", { guildId: gid });
+    return false;
+  }
+
+  session.tracks = [];
+  session.repeatOne = false;
+  session.repeatEncoded = null;
+  session.repeatQueue = false;
+  session.repeatQueueSnapshot = null;
+  session.alwaysOn = true;
+  session.alwaysOnNative = true;
+  session.alwaysOnKey = wantKey;
+  session.alwaysOnLabel = target.label;
+  session.currentRequesterUserId = null;
+  session.currentRequesterUserTag = null;
+  session.voiceChannelId = voiceChannel.id;
+  session.suppressQueueEndUntil = Date.now() + 8000;
+
+  /* Undeafen + unmute: altrimenti la radio parte “muta”. */
+  try {
+    const me = voiceChannel.guild?.members?.me;
+    if (me?.voice) {
+      if (me.voice.deaf || me.voice.selfDeaf) await me.voice.setDeaf(false).catch(() => null);
+      if (me.voice.mute || me.voice.selfMute) await me.voice.setMute(false).catch(() => null);
+    }
+  } catch (_) {}
+
+  if (!urls.length) {
+    logMusic("alwaysOn native no stream url", { guildId: gid, label: target.label });
+    session.nowPlaying = `${target.label} (solo ascolto)`;
+    session.playingEncoded = null;
+    return true;
+  }
+
+  const played = await ensureNativeAlwaysOnRadio({
+    guildId: gid,
+    connection,
+    urls,
+    key: wantKey,
+    label: target.label,
+    allowChillFallback: true,
+  });
+  if (!played?.ok) {
+    logMusic("alwaysOn native radio fail", { guildId: gid, reason: played?.reason || "play_failed" });
+    session.nowPlaying = target.label;
+    session.playingEncoded = null;
+    /* Capture resta up anche se lo stream radio non parte. */
+    return true;
+  }
+
+  session.nowPlaying = target.label;
+  session.playingEncoded = null;
+  session._freshPlayAt = Date.now();
+  musicIdleSinceSafeDelete(gid);
+  persistMusicQueueSnapshotNow(client);
+  notifyBotPresenceVoiceActivity(client);
+  return true;
+}
+
 async function playAlwaysOnTarget(client?, guildId?, player?, session?, target?) {
   const node = await resolveNode(client);
   if (!node?.rest?.resolve || !player || !target) return false;
@@ -184,10 +340,6 @@ async function ensureAlwaysOnForGuild(client?, guildId?, opts: { force?: boolean
   lastEnsureAt.set(gid, now);
   try {
     initLavalinkMusicIfEnabled(client);
-    if (!isLavalinkUsable(client)) {
-      logMusic("alwaysOn wait lavalink", { guildId: gid });
-      return false;
-    }
 
     const guild = client.guilds.cache.get(gid) || (await client.guilds.fetch(gid).catch(() => null));
     if (!guild) return false;
@@ -206,6 +358,49 @@ async function ensureAlwaysOnForGuild(client?, guildId?, opts: { force?: boolean
 
     const session = getSession(gid);
     if (sessionHasUserMusic(session)) return false;
+
+    const humansInChannel = [...(voiceChannel.members?.values?.() || [])].filter(
+      (m?) => m?.user && !m.user.bot,
+    ).length;
+
+    /*
+     * Gente in chill / capture STT attivo: un solo slot Discord.
+     * Radio su @discordjs/voice (nativo) + receiver automod insieme.
+     * Non dipende da Lavalink (stream HTTP diretto).
+     */
+    const needNativeDuplex = humansInChannel > 0;
+    let captureHold = false;
+    let captureOnChannel = false;
+    try {
+      const {
+        isVoiceCaptureHoldActive,
+        isVoiceCaptureActive,
+        getVoiceCaptureInfo,
+      } = require("../../../Vinili/Community/services/voiceContinuousCaptureService") as typeof import("../../../Vinili/Community/services/voiceContinuousCaptureService");
+      captureHold = typeof isVoiceCaptureHoldActive === "function" && isVoiceCaptureHoldActive(gid);
+      if (isVoiceCaptureActive(gid)) {
+        const info = getVoiceCaptureInfo(gid);
+        captureOnChannel = Boolean(info && String(info.voiceChannelId || "") === String(voiceChannel.id));
+      }
+    } catch (_) {}
+
+    if (needNativeDuplex || captureHold || captureOnChannel) {
+      return ensureNativeDuplexAlwaysOn(client, gid, voiceChannel, session, target);
+    }
+
+    /* Canale vuoto: spegni eventuale radio nativa e torna a Lavalink. */
+    try {
+      const { stopNativeAlwaysOnRadio } = require("./nativeAlwaysOnRadio") as typeof import("./nativeAlwaysOnRadio");
+      stopNativeAlwaysOnRadio(gid);
+    } catch (_) {}
+    if (session?.alwaysOnNative) {
+      session.alwaysOnNative = false;
+    }
+
+    if (!isLavalinkUsable(client)) {
+      logMusic("alwaysOn wait lavalink", { guildId: gid });
+      return false;
+    }
 
     const sh = client.shoukaku;
     if (!sh) return false;
@@ -396,7 +591,7 @@ async function drainAlwaysOnWakes(client?) {
 async function tickAlwaysOn(client?) {
   if (!client) return;
   initLavalinkMusicIfEnabled(client);
-  if (!isLavalinkUsable(client)) return;
+  /* Anche senza Lavalink: con gente in chill serve comunque il duplex nativo. */
   await drainAlwaysOnWakes(client);
   let ids: string[] = [];
   try {
@@ -425,7 +620,7 @@ function startAlwaysOnWatcher(client?) {
   /* wake dalla dashboard (site-api): poll veloce, altrimenti switch radio ≈ 15–30s */
   if (!client._musicAlwaysOnWakeTimer) {
     client._musicAlwaysOnWakeTimer = setInterval(() => {
-      if (!isLavalinkUsable(client)) return;
+      /* Wake anche senza Lavalink: radio nativa / duplex non lo richiede. */
       void drainAlwaysOnWakes(client).catch(() => {});
     }, 1_500);
     client._musicAlwaysOnWakeTimer.unref?.();
@@ -447,12 +642,180 @@ function notifyAlwaysOnConfigChanged(client?, guildId?) {
     }
   } catch (_) {}
   void requestAlwaysOnWake(gid);
-  /* se siamo sul processo musica (vinyls) prova subito; su site-api resta il wake */
-  if (client?.shoukaku) {
+  /* Vinyls: prova subito anche senza Shoukaku (radio nativa). Su site-api resta il wake. */
+  if (client) {
     void ensureAlwaysOnForGuild(client, gid, { force: true }).catch((err?) => {
       global.logger?.warn?.("[MUSIC] alwaysOn config ensure:", err?.message || err);
     });
   }
+}
+
+/**
+ * Radio manuale (comando `radio on`): PCM nativo su qualsiasi bot (Caffè/Groove/Vinili),
+ * così TTS può fare duck come sulla radio 24/7. Niente Lavalink / niente purge TTS.
+ */
+async function startRadioInVoiceChannel(client?, guildId?, voiceChannel?, opts: { radioId?: string; source?: string; textChannelId?: string; ownerUserId?: string } = {}) {
+  const gid = String(guildId || "").trim();
+  if (!gid || !client || !voiceChannel?.isVoiceBased?.()) {
+    return { ok: false as const, message: "Canale vocale non valido." };
+  }
+
+  const source = String(opts.source || "radio").trim().toLowerCase() === "chill" ? "chill" : "radio";
+  const radioId = String(opts.radioId || "rtl1025").trim().toLowerCase() || "rtl1025";
+  const target = resolveAlwaysOnPlayTarget(source, radioId);
+  if (!target) return { ok: false as const, message: "Stazione radio non trovata." };
+
+  const session = getSession(gid);
+  if (sessionHasUserMusic(session)) {
+    return {
+      ok: false as const,
+      message: "C'è già una coda musica attiva. Usa stop, poi radio on.",
+    };
+  }
+
+  session.voiceChannelId = voiceChannel.id;
+  if (opts.textChannelId) session.textChannelId = String(opts.textChannelId);
+  session._userTakeoverAt = 0;
+  const ownerId = String(opts.ownerUserId || "").trim();
+  session.radioOwnerUserId = ownerId || null;
+
+  const ok = await ensureNativeDuplexAlwaysOn(client, gid, voiceChannel, session, target, { keepTts: true });
+  if (!ok) {
+    session.alwaysOn = false;
+    session.alwaysOnKey = null;
+    session.alwaysOnNative = false;
+    session.radioOwnerUserId = null;
+    return { ok: false as const, message: `Non riesco a riprodurre **${target.label}**.` };
+  }
+  try {
+    const { isCoffeeStyleProfile } = require("../../music/musicBotHooks") as typeof import("../../music/musicBotHooks");
+    if (isCoffeeStyleProfile()) setTwinRadioPreference(gid, target.kind, target.id);
+  } catch (_) {}
+  return { ok: true as const, label: target.label, radioId: target.id, source: target.kind };
+}
+
+/** Preferenza stazione locale twin (non condivide la dashboard Vinili). */
+const twinRadioPrefByGuild = new Map<string, { source: "radio" | "chill"; radioId: string }>();
+
+function getTwinRadioPreference(guildId?) {
+  const gid = String(guildId || "").trim();
+  if (!gid) return null;
+  return twinRadioPrefByGuild.get(gid) || null;
+}
+
+function setTwinRadioPreference(guildId?, source?, radioId?) {
+  const gid = String(guildId || "").trim();
+  if (!gid) return;
+  const src = String(source || "radio").trim().toLowerCase() === "chill" ? "chill" : "radio";
+  const rid = String(radioId || "rtl1025").trim().toLowerCase() || "rtl1025";
+  twinRadioPrefByGuild.set(gid, { source: src, radioId: rid });
+}
+
+function getRadioOwnerUserId(guildId?) {
+  const gid = String(guildId || "").trim();
+  if (!gid) return null;
+  try {
+    const session = guildQueues.get(gid);
+    const id = String(session?.radioOwnerUserId || "").trim();
+    return id || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function isSessionRadioActive(guildId?) {
+  const gid = String(guildId || "").trim();
+  if (!gid) return false;
+  try {
+    const session = guildQueues.get(gid);
+    return Boolean(session?.alwaysOn || session?.alwaysOnNative);
+  } catch (_) {
+    return false;
+  }
+}
+
+async function stopManualRadio(client?, guildId?) {
+  const gid = String(guildId || "").trim();
+  if (!gid || !client) return { ok: false as const, message: "Server non valido." };
+  try {
+    const { stopNativeAlwaysOnRadio } = require("./nativeAlwaysOnRadio") as typeof import("./nativeAlwaysOnRadio");
+    stopNativeAlwaysOnRadio(gid);
+  } catch (_) {}
+  const session = guildQueues.get(gid);
+  if (session) {
+    session.alwaysOn = false;
+    session.alwaysOnKey = null;
+    session.alwaysOnNative = false;
+    session.alwaysOnLabel = null;
+    session.radioOwnerUserId = null;
+    session.tracks = [];
+    session.nowPlaying = null;
+    session.playingEncoded = null;
+  }
+  const player = client.shoukaku?.players?.get(gid);
+  if (player) {
+    try {
+      await player.destroy();
+    } catch (_) {}
+  }
+  const { leaveMusicVoiceChannelMarked } = require("./musicVoice") as typeof import("./musicVoice");
+  await leaveMusicVoiceChannelMarked(client, gid);
+  persistMusicQueueSnapshotNow(client);
+  await musicPurgeTts(gid, client).catch(() => {});
+  return { ok: true as const };
+}
+
+async function switchManualRadioStation(client?, guildId?, radioId?, source = "radio") {
+  const gid = String(guildId || "").trim();
+  if (!gid || !client) return { ok: false as const, message: "Server non valido." };
+  const src = String(source || "radio").trim().toLowerCase() === "chill" ? "chill" : "radio";
+  const rid = String(radioId || "").trim().toLowerCase();
+  const target = resolveAlwaysOnPlayTarget(src, rid);
+  if (!target) return { ok: false as const, message: "Stazione non trovata." };
+
+  const session = getSession(gid);
+  if (sessionHasUserMusic(session)) {
+    return { ok: true as const, switched: false as const, label: target.label, radioId: target.id, source: target.kind };
+  }
+
+  const voiceChannelId = String(session?.voiceChannelId || "").trim();
+  const guild = client.guilds.cache.get(gid) || (await client.guilds.fetch(gid).catch(() => null));
+  const voiceChannel =
+    (voiceChannelId &&
+      (guild?.channels?.cache?.get(voiceChannelId) ||
+        (await guild?.channels?.fetch?.(voiceChannelId).catch(() => null)))) ||
+    null;
+
+  /* Preferisci switch nativo se radio nativa attiva o canale noto. */
+  if (session?.alwaysOnNative || voiceChannel?.isVoiceBased?.()) {
+    if (!voiceChannel?.isVoiceBased?.()) {
+      return { ok: true as const, switched: false as const, label: target.label, radioId: target.id, source: target.kind };
+    }
+    session.alwaysOnKey = null;
+    const ok = await ensureNativeDuplexAlwaysOn(client, gid, voiceChannel, session, target, { keepTts: true });
+    if (!ok) return { ok: false as const, message: `Non riesco a passare a **${target.label}**.` };
+    try {
+      const { isCoffeeStyleProfile } = require("../../music/musicBotHooks") as typeof import("../../music/musicBotHooks");
+      if (isCoffeeStyleProfile()) setTwinRadioPreference(gid, target.kind, target.id);
+    } catch (_) {}
+    return { ok: true as const, switched: true as const, label: target.label, radioId: target.id, source: target.kind };
+  }
+
+  const sh = client.shoukaku;
+  const player = sh?.players?.get(gid);
+  const conn = sh?.connections?.get(gid);
+  const inVoice = Boolean(conn?.channelId || player);
+  if (!inVoice || !player) {
+    return { ok: true as const, switched: false as const, label: target.label, radioId: target.id, source: target.kind };
+  }
+
+  const ok = await playAlwaysOnTarget(client, gid, player, session, target);
+  if (!ok) return { ok: false as const, message: `Non riesco a passare a **${target.label}**.` };
+  try {
+    const { isCoffeeStyleProfile } = require("../../music/musicBotHooks") as typeof import("../../music/musicBotHooks");
+    if (isCoffeeStyleProfile()) setTwinRadioPreference(gid, target.kind, target.id);
+  } catch (_) {}
+  return { ok: true as const, switched: true as const, label: target.label, radioId: target.id, source: target.kind };
 }
 
 export = {
@@ -464,4 +827,11 @@ export = {
   startAlwaysOnWatcher,
   notifyAlwaysOnConfigChanged,
   sessionHasUserMusic,
+  startRadioInVoiceChannel,
+  stopManualRadio,
+  switchManualRadioStation,
+  getRadioOwnerUserId,
+  isSessionRadioActive,
+  getTwinRadioPreference,
+  setTwinRadioPreference,
 };

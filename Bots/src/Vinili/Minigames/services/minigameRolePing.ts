@@ -42,10 +42,11 @@ async function hasRecentPersistedRolePing(channelId?) {
   return true;
 }
 
-async function persistRolePingSent(channelId?, guildId = "") {
+async function persistRolePingSent(channelId?, guildId = "", messageId = "") {
   const chId = String(channelId || "").trim();
   if (!chId || mongoose.connection?.readyState !== 1) return;
   const now = Date.now();
+  const mid = String(messageId || "").trim();
   await SiteDocument.findOneAndUpdate(
     { docType: MINIGAME_ROLE_PING_DOC_TYPE, dedupeKey: chId },
     {
@@ -53,7 +54,7 @@ async function persistRolePingSent(channelId?, guildId = "") {
         guildId: String(guildId || IDs.guilds?.main || "").trim(),
         status: "active",
         cooldownUntil: new Date(now + ROLE_PING_RECENT_MS),
-        rawWebhook: { at: now },
+        rawWebhook: { at: now, ...(mid ? { messageId: mid } : {}) },
       },
     },
     { upsert: true, new: true, setDefaultsOnInsert: true },
@@ -97,13 +98,38 @@ async function sendMinigameRolePing(channel?, cfg?, extraRoleId?) {
   }
   rolePingSentThisStart.add(chId);
   const guildId = String(cfg?.guildId || channel?.guild?.id || "").trim();
-  await persistRolePingSent(chId, guildId);
   const rid = resolveMinigamePingRoleId(cfg, extraRoleId);
   const sent = await channel.send({ content, allowedMentions: { roles: [rid] } }).catch(() => null);
   if (!sent) return null;
+  await persistRolePingSent(chId, guildId, sent.id);
   /* il minigioco arriva 5-10 secondi dopo il ping */
   await new Promise((r) => setTimeout(r, 5000 + Math.floor(Math.random() * 5000)));
   return content;
+}
+
+/** Se lo start fallisce dopo il ping (o un riavvio lo interrompe), togli il messaggio orfano. */
+async function deleteOrphanMinigameRolePing(channel?) {
+  const chId = String(channel?.id || "").trim();
+  if (!chId || mongoose.connection?.readyState !== 1) return false;
+  const doc = await SiteDocument.findOne({
+    docType: MINIGAME_ROLE_PING_DOC_TYPE,
+    dedupeKey: chId,
+  })
+    .select("rawWebhook")
+    .lean()
+    .catch(() => null);
+  const mid = String(doc?.rawWebhook?.messageId || "").trim();
+  await clearPersistedRolePing(chId);
+  rolePingSentThisStart.delete(chId);
+  if (!mid || typeof channel?.messages?.fetch !== "function") return false;
+  const msg = await channel.messages.fetch(mid).catch(() => null);
+  if (!msg?.deletable) return false;
+  /* solo il ping ruolo del bot — mai cancellare card/chat se l’id è stantio o sbagliato */
+  const botId = String(channel?.client?.user?.id || msg.client?.user?.id || "").trim();
+  if (botId && String(msg.author?.id || "") !== botId) return false;
+  if (!/<@&\d{5,}>/.test(String(msg.content || ""))) return false;
+  await msg.delete().catch(() => null);
+  return true;
 }
 
 /** Consuma il ping in attesa per il canale (una sola volta, al send dello start). */
@@ -127,6 +153,7 @@ export = {
   clearPersistedRolePing,
   buildMinigameRolePingContent,
   sendMinigameRolePing,
+  deleteOrphanMinigameRolePing,
   takePendingMinigameRolePing,
   peekPendingMinigameRolePing,
 };

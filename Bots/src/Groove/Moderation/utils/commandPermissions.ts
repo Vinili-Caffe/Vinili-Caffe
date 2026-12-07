@@ -36,6 +36,15 @@ const {
   color: "#8a7a5c",
   normalizeRoleList,
   filterRolesByGuildCache: true,
+  emojis: (() => {
+    const twinE = require("../../../shared/emojis/twinSafeEmojis") as typeof import("../../../shared/emojis/twinSafeEmojis");
+    return {
+      attention: twinE.attention,
+      lock: twinE.lock,
+      rocket: twinE.rocket,
+      arrow: twinE.arrow,
+    };
+  })(),
 });
 const TEST_MAIN_GUILD_ID = IDs?.guilds?.test || null;
 const OFFICIAL_MAIN_GUILD_ID = IDs?.guilds?.main || null;

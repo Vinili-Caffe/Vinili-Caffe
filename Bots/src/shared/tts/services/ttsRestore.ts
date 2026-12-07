@@ -42,15 +42,18 @@ async function joinTtsChannel(voiceChannel?) {
     return null;
   });
   if (!connection) return { ok: false, reason: "join_failed" };
-  const { startVoiceContinuousCapture } = require("../../../Vinili/Community/services/voiceContinuousCaptureService") as typeof import("../../../Vinili/Community/services/voiceContinuousCaptureService");
-  await startVoiceContinuousCapture({
-    guildId: voiceChannel.guild.id,
-    voiceChannel,
-    client: voiceChannel.client,
-    botUserId: voiceChannel.client?.user?.id,
-  }).catch((err?) => {
-    global.logger?.warn?.("[TTS] voice capture start:", err?.message || err);
-  });
+  /* Spot Lavalink: non avviare capture nativa (ruberebbe lo slot a Shoukaku). */
+  if (!musicBlock.lavalinkDuck && !connection?.__lavalinkDuck) {
+    const { startVoiceContinuousCapture } = require("../../../Vinili/Community/services/voiceContinuousCaptureService") as typeof import("../../../Vinili/Community/services/voiceContinuousCaptureService");
+    await startVoiceContinuousCapture({
+      guildId: voiceChannel.guild.id,
+      voiceChannel,
+      client: voiceChannel.client,
+      botUserId: voiceChannel.client?.user?.id,
+    }).catch((err?) => {
+      global.logger?.warn?.("[TTS] voice capture start:", err?.message || err);
+    });
+  }
   return { ok: true };
 }
 

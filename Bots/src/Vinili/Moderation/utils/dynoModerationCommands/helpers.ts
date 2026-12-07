@@ -339,7 +339,23 @@ async function sendModerationDm({ user, guildId, guildName, action, reason = "",
 async function makeCase(client?, message?, action?, userId?, reason?, durationMs = null) {
   const config = await getModConfig(message.guild.id);
   const contextChannelId = message.invokeChannel?.id || message.channel?.id;
-  const { doc, created } = await createModCase({ guildId: message.guild.id, action, userId: String(userId), modId: message.author.id, reason, durationMs, context: { channelId: contextChannelId, messageId: message.id }, dedupe: { enabled: true, byMessageId: true, matchReason: false }, });
+  const modId = String(message.author?.id || "");
+  const allowBotModerator = Boolean(
+    message?.fromSanzionaAppCommand ||
+      message?.fromVoiceAutomod ||
+      message?.forceModCase,
+  );
+  const { doc, created } = await createModCase({
+    guildId: message.guild.id,
+    action,
+    userId: String(userId),
+    modId,
+    reason,
+    durationMs,
+    context: { channelId: contextChannelId, messageId: message.id },
+    dedupe: { enabled: true, byMessageId: true, matchReason: false },
+    allowBotModerator,
+  });
   if (created && doc) {
     await logModCase({ client, guild: message.guild, modCase: doc, config });
   }

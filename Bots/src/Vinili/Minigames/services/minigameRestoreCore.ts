@@ -7,6 +7,8 @@ const { getConfig, loadRotationState } = require("./minigameConfig") as typeof i
 const guess = require("./minigameRestoreGuess") as typeof import("./minigameRestoreGuess");
 const quiz = require("./minigameRestoreQuiz") as typeof import("./minigameRestoreQuiz");
 const find = require("./minigameRestoreFind") as typeof import("./minigameRestoreFind");
+const { remountPromptFlashFromState } = require("./minigamePromptFlash") as typeof import("./minigamePromptFlash");
+const { activeGames } = require("./minigameState") as typeof import("./minigameState");
 
 /** Dopo il ripristino: le risposte scritte mentre il bot era spento (o prima che la partita fosse
  * ripristinata) venivano ignorate. Si rileggono in ordine i messaggi arrivati dopo l'inizio della partita
@@ -19,7 +21,6 @@ async function replayAnswersAfterRestore(client?, cfg?, channel?, state?) {
     const after = String(state?.gameMessageId || state?.messageId || "").trim() || undefined;
     const batch = await channel.messages.fetch({ limit: 100, ...(after ? { after } : {}) }).catch(() => null);
     if (!batch?.size) return 0;
-    const botId = String(client?.user?.id || "");
     const msgs = [...batch.values()]
       .filter((m) => !m.author?.bot && m.createdTimestamp >= startedAt)
       .filter((m) => !m.reactions?.cache?.some?.((r) => r.me))
@@ -31,10 +32,8 @@ async function replayAnswersAfterRestore(client?, cfg?, channel?, state?) {
       await handleMinigameMessage(m, client).catch(() => false);
       n += 1;
     }
-    if (n) console.log(`[MINIGAMES] dopo il riavvio rilette ${n} risposte (bot ${botId})`);
     return n;
-  } catch (err) {
-    console.log("[MINIGAMES] rilettura risposte dopo il riavvio:", err?.message || err);
+  } catch {
     return 0;
   }
 }
@@ -56,24 +55,35 @@ async function restoreActiveGames(client?) {
   const endsAt = new Date(state.endsAt).getTime();
   if (endsAt <= now) {
     if (channel) await closeExpiredMinigameState(client, restoreCfg, channel, state);
-    else await clearActiveGame(client, restoreCfg);
+    else await clearActiveGame(client, restoreCfg, { type: state.type || "unknown" });
     return { restored: false, needsCatchUp: true };
   }
-  if (!channel?.guild) return { restored: false, needsCatchUp: true };
+  if (!channel?.guild) {
+    /* round vivo in DB ma canale irraggiungibile: conta comunque la chiusura per la pausa 2-di-fila */
+    await clearActiveGame(client, restoreCfg, { type: state.type || "unknown" });
+    return { restored: false, needsCatchUp: true };
+  }
   const remainingMs = endsAt - now;
-  if (await guess.restoreGuessGames(client, cfg, channel, state, remainingMs, endsAt)) {
+  const remountFlashThenReplay = async () => {
+    const live = activeGames.get(String(cfg.channelId || ""));
+    if (live) {
+      await remountPromptFlashFromState(client, restoreCfg, channel, live, state);
+    }
     await replayAnswersAfterRestore(client, cfg, channel, state);
+  };
+  if (await guess.restoreGuessGames(client, cfg, channel, state, remainingMs, endsAt)) {
+    await remountFlashThenReplay();
     return { restored: true, needsCatchUp: false };
   }
   if (await quiz.restoreQuizGames(client, cfg, channel, restoreCfg, state, remainingMs, endsAt)) {
-    await replayAnswersAfterRestore(client, cfg, channel, state);
+    await remountFlashThenReplay();
     return { restored: true, needsCatchUp: false };
   }
   if (await find.restoreFindGames(client, cfg, channel, state, remainingMs, endsAt)) {
-    await replayAnswersAfterRestore(client, cfg, channel, state);
+    await remountFlashThenReplay();
     return { restored: true, needsCatchUp: false };
   }
-  /* restore fallito: togli bottoni morti dal messaggio di gioco persistito */
+  /* restore fallito: togli bottoni morti e conta il round come chiuso (altrimenti pausa 2-di-fila resta appesa) */
   try {
     const mid = String(state.gameMessageId || state.messageId || "").trim();
     if (mid && channel?.messages?.fetch) {
@@ -81,6 +91,7 @@ async function restoreActiveGames(client?) {
       await stripMinigameGameMessage(channel, { gameMessageId: mid }).catch(() => false);
     }
   } catch (_) {}
+  await clearActiveGame(client, restoreCfg, { type: state.type || "unknown" });
   return { restored: false, needsCatchUp: true };
 }
 

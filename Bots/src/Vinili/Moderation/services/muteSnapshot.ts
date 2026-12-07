@@ -5,7 +5,7 @@ const { ActivityUserProfile } = require("../../Community/schemas/communitySchema
 const { isValidGuildUserId } = require("../../../shared/db/validateWriteIds") as typeof import("../../../shared/db/validateWriteIds");
 const { ensureMongoReady } = require("../../../shared/db/mongoConnect") as typeof import("../../../shared/db/mongoConnect");
 const { persistMuteRoleSnapshotToProfile, loadStoredPersonalityRoleIds } = require("../../Community/utils/personalityRolePersistence") as typeof import("../../Community/utils/personalityRolePersistence");
-const { memorySnapshots, markMuteMirrorStaffProtect, snapshotKey, normalizeSnapshotRoleIds, dbReady, loadProfileMuteSnapshotRoleIds, loadSnapshot, isCommunicationTimeoutActive, hasPendingMuteMirrorSnapshot } = require("./muteStaffProtect") as typeof import("./muteStaffProtect");
+const { memorySnapshots, markMuteMirrorStaffProtect, clearPostUnmuteReconciliation, snapshotKey, normalizeSnapshotRoleIds, dbReady, loadProfileMuteSnapshotRoleIds, loadSnapshot, isCommunicationTimeoutActive, hasPendingMuteMirrorSnapshot } = require("./muteStaffProtect") as typeof import("./muteStaffProtect");
 
 const EMPTY_SNAPSHOT_COOLDOWN_MS = 30 * 60 * 1000;
 const emptySnapshotCooldownUntil = new Map();
@@ -45,10 +45,15 @@ async function upsertSnapshot(guildId?, userId?, roleIds?) {
 
   memorySnapshots.set(key, ids);
 
-  await persistMuteRoleSnapshotToProfile(gid, uid, ids).catch((err?) => {
+  try {
+    await persistMuteRoleSnapshotToProfile(gid, uid, ids);
+  } catch (err) {
     global.logger?.warn?.("[mutedMirrorRole] snapshot persist failed:", gid, uid, err?.message || err);
-  });
+    return false;
+  }
   markMuteMirrorStaffProtect(gid, uid);
+  /* Nuovo mute: non far cancellare lo snapshot dal marker already_reconciled del unmute precedente. */
+  await clearPostUnmuteReconciliation(gid, uid);
   return true;
 }
 

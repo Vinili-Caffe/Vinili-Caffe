@@ -94,6 +94,7 @@ export = (client?) => {
       const { buildMusicListPayload } = require("../../../shared/music/discord/buttons/musicListUi") as typeof import("../../../shared/music/discord/buttons/musicListUi");
       const { buildMusicControlCommands } = require("../../../shared/music/discord/prefixControls") as typeof import("../../../shared/music/discord/prefixControls");
       const { buildMusicViewCommands } = require("../../../shared/music/discord/prefixViews") as typeof import("../../../shared/music/discord/prefixViews");
+      const { buildMusicRadioCommands } = require("../../../shared/music/discord/prefixRadio") as typeof import("../../../shared/music/discord/prefixRadio");
       const sharedMusic = [
         ...buildMusicControlCommands({ prefix: runtimePrefix || ",", coffee: true }),
         ...buildMusicViewCommands({
@@ -101,6 +102,7 @@ export = (client?) => {
           coffee: true,
           buildMusicListPayload,
         }),
+        ...buildMusicRadioCommands({ prefix: runtimePrefix || ",", coffee: true, brandColor: 0x6f4e37 }),
       ];
       for (const command of sharedMusic as any[]) {
         if (!command?.name) continue;
@@ -115,6 +117,18 @@ export = (client?) => {
       }
     } catch (err) {
       global.logger?.error?.("[PREFIX] Music shared commands:", err);
+    }
+
+    try {
+      const { buildTwinClipCommand } = require("../../../shared/clip/buildTwinClipCommand") as typeof import("../../../shared/clip/buildTwinClipCommand");
+      const clipCmd = buildTwinClipCommand({ sourceBot: "coffee", brandColor: "#6f4e37" });
+      clipCmd.folder = "Community";
+      ensurePrefixSubcommandMetadata(clipCmd);
+      ensurePrefixUsageMetadata(clipCmd, runtimePrefix);
+      newPcommands.set(clipCmd.name, clipCmd);
+      statusMap.set("Community/clip.shared", "Loaded.");
+    } catch (err) {
+      global.logger?.error?.("[PREFIX] Twin clip command:", err);
     }
 
     client.pcommands.clear();

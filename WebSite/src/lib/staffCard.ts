@@ -290,6 +290,11 @@ export const RESO_ALTS = {
     { key: "rc", label: "Richiamo", reason: "" },
     { key: "dp", label: "Depex", reason: "" },
   ],
+  /** Blogger: solo Nulla / Depex (niente richiami né valutazioni staff). */
+  b: [
+    { key: "nl", label: "Nulla", reason: "" },
+    { key: "dp", label: "Depex", reason: "Obiettivo articoli settimanali non raggiunto" },
+  ],
   s: [
     { key: "vp", label: "Valutazione positiva · limiti raggiunti", reason: "Limiti settimanali completati." },
     { key: "vp", label: "Valutazione positiva · limiti doppi", reason: "Limiti settimanali superati almeno del doppio." },

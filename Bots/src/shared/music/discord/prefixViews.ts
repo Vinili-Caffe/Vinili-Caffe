@@ -7,17 +7,20 @@ const { resolveGuildLyrics } = require("../services/lyricsService") as typeof im
 const { memberDisplayName, userAvatarUrlDynamic } = require("../../discord/guildDiscordIdentity") as typeof import("../../discord/guildDiscordIdentity");
 
 const { E } = require("../../emojis/emojiCatalog") as typeof import("../../emojis/emojiCatalog");
+const twinE = require("../../emojis/twinSafeEmojis") as typeof import("../../emojis/twinSafeEmojis");
 const PRIVATE = 1 << 6;
-const SPOTIFY = E.VC_Spotify;
-const CROSS = E.VC_Cross;
-const ATTENTION = E.VC_Attention;
-const VERIFIED = E.VC_Verified;
 
 function profileOf(opts: Record<string, any> = {}) {
+  const coffee = Boolean(opts.coffee);
   return {
     prefix: String(opts.prefix || "+"),
-    coffee: Boolean(opts.coffee),
+    coffee,
     buildMusicListPayload: typeof opts.buildMusicListPayload === "function" ? opts.buildMusicListPayload : null,
+    /* Twin: niente VC_* (solo Vinili). Vinili tiene le emoji catalog. */
+    spotify: coffee ? twinE.spotify : E.VC_Spotify,
+    cross: coffee ? twinE.cross : E.VC_Cross,
+    attention: coffee ? twinE.attention : E.VC_Attention,
+    verified: coffee ? twinE.ok : E.VC_Verified,
   };
 }
 
@@ -69,9 +72,15 @@ function createPlayCommand(opts: Record<string, any> = {}) {
   return {
     name: "play",
     args: true,
-    description: p.coffee ? "Riproduce musica da titolo o URL." : "Riproduci musica da titolo o URL Spotify.",
+    description: p.coffee
+      ? "Riproduce musica da titolo o URL (Spotify / Apple Music)."
+      : "Riproduci musica da titolo o URL Spotify / Apple Music.",
     usage: `${p.prefix}play <URL o titolo>`,
-    examples: [`${p.prefix}play male necessario`, `${p.prefix}play https://open.spotify.com/track/4iV5W9uYEdYUVa79Axb7Rh`],
+    examples: [
+      `${p.prefix}play male necessario`,
+      `${p.prefix}play https://open.spotify.com/track/4iV5W9uYEdYUVa79Axb7Rh`,
+      `${p.prefix}play https://music.apple.com/it/playlist/…`,
+    ],
     async execute(message?, args?) {
       const query = Array.isArray(args) ? args.join(" ").trim() : "";
       if (!query) return;
@@ -110,12 +119,12 @@ function createPlayCommand(opts: Record<string, any> = {}) {
           const rawTitle = String(result.embedTitle || "").trim();
           const safeTitle = rawTitle && rawTitle.toLowerCase() !== "now playing" ? rawTitle : "";
           if (safeTitle) embed.setTitle(safeTitle.slice(0, 256));
-          embed.setDescription(okDesc ? `${SPOTIFY} Now Playing: ${okDesc}` : `${SPOTIFY} Now Playing`);
+          embed.setDescription(okDesc ? `${p.spotify} Now Playing: ${okDesc}` : `${p.spotify} Now Playing`);
         } else {
           embed.setDescription(
             result.ok
-              ? `${SPOTIFY} Now Playing: ${okDesc || String(result.message || "").trim()}`
-              : `${CROSS} ${result.message}`,
+              ? `${p.spotify} Now Playing: ${okDesc || String(result.message || "").trim()}`
+              : `${p.cross} ${result.message}`,
           );
         }
       } else {
@@ -136,7 +145,7 @@ function createPlayCommand(opts: Record<string, any> = {}) {
               ? rawTitle
               : "";
           if (safeTitle) embed.setTitle(safeTitle.slice(0, 256));
-          embed.setDescription(okDesc ? `${SPOTIFY} ${okDesc}` : `${SPOTIFY} In riproduzione`);
+          embed.setDescription(okDesc ? `${p.spotify} ${okDesc}` : `${p.spotify} In riproduzione`);
         } else {
           embed.setDescription(`${E.vegax} ${result.message}`);
         }
@@ -169,7 +178,7 @@ function createNowCommand(opts: Record<string, any> = {}) {
           .setColor(0xff0000)
           .setDescription(
             p.coffee
-              ? `${ATTENTION} Usa **${p.prefix}now playing**.`
+              ? `${p.attention} Usa **${p.prefix}now playing**.`
               : `**Usa** \`${p.prefix}now\` **oppure** \`${p.prefix}now playing\`.`,
           );
         await safeMessageReply(
@@ -236,7 +245,7 @@ function createNextCommand(opts: Record<string, any> = {}) {
           .setColor(0xff0000)
           .setDescription(
             p.coffee
-              ? `${ATTENTION} Usa **${p.prefix}next up**.`
+              ? `${p.attention} Usa **${p.prefix}next up**.`
               : `**Usa** \`${p.prefix}next\` **oppure** \`${p.prefix}next up\`.`,
           );
         await safeMessageReply(
@@ -301,16 +310,16 @@ function createPreviousCommand(opts: Record<string, any> = {}) {
       const okDesc = result.ok
         ? embedDescRaw
           ? p.coffee
-            ? `${SPOTIFY} ${VERIFIED} ${embedDescRaw}`
-            : `${SPOTIFY} ${embedDescRaw}`
-          : `${SPOTIFY} ${result.message}`
+            ? `${p.spotify} ${p.verified} ${embedDescRaw}`
+            : `${p.spotify} ${embedDescRaw}`
+          : `${p.spotify} ${result.message}`
         : null;
       const embed = new EmbedBuilder().setColor(result.ok ? 0x6f4e37 : 0xff0000);
       if (result.ok && (result.embedTitle || embedDescRaw)) {
         embed.setTitle(String(result.embedTitle || "Now playing").slice(0, 256));
         embed.setDescription(okDesc);
       } else {
-        embed.setDescription(result.ok ? okDesc : p.coffee ? `${CROSS} ${result.message}` : `**${result.message}**`);
+        embed.setDescription(result.ok ? okDesc : p.coffee ? `${p.cross} ${result.message}` : `**${result.message}**`);
       }
       await safeMessageReply(
         message,

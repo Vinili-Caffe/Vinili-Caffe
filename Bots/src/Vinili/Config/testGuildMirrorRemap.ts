@@ -250,16 +250,28 @@ function buildLiveMirrorMaps(mainGuild?, testGuild?) {
   if (!mainGuild || !testGuild) return { roleMap, channelMap };
 
   roleMap.set(String(mainGuild.id), String(testGuild.id));
-  const testRolesByName = new Map();
-  for (const r of testGuild.roles.cache.values()) {
-    if (r.id === testGuild.id) continue;
-    if (!testRolesByName.has(r.name)) testRolesByName.set(r.name, r);
+  /* Code per nome (asc): N separatori uguali → N id distinti, non sempre il primo. */
+  const testRoleQueues = new Map();
+  const testRolesAsc = [...testGuild.roles.cache.values()]
+    .filter((r?) => r && r.id !== testGuild.id)
+    .sort(
+      (a?, b?) =>
+        Number(a.position) - Number(b.position) || String(a.id).localeCompare(String(b.id)),
+    );
+  for (const r of testRolesAsc) {
+    const name = String(r.name || "");
+    if (!testRoleQueues.has(name)) testRoleQueues.set(name, []);
+    testRoleQueues.get(name).push(r);
   }
-  for (const r of mainGuild.roles.cache.values()) {
-    if (r.id === mainGuild.id) {
-      continue;
-    }
-    const hit = testRolesByName.get(r.name);
+  const mainRolesAsc = [...mainGuild.roles.cache.values()]
+    .filter((r?) => r && r.id !== mainGuild.id)
+    .sort(
+      (a?, b?) =>
+        Number(a.position) - Number(b.position) || String(a.id).localeCompare(String(b.id)),
+    );
+  for (const r of mainRolesAsc) {
+    const q = testRoleQueues.get(String(r.name || ""));
+    const hit = q?.length ? q.shift() : null;
     if (hit) roleMap.set(String(r.id), String(hit.id));
   }
 

@@ -206,6 +206,10 @@ async function sendMemberRoleUpdateLog(oldMember?, newMember?) {
   const guild = newMember?.guild || oldMember?.guild;
   if (!guild) return;
   if (!rolesChanged(oldMember, newMember)) return;
+  try {
+    const { isMuteRestoreQuietActive } = require("../../Moderation/utils/muteRestoreAnnounceSuppress") as typeof import("../../Moderation/utils/muteRestoreAnnounceSuppress");
+    if (await isMuteRestoreQuietActive(guild.id, newMember.id).catch(() => false)) return;
+  } catch (_) {}
 
   const actionType = AuditLogEvent?.MemberRoleUpdate ?? AuditLogEvent?.MemberUpdate;
   const oldRoles = oldMember?.roles?.cache || new Map();

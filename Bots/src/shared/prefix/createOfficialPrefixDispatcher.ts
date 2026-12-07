@@ -14,6 +14,7 @@ const { E } = require("../emojis/emojiCatalog") as typeof import("../emojis/emoj
  */
 function createOfficialPrefixDispatcher(options: Record<string, any> = {}) {
   const IDs = options.ids || {};
+  const attentionEmoji = String(options.attentionEmoji || E.VC_Attention);
   const checkPrefixPermission = options.checkPrefixPermission;
   const getPrefixRequiredRoles = options.getPrefixRequiredRoles;
   const buildGlobalPermissionDeniedEmbed = options.buildGlobalPermissionDeniedEmbed;
@@ -690,7 +691,6 @@ function createOfficialPrefixDispatcher(options: Record<string, any> = {}) {
     resolvedClient,
     defaultPrefix,
     overrideCommand = null,
-    maybeSendWrongPrefixHint,
     getCachedOrFetchMember,
     hasAnyStaffBypassPermission,
   }: {
@@ -714,9 +714,6 @@ function createOfficialPrefixDispatcher(options: Record<string, any> = {}) {
     };
 
     if (!startsWithDefault) {
-      if (typeof maybeSendWrongPrefixHint === "function") {
-        await maybeSendWrongPrefixHint(message, resolvedClient, defaultPrefix);
-      }
       return;
     }
 
@@ -759,7 +756,7 @@ function createOfficialPrefixDispatcher(options: Record<string, any> = {}) {
 
       await sendTemporaryReply(
         message,
-        { content: `${E.VC_Attention} Comando non trovato.` },
+        { content: `${attentionEmoji} Comando non trovato.` },
         EPHEMERAL_TTL_SHORT_MS,
       );
       return;

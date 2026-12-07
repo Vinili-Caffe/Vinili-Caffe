@@ -72,7 +72,9 @@ function flagsForPreset(preset?) {
     ok: true,
     canManage: false,
     isHighStaff: false,
+    hasStaffTrack: false,
     isPm: false,
+    isBlogger: false,
     isPmGestore: false,
     canManagePm: false,
     canCompiti: false,
@@ -107,12 +109,13 @@ function flagsForPreset(preset?) {
     };
   }
   if (p === "helper") {
-    return { ...base, ok: true, canCompiti: true, canConfessionale: true, canViewResoconti: true };
+    return { ...base, ok: true, hasStaffTrack: true, canCompiti: true, canConfessionale: true, canViewResoconti: true };
   }
   if (p === "mod") {
     return {
       ...base,
       ok: true,
+      hasStaffTrack: true,
       canCompiti: true,
       canConfessionale: true,
       candidatureReview: true,
@@ -123,6 +126,7 @@ function flagsForPreset(preset?) {
     return {
       ...base,
       ok: true,
+      hasStaffTrack: true,
       canCompiti: true,
       canConfessionale: true,
       candidatureReview: true,
@@ -134,6 +138,7 @@ function flagsForPreset(preset?) {
     return {
       ...base,
       ok: true,
+      hasStaffTrack: true,
       director: true,
       canCompiti: true,
       canConfessionale: true,
@@ -150,6 +155,7 @@ function flagsForPreset(preset?) {
       ...base,
       ok: true,
       isHighStaff: true,
+      hasStaffTrack: true,
       canManage: true,
       canManagePm: true,
       canCompiti: true,
@@ -216,7 +222,9 @@ function applyViewAsToStaffAccessPayload(realPayload?, preset?, member?) {
     ok: true,
     canManage: flags.canManage,
     isHighStaff: flags.isHighStaff,
+    hasStaffTrack: Boolean(flags.hasStaffTrack),
     isPm: flags.isPm,
+    isBlogger: Boolean(flags.isBlogger),
     isPmGestore: flags.isPmGestore,
     canManagePm: flags.canManagePm,
     canCompiti: flags.canCompiti,
@@ -237,7 +245,9 @@ function applyViewAsToStaffAccessPayload(realPayload?, preset?, member?) {
       staff: true,
       highStaff: flags.isHighStaff,
       canManage: flags.canManage,
+      hasStaffTrack: Boolean(flags.hasStaffTrack),
       isPm: flags.isPm,
+      isBlogger: Boolean(flags.isBlogger),
       isPmGestore: flags.isPmGestore,
       canManagePm: flags.canManagePm,
       canCompiti: flags.canCompiti,

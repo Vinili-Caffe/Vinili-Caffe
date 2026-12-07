@@ -140,6 +140,15 @@ export function setFxMotionPolicy(policy: FxMotionPolicy) {
   lsSet(LS_POLICY, policy);
 }
 
+/** Gecko (Firefox / Waterfox / Firefox Android): compositing e Lenis pesano più di Chromium. */
+export function isGeckoEngine(): boolean {
+  try {
+    return typeof CSS !== "undefined" && CSS.supports("-moz-appearance", "none");
+  } catch {
+    return false;
+  }
+}
+
 function readGpu(): { webgl: boolean; gpu: string | null } {
   try {
     const canvas = document.createElement("canvas");
@@ -147,8 +156,11 @@ function readGpu(): { webgl: boolean; gpu: string | null } {
       (canvas.getContext("webgl") as WebGLRenderingContext | null) ||
       (canvas.getContext("experimental-webgl") as WebGLRenderingContext | null);
     if (!gl) return { webgl: false, gpu: null };
-    const ext = gl.getExtension("WEBGL_debug_renderer_info");
     let gpu: string | null = null;
+    /* Firefox dà già il nome della scheda in RENDERER e segna l'estensione come vecchia (avviso in console) */
+    const gecko = isGeckoEngine();
+    if (gecko) return { webgl: true, gpu: String(gl.getParameter(gl.RENDERER) || "").slice(0, 120) || null };
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
     if (ext) {
       gpu = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "").slice(0, 120) || null;
     }
@@ -300,28 +312,41 @@ export function buildCapsFromMetrics(
     return o;
   }
 
+  const gecko = isGeckoEngine();
+  /* Gecko: soglie un filo più alte — blur/canvas/trail costano di più che su Chromium. */
   const blur =
     !dataSaver &&
     !soft &&
     !lowBatt &&
-    score >= 42 &&
+    score >= (gecko ? 52 : 42) &&
     (cpuOk || ramOk) &&
     !(m.touch && m.dpr >= 3 && score < 55);
 
-  const continuous = !dataSaver && !(net === "slow-2g" || net === "2g") && score >= 32 && !lowBatt;
+  const continuous =
+    !dataSaver && !(net === "slow-2g" || net === "2g") && score >= (gecko ? 40 : 32) && !lowBatt;
 
+  /* scia SVG = setAttribute ogni frame: su Gecko uccide lo scroll (misurato ~2 FPS). */
   const pointerFx =
-    m.desktopPointer && !m.touch && m.webgl && !soft && score >= 48 && !lowBatt && !m.longTaskHeavy;
+    !gecko &&
+    m.desktopPointer &&
+    !m.touch &&
+    m.webgl &&
+    !soft &&
+    score >= 48 &&
+    !lowBatt &&
+    !m.longTaskHeavy;
 
-  const canvas = m.webgl && !soft && !dataSaver && !slowNet && score >= 40 && !lowBatt;
+  const canvas = m.webgl && !soft && !dataSaver && !slowNet && score >= (gecko ? 50 : 40) && !lowBatt;
 
   const confettiRich = !dataSaver && score >= 50 && continuous;
-  const scrollChrome = continuous && score >= 55 && blur;
+  /* Lenis / scroll progress: su Gecko generano warning scroll-linked + jank; nativo è meglio. */
+  const scrollChrome = continuous && score >= 55 && blur && !gecko;
   const fog = canvas && blur && score >= 48;
 
   let particles = 0;
   if (canvas) {
-    particles = Math.max(4, Math.min(m.touch ? 8 : 14, Math.round((score - 32) / 5)));
+    const cap = gecko ? (m.touch ? 5 : 8) : m.touch ? 8 : 14;
+    particles = Math.max(4, Math.min(cap, Math.round((score - 32) / (gecko ? 7 : 5))));
   }
   const flyer = canvas && ((!m.touch && score >= 55) || score >= 70);
   const boo = canvas && score >= 45;
@@ -372,11 +397,30 @@ export function buildCapsFromMetrics(
   };
 
   if (m.fps != null) caps = applyFpsDowngrade(caps, m.fps);
+
+  if (gecko) {
+    /* Gecko (Waterfox/FF): anche su PC “potenti” blur/orbs/ping + Motion infinito fanno crollare gli FPS. */
+    caps = {
+      ...caps,
+      orbs: false,
+      fog: false,
+      ping: false,
+      blur: caps.blur && score >= 68,
+      continuous: caps.continuous && score >= 58,
+      canvas: caps.canvas && score >= 62,
+      confettiRich: caps.confettiRich && score >= 65,
+      particles: Math.min(caps.particles, score >= 70 ? 6 : 4),
+      dprCap: Math.min(caps.dprCap, 1.25),
+      mediaHeavy: caps.mediaHeavy && score >= 60,
+    };
+  }
+
   return caps;
 }
 
 export function applyFpsDowngrade(caps: FxCaps, fps: number): FxCaps {
-  if (!caps.motion || fps >= 50) return caps;
+  /* fps 0 / NaN = campione vuoto al boot (rAF non partito): ignora. 1–4 = Gecko davvero a pezzi. */
+  if (!caps.motion || !Number.isFinite(fps) || fps <= 0 || fps >= 50) return caps;
   const next = { ...caps };
 
   if (fps < 50) {
@@ -593,6 +637,7 @@ export function applyDeviceFxDom(profile: DeviceFxProfile) {
     liveProfile = profile;
     const root = document.documentElement;
     const c = profile.caps;
+    const gecko = isGeckoEngine();
     const want: Record<string, string | null> = {
       vcFxScore: String(profile.score),
       vcFxMotion: profile.allowMotion ? "1" : "0",
@@ -600,6 +645,7 @@ export function applyDeviceFxDom(profile: DeviceFxProfile) {
       vcFxFps: profile.fps != null ? String(Math.round(profile.fps)) : null,
       vcFxDownlink: profile.downlink != null ? String(profile.downlink) : null,
       vcFxRtt: profile.rtt != null ? String(profile.rtt) : null,
+      vcEngine: gecko ? "gecko" : null,
       vcCapBlur: c.blur ? "1" : "0",
       vcCapContinuous: c.continuous ? "1" : "0",
       vcCapPointer: c.pointerFx ? "1" : "0",
@@ -756,6 +802,8 @@ export function watchLongTasks(onHeavy: (heavy: boolean) => void): () => void {
         onHeavy(heavy);
       }
     });
+    /* Firefox non conosce i «compiti lunghi»: senza controllo scrive un avviso in console a ogni pagina */
+    if (!PerformanceObserver.supportedEntryTypes?.includes("longtask")) return () => {};
     obs.observe({ type: "longtask", buffered: true } as PerformanceObserverInit);
     return () => {
       try {
@@ -796,7 +844,7 @@ export function halloweenBudgetFromCaps(caps: FxCaps): {
 }
 
 /**
- * Natale: più neve di Halloween (×3, clamp 18–56).
+ * Natale: desktop ×3 (18–56); touch/Tauri più timido (8–14) senza fuochi (boo).
  * Riduci-movimento resta gestito a monte da ChristmasFx (solo decor statici).
  */
 export function christmasBudgetFromCaps(caps: FxCaps): ReturnType<typeof halloweenBudgetFromCaps> {
@@ -804,13 +852,25 @@ export function christmasBudgetFromCaps(caps: FxCaps): ReturnType<typeof hallowe
   if (!base.canvas || base.particles <= 0) {
     return { ...base, fog: true, cssOnly: true, boo: caps.motion };
   }
-  const boosted = Math.min(56, Math.max(18, Math.round(base.particles * 3)));
+  let touch = Boolean(getLiveProfile()?.touch);
+  if (!touch && typeof window !== "undefined") {
+    try {
+      touch = window.matchMedia("(pointer: coarse)").matches;
+    } catch {
+      /* ignore */
+    }
+  }
+  const mult = touch ? 1.25 : 3;
+  const maxP = touch ? 14 : 56;
+  const minP = touch ? 8 : 18;
+  const boosted = Math.min(maxP, Math.max(minP, Math.round(base.particles * mult)));
   return {
     ...base,
     particles: boosted,
     fog: true,
-    boo: true,
-    dprCap: Math.max(base.dprCap, 1.5),
+    /* fuochi Capodanno: solo desktop con budget decente */
+    boo: !touch && boosted >= 20,
+    dprCap: touch ? Math.min(base.dprCap, 1.25) : Math.max(base.dprCap, 1.5),
   };
 }
 

@@ -54,7 +54,7 @@ function pathKey(href: string) {
  *
  * localeSoftNav1: Next soft-nav verso `/it/faq/` (o `/en/…`) finisce in 404 perché l’export
  * statico ha solo `/faq/`. Il Link usa il path italiano; i18n rimette la lingua con replaceState.
- * Hard reload / nuova scheda usano l’URL con lingua (rewrite Vercel).
+ * Hard reload / nuova scheda usano l’URL con lingua (rewrite nginx).
  */
 const HARD_FALLBACK_MS = 12_000;
 /** Se entro questo tempo i dati della pagina nuova (index.txt) non sono nemmeno arrivati, inutile aspettare 12 s. */

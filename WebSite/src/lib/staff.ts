@@ -12,6 +12,8 @@ export type StaffAccess = {
   ok: true;
   canManage: boolean;
   isHighStaff: boolean;
+  /** Ladder staff (Helper→Founder): per nascondere badge candidature serve anche PM + Blogger. */
+  hasStaffTrack?: boolean;
   isPm: boolean;
   isBlogger?: boolean;
   isPmGestore: boolean;
@@ -128,6 +130,10 @@ export async function loadStaffAccess(token: string): Promise<Res<StaffAccess>> 
         ok: true,
         canManage,
         isHighStaff,
+        hasStaffTrack:
+          data.hasStaffTrack != null || perms.hasStaffTrack != null
+            ? Boolean(data.hasStaffTrack ?? perms.hasStaffTrack)
+            : /* fallback pre-deploy API */ Boolean((data.canCompiti ?? perms.canCompiti) || isHighStaff),
         isPm: Boolean(data.isPm ?? perms.isPm),
         isBlogger: Boolean(data.isBlogger ?? perms.isBlogger),
         isPmGestore: Boolean(data.isPmGestore ?? perms.isPmGestore),

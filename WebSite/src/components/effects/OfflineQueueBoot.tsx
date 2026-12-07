@@ -5,9 +5,11 @@ import { useAuth } from "@/lib/auth";
 import { loadVote } from "@/lib/vote";
 import { toggleLike } from "@/lib/reviews";
 import { react, saveTicketComposerDraft } from "@/lib/tickets";
+import { submitApplication, type RoleType } from "@/lib/applications";
 import { type OfflineAction, useOfflineQueueFlush } from "@/lib/offline-queue";
+import { showToast } from "@/components/ui";
 
-/** Ritenta la coda offline globale (sync voti, like recensioni, react ticket, draft). */
+/** Ritenta la coda offline globale (sync voti, like, react ticket, draft, candidature). */
 export function OfflineQueueBoot() {
   const { token, user, ready } = useAuth();
 
@@ -47,6 +49,20 @@ export function OfflineQueueBoot() {
         if (!ticketId) return true;
         saveTicketComposerDraft(ticketId, text);
         return true;
+      }
+      if (item.type === "candidature") {
+        if (!token) return false;
+        const type = String(item.payload.type || "") as RoleType;
+        const answers = item.payload.answers;
+        if (!type || !answers || typeof answers !== "object" || Array.isArray(answers)) return true;
+        const r = await submitApplication(token, type, answers as Record<string, string>);
+        if (r.ok) {
+          showToast(r.data.message || "Candidatura inviata.");
+          return true;
+        }
+        /* cooldown / già inviata: togli dalla coda; rete: ritenta */
+        if (r.status && r.status >= 400 && r.status < 500) return true;
+        return false;
       }
       return true;
     },

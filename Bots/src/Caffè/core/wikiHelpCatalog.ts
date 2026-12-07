@@ -5,7 +5,7 @@ const { DEFAULT_OBSOLETE_SLASH_NAMES } = require("../../shared/discord/purgeObso
 const { safeMessageReply } = require("../../shared/discord/replyRuntime") as typeof import("../../shared/discord/replyRuntime");
 const { getGuildMemberCached } = require("../../shared/discord/interactionEntityCache") as typeof import("../../shared/discord/interactionEntityCache");
 const { loadPermissions } = require("../Moderation/utils/commandPermissions") as typeof import("../Moderation/utils/commandPermissions");
-const { E } = require("../../shared/emojis/emojiCatalog") as typeof import("../../shared/emojis/emojiCatalog");
+const twinE = require("../../shared/emojis/twinSafeEmojis") as typeof import("../../shared/emojis/twinSafeEmojis");
 const HELP_EMBED_COLOR = "#6f4e37";
 const ERROR_EMBED_COLOR = "Red";
 const PRIVATE_FLAG = 1 << 6;
@@ -90,19 +90,19 @@ function buildMiniHelpNotFoundEmbed(query?) {
     .setColor(ERROR_EMBED_COLOR)
     .setTitle("Mini Help 🔍")
     .setDescription(
-      String(`${E.VC_Cross} Nessun comando trovato per \`${query}\`.`).slice(0, 4096),
+      String(`${twinE.cross} Nessun comando trovato per \`${query}\`.`).slice(0, 4096),
     );
 }
 
 function buildNoAvailableCommandsEmbed() {
   return new EmbedBuilder()
     .setColor(ERROR_EMBED_COLOR)
-    .setDescription(`${E.VC_Cross} Nessun comando disponibile.`);
+    .setDescription(`${twinE.cross} Nessun comando disponibile.`);
 }
 
 function normalizeDescription(
   text?,
-  fallback = `${E.VC_Cross} Nessuna descrizione disponibile.`,
+  fallback = `${twinE.cross} Nessuna descrizione disponibile.`,
 ) {
   const value = String(text || "").trim();
   return value.length ? value : fallback;
@@ -118,7 +118,7 @@ function getPrefixDescription(command?) {
       command?.description || command?.desc || command?.help || command?.usage || "",
       "",
     );
-    base = fromCommand || `${E.VC_Cross} Descrizione non disponibile.`;
+    base = fromCommand || `${twinE.cross} Descrizione non disponibile.`;
   }
   if (PREFIX_MUSIC_SESSION_OWNER_COMMANDS.has(commandName)) {
     return `${base}${PREFIX_MUSIC_SESSION_OWNER_NOTE}`;
@@ -144,7 +144,7 @@ function getPrefixSubcommandDescription(command?, subcommandName?) {
   }
   const parentDescription = String(command?.description || command?.desc || command?.help || "").trim();
   if (parentDescription) return withOwnerNote(parentDescription);
-  return `${E.VC_Cross} Descrizione non disponibile.`;
+  return `${twinE.cross} Descrizione non disponibile.`;
 }
 
 function getPrefixBase(command?, client?) {
@@ -459,7 +459,7 @@ function renderPageText(page?) {
       "",
       sections.join("\n\n"),
     ].join("\n")
-    : `${E.VC_Cross} Nessun comando disponibile in questa pagina.`;
+    : `${twinE.cross} Nessun comando disponibile in questa pagina.`;
   return raw;
 }
 
@@ -528,17 +528,17 @@ function buildNavigationRow(state?) {
   return new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`${base}:prev`)
-      .setEmoji(E.vegaleftarrow)
+      .setEmoji(twinE.left)
       .setStyle(ButtonStyle.Secondary)
       .setDisabled(state.currentIndex <= 0),
     new ButtonBuilder()
       .setCustomId(`${base}:next`)
-      .setEmoji(E.vegarightarrow)
+      .setEmoji(twinE.right)
       .setStyle(ButtonStyle.Secondary)
       .setDisabled(state.currentIndex >= state.total - 1),
     new ButtonBuilder()
       .setCustomId(`${base}:close`)
-      .setEmoji(E.VC_Cross)
+      .setEmoji(twinE.cross)
       .setStyle(ButtonStyle.Danger),
   );
 }
@@ -579,7 +579,7 @@ async function handleCoffeeHelpNavInteraction(interaction?) {
   if (String(interaction.user?.id) !== parsed.ownerId) {
     await interaction
       .reply({
-        content: `${E.vegax} Puoi usare i bottoni solo sul tuo help.`,
+        content: `${twinE.cross} Puoi usare i bottoni solo sul tuo help.`,
         flags: PRIVATE_FLAG,
       })
       .catch(() => null);
@@ -636,7 +636,7 @@ function buildHelpFallbackEmbed(page?) {
   return new EmbedBuilder()
     .setColor(HELP_EMBED_COLOR)
     .setTitle("Comandi Disponibili 🔍")
-    .setDescription((body || `${E.VC_Cross} Nessun comando.`).slice(0, 4096));
+    .setDescription((body || `${twinE.cross} Nessun comando.`).slice(0, 4096));
 }
 
 function normalizeInvokeLookup(value?) {
@@ -858,7 +858,7 @@ function buildPrefixDetailedHelpEmbed(query?, entries?, context: Record<string, 
   usageLines.push(`Ruoli: ${formatRoleMentions(permConfig.roles)}`);
   if (PREFIX_MUSIC_SESSION_OWNER_COMMANDS.has(commandName)) {
     usageLines.push(
-      "${E.VC_Attention} Solo chi ha avviato la riproduzione può usarlo.",
+      "${twinE.attention} Solo chi ha avviato la riproduzione può usarlo.",
     );
   }
 
@@ -881,7 +881,7 @@ function buildPrefixDetailedHelpEmbed(query?, entries?, context: Record<string, 
     for (const sub of allKnownSubs) {
       const invoke = `${prefixBase}${commandName} ${sub}`;
       const isVisible = visibleInvokeSet.has(normalizeInvokeLookup(invoke));
-      const lock = isVisible ? "" : ` ${E.VC_Cross} Non accessibile con i tuoi ruoli.`;
+      const lock = isVisible ? "" : ` ${twinE.cross} Non accessibile con i tuoi ruoli.`;
       const subRoleIds=Array.isArray(permConfig.subcommands?.[sub])?permConfig.subcommands[sub]:permConfig.roles;
       const subAliases = extractDirectAliasesForSubcommand(command, sub);
       const subAliasPart = subAliases.length ? ` (${subAliases.join(", ")})` : "";
@@ -1069,7 +1069,7 @@ function buildSubcommandFallbackEmbed(query?, visibleEntries?, context: Record<s
     if (subcommands.length) {
       const lines=subcommands.map((sub?) => {const invoke=`${prefixBase}${commandName} ${sub}`;
         const isVisible = visibleInvokeSet.has(normalizeInvokeLookup(invoke));
-        const lock = isVisible ? "" : ` ${E.VC_Cross} Non accessibile con i tuoi ruoli.`;
+        const lock = isVisible ? "" : ` ${twinE.cross} Non accessibile con i tuoi ruoli.`;
         const subAliases = extractDirectAliasesForSubcommand(prefixCommand, sub);
         const subAliasPart = subAliases.length ? `(${subAliases.join(", ")})` : "";
         return `-\`${invoke}\`${subAliasPart}-${normalizeDescription(getPrefixSubcommandDescription(prefixCommand,sub))}${lock}`;

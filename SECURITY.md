@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-Se trovi una vulnerabilità di sicurezza in questo repository, nel sito [viniliecaffe.it](https://www.viniliecaffe.it) o nei bot Discord **Vinili** / **Caffè**, segnalala in modo **privato**.
+Se trovi una vulnerabilità di sicurezza in questo repository, nel sito [viniliecaffe.it](https://www.viniliecaffe.it), nell’**app desktop** ufficiale (Microsoft Store) o nei bot Discord **Vinili** / **Caffè** / **Groove**, segnalala in modo **privato**.
 
 **Non aprire issue pubbliche** e non pubblicare dettagli, PoC o exploit su Discord, social o forum.
 
@@ -39,7 +39,7 @@ Non offriamo un bug bounty monetario strutturato; le segnalazioni serie e respon
 **Fuori scope** (salvo abuso grave):
 
 - DoS / flood senza vulnerabilità specifica
-- software di terze parti non modificato da noi (Discord, Vercel, Cloudflare, …) — segnalalo al vendor
+- software di terze parti non modificato da noi (Discord, Cloudflare, …) — segnalalo al vendor
 - social engineering verso utenti
 - problemi puramente cosmetici o di UX
 

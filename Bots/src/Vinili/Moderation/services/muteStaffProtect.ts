@@ -23,13 +23,45 @@ function getLatestUnmuteCaseAt(profileDoc?) {
   return latest;
 }
 
+function getLatestActiveMuteCaseAt(profileDoc?, now = Date.now()) {
+  const cases = Array.isArray(profileDoc?.moderation?.modCases) ? profileDoc.moderation.modCases : [];
+  let latest = 0;
+  for (const row of cases) {
+    if (String(row?.action || "").toUpperCase() !== "MUTE") continue;
+    if (row?.active === false) continue;
+    const exp = new Date(row?.expiresAt || 0).getTime();
+    if (!Number.isFinite(exp) || exp <= now) continue;
+    const ts = new Date(row?.createdAt || 0).getTime();
+    if (Number.isFinite(ts) && ts > latest) latest = ts;
+  }
+  return latest;
+}
+
 function isPostUnmuteReconciliationCurrent(profileDoc?, guildId?, userId?) {
+  /* Un nuovo mute (caso attivo o snapshot fresco) invalida il marker del unmute precedente. */
+  if (getLatestActiveMuteCaseAt(profileDoc) > 0) return false;
+  const snapAt = new Date(profileDoc?.profile?.muteRoleSnapshot?.at || 0).getTime();
+  const reconciledAt = new Date(profileDoc?.moderation?.postUnmuteRolesReconciledAt || 0).getTime();
+  if (Number.isFinite(snapAt) && snapAt > 0 && Number.isFinite(reconciledAt) && snapAt > reconciledAt) {
+    return false;
+  }
   const key = snapshotKey(guildId, userId);
   if (key && postUnmuteReconciledMemory.has(key)) return true;
   const unmuteAt = getLatestUnmuteCaseAt(profileDoc);
   if (!unmuteAt) return false;
-  const reconciledAt = new Date(profileDoc?.moderation?.postUnmuteRolesReconciledAt || 0).getTime();
   return Number.isFinite(reconciledAt) && reconciledAt > 0 && reconciledAt >= unmuteAt;
+}
+
+function clearPostUnmuteReconciliation(guildId?, userId?) {
+  const gid = String(guildId || "").trim();
+  const uid = String(userId || "").trim();
+  const key = snapshotKey(gid, uid);
+  if (key) postUnmuteReconciledMemory.delete(key);
+  if (!isValidGuildUserId(gid, uid) || !dbReady()) return Promise.resolve();
+  return ActivityUserProfile.updateOne(
+    { guildId: gid, userId: uid },
+    { $unset: { "moderation.postUnmuteRolesReconciledAt": 1 } },
+  ).maxTimeMS(5000).catch(() => null);
 }
 
 function profileResyncMadeChanges(profileResync?) {
@@ -222,4 +254,4 @@ async function hasPendingMuteMirrorSnapshot(guildId?, userId?) {
   return saved.length > 0;
 }
 
-export = { memorySnapshots, isPostUnmuteReconciliationCurrent, profileResyncMadeChanges, markPostUnmuteReconciliationComplete, markRecentUnmuteProfileRecovery, wasRecentUnmuteProfileRecoveryDone, markMuteMirrorStaffProtect, clearMuteMirrorStaffProtect, memberIsInMuteMirrorState, shouldSuppressStaffDepexForMuteMirror, snapshotKey, normalizeSnapshotRoleIds, dbReady, loadProfileMuteSnapshotRoleIds, loadSnapshot, memberLooksRoleWiped, isCommunicationTimeoutActive, hasPendingMuteMirrorSnapshot };
+export = { memorySnapshots, isPostUnmuteReconciliationCurrent, clearPostUnmuteReconciliation, profileResyncMadeChanges, markPostUnmuteReconciliationComplete, markRecentUnmuteProfileRecovery, wasRecentUnmuteProfileRecoveryDone, markMuteMirrorStaffProtect, clearMuteMirrorStaffProtect, memberIsInMuteMirrorState, shouldSuppressStaffDepexForMuteMirror, snapshotKey, normalizeSnapshotRoleIds, dbReady, loadProfileMuteSnapshotRoleIds, loadSnapshot, memberLooksRoleWiped, isCommunicationTimeoutActive, hasPendingMuteMirrorSnapshot };

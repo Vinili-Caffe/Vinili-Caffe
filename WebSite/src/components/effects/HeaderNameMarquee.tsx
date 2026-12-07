@@ -98,7 +98,7 @@ export function HeaderNameMarquee({
       {marquee ? (
         <motion.span
           className="inline-flex"
-          animate={{ x: [0, -distance] }}
+          animate={{ transform: ["translateX(0px)", `translateX(${-distance}px)`] }}
           transition={{ duration, ease: "linear", repeat: Infinity }}
         >
           <span className={cn("inline-block shrink-0 pr-6", lineOnSeg)}>{text}</span>

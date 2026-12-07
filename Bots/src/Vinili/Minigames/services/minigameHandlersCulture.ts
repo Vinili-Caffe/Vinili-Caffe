@@ -1,6 +1,7 @@
 /** Minigiochi: risposte ad anno, verso, emoji, film, proverbio, sinonimi e città. */
 const { normalizeCountryName } = require("./minigameImages") as typeof import("./minigameImages");
-const { buildYearHintEmbed } = require("./minigameEmbeds") as typeof import("./minigameEmbeds");
+const { buildHintEmbed } = require("./minigameEmbeds") as typeof import("./minigameEmbeds");
+const { parseStrictWholeNumberGuess } = require("./minigameText") as typeof import("./minigameText");
 const { reactMinigameWrongEmoji } = require("./minigameDiscord") as typeof import("./minigameDiscord");
 const { handleMinigameWin } = require("./minigameRound") as typeof import("./minigameRound");
 const { rejectMinigameShotgunListingGuess, isNearTextGuess, isLooseAliasGuessCorrect } = require("./minigameGuessMatchers") as typeof import("./minigameGuessMatchers");
@@ -9,8 +10,8 @@ const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import(".
 async function handleCultureMessage(message?, client?, cfg?, game?, content?, contentForGuess?) {
   if (game.type === "guessYear") {
     if (await rejectMinigameShotgunListingGuess(message, content, "multiline")) return false;
-    const guessNum = parseInt(content.replace(/\D/g, ""), 10);
-    if (!Number.isFinite(guessNum)) return false;
+    const guessNum = parseStrictWholeNumberGuess(content);
+    if (guessNum == null) return false;
     if (guessNum === game.year) {
       await handleMinigameWin(message, game, cfg);
       return true;
@@ -18,8 +19,9 @@ async function handleCultureMessage(message?, client?, cfg?, game?, content?, co
     const diff = Math.abs(guessNum - game.year);
     if (diff <= 2) await message.react(E.VC_Flame).catch(() => {});
     else await reactMinigameWrongEmoji(message, game);
+    /* stesso aiuto di indovina-il-numero (Più alto / Più basso) */
     await message
-      .reply({ embeds: [buildYearHintEmbed(guessNum < game.year)] })
+      .reply({ embeds: [buildHintEmbed(guessNum < game.year)] })
       .catch(() => {});
     return true;
   }

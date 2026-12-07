@@ -231,17 +231,19 @@ async function persistUserFullState(guildId?, userId?, options: Record<string, a
   const uid = String(userId || "").trim();
   if (!isValidGuildUserId(gid, uid)) return { ok: false, reason: "invalid_ids" };
 
-  /* roleShrinkRevalidate1: cache membro spesso incompleta (1 ruolo) → false shrink.
-     Preferisci fetch fresco; se ancora “shrink” rivaluta con force:true prima di skip. */
+  /* roleShrinkRevalidate1: options.member dal debounce è spesso stale (mute manuale /
+     strip mirror). Preferisci SEMPRE fetch fresco prima di decidere shrink/mute. */
   let member = options.member || null;
   const client = options.client || global.botClient || null;
   let guild = options.guild || member?.guild || null;
   if (!guild && client) {
     guild = await getClientGuildCached(client, gid).catch(() => null);
   }
-  if (!member && guild) {
-    member = await getGuildMemberCached(guild, uid, { preferFresh: true }).catch(() => null);
-    if (!member) member = await guild.members.fetch({ user: uid, force: true }).catch(() => null);
+  if (guild) {
+    const fresh =
+      (await getGuildMemberCached(guild, uid, { preferFresh: true }).catch(() => null)) ||
+      (await guild.members.fetch({ user: uid, force: true }).catch(() => null));
+    if (fresh && !fresh.user?.bot) member = fresh;
   }
   if (!member?.guild || member.user?.bot) {
     return { ok: false, reason: "no_member" };
@@ -254,6 +256,7 @@ async function persistUserFullState(guildId?, userId?, options: Record<string, a
     .catch(() => null);
 
   let state = await buildDiscordState(member, profileLean, options.reason || "persist");
+  const mutedRoleId = String(IDs.roles?.Muted || "").trim();
 
   // Non sovrascrivere un discordState ricco con lo strip mute (pochi ruoli).
   let skipRoleShrink = false;
@@ -268,6 +271,10 @@ async function persistUserFullState(guildId?, userId?, options: Record<string, a
       shrinkMute = true;
     }
   } catch (_) {}
+  if (!shrinkMute && mutedRoleId && member.roles?.cache?.has(mutedRoleId)) {
+    skipRoleShrink = true;
+    shrinkMute = true;
+  }
 
   if (!skipRoleShrink) {
     const existing = await ActivityUserProfile.findOne({ guildId: gid, userId: uid })
@@ -287,13 +294,33 @@ async function persistUserFullState(guildId?, userId?, options: Record<string, a
         state = await buildDiscordState(member, profileLean, options.reason || "persist");
         nextIds = Array.isArray(state.roleIds) ? state.roleIds.map(String).filter(Boolean) : [];
       }
+      /* Dopo refresh: ri-valuta mute (mute manuale / strip mirror). */
+      try {
+        const {
+          memberIsInMuteMirrorState,
+          hasPendingMuteMirrorSnapshot,
+          memberLooksRoleWiped,
+        } = require("../../Moderation/services/muteStaffProtect") as typeof import("../../Moderation/services/muteStaffProtect");
+        if (
+          memberIsInMuteMirrorState(member) ||
+          (mutedRoleId && nextIds.includes(mutedRoleId)) ||
+          memberLooksRoleWiped(member, mutedRoleId) ||
+          (await hasPendingMuteMirrorSnapshot(gid, uid).catch(() => false))
+        ) {
+          shrinkMute = true;
+        }
+      } catch (_) {
+        if (mutedRoleId && (member.roles?.cache?.has(mutedRoleId) || nextIds.includes(mutedRoleId))) {
+          shrinkMute = true;
+        }
+      }
       if (nextIds.length < shrinkThreshold) {
         skipRoleShrink = true;
         const reason = String(options.reason || "");
         const quiet =
           shrinkMute ||
           reason === "leave_backup" ||
-          /leave|remove|timeout|mute/i.test(reason);
+          /leave|remove|timeout|mute|strip/i.test(reason);
         const line = `${nextIds.length}<${existingIds.length}`;
         if (quiet) {
           global.logger?.info?.("[USER FULL STATE] keep discordState roles (strip/leave):", gid, uid, line);

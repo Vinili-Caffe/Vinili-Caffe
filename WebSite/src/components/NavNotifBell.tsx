@@ -320,7 +320,11 @@ export function NavNotifBell() {
           key={ring}
           className="inline-flex origin-[50%_12%]"
           initial={false}
-          animate={unread > 0 && !reduceMotion ? { rotate: [0, -22, 18, -12, 8, -4, 0] } : { rotate: 0 }}
+          animate={
+            unread > 0 && !reduceMotion
+              ? { transform: [0, -22, 18, -12, 8, -4, 0].map((d) => `rotate(${d}deg)`) }
+              : { transform: "rotate(0deg)" }
+          }
           transition={
             unread > 0 && !reduceMotion
               ? { duration: 0.9, ease: "easeInOut", repeat: Infinity, repeatDelay: 3.2 }

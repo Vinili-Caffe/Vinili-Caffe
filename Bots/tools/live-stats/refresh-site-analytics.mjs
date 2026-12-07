@@ -1,20 +1,16 @@
 // Copyright (c) 2024–2026 Vinili & Caffè. Tutti i diritti riservati.
 // Traffico vero del sito degli ultimi 15 giorni → site-analytics.json,
 // letto dal riquadro «Quanta gente ti vede» in /sponsor/ (via api.viniliecaffe.it).
-// 1) Vercel Web Analytics: conta tutti, senza cookie (pagine viste e visitatori, niente sessioni).
-// 2) Se Vercel non risponde: Google Analytics (solo chi accetta i cookie, ma con le sessioni).
+// Fonte: Google Analytics 4 (solo chi accetta i cookie, con sessioni).
 // Gira dal cron di refresh-live-stats-extra.sh ogni 5 minuti, ma chiede i dati al massimo
 // una volta l'ora. Niente dipendenze: API REST e firma del token Google con crypto di Node.
-// Se nessuno risponde il file vecchio resta com'è (mai numeri finti o a zero).
+// Se Google non risponde il file vecchio resta com'è (mai numeri finti o a zero).
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 
 const PROPERTY = String(process.env.GA4_PROPERTY_ID || "534917560").trim();
 const SA_FILE = String(process.env.GA4_SERVICE_ACCOUNT_JSON || "/opt/bot/secrets/ga4-service-account.json").trim();
-const VERCEL_TOKEN_FILE = String(process.env.VERCEL_ANALYTICS_TOKEN_FILE || "/opt/bot/secrets/vercel-analytics-token").trim();
-const VERCEL_PROJECT = String(process.env.VERCEL_PROJECT_ID || "prj_n5ARHRIHpB49fowqTCQqkyaNeYjk").trim();
-const VERCEL_TEAM = String(process.env.VERCEL_TEAM_ID || "team_r5Prlef0GPFvEx2L9aJ9AjZw").trim();
 const DAYS = 15;
 const MIN_AGE_MS = 55 * 60 * 1000;
 const OUT_NAME = "site-analytics.json";
@@ -28,7 +24,7 @@ function isFresh() {
   try {
     const j = JSON.parse(fs.readFileSync(path.join(DEST_DIRS[0], OUT_NAME), "utf8"));
     const age = Date.now() - Date.parse(j.updatedAt);
-    return (j.source === "vercel" || (j.source === "ga4" && !fs.existsSync(VERCEL_TOKEN_FILE))) && j.periodDays === DAYS && Number.isFinite(age) && age >= 0 && age < MIN_AGE_MS;
+    return j.source === "ga4" && j.periodDays === DAYS && Number.isFinite(age) && age >= 0 && age < MIN_AGE_MS;
   } catch {
     return false;
   }
@@ -78,31 +74,6 @@ async function runReport(token) {
   return v.map((m) => Number(m.value) || 0);
 }
 
-/** Pagine viste e visitatori unici del periodo, solo produzione. */
-async function fromVercel(since, until) {
-  const token = fs.readFileSync(VERCEL_TOKEN_FILE, "utf8").trim();
-  if (!token) throw new Error("token Vercel vuoto");
-  const q = new URLSearchParams({ projectId: VERCEL_PROJECT, teamId: VERCEL_TEAM, since: String(since.getTime()), until: String(until.getTime()) });
-  const r = await fetch(`https://api.vercel.com/v1/query/web-analytics/visits/count?${q}`, {
-    headers: { authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(30_000),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(`Vercel ${r.status}: ${j?.error?.code || ""} ${j?.error?.message || ""}`.trim());
-  const pageViews = Number(j?.data?.pageviews);
-  const visitors = Number(j?.data?.visitors);
-  if (!Number.isFinite(pageViews) || !Number.isFinite(visitors) || pageViews <= 0) throw new Error("Vercel: risposta senza numeri");
-  return { pageViews, visitors };
-}
-
-/** Mezzanotte (ora di Roma) di `daysAgo` giorni fa. */
-function romeMidnight(daysAgo) {
-  const day = isoDay(new Date(Date.now() - daysAgo * 86_400_000));
-  const guess = new Date(`${day}T00:00:00Z`);
-  const offsetMs = guess.getTime() - new Date(guess.toLocaleString("en-US", { timeZone: "Europe/Rome" }) + " UTC").getTime();
-  return new Date(guess.getTime() + offsetMs);
-}
-
 function isoDay(d) {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(d);
 }
@@ -130,24 +101,6 @@ async function main() {
     to: isoDay(now),
     updatedAt: now.toISOString(),
   };
-
-  if (fs.existsSync(VERCEL_TOKEN_FILE)) {
-    try {
-      const { pageViews, visitors } = await fromVercel(romeMidnight(DAYS - 1), now);
-      writeAll({
-        ...base,
-        source: "vercel",
-        pageViews,
-        users: visitors,
-        sessions: null,
-        pagesPerSession: Math.round((pageViews / Math.max(1, visitors)) * 100) / 100,
-      });
-      console.log(LOG, `OK Vercel pagine=${pageViews} visitatori=${visitors}`);
-      return;
-    } catch (err) {
-      console.error(LOG, "Vercel non risponde, provo Google:", err?.message || err);
-    }
-  }
 
   if (!fs.existsSync(SA_FILE)) {
     console.warn(LOG, "manca la chiave di Google Analytics:", SA_FILE);

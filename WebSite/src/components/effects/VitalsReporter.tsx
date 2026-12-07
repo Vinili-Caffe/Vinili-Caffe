@@ -5,7 +5,6 @@ import { useEffect } from "react";
 /**
  * Metriche reali dei visitatori (LCP, INP, CLS, FCP) con il "perché": quale elemento è arrivato tardi,
  * quale clic ha risposto lento e in che parte (attesa, codice, disegno), cosa si è spostato.
- * Vercel Speed Insights sul piano gratuito mostra solo il punteggio totale: questo dice cosa correggere.
  * Solo le misure non buone, una per metrica per pagina, nel registro del sito
  * (/webhooks/site-client-error, kind "vitals" → logs/site-client-errors.log). Niente dati personali.
  */

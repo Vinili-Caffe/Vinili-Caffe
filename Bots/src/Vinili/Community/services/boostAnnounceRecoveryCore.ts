@@ -159,27 +159,46 @@ async function recoverMissingBoostEmbedsForUser(guild?, userId?, opts: Record<st
   }
   if (boostAnnounceSendLocks.has(boostKey)) {
     await new Promise((resolve?) => setTimeout(resolve, 200)).catch(() => { });
-    if (boostAnnounceSendLocks.has(boostKey)) return { ok: true, sent: 0, reason: "send_in_progress" };
+    if (boostAnnounceSendLocks.has(boostKey)) {
+      /* boostRace1: non perdere il 2° boost se memberUpdate tiene il lock >200ms */
+      setTimeout(() => {
+        void recoverMissingBoostEmbedsForUser(guild, uid, { ...opts, force: false }).catch(() => null);
+      }, 800).unref?.();
+      return { ok: true, sent: 0, reason: "send_in_progress" };
+    }
   }
   boostAnnounceSendLocks.add(boostKey);
   try {
+    /* boostRace1: dopo il lock rileggi mem/DB — due recovery paralleli partivano entrambi con prior=0,
+       mandavano 2 embed da «1° boost» e lo slot restava a 1 (niente Double Booster). */
+    const freshMemSent = recentBoostEmbedsSentCount(boostKey);
+    const freshTrackedSlots = getAnnouncedBoostSlots(gid, uid);
     /* boostDedup3: re-count fresco prima di mandare (recovery/startup spesso partiva con count stale=0) */
     const confirmSince = Math.min(sinceMs, Date.now() - 45 * 60 * 1000);
     const confirmCount = await countRecentBotBoostAnnouncesForUser(boostAnnounceChannel, uid, {
       sinceMs: confirmSince,
       limit: 200,
     }).catch(() => 0);
-    if (confirmCount >= slotTarget) {
-      await syncAnnouncedBoostSlotsFromChannelCount(gid, uid, Math.max(announcedSlots, confirmCount));
+    const embedPriorSlots = Math.max(
+      priorSlots,
+      announcedSlots,
+      channelEmbedsInPeriod,
+      recentMemSent,
+      freshMemSent,
+      freshTrackedSlots,
+      confirmCount,
+    );
+    if (embedPriorSlots >= slotTarget) {
+      await syncAnnouncedBoostSlotsFromChannelCount(gid, uid, Math.max(announcedSlots, embedPriorSlots));
       markBoostAnnounceHandled(boostKey);
       return { ok: true, sent: 0, reason: "channel_confirm_enough" };
     }
-    extraMissing = Math.min(extraMissing, Math.max(0, slotTarget - confirmCount));
+    extraMissing = Math.min(extraMissing, Math.max(0, slotTarget - embedPriorSlots));
     if (extraMissing <= 0) {
       markBoostAnnounceHandled(boostKey);
       return { ok: true, sent: 0, reason: "channel_confirm_enough" };
     }
-    if (channelSinceStart >= nativeBoostEvents && forcedSlots <= 0 && priorSlots >= slotTarget) {
+    if (channelSinceStart >= nativeBoostEvents && forcedSlots <= 0 && embedPriorSlots >= slotTarget) {
       await markBoostAnnounceHandledIfSynced(guild, uid, boostAnnounceChannel, {
         sinceMs,
         nativeLookbackMs,
@@ -190,8 +209,6 @@ async function recoverMissingBoostEmbedsForUser(guild?, userId?, opts: Record<st
     await addPerkRoleIfPossible(member).catch(() => { });
     const maxSend = Math.max(0, Math.floor(Number(opts.maxSend || 0)));
     const toSend = maxSend > 0 ? Math.min(extraMissing, maxSend) : extraMissing;
-    /* boostDedup1: template 2° boost se prior (canale/mem/DB) dice già ≥1 */
-    const embedPriorSlots = Math.max(priorSlots, announcedSlots, channelEmbedsInPeriod, recentMemSent);
     /* boostAlign1: niente embed in anticipo sul messaggio di Discord. Con 2 boost comprati insieme
        il conteggio sale subito di 2, ma Discord scrive il 2° messaggio anche un minuto dopo:
        il 2° embed aspetta quel messaggio (o al massimo 3 minuti). Solo per i boost appena fatti. */

@@ -23,9 +23,11 @@ import {
   NAV_DIRECT,
   navGroupsForSeason,
   navLinkLocked,
+  navLinkOpenBadge,
   navMobileSectionsForSeason,
   page,
   type NavLink,
+  type NavOpenBadgeTracks,
 } from "@/lib/site";
 import { navLinkSeasonLive } from "@/lib/nav-season";
 import { NavActivityBadge, type NavActivityBadgeInfo } from "./NavActivityBadge";
@@ -265,6 +267,7 @@ function NavDrop({
   links,
   highStaff,
   eventoNavOpen,
+  openBadgeTracks,
   activityHas,
   activityBadge,
   activityVisited,
@@ -273,6 +276,7 @@ function NavDrop({
   links: NavLink[];
   highStaff: boolean;
   eventoNavOpen: boolean;
+  openBadgeTracks?: NavOpenBadgeTracks;
   activityHas: (href?: string | null) => boolean;
   activityBadge: (href?: string | null) => NavActivityBadgeInfo;
   activityVisited: (href?: string | null) => boolean;
@@ -294,6 +298,9 @@ function NavDrop({
       void seasonTick;
       return navLinkSeasonLive(l);
     });
+  const openBadgeGroup = links.some(
+    (l) => !linkLocked(l, highStaff, eventoNavOpen) && navLinkOpenBadge(l, openBadgeTracks),
+  );
   const newGroup = links.some(
     (l) => Boolean(l.isNew) && !linkLocked(l, highStaff, eventoNavOpen) && !activityVisited(l.href),
   );
@@ -362,7 +369,7 @@ function NavDrop({
         {links.some((l) => isPromoHref(l.href)) ? <PromoNavDot className="-ml-0.5 self-start mt-1" /> : null}
         {(() => {
           const tone = pickSeasonNavTone({
-            live: seasonLiveGroup || activityLiveGroup,
+            live: seasonLiveGroup || activityLiveGroup || openBadgeGroup,
             mid: newGroup || activityMidGroup,
             activity: activityGroup,
           });
@@ -384,8 +391,9 @@ function NavDrop({
                 const on = pathActive(pathname, l.href);
                 const locked = linkLocked(l, highStaff, eventoNavOpen);
                 const live = seasonReady && !locked && navLinkSeasonLive(l);
+                const openBadge = !locked && navLinkOpenBadge(l, openBadgeTracks);
                 const fresh = !locked && Boolean(l.isNew) && !activityVisited(l.href);
-                const activity = !locked && !live && !fresh && activityHas(l.href);
+                const activity = !locked && !live && !openBadge && !fresh && activityHas(l.href);
                 const ico = <NavIcon labelKey={l.labelKey} className="size-3.5 shrink-0 opacity-70" />;
                 return (
                   <li key={l.href}>
@@ -409,12 +417,14 @@ function NavDrop({
                         {t(l.labelKey)}
                         {live ? (
                           <SeasonLiveNavTag className="ml-auto" />
+                        ) : openBadge ? (
+                          <SeasonLiveNavTag className="ml-auto" label={t("nav.open")} tone="live" />
                         ) : fresh ? (
                           <SeasonLiveNavTag className="ml-auto" label={t("nav.new")} tone="mid" />
                         ) : activity ? (
                           <NavActivityBadge badge={activityBadge(l.href)} />
                         ) : null}
-                        {!live && isPromoHref(l.href) ? <PromoNavTag className="ml-auto" /> : null}
+                        {!live && !openBadge && isPromoHref(l.href) ? <PromoNavTag className="ml-auto" /> : null}
                       </SmartLink>
                     )}
                   </li>
@@ -821,6 +831,7 @@ export function Navbar() {
                       links={g.links}
                       highStaff={highStaff}
                       eventoNavOpen={eventoNavOpen}
+                      openBadgeTracks={staffAccess}
                       activityHas={navActivity.hasPath}
                       activityBadge={navActivity.badgeFor}
                       activityVisited={navActivity.hasVisited}
@@ -1011,10 +1022,11 @@ export function Navbar() {
                       const on = pathActive(pathname, l.href);
                       const locked = linkLocked(l, highStaff, eventoNavOpen);
                       const live = seasonReady && !locked && navLinkSeasonLive(l);
+                      const openBadge = !locked && navLinkOpenBadge(l, staffAccess);
                       const fresh = !locked && Boolean(l.isNew) && !navActivity.hasVisited(l.href);
                       const actBadge = !locked ? navActivity.badgeFor(l.href) : null;
                       const ico = <NavIcon labelKey={l.labelKey} className="size-3.5 shrink-0 opacity-75" />;
-                      const dotTone = live
+                      const dotTone = live || openBadge
                         ? "live"
                         : fresh
                           ? "mid"

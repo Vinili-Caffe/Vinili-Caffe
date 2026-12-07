@@ -1,7 +1,7 @@
 /**
  * Indirizzi tradotti delle pagine (/en/who-we-are/ → /chi-siamo/).
  *
- *   node scripts/locale-routes.mjs        aggiorna le regole in vercel.json
+ *   node scripts/locale-routes.mjs        aggiorna le regole in sito-nginx.json
  *
  * La stessa logica è in src/lib/locale-path.ts (lato browser) e la usa next.config.ts in sviluppo.
  * I nomi tradotti stanno in src/lib/i18n/slugs.json.
@@ -64,16 +64,14 @@ export function slugRewrites() {
   return rules;
 }
 
-/* eseguito direttamente: aggiorna vercel.json (le regole tradotte vanno prima di quelle generiche /:lang/…) */
+/* eseguito direttamente: aggiorna sito-nginx.json (le regole tradotte vanno prima di quelle generiche /:lang/…) */
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const file = path.join(SITE, "vercel.json");
+  const file = path.join(SITE, "sito-nginx.json");
   const v = JSON.parse(fs.readFileSync(file, "utf8"));
   const isSlugRule = (r) => new RegExp(`^/(${URL_LANGS.join("|")})/`).test(String(r.source));
   const rest = (v.rewrites || []).filter((r) => !isSlugRule(r));
   const rules = slugRewrites();
   v.rewrites = [...rules, ...rest];
-  const total = (v.rewrites?.length || 0) + (v.redirects?.length || 0) + (v.headers?.length || 0);
-  if (total > 2000) throw new Error(`Troppe regole per Vercel (${total})`);
   fs.writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
-  console.log(`vercel.json: ${rules.length} regole per gli indirizzi tradotti (${total} in tutto)`);
+  console.log(`sito-nginx.json: ${rules.length} regole per gli indirizzi tradotti`);
 }

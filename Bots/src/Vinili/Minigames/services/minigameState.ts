@@ -103,6 +103,10 @@ function clearMinigameRoundTimers(game?) {
     game.censorRevealTimeouts.forEach((t?) => clearTimeout(t));
     game.censorRevealTimeouts = [];
   }
+  if (game.flashTimeout) {
+    clearTimeout(game.flashTimeout);
+    game.flashTimeout = null;
+  }
 }
 
 function markMinigameRoundClosed(game?) {
@@ -118,15 +122,12 @@ async function beginMinigameWinClose(client?, cfg?, game = null) {
     const live = activeGames.get(channelId) || game;
     markMinigameRoundClosed(live);
     clearMinigameRoundTimers(live);
+    /* winRace1: NON cancellare lo state in DB qui. Prima si cancellava prima di react+premio:
+       un SIGINT a metà lasciava la react e zero ricompensa, e al riavvio non c’era più nulla da recuperare.
+       Il DB si pulisce dopo il premio (finally dei handler). Qui solo claim in memoria. */
     activeGames.delete(channelId);
-    let guildId = String(cfg?.guildId || "").trim();
-    if (!guildId) {
-      const channel = await getChannelCached(client, channelId);
-      guildId = String(channel?.guild?.id || "").trim();
-    }
-    if (guildId) {
-      await clearActiveGame(client, { ...cfg, guildId, channelId }).catch((err?) => warnMinigame(err));
-    }
+    void client;
+    void cfg;
     return true;
   } catch (err) {
     warnMinigame(err);

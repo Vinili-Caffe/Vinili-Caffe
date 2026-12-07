@@ -57,7 +57,7 @@ export function startNavProbe(from: string, to: string, pathKey: (h: string) => 
         longest = Math.max(longest, e.duration);
       }
     });
-    obs.observe({ type: "longtask", buffered: false });
+    if (PerformanceObserver.supportedEntryTypes?.includes("longtask")) obs.observe({ type: "longtask", buffered: false });
   } catch {
     obs = null;
   }

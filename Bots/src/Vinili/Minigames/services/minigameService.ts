@@ -421,22 +421,16 @@ async function maybeStartRandomGame(client?, force = false) {
         startedOk = true;
         return true;
       }
-      const requeueOpts = isSpecialType(gameType) ? { head: true } : undefined;
+      /* In coda, non in testa: altrimenti lo stesso speciale/fallito monopolizza ogni slot. */
       if (result && result.skipToNext) {
-        /* Non bruciare il tipo: speciali restano in testa per il prossimo tentativo/slot. */
-        logMinigameSpawn("retry: game skipped to next type (requeue)", { channelId: cfg.channelId, gameType, head: Boolean(requeueOpts?.head) });
-        global.logger?.warn?.("[MINIGAMES] skipToNext requeue", {
-          gameType,
-          channelId: cfg.channelId,
-          head: Boolean(requeueOpts?.head),
-        });
-        await requeueGameType(client, cfg, gameType, requeueOpts);
+        logMinigameSpawn("retry: game skipped to next type (requeue)", { channelId: cfg.channelId, gameType, head: false });
+        await requeueGameType(client, cfg, gameType);
         pendingGames.delete(cfg.channelId);
         pending = null;
         continue;
       }
       logMinigameDebug("retry: game failed, requeue type", { channelId: cfg.channelId, gameType });
-      await requeueGameType(client, cfg, gameType, requeueOpts);
+      await requeueGameType(client, cfg, gameType);
       pendingGames.delete(cfg.channelId);
       pending = null;
     }
@@ -445,19 +439,23 @@ async function maybeStartRandomGame(client?, force = false) {
     return false;
   } finally {
     startingChannels.delete(cfg.channelId);
-    clearRolePingSentThisStart(cfg.channelId);
     if (cfg?.channelId && !keepPending && !startedOk) {
       const pending = pendingGames.get(cfg.channelId);
       /* Slot tick può aver già consumato il tipo: se non siamo partiti, rimettilo in coda. */
       if (pending?.type) {
-        let head = false;
-        try {
-          const { isStarWarsSpecialDiscordType } = require("../../Minigames/utils/starWarsMinigameHooks");
-          head = Boolean(isStarWarsSpecialDiscordType(pending.type));
-        } catch (_) {}
-        await requeueGameType(client, cfg, pending.type, head ? { head: true } : undefined).catch(() => { });
+        await requeueGameType(client, cfg, pending.type).catch(() => { });
       }
       pendingGames.delete(cfg.channelId);
+      /* ping mandato ma nessun round partito (fail/SIGINT in attesa) → togli il messaggio orfano */
+      try {
+        const { deleteOrphanMinigameRolePing } = require("./minigameRolePing") as typeof import("./minigameRolePing");
+        const ch = await getChannelCached(client, cfg.channelId).catch(() => null);
+        if (ch) await deleteOrphanMinigameRolePing(ch).catch(() => null);
+      } catch (_) {
+        clearRolePingSentThisStart(cfg.channelId);
+      }
+    } else {
+      clearRolePingSentThisStart(cfg.channelId);
     }
   }
 }
@@ -620,6 +618,28 @@ async function bootstrapMinigameScheduler(client?) {
     global.logger?.error?.("[MINIGAMES] restoreActiveGames failed:", err?.message || err);
   }
 
+  /* winRace1: react di vittoria senza premio (SIGINT a metà) → completa al boot */
+  try {
+    const {
+      recoverOrphanedMinigameWinsAfterRestart,
+      repairMissingStarWarsEventRewardsAfterRestart,
+    } = require("./minigameRoundScoring") as typeof import("./minigameRoundScoring");
+    const ch = cfg?.channelId ? await getChannelCached(client, cfg.channelId) : null;
+    if (ch) {
+      const orphan = await recoverOrphanedMinigameWinsAfterRestart(client, cfg, ch).catch(() => null);
+      if (orphan?.recovered) {
+        global.logger?.warn?.("[MINIGAMES] premi orfani recuperati al boot:", orphan.recovered);
+      }
+      /* orphan generico durante SW: completa crediti/cassa evento sulle vittorie già annunciate */
+      const swFix = await repairMissingStarWarsEventRewardsAfterRestart(client, cfg, ch).catch(() => null);
+      if (swFix?.repaired) {
+        global.logger?.warn?.("[MINIGAMES] premi SW recuperati al boot:", swFix.repaired);
+      }
+    }
+  } catch (err) {
+    global.logger?.warn?.("[MINIGAMES] orphan win recover:", err?.message || err);
+  }
+
   /* vittorie di oggi ricostruite dalla chat (una volta al giorno): servono a pausa e tetto giornaliero */
   try {
     const { rebuildTodayMinigameWins } = require("./minigameWinLimits") as typeof import("./minigameWinLimits");
@@ -669,6 +689,14 @@ async function bootstrapMinigameScheduler(client?) {
       } catch (err) {
         global.logger?.error?.("[MINIGAMES] catch-up start failed:", err?.message || err);
       }
+    }
+    /* riavvio a metà attesa ping→embed: cancella il ping orfano se non c’è un round vivo */
+    if (!catchUpStarted && !activeGames.has(channelId)) {
+      try {
+        const { deleteOrphanMinigameRolePing } = require("./minigameRolePing") as typeof import("./minigameRolePing");
+        const ch = await getChannelCached(client, channelId).catch(() => null);
+        if (ch) await deleteOrphanMinigameRolePing(ch).catch(() => null);
+      } catch (_) {}
     }
   }
 

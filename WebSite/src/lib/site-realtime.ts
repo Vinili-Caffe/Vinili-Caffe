@@ -59,7 +59,7 @@ const TYPE_TO_TOPIC: Record<string, string> = {
 };
 
 function realtimeWsUrl() {
-  /* Sempre API_ORIGIN: il rewrite Vercel non proxya l’upgrade WebSocket. */
+  /* Sempre API_ORIGIN: il rewrite HTTP nginx non proxya l’upgrade WebSocket. */
   try {
     return `${API_ORIGIN.replace(/^http/, "ws")}/webhooks/site-realtime-ws`;
   } catch {

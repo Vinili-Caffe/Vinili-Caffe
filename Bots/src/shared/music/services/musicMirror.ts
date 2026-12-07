@@ -1,7 +1,7 @@
 /** Musica: ricerca di una versione riproducibile quando il brano non parte (YouTube, yt-dlp). */
 const { execFile } = require("child_process") as typeof import("child_process");
 const { promisify } = require("util") as typeof import("util");
-const { getMusicSearchMode, logMusic, normalizeLavalinkLoadType, tracksFromResolve, isPlainTextMusicQuery, isOpenSpotifyMusicUrlInput, filterOutSpotifyPodcastTracks, parsePlainMusicQueryHint, buildResolveAttempts, fetchSpotifyOembedMeta, buildStableRemirrorAttempts } = require("./musicSearch") as typeof import("./musicSearch");
+const { getMusicSearchMode, logMusic, normalizeLavalinkLoadType, tracksFromResolve, isPlainTextMusicQuery, isOpenSpotifyMusicUrlInput, isAppleMusicUrlInput, isMirrorOnlySourceName, filterOutSpotifyPodcastTracks, parsePlainMusicQueryHint, buildResolveAttempts, fetchSpotifyOembedMeta, buildStableRemirrorAttempts } = require("./musicSearch") as typeof import("./musicSearch");
 const { sourceRank, normalizeIsrcCode, scoreTrackMetaMatch, pickBestTrackMatch, cloneTrackWithRequester } = require("./musicMatch") as typeof import("./musicMatch");
 const { searchSpotifyTrackMetaForQuery } = require("./musicSpotifyLinks") as typeof import("./musicSpotifyLinks");
 
@@ -96,7 +96,7 @@ async function collectPlayableMirrorCandidates(node?, track?) {
     const enc = String(cand?.encoded || "").trim();
     if (!enc || seen.has(enc)) return;
     const candSrc = String(cand?.info?.sourceName || "").toLowerCase();
-    if (candSrc === "spotify") return;
+    if (isMirrorOnlySourceName(candSrc)) return;
     if (title && matchScore < MIRROR_MATCH_MIN) return;
     seen.add(enc);
     scored.push({
@@ -107,7 +107,7 @@ async function collectPlayableMirrorCandidates(node?, track?) {
     });
   }
 
-  if (src && src !== "spotify") {
+  if (src && !isMirrorOnlySourceName(src)) {
     pushCand(track, title ? scoreTrackMetaMatch(wanted, info) || 1 : 0, 0.05);
   }
 
@@ -200,7 +200,7 @@ async function remirrorToStableAudio(node?, track?) {
   const candidates = await collectPlayableMirrorCandidates(node, track);
   if (!candidates.length) {
     const src = String(track?.info?.sourceName || "").toLowerCase();
-        if (src === "spotify") return null;
+    if (isMirrorOnlySourceName(src)) return null;
     return track;
   }
   const pick = candidates[0];
@@ -290,12 +290,12 @@ async function playWithMirrorFallbacks(player?, session?, node?, track?) {
       const enc = String(cand?.encoded || "").trim();
       if (!enc) return false;
       const src = String(cand?.info?.sourceName || "").toLowerCase();
-      return src !== "spotify";
+      return !isMirrorOnlySourceName(src);
     });
     if (!list.length) {
       const src = String(track?.info?.sourceName || "").toLowerCase();
       /* anche senza sourceName (snapshot vecchio): prova l'encoded così com'è */
-      if (track?.encoded && src !== "spotify") list = [track];
+      if (track?.encoded && !isMirrorOnlySourceName(src)) list = [track];
     }
     const ytSeed =
       list.find((c?) => isYoutubeSourceName(c?.info?.sourceName)) ||
@@ -422,6 +422,17 @@ async function resolvePlayableTracks(node?, userQuery?, options: Record<string, 
         attempts = buildResolveAttempts(q);
       }
     }
+  } else if (isAppleMusicUrlInput(userQuery)) {
+    /* Apple Music: LavaSrc resolve diretto; se empty resta il remirror su tentativi yt. */
+    const probe = await node.rest.resolve(attempts[0]).catch(() => null);
+    lastResolved = probe;
+    if (!tracksFromResolve(probe).length && metaHint?.title) {
+      const q = [metaHint.title, metaHint.author].filter(Boolean).join(" ").trim();
+      if (q) {
+        logMusic("applemusic url fallback meta", q.slice(0, 80));
+        attempts = buildResolveAttempts(q);
+      }
+    }
   }
 
   const pooled = [];
@@ -445,8 +456,8 @@ async function resolvePlayableTracks(node?, userQuery?, options: Record<string, 
     }
     if (!remirrored.length) return null;
     const src = String(remirrored[0]?.info?.sourceName || "").toLowerCase();
-    if (preferNonSpotify && src === "spotify") return null;
-    if (src === "spotify") return null;
+    if (preferNonSpotify && isMirrorOnlySourceName(src)) return null;
+    if (isMirrorOnlySourceName(src)) return null;
     return { tracks: remirrored, resolved };
   }
 

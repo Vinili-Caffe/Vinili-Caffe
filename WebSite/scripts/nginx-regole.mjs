@@ -1,4 +1,4 @@
-// Sito sulla VPS (nginx) invece che su Vercel: trasforma le regole di vercel.json
+// Sito sulla VPS (nginx): trasforma le regole di sito-nginx.json
 // (indirizzi tradotti /en/who-we-are/, lingua nell'indirizzo, indirizzi vecchi) in regole nginx.
 // Le regole verso l'API (webhooks, json, status) stanno a mano in Deploy/nginx-sito.conf.
 //
@@ -6,9 +6,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const vercel = JSON.parse(readFileSync(fileURLToPath(new URL("../vercel.json", import.meta.url)), "utf8"));
+const cfg = JSON.parse(readFileSync(fileURLToPath(new URL("../sito-nginx.json", import.meta.url)), "utf8"));
 
-/** Sorgente Vercel (stile path-to-regexp) → regex nginx + numero di gruppi per nome. */
+/** Sorgente stile path-to-regexp → regex nginx + numero di gruppi per nome. */
 function regex(source) {
   const nomi = [];
   let re = "";
@@ -42,14 +42,14 @@ function destinazione(dest, nomi) {
   return dest.replace(/:([A-Za-z_]\w*)\*?/g, (_, n) => `$${nomi.indexOf(n) + 1}`);
 }
 
-/* --mappe: le intestazioni (sicurezza, cache) come in vercel.json, da mettere in /etc/nginx/conf.d */
+/* --mappe: le intestazioni (sicurezza, cache) da mettere in /etc/nginx/conf.d */
 if (process.argv.includes("--mappe")) {
   const val = (src, key) =>
-    vercel.headers.find((h) => h.source === src)?.headers.find((x) => x.key === key)?.value ?? "";
+    cfg.headers.find((h) => h.source === src)?.headers.find((x) => x.key === key)?.value ?? "";
   const tutte = "/((?!vetrina/embed(?:/|$)).*)";
   const esc = (s) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   const out = [
-    "# Generato da WebSite/scripts/nginx-regole.mjs --mappe da vercel.json: non modificare a mano.",
+    "# Generato da WebSite/scripts/nginx-regole.mjs --mappe da sito-nginx.json: non modificare a mano.",
     "map $uri $vc_sito_csp {",
     `    ~^/vetrina/embed(/|$) "${esc(val("/vetrina/embed", "Content-Security-Policy"))}";`,
     `    default "${esc(val(tutte, "Content-Security-Policy"))}";`,
@@ -60,7 +60,7 @@ if (process.argv.includes("--mappe")) {
     "}",
     "map $uri $vc_sito_cache {",
     `    ~^/(webhooks|status-kuma|js/i18n)/ "";`,
-    `    ~^/(sw\.js|manifest\.webmanifest)$ "no-cache";`,
+    `    ~^/(sw\\.js|manifest\\.webmanifest)$ "no-cache";`,
     `    ~^/_next/static/ "${val("/_next/static/(.*)", "Cache-Control")}";`,
     `    ~*\\.(png|jpg|jpeg|webp|gif|svg|ico|woff2|woff|mp4|webm|mp3)$ "${val("/:file(.*)\\.(png|jpg|jpeg|webp|gif|svg|ico|woff2|woff)", "Cache-Control")}";`,
     `    ~*\\.(js|css)$ "public, max-age=3600";`,
@@ -72,18 +72,28 @@ if (process.argv.includes("--mappe")) {
   process.exit(0);
 }
 
-const LINGUE =/^\/(it|en|es|fr|de|pt|ru|zh|ja|ko|ar|nl|pl|tr|hi|id|uk|vi|ro|sv)(\/|$)/;
+const LINGUE = /^\/(it|en|es|fr|de|pt|ru|zh|ja|ko|ar|nl|pl|tr|hi|id|uk|vi|ro|sv)(\/|$)/;
 const q = (s) => `"${s}"`;
 
-const righe = ["# Generato da WebSite/scripts/nginx-regole.mjs da vercel.json: non modificare a mano."];
+const righe = ["# Generato da WebSite/scripts/nginx-regole.mjs da sito-nginx.json: non modificare a mano."];
 const server = [];
 const lingua = [];
 
-for (const r of vercel.redirects ?? []) {
-  const { re } = regex(r.source);
-  server.push(`rewrite ${q(re)} ${q(r.destination)} ${r.permanent ? "permanent" : "redirect"};`);
+/* Placeholder Discord non sostituiti ({{FOO_URL}}) → 410: Google li toglie più in fretta del 404 */
+righe.push(
+  "",
+  "# junk template {{VAR}} (GSC 404)",
+  "location ~* /\\{\\{[A-Z0-9_]+\\}\\} {",
+  "    return 410;",
+  "}",
+);
+
+for (const r of cfg.redirects ?? []) {
+  const { re, nomi } = regex(r.source);
+  /* :id → $1 anche nei redirect (come nei rewrite), altrimenti nginx lascia ":id" letterale */
+  server.push(`rewrite ${q(re)} ${q(destinazione(r.destination, nomi))} ${r.permanent ? "permanent" : "redirect"};`);
 }
-for (const r of vercel.rewrites ?? []) {
+for (const r of cfg.rewrites ?? []) {
   if (/^https?:/.test(r.destination)) continue; /* API: a mano nel file del server */
   const { re, nomi } = regex(r.source);
   const riga = `rewrite ${q(re)} ${q(destinazione(r.destination, nomi))} last;`;

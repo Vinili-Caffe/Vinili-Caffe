@@ -24,6 +24,7 @@ const {
   scheduleMinigameRoundTimeout,
   scheduleGenericHint,
 } = require(__eventCoreVinili("Minigames/services/minigameRound"));
+const { armPromptFlashAfterStart } = require(__eventCoreVinili("Minigames/services/minigamePromptFlash"));
 
 function buildPlanetAnswers(planet?) {
   const names = [planet?.name, ...(Array.isArray(planet?.aliases) ? planet.aliases : [])]
@@ -162,6 +163,7 @@ async function startStarWarsGuessPlanetGame(client?, cfg?) {
   });
 
   markSent(channelId);
+  await armPromptFlashAfterStart(client, cfg, channel, channelId);
   return true;
 }
 

@@ -107,7 +107,6 @@ async function enforceDeleteCustomVoc(guild?, client?, userId?, channelId?, week
     customVocLastEvaluatedWeekEndMs: weekEndMs,
     customVocRecreationBlockedUntil: blockUntil,
   });
-  global.logger?.info?.(`[CUSTOM VOC WEEKLY] Deleted voc ${channelId} for user ${userId} after ${CUSTOM_VOC_MAX_FAILED_WEEKS} failed weeks`);
   return { deleted: true, blockUntil };
 }
 

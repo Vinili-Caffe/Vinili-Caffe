@@ -134,6 +134,16 @@ async function handleMinigameMessage(message?, client?) {
 
   if (game._roundClosed || game._claiming || isMinigameChannelClosing(chId)) return true;
 
+  /* flash/memory: risposte non contano finché acceptsAt è nel futuro.
+     Solo memory cancella i msg (sequenza segreta); sugli altri flash ignora senza cancellare la chat. */
+  if (Number(game.acceptsAt || 0) > Date.now()) {
+    if (String(game.type || "") === "memoryEmoji") {
+      const { deleteMinigameMessageQuietly } = require("./minigameCooldowns") as typeof import("./minigameCooldowns");
+      await deleteMinigameMessageQuietly(message);
+    }
+    return true;
+  }
+
   /* freni allo spam: dopo una risposta sbagliata qualche secondo di attesa; a impiccato e numero
      una risposta ogni 5 secondi a testa (anche per chi salta la modalità lenta di Discord) */
   {

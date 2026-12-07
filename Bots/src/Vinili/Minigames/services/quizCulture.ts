@@ -17,6 +17,7 @@ const { sendMinigameRolePing } = require("./minigameRolePing") as typeof import(
 const { sendMinigameMessage } = require("./minigameDiscord") as typeof import("./minigameDiscord");
 const { minigameDraftVars } = require("./minigameDraftSend") as typeof import("./minigameDraftSend");
 const { markSent, saveActiveGame, scheduleMinigameRoundTimeout, sendMinigameTimeoutAndClose, scheduleGenericHint } = require("./minigameRound") as typeof import("./minigameRound");
+const { armPromptFlashAfterStart } = require("./minigamePromptFlash") as typeof import("./minigamePromptFlash");
 const { translateToItalian, buildItalianGkApiUrls, parseItalianGkQuestionFromPayload } = require("./quizSources") as typeof import("./quizSources");
 const { fetchGuessYearApiCandidates, pickGuessYearFromApiPool } = require("./minigameYearSources") as typeof import("./minigameYearSources");
 
@@ -137,6 +138,7 @@ async function startItalianGkGame(client?, cfg?) {
 
   if (!saved) return false;
   markSent(channelId);
+  await armPromptFlashAfterStart(client, cfg, channel, channelId);
   return true;
 }
 
@@ -193,6 +195,7 @@ async function startMathExpressionGame(client?, cfg?) {
 
   if (!saved) return false;
   markSent(channelId);
+  await armPromptFlashAfterStart(client, cfg, channel, channelId);
   return true;
 }
 
@@ -373,6 +376,7 @@ async function startCompleteVerseGame(client?, cfg?) {
   });
   if (!saved) return false;
   markSent(channelId);
+  await armPromptFlashAfterStart(client, cfg, channel, channelId);
   return true;
 }
 
@@ -442,6 +446,7 @@ async function startGuessEmojiGame(client?, cfg?) {
   });
   if (!saved) return false;
   markSent(channelId);
+  await armPromptFlashAfterStart(client, cfg, channel, channelId);
   return true;
 }
 
@@ -535,6 +540,7 @@ async function startQuoteFilmGame(client?, cfg?) {
   });
   if (!saved) return false;
   markSent(channelId);
+  await armPromptFlashAfterStart(client, cfg, channel, channelId);
   return true;
 }
 
@@ -585,6 +591,7 @@ async function startCompleteProverbGame(client?, cfg?) {
   });
   if (!saved) return false;
   markSent(channelId);
+  await armPromptFlashAfterStart(client, cfg, channel, channelId);
   return true;
 }
 
@@ -637,6 +644,7 @@ async function startSynonymAntonymGame(client?, cfg?) {
   });
   if (!saved) return false;
   markSent(channelId);
+  await armPromptFlashAfterStart(client, cfg, channel, channelId);
   return true;
 }
 

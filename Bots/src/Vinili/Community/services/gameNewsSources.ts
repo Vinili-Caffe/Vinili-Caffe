@@ -250,12 +250,7 @@ async function fetchFromSource(source?) {
     if (source?.type === "google_news" && status === 429) {
       googleNewsCooldownUntil = Date.now() + GOOGLE_NEWS_429_COOLDOWN_MS;
       googleNewsNextAt = Math.max(googleNewsNextAt, googleNewsCooldownUntil);
-      /* un solo warn globale, non uno per ogni query (Minecraft, LoL, …) */
-      warnSourceFailThrottled(
-        { type: "google_news", query: "cooldown" },
-        `HTTP 429 — pausa ${Math.round(GOOGLE_NEWS_429_COOLDOWN_MS / 60000)}m su tutte le query`,
-        true,
-      );
+      /* 429 atteso: cooldown silenzioso, niente spam in log */
       return [];
     }
     /* 403/404/5xx tipici su feed terziari flaky: warn soft, no error spam */

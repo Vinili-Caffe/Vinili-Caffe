@@ -134,6 +134,13 @@ function startWeeklyStaffResocontoLoop(client?) {
     });
   }, 75_000).unref?.();
 
+  setTimeout(() => {
+    const { repairPendingBloggerResoconti } = require("./resocontoSegmentBlogger") as typeof import("./resocontoSegmentBlogger");
+    repairPendingBloggerResoconti(client).catch((err?) => {
+      global.logger?.error?.("[WEEKLY STAFF RESOCONTO] Blogger repair failed:", err);
+    });
+  }, 90_000).unref?.();
+
   const { startResocontoReviewerRewardRecoveryLoop } = require("./resocontoReviewerRewardService") as typeof import("./resocontoReviewerRewardService");
   startResocontoReviewerRewardRecoveryLoop(client);
 

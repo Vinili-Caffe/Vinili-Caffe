@@ -319,8 +319,20 @@ async function loadRotationState(client?, cfg?, guildIdOverride = null) {
   if (!channelId) return;
   const guildId = guildIdOverride ?? cfg?.guildId ?? (await getChannelCached(client, channelId))?.guild?.id ?? null;
   if (!guildId) return;
+  /* Mongo non pronto: non azzerare la coda in DB (prima catch→null sembrava “nessuna rotazione”). */
+  try {
+    const { isMongoReady } = require("../../../shared/db/mongoConnect") as typeof import("../../../shared/db/mongoConnect");
+    if (!isMongoReady()) return;
+  } catch (_) {
+    return;
+  }
   const dateKey = getRomeDateKey(new Date());
-  const doc = await minigameRotationFindOneLean({ guildId, channelId }).catch(() => null);
+  let doc = null;
+  try {
+    doc = await minigameRotationFindOneLean({ guildId, channelId });
+  } catch (_) {
+    return;
+  }
   if (doc?.lastSentAt) {
     const t = Number(doc.lastSentAt) || Number(new Date(doc.lastSentAt).getTime());
     if (Number.isFinite(t) && t > 0) lastSentAtByChannel.set(channelId, t);
@@ -425,6 +437,57 @@ function partitionMissingForInject(missing?) {
   }
 }
 
+/**
+ * Missing in coda: speciali freschi in testa (sblocco 12:00), tipici freschi shuffle,
+ * tipi appena giocati / in cooldown in coda — mai in testa (altrimenti riparte lo stesso).
+ */
+function buildMissingInject(cfg?, channelId?, missing?, now = Date.now()) {
+  const list = Array.isArray(missing) ? missing : [];
+  if (!list.length) return { head: [] as string[], tail: [] as string[] };
+  const excludeLimit = lastPlayedLimitForPool(Math.max(list.length, 1));
+  const lastPlayedArr = channelId
+    ? (lastPlayedGameTypesByChannel.get(channelId) || []).slice(-excludeLimit)
+    : [];
+  const excludeSet = new Set(lastPlayedArr);
+  const atMap = channelId ? lastPlayedAtByChannelAndType.get(channelId) || new Map() : new Map();
+  const isHot = (type?) => {
+    if (!type) return false;
+    if (excludeSet.has(type)) return true;
+    const at = atMap.get(type);
+    return typeof at === "number" && now - at < getGameTypeCooldownMs(type, cfg);
+  };
+  const { specials, others } = partitionMissingForInject(list);
+  const specialFresh = specials.filter((t?) => !isHot(t));
+  const specialHot = specials.filter((t?) => isHot(t));
+  const othersFresh = others.filter((t?) => !isHot(t));
+  const othersHot = others.filter((t?) => isHot(t));
+  return {
+    head: [
+      ...expandGameTypesByRotationWeight(cfg, specialFresh),
+      ...shuffleArray(expandGameTypesByRotationWeight(cfg, othersFresh)),
+    ],
+    tail: [
+      ...expandGameTypesByRotationWeight(cfg, specialHot),
+      ...shuffleArray(expandGameTypesByRotationWeight(cfg, othersHot)),
+    ],
+  };
+}
+
+/** Preferisci il meno recente; con pool > 1 non riprendere l’ultimo tipo giocato. */
+function pickLeastRecentGameType(available?, cooldownUntilByType?, skipTypes?, lastExact?) {
+  const pool = (Array.isArray(available) ? available : []).filter(
+    (t?) => t && !skipTypes?.has(t),
+  );
+  if (!pool.length) return null;
+  const ranked = lastExact && pool.length > 1 ? pool.filter((t?) => t !== lastExact) : pool.slice();
+  ranked.sort((a?, b?) => {
+    const atA = Number(cooldownUntilByType?.get?.(a) || 0);
+    const atB = Number(cooldownUntilByType?.get?.(b) || 0);
+    return atA - atB;
+  });
+  return ranked[0] || pool[0] || null;
+}
+
 /** Inietta tipi sbloccati a metà giornata (es. podrace) senza consumare lo slot. */
 async function ensureAvailableTypesInQueue(client?, cfg?) {
   const available = getAvailableGameTypes(cfg);
@@ -448,16 +511,8 @@ async function ensureAvailableTypesInQueue(client?, cfg?) {
     setChannelRotationQueue(channelId, queue);
     return;
   }
-  const { specials, others } = partitionMissingForInject(missing);
-  /*
-   * Speciali Discord (podrace, …) in testa fissi; altri missing shuffle.
-   * Così uno sblocco 12:00 non resta sepolto dietro la coda del mattino.
-   */
-  const inject = [
-    ...expandGameTypesByRotationWeight(cfg, specials),
-    ...shuffleArray(expandGameTypesByRotationWeight(cfg, others)),
-  ];
-  queue = [...inject, ...queue];
+  const { head, tail } = buildMissingInject(cfg, channelId, missing);
+  queue = [...head, ...queue, ...tail];
   setChannelRotationQueue(channelId, queue);
   await saveRotationState(client, cfg, guildId);
 }
@@ -480,32 +535,22 @@ async function getNextGameType(client?, cfg?, opts?) {
     const inQueue = new Set(queue);
     const missing = available.filter((t?) => !inQueue.has(t));
     if (missing.length) {
-      /*
-       * Feature sbloccata a metà giornata (es. podrace 12:00): la coda del mattino
-       * non li conteneva e, finché non si svuotava, non entravano mai in rotazione.
-       * Speciali missing in testa (ordine calendario); resto missing shuffle.
-       */
-      const { specials, others } = partitionMissingForInject(missing);
-      const inject = [
-        ...expandGameTypesByRotationWeight(cfg, specials),
-        ...shuffleArray(expandGameTypesByRotationWeight(cfg, others)),
-      ];
-      queue = [...inject, ...queue];
+      const { head, tail } = buildMissingInject(cfg, channelId, missing);
+      queue = [...head, ...queue, ...tail];
     }
     setChannelRotationQueue(channelId, queue);
   }
   if (!dateOk || queue.length === 0) {
     rotationDateByChannel.set(channelId, todayKey);
-    const { specials, others } = partitionMissingForInject(available.slice());
-    queue = [
-      ...expandGameTypesByRotationWeight(cfg, specials),
-      ...shuffleArray(expandGameTypesByRotationWeight(cfg, others)),
-    ];
+    const { head, tail } = buildMissingInject(cfg, channelId, available.slice());
+    /* Coda nuova: freschi (shuffle) poi hot — niente ultimo tipo in testa. */
+    queue = [...head, ...tail];
     setChannelRotationQueue(channelId, queue);
   }
   const now = Date.now();
   const excludeLimit = lastPlayedLimitForPool(available.length);
   const lastPlayedArr = channelId ? (lastPlayedGameTypesByChannel.get(channelId) || []).slice(-excludeLimit) : [];
+  const lastExact = lastPlayedArr.length ? lastPlayedArr[lastPlayedArr.length - 1] : null;
   const excludeSet = new Set(lastPlayedArr);
   const cooldownUntilByType = channelId ? (lastPlayedAtByChannelAndType.get(channelId) || new Map()) : new Map();
   const isOnCooldown = (type?) => {
@@ -528,8 +573,11 @@ async function getNextGameType(client?, cfg?, opts?) {
       continue;
     }
     if (tried.has(cand)) {
-      /* ciclo completo sulla coda: nessun candidato libero → spezza anti-repeat */
-      next = cand;
+      /*
+       * Coda tutta bloccata (exclude/cooldown): NON forzare cand.
+       * Prima spezzava l’anti-repeat e ripeteva lo stesso tipo 4× di fila.
+       */
+      queue.push(cand);
       break;
     }
     tried.add(cand);
@@ -542,24 +590,26 @@ async function getNextGameType(client?, cfg?, opts?) {
   }
   setChannelRotationQueue(channelId, queue);
   if (!next) {
-    const others = available.filter(
+    const free = available.filter(
       (t?) => !excludeSet.has(t) && !isOnCooldown(t) && !skipTypes?.has(t),
     );
-    next = others.length ? others[randomBetween(0, others.length - 1)] : null;
-    if (!next) {
-      const fallback = available.filter((t?) => !skipTypes?.has(t));
-      next = fallback.length ? fallback[0] : available[0];
+    if (free.length) {
+      next = free[randomBetween(0, free.length - 1)];
+    } else {
+      next = pickLeastRecentGameType(available, cooldownUntilByType, skipTypes, lastExact);
     }
+  }
+  /* Cintura: con più di un tipo disponibile non ripartire subito con l’ultimo. */
+  if (next && lastExact && next === lastExact && available.length > 1) {
+    const alt = pickLeastRecentGameType(available, cooldownUntilByType, skipTypes, lastExact);
+    if (alt) next = alt;
   }
   /* NON rimettere `next` in coda: la rotazione si esaurisce e poi si ricostruisce */
   if (getChannelRotationQueue(channelId).length === 0) {
     rotationDateByChannel.set(channelId, todayKey);
     const rest = available.filter((t?) => t !== next);
-    const { specials, others } = partitionMissingForInject(rest);
-    setChannelRotationQueue(channelId, [
-      ...expandGameTypesByRotationWeight(cfg, specials),
-      ...shuffleArray(expandGameTypesByRotationWeight(cfg, others)),
-    ]);
+    const { head, tail } = buildMissingInject(cfg, channelId, rest);
+    setChannelRotationQueue(channelId, [...head, ...tail]);
   }
   await saveRotationState(client, cfg, guildId);
   return next;

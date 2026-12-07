@@ -2,8 +2,8 @@
 
 import type { LegalDoc } from "./legal";
 
-const UPDATED_ISO = "2026-11-20";
-const UPDATED_LABEL = "20 novembre 2026";
+const UPDATED_ISO = "2026-12-07";
+const UPDATED_LABEL = "7 dicembre 2026";
 
 export const LEGAL_PRIVACY: LegalDoc = {
   slug: "privacy",
@@ -20,11 +20,12 @@ export const LEGAL_PRIVACY: LegalDoc = {
         { type: "p", text: "La presente Informativa descrive le modalità con cui **Vinili & Caffè** tratta i dati personali nell’ambito di:" },
         { type: "ul", items: [
             "il sito web e la relativa dashboard;",
-            "i bot Discord (tra cui Vinili e i servizi collegati, ivi inclusi Caffè e Groove);",
+            "l’**app desktop** ufficiale «Vinili & Caffè» (distribuita anche tramite Microsoft Store e altri canali ufficiali), che apre il sito in una finestra dedicata e può aggiungere funzioni locali (notifiche del sistema, icona nella barra, scorciatoie, Rich Presence);",
+            "i bot Discord ufficiali **Vinili**, **Caffè** e **Groove** (e i servizi collegati);",
             "il **server Discord ufficiale** della community Vinili & Caffè;",
-            "i servizi di community resi anche su server Discord di terzi nei quali il bot è stato autorizzato, nei limiti delle funzioni ivi attivate."
+            "i servizi di community resi anche su server Discord di terzi nei quali uno o più bot sono stati autorizzati, nei limiti delle funzioni ivi attivate."
           ] },
-        { type: "p", text: "Il trattamento è effettuato nel rispetto del GDPR, del Codice Privacy italiano (d.lgs. 196/2003 e successive modifiche) e delle policy dei fornitori terzi utilizzati, in particolare Discord." },
+        { type: "p", text: "Il trattamento è effettuato nel rispetto del GDPR, del Codice Privacy italiano (d.lgs. 196/2003 e successive modifiche) e delle policy dei fornitori terzi utilizzati, in particolare Discord e, per la distribuzione dell’app, Microsoft Store ove applicabile." },
       ],
     },
     {
@@ -32,7 +33,7 @@ export const LEGAL_PRIVACY: LegalDoc = {
       title: "Titolare del trattamento",
       blocks: [
         { type: "p", text: "Il **titolare del trattamento** è **Lorenzo Antonio Corvaglia**, in qualità di gestore del progetto **Vinili & Caffè**. Per esercitare i diritti o formulare richieste in materia di protezione dei dati è possibile contattare il titolare tramite i canali ufficiali della community (server Discord ufficiale e/o ticket sul sito)." },
-        { type: "p", text: "**Server Discord di terzi.** Qualora il bot operi su un server non ufficiale, l’amministratore di tale server rimane responsabile delle scelte di configurazione e dei trattamenti tipici della community ospite. Vinili & Caffè tratta i soli dati necessari al funzionamento delle funzioni del bot effettivamente attivate su quel server." },
+        { type: "p", text: "**Server Discord di terzi.** Qualora un bot Vinili & Caffè operi su un server non ufficiale, l’amministratore di tale server rimane responsabile delle scelte di configurazione e dei trattamenti tipici della community ospite. Vinili & Caffè tratta i soli dati necessari al funzionamento delle funzioni del bot effettivamente attivate su quel server." },
       ],
     },
     {
@@ -67,9 +68,15 @@ export const LEGAL_PRIVACY: LegalDoc = {
           ] },
         { type: "label", text: "Dati trattati dai bot e dalla community Discord" },
         { type: "ul", items: [
-            "Messaggi, comandi, reazioni e metadati necessari a livelli/EXP, ticket Discord, moderazione, minigiochi, eventi, quote/repost/clip e classifiche.",
-            "Dati di partnership, preferenze vocali (TTS, clip, trascrizioni) e dati di voto provenienti da piattaforme esterne.",
-            "Metadati di integrazioni live (ad es. **Twitch**) qualora le relative funzioni siano attive."
+            "Messaggi, comandi, reazioni e metadati necessari a livelli/EXP, ticket Discord, moderazione, minigiochi, eventi, quote/repost/clip e classifiche (**Vinili**).",
+            "Dati di riproduzione musicale e di voce sintetica/TTS nelle stanze vocali (**Caffè** e **Groove**), preferenze vocali (clip, trascrizioni) e dati di voto provenienti da piattaforme esterne.",
+            "Dati di partnership e metadati di integrazioni live (ad es. **Twitch**) qualora le relative funzioni siano attive."
+          ] },
+        { type: "label", text: "App desktop (Microsoft Store e canali ufficiali)" },
+        { type: "ul", items: [
+            "L’app ripropone il sito ufficiale: valgono le stesse categorie di dati del sito (login Discord, cookie/storage, misurazione e marketing previo consenso).",
+            "Funzioni locali facoltative o tecniche: stato di notifiche del sistema operativo, preferenze dell’app (avvio, scorciatoie, mini lettore), eventuale Rich Presence su Discord basata sulla pagina o sul brano in ascolto (senza esporre aree private).",
+            "Aggiornamenti: se l’app proviene dal Microsoft Store, la distribuzione e gli aggiornamenti seguono le policy Microsoft; nelle altre build ufficiali possono essere verificati aggiornamenti dai server Vinili & Caffè."
           ] },
         { type: "label", text: "Trascrizioni vocali e strumenti automatici" },
         { type: "ul", items: [
@@ -93,16 +100,17 @@ export const LEGAL_PRIVACY: LegalDoc = {
       blocks: [
         { type: "p", text: "I dati personali sono trattati per le seguenti finalità:" },
         { type: "ul", items: [
-            "autenticazione e gestione dell’accesso al sito, alla dashboard e alle aree riservate autorizzate;",
-            "erogazione delle funzioni di community e dei bot (profilo, livelli, musica, TTS/voice, partnership, ticket, moderazione, eventi, voti, alert live);",
+            "autenticazione e gestione dell’accesso al sito, alla dashboard, all’app desktop e alle aree riservate autorizzate;",
+            "erogazione delle funzioni di community e dei bot Vinili, Caffè e Groove (profilo, livelli, musica, TTS/voice, partnership, ticket, moderazione, eventi, voti, alert live);",
+            "funzionamento dell’app desktop (finestra sul sito, notifiche di sistema, scorciatoie, Rich Presence e aggiornamenti tramite Store o canali ufficiali);",
             "gestione di suggerimenti, recensioni, feedback, candidature, confessionale, donazioni/crediti e richieste di supporto;",
             "pubblicazione e moderazione delle schede della **Vetrina**, gestione di voti, bump, recensioni e passaggi di proprietà, statistiche aggregate per il proprietario della scheda e premi nel server (messaggi e ruoli a tempo) inviati dal bot secondo le impostazioni del proprietario;",
-            "invio di notifiche in-app e, ove attivate, di notifiche push del browser;",
+            "invio di notifiche in-app e, ove attivate, di notifiche push del browser o del sistema operativo tramite l’app;",
             "misurazione dell’utilizzo del sito (Google Analytics, Microsoft Clarity) al fine di comprenderne traffico, stabilità e usabilità, previo consenso;",
             "monetizzazione del sito mediante annunci Google AdSense, previo consenso;",
-            "configurazione del bot su server Discord gestiti da amministratori autorizzati;",
+            "configurazione dei bot su server Discord gestiti da amministratori autorizzati;",
             "prevenzione di frodi, abusi, automazioni non autorizzate e comportamenti illeciti o dannosi;",
-            "tutela del sito, dei bot, dell’infrastruttura e della community;",
+            "tutela del sito, dell’app, dei bot, dell’infrastruttura e della community;",
             "adempimento di obblighi di legge e gestione di richieste di supporto, moderazione o esercizio dei diritti in materia di protezione dei dati;",
             "miglioramento di stabilità, sicurezza e qualità dei servizi."
           ] },
@@ -181,7 +189,7 @@ export const LEGAL_PRIVACY: LegalDoc = {
       title: "Diritti dell’interessato",
       blocks: [
         { type: "p", text: "Nei limiti previsti dal GDPR, l’interessato può esercitare i diritti di **accesso**, **rettifica**, **cancellazione**, **limitazione** del trattamento, **opposizione**, **portabilità** dei dati nonché, ove il trattamento si fondi sul consenso, **revoca del consenso**, senza pregiudicare la liceità del trattamento basato sul consenso prima della revoca." },
-        { type: "p", text: "Per i dati gestiti dal sito e dai bot è possibile esportare o richiedere la cancellazione dalla pagina [[I tuoi dati|/dati/]] (accesso con Discord), ovvero contattare il titolare tramite i canali ufficiali della community." },
+        { type: "p", text: "Per i dati gestiti dal sito, dall’app desktop e dai bot è possibile esportare o richiedere la cancellazione dalla pagina [[I tuoi dati|/dati/]] (accesso con Discord), ovvero contattare il titolare tramite i canali ufficiali della community." },
         { type: "p", text: "Resta fermo il diritto di proporre reclamo all’**Autorità Garante per la protezione dei dati personali**." },
         { type: "cta", href: "/dati/", label: "Gestisci i tuoi dati" },
       ],
@@ -262,7 +270,7 @@ export const LEGAL_COOKIE: LegalDoc = {
       title: "Definizioni e ambito",
       blocks: [
         { type: "p", text: "I cookie sono piccoli file di testo memorizzati sul dispositivo dell’utente durante la navigazione. Tecnologie analoghe, quali *localStorage* e *sessionStorage*, possono essere impiegate per autenticazione, preferenze e sicurezza." },
-        { type: "p", text: "La presente Cookie Policy si applica al **sito web** Vinili & Caffè e alle pagine collegate. Il server Discord ufficiale e i bot sono regolati dai Termini di Servizio, dall’Informativa sulla privacy e dalle regole della community; Discord applica inoltre le proprie policy sulla piattaforma." },
+        { type: "p", text: "La presente Cookie Policy si applica al **sito web** Vinili & Caffè, alle pagine collegate e all’**app desktop** ufficiale (Microsoft Store e altri canali ufficiali), che utilizza lo stesso sito e quindi le medesime tecnologie di memorizzazione del browser incorporato. Il server Discord ufficiale e i bot **Vinili**, **Caffè** e **Groove** sono regolati dai Termini di Servizio, dall’Informativa sulla privacy e dalle regole della community; Discord e, ove applicabile, Microsoft Store applicano inoltre le proprie policy." },
       ],
     },
     {
@@ -270,8 +278,8 @@ export const LEGAL_COOKIE: LegalDoc = {
       title: "Tipologie di cookie e storage impiegati",
       blocks: [
         { type: "h3", text: "Cookie e storage tecnici (necessari)" },
-        { type: "p", text: "Sono utilizzati cookie e memorizzazioni locali strettamente necessari al funzionamento del sito. In loro assenza l’autenticazione e le aree riservate potrebbero non essere disponibili." },
-        { type: "p", text: "**Sessione OAuth Discord:** token e scadenza in *localStorage* (fino a 180 giorni, ovvero fino a logout o scadenza del token).\n\n**Ambito e cache del profilo:** memorizzazione dei permessi di autenticazione e di dati minimi di profilo, al fine di ridurre le chiamate a Discord.\n\n**Preferenza di lingua:** memorizzazione della lingua selezionata.\n\n**Preferenza del banner cookie:** memorizzazione della scelta espressa sull’avviso (fino a 180 giorni).\n\n**Notifiche push (facoltative):** ove attivate: chiavi locali di stato e service worker del browser.\n\n**Stato tecnico dell’interfaccia:** chiavi locali relative a notifiche in-app, accessi a eventi o anteprime.\n\n**Vetrina:** memorizzazione temporanea (*sessionStorage*, circa 2 minuti) della pagina della Vetrina da cui si apre una scheda, per conteggiare la fonte della visita nelle statistiche aggregate; promemoria di filtri e bozze del modulo di invio in *localStorage*.\n\n**Verifica anti-robot (Cloudflare Turnstile):** nella pagina di voto della Vetrina può essere caricato il controllo anti-robot di Cloudflare, che può impostare cookie tecnici propri, necessari a prevenire voti automatizzati.\n\n**Verifica dell’età:** autodichiarazione di età minima (almeno 13 anni) conservata sul server e associata all’account Discord; eventuale copia tecnica in *localStorage* ai soli fini operativi dell’interfaccia." },
+        { type: "p", text: "Sono utilizzati cookie e memorizzazioni locali strettamente necessari al funzionamento del sito e dell’app. In loro assenza l’autenticazione e le aree riservate potrebbero non essere disponibili." },
+        { type: "p", text: "**Sessione OAuth Discord:** token e scadenza in *localStorage* (fino a 180 giorni, ovvero fino a logout o scadenza del token).\n\n**Ambito e cache del profilo:** memorizzazione dei permessi di autenticazione e di dati minimi di profilo, al fine di ridurre le chiamate a Discord.\n\n**Preferenza di lingua:** memorizzazione della lingua selezionata.\n\n**Preferenza del banner cookie:** memorizzazione della scelta espressa sull’avviso (fino a 180 giorni).\n\n**Notifiche push (facoltative):** ove attivate: chiavi locali di stato e service worker del browser; nell’app desktop possono essere usate anche le notifiche del sistema operativo.\n\n**Stato tecnico dell’interfaccia:** chiavi locali relative a notifiche in-app, accessi a eventi o anteprime; nell’app, preferenze locali (avvio, scorciatoie, mini lettore).\n\n**Vetrina:** memorizzazione temporanea (*sessionStorage*, circa 2 minuti) della pagina della Vetrina da cui si apre una scheda, per conteggiare la fonte della visita nelle statistiche aggregate; promemoria di filtri e bozze del modulo di invio in *localStorage*.\n\n**Verifica anti-robot (Cloudflare Turnstile):** nella pagina di voto della Vetrina può essere caricato il controllo anti-robot di Cloudflare, che può impostare cookie tecnici propri, necessari a prevenire voti automatizzati.\n\n**Verifica dell’età:** autodichiarazione di età minima (almeno 13 anni) conservata sul server e associata all’account Discord; eventuale copia tecnica in *localStorage* ai soli fini operativi dell’interfaccia." },
         { type: "h3", text: "Misurazione e marketing (previo consenso)" },
         { type: "p", text: "Previo consenso espresso tramite il banner cookie sono utilizzati:" },
         { type: "ul", items: [
@@ -413,15 +421,15 @@ export const LEGAL_TERMS: LegalDoc = {
   updatedIso: UPDATED_ISO,
   updatedLabel: UPDATED_LABEL,
   updatedPrefix: "Ultimo aggiornamento:",
-  subtitle: "Condizioni generali di utilizzo del sito, dei bot e dei servizi di community Vinili & Caffè",
+  subtitle: "Condizioni generali di utilizzo del sito, dell’app, dei bot e dei servizi di community Vinili & Caffè",
   sections: [
     {
       id: "accettazione-dei-termini",
       title: "Accettazione",
       blocks: [
-        { type: "p", text: "L’utilizzo del sito web **Vinili & Caffè** («Sito»), dei bot Discord collegati («Bot») e dei server Discord associati ovvero ospiti nei quali i Bot sono presenti («Server») comporta l’integrale accettazione dei presenti Termini di Servizio. In mancanza di accettazione, l’utente è tenuto a non utilizzare Sito, Bot, Server, dashboard o funzioni collegate." },
-        { type: "p", text: "Su server Discord di terzi nei quali è installato il Bot restano altresì applicabili le regole di quel server: l’amministratore ospite è responsabile delle proprie scelte di configurazione." },
-        { type: "p", text: "L’uso continuato dei servizi dopo la pubblicazione di aggiornamenti costituisce accettazione delle modifiche, nei limiti consentiti dalla legge." },
+        { type: "p", text: "L’utilizzo del sito web **Vinili & Caffè** («Sito»), dell’**app desktop** ufficiale («App», inclusa la distribuzione tramite Microsoft Store), dei bot Discord ufficiali **Vinili**, **Caffè** e **Groove** («Bot») e dei server Discord associati ovvero ospiti nei quali i Bot sono presenti («Server») comporta l’integrale accettazione dei presenti Termini di Servizio. In mancanza di accettazione, l’utente è tenuto a non utilizzare Sito, App, Bot, Server, dashboard o funzioni collegate." },
+        { type: "p", text: "Su server Discord di terzi nei quali è installato un Bot restano altresì applicabili le regole di quel server: l’amministratore ospite è responsabile delle proprie scelte di configurazione." },
+        { type: "p", text: "L’uso continuato dei servizi dopo la pubblicazione di aggiornamenti costituisce accettazione delle modifiche, nei limiti consentiti dalla legge. Per l’App ottenuta dal Microsoft Store restano altresì applicabili i termini e le condizioni del Microsoft Store." },
       ],
     },
     {
@@ -431,14 +439,15 @@ export const LEGAL_TERMS: LegalDoc = {
         { type: "p", text: "Vinili & Caffè fornisce una community Discord e servizi collegati, tra cui:" },
         { type: "ul", items: [
             "server Discord dedicato a socializzazione, eventi, supporto e attività di community;",
-            "bot pubblici e multi-server (musica, TTS/voice, livelli, ticket, moderazione, partnership, utility), configurabili anche tramite dashboard web;",
+            "bot ufficiali **Vinili** (livelli, ticket, moderazione, partnership e utility), **Caffè** e **Groove** (musica e TTS/voice), anche multi-server e configurabili tramite dashboard web;",
+            "app desktop ufficiale «Vinili & Caffè» (Microsoft Store e altri canali ufficiali), che apre il Sito in una finestra dedicata con funzioni locali opzionali;",
             "pagine web per voto, profilo, ruoli, wiki, candidature, unban, notifiche, suggerimenti, recensioni, feedback, confessionale, donazioni/crediti e ticket di supporto;",
             "la **Vetrina**, elenco di server e bot Discord con schede, voti, bump (anche con il comando `/bump`), recensioni, statistiche per il proprietario e premi nel server;",
             "integrazioni live (ad es. Twitch) e relativi alert, ove attivi;",
             "aree riservate per staff e amministratori;",
-            "integrazioni con Discord, piattaforme di voto, provider di pagamento e ulteriori servizi tecnici necessari."
+            "integrazioni con Discord, Microsoft Store (per l’App), piattaforme di voto, provider di pagamento e ulteriori servizi tecnici necessari."
           ] },
-        { type: "p", text: "Il titolare si riserva di modificare, sospendere o cessare, in tutto o in parte, il servizio, il Sito, i Bot o i Server, anche senza preavviso, nei limiti di legge." },
+        { type: "p", text: "Il titolare si riserva di modificare, sospendere o cessare, in tutto o in parte, il servizio, il Sito, l’App, i Bot o i Server, anche senza preavviso, nei limiti di legge." },
       ],
     },
     {
@@ -467,7 +476,7 @@ export const LEGAL_TERMS: LegalDoc = {
             "impiegare bot, script, multiaccount o VPN abusive per alterare voti, partnership, livelli, statistiche o accessi;",
             "abusare della dashboard, delle API, dei webhook di voto, dei ticket sul sito o dei sistemi di configurazione;",
             "registrare o diffondere audio altrui senza idonea base giuridica, ovvero utilizzare TTS/voice per finalità illecite o moleste;",
-            "compromettere, o tentare di compromettere, la sicurezza di Sito, Bot, pannelli o Server;",
+            "compromettere, o tentare di compromettere, la sicurezza di Sito, App, Bot, pannelli o Server;",
             "effettuare spam, phishing, pubblicità non autorizzata o diffusione di dati personali di terzi;",
             "sfruttare vulnerabilità senza segnalarle allo staff, ovvero eludere ban, timeout o altre limitazioni."
           ] },
@@ -521,17 +530,18 @@ export const LEGAL_TERMS: LegalDoc = {
         { type: "p", text: "Restano di esclusiva titolarità di Vinili & Caffè o dei rispettivi aventi diritto, salvo diversa indicazione scritta:" },
         { type: "ul", items: [
             "**Sito:** design, grafica, testi, codice, loghi, wiki, dashboard e materiali correlati;",
-            "**Bot:** codice, configurazioni, branding, messaggi di sistema e documentazione operativa;",
+            "**App desktop:** codice, interfaccia, branding e materiali dell’app ufficiale «Vinili & Caffè» (inclusa la distribuzione Microsoft Store);",
+            "**Bot:** codice, configurazioni, branding, messaggi di sistema e documentazione operativa di Vinili, Caffè e Groove;",
             "**Server Discord ufficiale:** denominazione e marchio della community, icone, banner, emoji e sticker personalizzati, layout e materiali realizzati dallo staff."
           ] },
-        { type: "p", text: "È vietata la riproduzione, rivendita, distribuzione, ripubblicazione o qualsiasi altro riutilizzo non autorizzato. I contenuti degli utenti sono regolati dalla sezione «Contenuti degli utenti». Discord e i fornitori terzi restano titolari delle rispettive piattaforme." },
+        { type: "p", text: "È vietata la riproduzione, rivendita, distribuzione, ripubblicazione o qualsiasi altro riutilizzo non autorizzato. I contenuti degli utenti sono regolati dalla sezione «Contenuti degli utenti». Discord, Microsoft e gli altri fornitori terzi restano titolari delle rispettive piattaforme." },
       ],
     },
     {
       id: "contenuti-utente",
       title: "Contenuti degli utenti",
       blocks: [
-        { type: "p", text: "Pubblicando messaggi, media, recensioni, suggerimenti, feedback, ticket, candidature, confessioni o altri contenuti sul Server o sul Sito, l’utente:" },
+        { type: "p", text: "Pubblicando messaggi, media, recensioni, suggerimenti, feedback, ticket, candidature, confessioni o altri contenuti sul Server, sul Sito o tramite l’App, l’utente:" },
         { type: "ul", items: [
             "conserva la titolarità dei propri contenuti, nei limiti di legge e delle policy di Discord;",
             "concede a Vinili & Caffè una licenza non esclusiva, limitata a quanto necessario per il funzionamento del servizio, la moderazione, la pubblicazione tecnica e, ove attivo, l’impiego statistico (sistema Markov) di messaggi pubblici della community;",
@@ -573,16 +583,17 @@ export const LEGAL_TERMS: LegalDoc = {
             "condotte di altri utenti, contenuti di terzi o servizi esterni collegati;",
             "errori o imprecisioni di trascrizioni automatiche, messaggi Markov o altri strumenti automatici;",
             "danni indiretti, consequenziali o derivanti da uso improprio del servizio;",
-            "limitazioni, modifiche o indisponibilità imposte da Discord o da fornitori terzi."
+            "limitazioni, modifiche o indisponibilità imposte da Discord, Microsoft Store o da fornitori terzi."
           ] },
         { type: "p", text: "Il servizio è fornito «così come è» e «come disponibile», senza garanzie di disponibilità ininterrotta o di risultati specifici, fatti salvi i diritti inderogabili dell’utente." },
       ],
     },
     {
       id: "termini-di-servizio-discord",
-      title: "Rapporto con Discord",
+      title: "Rapporto con Discord e Microsoft Store",
       blocks: [
         { type: "p", text: "Il Server ufficiale è ospitato sulla piattaforma Discord. L’utilizzo comporta l’accettazione anche dei Termini di servizio e dell’Informativa privacy di Discord. Ove una funzione dipenda da Discord, prevalgono le relative regole e limitazioni tecniche. La durata della sessione di accesso al Sito dipende dal token OAuth rilasciato da Discord." },
+        { type: "p", text: "L’App ottenuta dal Microsoft Store è inoltre soggetta ai termini e alle policy Microsoft applicabili alla distribuzione, agli aggiornamenti e alle funzionalità della piattaforma Store." },
       ],
     },
     {
@@ -619,7 +630,8 @@ export const LEGAL_COPYRIGHT: LegalDoc = {
         { type: "p", text: "Sono oggetto di tutela, a titolo esemplificativo e non esaustivo:" },
         { type: "ul", items: [
             "il **Sito** web, la dashboard e i relativi materiali grafici e testuali;",
-            "i **Bot** Discord (Vinili, Caffè, Groove e servizi collegati), il codice e il branding;",
+            "l’**App desktop** ufficiale «Vinili & Caffè» (Microsoft Store e altri canali ufficiali), il codice e il branding;",
+            "i **Bot** Discord **Vinili**, **Caffè** e **Groove** (e servizi collegati), il codice e il branding;",
             "il **Server Discord ufficiale** (denominazione, marchio, icone, banner, emoji e sticker personalizzati, layout e materiali realizzati dallo staff)."
           ] },
         { type: "p", text: "È vietato l’uso, la riproduzione, la modifica, la ripubblicazione o la distribuzione di tali contenuti senza previa autorizzazione scritta dei titolari." },
@@ -630,7 +642,7 @@ export const LEGAL_COPYRIGHT: LegalDoc = {
       id: "segnalazioni-e-dmca",
       title: "Segnalazione di violazioni e rimozione",
       blocks: [
-        { type: "p", text: "Chi ritenga che un contenuto reso disponibile sul Sito o nei servizi Vinili & Caffè violi diritti d’autore o altri diritti di proprietà intellettuale può richiederne la rimozione secondo la procedura che segue." },
+        { type: "p", text: "Chi ritenga che un contenuto reso disponibile sul Sito, nell’App o nei servizi Vinili & Caffè violi diritti d’autore o altri diritti di proprietà intellettuale può richiederne la rimozione secondo la procedura che segue." },
         { type: "label", text: "Modalità di segnalazione" },
         { type: "ul", items: [
             "**1.** Aprire un **ticket** sul Sito (categoria Supporto) indicando come oggetto **«Segnalazione copyright»**, ovvero contattare lo staff tramite i canali ufficiali Discord.",
@@ -660,14 +672,14 @@ export const LEGAL_COPYRIGHT: LegalDoc = {
       blocks: [
         { type: "label", text: "Sintesi" },
         { type: "ul", items: [
-            "Non è concessa alcuna licenza a terzi su codice, Sito, Bot o asset ufficiali in assenza di autorizzazione scritta.",
+            "Non è concessa alcuna licenza a terzi su codice, Sito, App, Bot o asset ufficiali in assenza di autorizzazione scritta.",
             "È vietato copiare, modificare, distribuire, rieseguire in ambienti non autorizzati ovvero effettuare reverse engineering, fatti salvi i limiti inderogabili di legge.",
             "L’uso della community da parte degli utenti è regolato dai Termini di Servizio e non trasferisce diritti di proprietà su marchio, codice o asset.",
-            "Le librerie di terzi e la piattaforma Discord restano soggette alle rispettive licenze e policy.",
+            "Le librerie di terzi, Discord e Microsoft Store restano soggetti alle rispettive licenze e policy.",
             "Software e servizi sono forniti «così come sono», senza garanzie, nei limiti di legge."
           ] },
         { type: "p", text: "Testo integrale della licenza:" },
-        { type: "pre", text: "LICENZA PROPRIETARIA — VINILI & CAFFÈ\n=====================================\n\nCopyright (c) 2024–2026 Vinili & Caffè. Tutti i diritti riservati.\n\nIl presente avviso copre l'ecosistema Vinili & Caffè, incluso:\n\n  • repository, codice sorgente, script, configurazioni, asset e documentazione;\n  • sito web, dashboard e materiali correlati;\n  • bot Discord e relativi asset/branding;\n  • server Discord ufficiale della community (brand, icone, banner,\n    emoji/sticker personalizzati e materiali creati dallo staff).\n\nCONCESSIONE\n-----------\n\nNon viene concessa alcuna licenza, esplicita o implicita, a terzi per l'uso di\nquesto software, dei contenuti del sito/bot o degli asset del server ufficiale,\nsalvo autorizzazione scritta dei titolari.\n\nÈ espressamente vietato, senza previa autorizzazione scritta dei titolari:\n\n  • copiare, riprodurre o duplicare codice, file, brand o asset protetti;\n  • modificare, adattare, tradurre o creare opere derivate;\n  • distribuire, pubblicare, sublicenziare o mettere a disposizione di terzi;\n  • eseguire, installare o far girare il software in ambienti non autorizzati;\n  • decompilare, disassemblare o effettuare reverse engineering, salvo dove la legge applicabile lo imponga in modo inderogabile;\n  • rimuovere o alterare avvisi di copyright o di licenza;\n  • ripubblicare o rivendere emoji, sticker, banner, loghi o materiali del server ufficiale come propri.\n\nUSO AUTORIZZATO\n---------------\n\nL'uso del codice e degli asset protetti è consentito esclusivamente al\npersonale autorizzato di Vinili & Caffè, per finalità interne e operative\nconcordate dai titolari. L'uso della community (sito/bot/server) da parte\ndegli utenti è regolato dai Termini di Servizio e non trasferisce proprietà\nsu brand, codice o asset ufficiali.\n\nTERZE PARTI\n-----------\n\nComponenti di terze parti (librerie npm, script vendor, tool in deploy/tools)\ne la piattaforma Discord restano soggetti alle rispettive licenze/policy.\nIl presente documento non estende diritti su tali componenti.\n\nCONTENUTI UTENTE\n----------------\n\nI messaggi, media e altri contenuti pubblicati dagli utenti restano dei\nrispettivi autori, nei limiti di legge, delle policy Discord e dei Termini\ndi Servizio di Vinili & Caffè.\n\nGARANZIE E RESPONSABILITÀ\n-------------------------\n\nIl software e i servizi sono forniti \"così come sono\", senza garanzie di alcun\ntipo, nei limiti consentiti dalla legge applicabile. In nessun caso i titolari\nsaranno responsabili per danni derivanti dall'uso non autorizzato o da\nqualsiasi utilizzo del materiale coperto da questa licenza, fatti salvi i\ndiritti inderogabili dell'utente.\n\nCONTATTI\n--------\n\nPer richieste di autorizzazione: contattare i titolari di Vinili & Caffè\nattraverso i canali ufficiali della community (Discord e/o ticket sul sito)." },
+        { type: "pre", text: "LICENZA PROPRIETARIA — VINILI & CAFFÈ\n=====================================\n\nCopyright (c) 2024–2026 Vinili & Caffè. Tutti i diritti riservati.\n\nIl presente avviso copre l'ecosistema Vinili & Caffè, incluso:\n\n  • repository, codice sorgente, script, configurazioni, asset e documentazione;\n  • sito web, dashboard e materiali correlati;\n  • app desktop ufficiale «Vinili & Caffè» (Microsoft Store e altri canali ufficiali);\n  • bot Discord Vinili, Caffè e Groove e relativi asset/branding;\n  • server Discord ufficiale della community (brand, icone, banner,\n    emoji/sticker personalizzati e materiali creati dallo staff).\n\nCONCESSIONE\n-----------\n\nNon viene concessa alcuna licenza, esplicita o implicita, a terzi per l'uso di\nquesto software, dei contenuti del sito/app/bot o degli asset del server ufficiale,\nsalvo autorizzazione scritta dei titolari.\n\nÈ espressamente vietato, senza previa autorizzazione scritta dei titolari:\n\n  • copiare, riprodurre o duplicare codice, file, brand o asset protetti;\n  • modificare, adattare, tradurre o creare opere derivate;\n  • distribuire, pubblicare, sublicenziare o mettere a disposizione di terzi;\n  • eseguire, installare o far girare il software in ambienti non autorizzati;\n  • decompilare, disassemblare o effettuare reverse engineering, salvo dove la legge applicabile lo imponga in modo inderogabile;\n  • rimuovere o alterare avvisi di copyright o di licenza;\n  • ripubblicare o rivendere emoji, sticker, banner, loghi o materiali del server ufficiale come propri.\n\nUSO AUTORIZZATO\n---------------\n\nL'uso del codice e degli asset protetti è consentito esclusivamente al\npersonale autorizzato di Vinili & Caffè, per finalità interne e operative\nconcordate dai titolari. L'uso della community (sito/app/bot/server) da parte\ndegli utenti è regolato dai Termini di Servizio e non trasferisce proprietà\nsu brand, codice o asset ufficiali.\n\nTERZE PARTI\n-----------\n\nComponenti di terze parti (librerie npm, script vendor, tool in deploy/tools),\nla piattaforma Discord e Microsoft Store restano soggetti alle rispettive\nlicenze/policy. Il presente documento non estende diritti su tali componenti.\n\nCONTENUTI UTENTE\n----------------\n\nI messaggi, media e altri contenuti pubblicati dagli utenti restano dei\nrispettivi autori, nei limiti di legge, delle policy Discord e dei Termini\ndi Servizio di Vinili & Caffè.\n\nGARANZIE E RESPONSABILITÀ\n-------------------------\n\nIl software e i servizi sono forniti \"così come sono\", senza garanzie di alcun\ntipo, nei limiti consentiti dalla legge applicabile. In nessun caso i titolari\nsaranno responsabili per danni derivanti dall'uso non autorizzato o da\nqualsiasi utilizzo del materiale coperto da questa licenza, fatti salvi i\ndiritti inderogabili dell'utente.\n\nCONTATTI\n--------\n\nPer richieste di autorizzazione: contattare i titolari di Vinili & Caffè\nattraverso i canali ufficiali della community (Discord e/o ticket sul sito)." },
       ],
     },
   ],

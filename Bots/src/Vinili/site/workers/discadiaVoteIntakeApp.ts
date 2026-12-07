@@ -270,7 +270,6 @@ async function main() {
       const rawSnippet = rawText.replace(/\s+/g, " ").trim().slice(0, 240);
       /* Rispondi subito: se Mongo è lento Discadia chiude (HTTP 499) e il voto si perde. */
       res.status(200).send("Queued");
-      console.log(`[DISCADIA INTAKE] accepted user=${userId}`);
       void enqueueWithRetry(userId, rawSnippet, "intake").catch((err) =>
         console.error("[DISCADIA INTAKE] bg enqueue:", err?.message || err),
       );

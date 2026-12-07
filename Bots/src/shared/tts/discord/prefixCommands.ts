@@ -6,6 +6,7 @@ const { buildMusicBlocksTtsUserMessage } = require("../../discord/musicTtsVoiceG
 const { userAvatarUrlDynamic } = require("../../discord/guildDiscordIdentity") as typeof import("../../discord/guildDiscordIdentity");
 const { EPHEMERAL_TTL_SHORT_MS, scheduleMessageDeletion } = require("../../utils/ephemeralMessageTtl") as typeof import("../../utils/ephemeralMessageTtl");
 const { E } = require("../../emojis/emojiCatalog") as typeof import("../../emojis/emojiCatalog");
+const twinE = require("../../emojis/twinSafeEmojis") as typeof import("../../emojis/twinSafeEmojis");
 const {
   markMusicVoiceLeaveIntentional,
   getGuildMusicVoiceChannelId,
@@ -45,19 +46,19 @@ function profileOf(opts: Record<string, any> = {}) {
     executeLeavePartnership:
       typeof opts.executeLeavePartnership === "function" ? opts.executeLeavePartnership : null,
     cross(msg?) {
-      if (coffee) return `${E.VC_Cross} ${msg}`;
+      if (coffee) return `${twinE.cross} ${msg}`;
       return String(msg || "");
     },
     ok(msg?) {
-      if (coffee) return `${E.VC_Verified} ${msg}`;
+      if (coffee) return `${twinE.ok} ${msg}`;
       return `${E.vegacheckmark} ${msg}`;
     },
     bad(msg?) {
-      if (coffee) return `${E.VC_Cross} ${msg}`;
+      if (coffee) return `${twinE.cross} ${msg}`;
       return `${E.vegax} ${msg}`;
     },
     attention(msg?) {
-      if (coffee) return `${E.VC_Attention} ${msg}`;
+      if (coffee) return `${twinE.attention} ${msg}`;
       return String(msg || "");
     },
   };

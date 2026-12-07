@@ -9,7 +9,8 @@ import {
   isNewYearSeason,
 } from "@/lib/site-effects";
 import { christmasBudgetFromCaps } from "@/lib/device-fx";
-import { isPerfPaused } from "@/lib/perf-pause";
+import { isPerfPaused, usePerfPauseListener } from "@/lib/perf-pause";
+import { isGeckoEngine } from "@/lib/device-fx";
 import { useDeviceFx } from "./DeviceFxProvider";
 import { BefanaSky, ChristmasDecor, NewYearSky } from "./ChristmasDecor";
 import { cn } from "@/lib/cn";
@@ -113,18 +114,33 @@ function SeasonGreetingWatermark({ text, hidden, always }: { text: string; hidde
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const update = () => {
+    if (always) {
+      setVisible(true);
+      return;
+    }
+    let raf = 0;
+    let last = false;
+    const read = () => {
+      raf = 0;
       const threshold = Math.max(420, Math.round(window.innerHeight * 0.85));
-      setVisible(window.scrollY >= threshold);
+      const next = window.scrollY >= threshold;
+      if (next !== last) {
+        last = next;
+        setVisible(next);
+      }
     };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update, { passive: true });
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
     return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
     };
-  }, []);
+  }, [always]);
 
   return (
     <div className="absolute inset-x-0 bottom-10 flex justify-center sm:bottom-12">
@@ -243,7 +259,7 @@ export function ChristmasFx() {
     const maxParticles = budget.particles;
     const allowCheer = budget.boo;
     const dprCap = budget.dprCap;
-    const fireworksOn = newYear;
+    const fireworksOn = newYear && budget.boo;
     let w = 0;
     let h = 0;
     let dpr = 1;
@@ -286,7 +302,9 @@ export function ChristmasFx() {
       clearedWhilePaused = false;
       const dt = Math.min(32, now - last);
       last = now;
-      ctx.clearRect(0, 0, w, h);
+      /* sotto ~40 FPS: salta un frame di paint (fisica resta) per non saturare Chromium/Tauri */
+      const skipPaint = dt > 28;
+      if (!skipPaint) ctx.clearRect(0, 0, w, h);
 
       for (const p of particles) {
         p.phase += dt * 0.002;
@@ -295,6 +313,7 @@ export function ChristmasFx() {
         p.rot += p.vr * (dt / 16);
         if (p.y > h + 40 || p.x < -60 || p.x > w + 60) Object.assign(p, spawn(w, h, true));
 
+        if (skipPaint) continue;
         ctx.save();
         ctx.translate(p.x, p.y);
         if (p.kind === "flake" || p.kind === "snow" || p.kind === "ornament" || p.kind === "star") ctx.rotate(p.rot);
@@ -324,15 +343,19 @@ export function ChristmasFx() {
             sparks.splice(i, 1);
             continue;
           }
+          if (skipPaint) continue;
           const a = Math.max(0, Math.min(1, s.life));
           ctx.beginPath();
           ctx.fillStyle = s.color;
           ctx.globalAlpha = a * 0.95;
-          ctx.shadowColor = s.color;
-          ctx.shadowBlur = 10;
+          /* shadowBlur su Gecko è carissimo: solo alone soft su Chromium. */
+          if (!geckoSoft) {
+            ctx.shadowColor = s.color;
+            ctx.shadowBlur = 10;
+          }
           ctx.arc(s.x, s.y, s.size * (0.6 + a * 0.6), 0, Math.PI * 2);
           ctx.fill();
-          ctx.shadowBlur = 0;
+          if (!geckoSoft) ctx.shadowBlur = 0;
           ctx.globalAlpha = 1;
         }
       }
@@ -360,17 +383,28 @@ export function ChristmasFx() {
       resume();
     };
 
+    const geckoSoft = isGeckoEngine();
     resize();
     seed();
     window.addEventListener("resize", resize);
     document.addEventListener("visibilitychange", onVis);
     raf = requestAnimationFrame(tick);
+    /* dopo il primo raf: sync immediato di usePerfPauseListener non parte un secondo loop */
+    const stopPauseListen = usePerfPauseListener((paused) => {
+      if (paused) {
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+        return;
+      }
+      resume();
+    });
 
     return () => {
       running = false;
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVis);
+      stopPauseListen();
     };
   }, [fxOn, budget.canvas, budget.particles, budget.boo, budget.dprCap, newYear]);
 

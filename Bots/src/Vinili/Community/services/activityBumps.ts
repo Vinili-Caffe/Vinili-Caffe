@@ -2,7 +2,7 @@
 const { isMongoReady } = require("../../../shared/db/mongoConnect") as typeof import("../../../shared/db/mongoConnect");
 const { ActivityGuildHourly, ACTIVITY_LEGACY_DAILY_DISABLED, ACTIVITY_LEGACY_HOURLY_DISABLED } = require("../schemas/communitySchemas") as typeof import("../schemas/communitySchemas");
 const { isValidGuildUserIdChannelId } = require("../../../shared/db/validateWriteIds") as typeof import("../../../shared/db/validateWriteIds");
-const { getDayKey, getHourKey } = require("./activityTime") as typeof import("./activityTime");
+const { getDayKey, getHourKey, splitSecondsByDayKeys } = require("./activityTime") as typeof import("./activityTime");
 const { profileActivityCollection } = require("./activityRows") as typeof import("./activityRows");
 
 function isMongoUnavailableError(err?) {
@@ -51,13 +51,13 @@ async function bumpGuildHourlyText(guildId?, userId?, channelId?, hourKey?, amou
   }
 }
 
-async function bumpDailyVoice(guildId?, userId?, channelId?, seconds = 0) {
+async function bumpDailyVoiceOnDate(guildId?, userId?, channelId?, dateKey?, seconds = 0) {
   if (ACTIVITY_LEGACY_DAILY_DISABLED) return;
   const inc = Math.max(0, Math.floor(Number(seconds || 0)));
+  const dk = String(dateKey || "");
   if (!inc || !isValidGuildUserIdChannelId(guildId, userId, channelId)) return;
-  const dateKey = getDayKey(new Date());
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
-    logActivityBumpError("bumpDailyVoice invalid dateKey", new Error(String(dateKey)));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) {
+    logActivityBumpError("bumpDailyVoice invalid dateKey", new Error(String(dk)));
     return;
   }
   const gid = String(guildId);
@@ -73,16 +73,31 @@ async function bumpDailyVoice(guildId?, userId?, channelId?, seconds = 0) {
       { guildId: gid, userId: uid },
       {
         $setOnInsert: { guildId: gid, userId: uid },
-        $set: { "profile.totals.lastEmbedDailyKey": dateKey },
+        $set: { "profile.totals.lastEmbedDailyKey": dk },
         $inc: {
-          [`profile.totals.daily.${dateKey}.voiceSeconds`]: inc,
-          [`profile.totals.daily.${dateKey}.voiceChannels.${cid}`]: inc,
+          [`profile.totals.daily.${dk}.voiceSeconds`]: inc,
+          [`profile.totals.daily.${dk}.voiceChannels.${cid}`]: inc,
         },
       },
       { upsert: true },
     );
   } catch (err) {
     logActivityBumpError("bumpDailyVoice", err);
+  }
+}
+
+/** `endedAt` = fine del bucket wall-clock; i secondi vengono spartiti sui giorni Rome. */
+async function bumpDailyVoice(guildId?, userId?, channelId?, seconds = 0, endedAt = null) {
+  if (ACTIVITY_LEGACY_DAILY_DISABLED) return;
+  const inc = Math.max(0, Math.floor(Number(seconds || 0)));
+  if (!inc || !isValidGuildUserIdChannelId(guildId, userId, channelId)) return;
+  const slices = splitSecondsByDayKeys(endedAt || new Date(), inc);
+  if (!slices.length) {
+    await bumpDailyVoiceOnDate(guildId, userId, channelId, getDayKey(new Date()), inc);
+    return;
+  }
+  for (const slice of slices) {
+    await bumpDailyVoiceOnDate(guildId, userId, channelId, slice.dateKey, slice.seconds);
   }
 }
 

@@ -312,6 +312,65 @@ async function grantStarWarsGlobalMinigameWinBonus(
   };
 }
 
+/** Grant reason → tipo speciale (isStarWarsSpecialDiscordType). */
+const SITE_SPECIAL_REASON_ALIASES = Object.freeze({
+  convoglio_escort: "convoglio",
+  deck_pg: "pg",
+  deck_relic: "reliquie",
+});
+
+function resolveSiteSpecialKind(raw?) {
+  const r = normalizeId(raw);
+  return SITE_SPECIAL_REASON_ALIASES[r] || r;
+}
+
+/**
+ * I speciali Discord aggiornano anche le stats minigiochi del sito (profilo / classifica),
+ * come i round classici. I quiz SW classici passano già da awardMinigameWinToUser → qui no doppio conteggio.
+ */
+async function awardSpecialDiscordWinToSiteMinigames(client?, opts: Record<string, any> = {}) {
+  const kind = resolveSiteSpecialKind(opts?.reason || opts?.type || opts?.kind);
+  const userId = normalizeId(opts?.userId);
+  if (!kind || !userId) return null;
+  let isSpecial = false;
+  try {
+    const { isStarWarsSpecialDiscordType } = require("../../Utils/Minigames/starWarsMinigameHooks") as typeof import("../../Utils/Minigames/starWarsMinigameHooks");
+    isSpecial = Boolean(isStarWarsSpecialDiscordType(kind));
+  } catch (_) {
+    return null;
+  }
+  if (!isSpecial) return null;
+
+  const guildId = normalizeId(opts?.guildId) || walletGuildId(client);
+  if (!guildId || !client?.guilds) return null;
+  const guild =
+    client.guilds.cache?.get(guildId) ||
+    (await client.guilds.fetch(guildId).catch(() => null));
+  if (!guild) return null;
+
+  const { awardMinigameWinToUser } = require(__eventCoreVinili("Minigames/services/minigameRewards")) as typeof import("../../../../../../src/Vinili/Minigames/services/minigameRewards");
+  const { getConfig } = require(__eventCoreVinili("Minigames/services/minigameConfig")) as typeof import("../../../../../../src/Vinili/Minigames/services/minigameConfig");
+  const cfg = getConfig(client) || {};
+  /* scova dà 1000 exp evento: sul sito resta 100 come gli altri speciali */
+  const rewardExp =
+    Math.max(0, safeInt(opts?.siteRewardExp, 0)) ||
+    Math.min(100, Math.max(0, safeInt(opts?.grant?.exp, 0))) ||
+    100;
+  return awardMinigameWinToUser({
+    client,
+    guild,
+    userId,
+    cfg,
+    game: {
+      type: kind,
+      startedAt: Number(opts?.startedAt) > 0 ? Number(opts.startedAt) : Date.now(),
+    },
+    rewardExp,
+    channelId: opts?.channelId || cfg?.channelId || null,
+    skipWinLimits: true,
+  });
+}
+
 /** Premi specifici del minigame + regola globale 5/10. */
 async function grantStarWarsMinigameWinReward(client?, opts: Record<string, any> = {}) {
   const out = await grantStarWarsReward(client, { ...opts, minigameCreditBuff: true });
@@ -319,7 +378,13 @@ async function grantStarWarsMinigameWinReward(client?, opts: Record<string, any>
     guildId: opts?.guildId,
     userId: opts?.userId,
   }).catch(() => null);
-  return { ...out, sideWin: side };
+  let siteAward = null;
+  try {
+    siteAward = await awardSpecialDiscordWinToSiteMinigames(client, opts);
+  } catch (err) {
+    global.logger?.warn?.("[SW MG] site minigame award failed:", (err as any)?.message || err);
+  }
+  return { ...out, sideWin: side, siteAward };
 }
 
 async function addStarWarsVoteReward(client, { guildId, userId }) {
@@ -353,5 +418,7 @@ export = {
   grantStarWarsCreditsVolumePei,
   grantStarWarsGlobalMinigameWinBonus,
   grantStarWarsMinigameWinReward,
+  awardSpecialDiscordWinToSiteMinigames,
+  resolveSiteSpecialKind,
   addStarWarsVoteReward,
 };

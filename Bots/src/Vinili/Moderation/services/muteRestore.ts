@@ -30,12 +30,6 @@ async function restoreRolesAfterCommunicationTimeoutEnd(member?, options: Record
     if (fallback.length > 0) {
       saved = fallback;
       await upsertSnapshot(guild.id, member.id, fallback).catch(() => null);
-      global.logger?.warn?.(
-        "[mutedMirrorRole] snapshot vuoto: fallback discordState/personality",
-        guild.id,
-        member.id,
-        fallback.length,
-      );
     }
   }
 
@@ -47,7 +41,9 @@ async function restoreRolesAfterCommunicationTimeoutEnd(member?, options: Record
   if (wasUnmuteFlow && !hasMuted) {
     if (!profileDoc) {
       profileDoc = await ActivityUserProfile.findOne({ guildId: guild.id, userId: member.id })
-        .select("moderation.modCases moderation.postUnmuteRolesReconciledAt")
+        .select(
+          "moderation.modCases moderation.postUnmuteRolesReconciledAt profile.muteRoleSnapshot.at",
+        )
         .lean()
         .catch(() => null);
     }
@@ -59,16 +55,18 @@ async function restoreRolesAfterCommunicationTimeoutEnd(member?, options: Record
         return { ok: true, restored: false, restoreOk: true, reason: "already_reconciled" };
       }
       if (!missingCoreMember && !wiped && saved.length > 0) {
-        markRecentUnmuteProfileRecovery(guild.id, member.id);
-        await clearSnapshot(guild.id, member.id);
-        return { ok: true, restored: false, restoreOk: true, reason: "already_reconciled" };
+        /* Snapshot più fresco del marker unmute = mute nuovo: non cancellare. */
+        const snapAt = new Date(profileDoc?.profile?.muteRoleSnapshot?.at || 0).getTime();
+        const reconciledAt = new Date(profileDoc?.moderation?.postUnmuteRolesReconciledAt || 0).getTime();
+        if (Number.isFinite(snapAt) && snapAt > 0 && (!Number.isFinite(reconciledAt) || snapAt > reconciledAt)) {
+          /* fall through → restore vero */
+        } else {
+          markRecentUnmuteProfileRecovery(guild.id, member.id);
+          await clearSnapshot(guild.id, member.id);
+          return { ok: true, restored: false, restoreOk: true, reason: "already_reconciled" };
+        }
       }
-      global.logger?.warn?.(
-        "[mutedMirrorRole] already_reconciled ma ruoli incompleti: riprovo restore",
-        guild.id,
-        member.id,
-        `wiped=${wiped} saved=${saved.length}`,
-      );
+      /* Retry silenzioso: ruoli ancora wipeati nonostante already_reconciled. */
     }
   }
 
@@ -76,24 +74,19 @@ async function restoreRolesAfterCommunicationTimeoutEnd(member?, options: Record
   let restored = false;
   let restoreOk = false;
 
-  if (allowed.length > 0) {
-    registerMuteMirrorRestoreRoleSuppress(guild.id, member.id, allowed);
-  }
+  const targetIdsPreview =
+    saved.length > 0 ? buildRestoreTargetRoleIds(member, me, allowed, ctx.mutedRoleId) : allowed;
+  registerMuteMirrorRestoreRoleSuppress(guild.id, member.id, targetIdsPreview, {
+    suppressAll: true,
+    ttlMs: 5 * 60 * 1000,
+  });
 
   try {
     if (saved.length > 0) {
-      const targetIds = buildRestoreTargetRoleIds(member, me, allowed, ctx.mutedRoleId);
+      const targetIds = targetIdsPreview;
       await setMemberRolesSafe(member, targetIds, reasonOut);
       restored = true;
       restoreOk = true;
-      if (allowed.length < saved.length) {
-        global.logger?.warn?.(
-          "[mutedMirrorRole] restore parziale:",
-          guild.id,
-          member.id,
-          `${allowed.length}/${saved.length} ruoli`,
-        );
-      }
     } else if (hasMuted) {
       await member.roles.remove(ctx.mutedRoleId, reasonOut);
       restored = true;
@@ -142,8 +135,6 @@ async function restoreRolesAfterCommunicationTimeoutEnd(member?, options: Record
 
   if (restoreOk) {
     await clearSnapshot(guild.id, member.id);
-  } else if (saved.length > 0) {
-    global.logger?.warn?.("[mutedMirrorRole] snapshot kept for retry:", guild.id, member.id, saved.length);
   }
 
     const muteWorkDone = Boolean(restored || restoreOk);
@@ -153,6 +144,10 @@ async function restoreRolesAfterCommunicationTimeoutEnd(member?, options: Record
     options.runProfileResync !== false &&
     (muteWorkDone || saved.length > 0 || hasMuted || wasUnmuteFlow);
   if (shouldProfileResync) {
+    registerMuteMirrorRestoreRoleSuppress(guild.id, member.id, [], {
+      suppressAll: true,
+      ttlMs: 5 * 60 * 1000,
+    });
     const freshMember = (await getGuildMemberCached(guild, member.id, { preferFresh: true }).catch(() => null)) || member;
     profileResync = await resyncProfileDerivedRolesForMember(freshMember, options.client || guild.client, {
       reason: reasonOut,
@@ -161,7 +156,7 @@ async function restoreRolesAfterCommunicationTimeoutEnd(member?, options: Record
       global.logger?.warn?.("[mutedMirrorRole] profile resync failed:", guild.id, member.id, err?.message || err);
       return null;
     });
-            if (profileResync?.ok) {
+    if (profileResync?.ok) {
       try {
         const { getUserExpStats, syncLevelRolesForMember } = require("../../Level/services/expService") as typeof import("../../Level/services/expService");
         const stats = await getUserExpStats(guild.id, member.id).catch(() => null);
@@ -177,6 +172,17 @@ async function restoreRolesAfterCommunicationTimeoutEnd(member?, options: Record
       } catch (err) {
         global.logger?.warn?.("[mutedMirrorRole] level roles retry failed:", guild.id, member.id, err?.message || err);
       }
+      const extraIds = [
+        ...(profileResync.levelRoles || []),
+        ...(profileResync.customRole || []),
+        ...(profileResync.secondaryCustomRole || []),
+        ...(profileResync.personality || []),
+        ...(profileResync.minigame || []),
+      ];
+      registerMuteMirrorRestoreRoleSuppress(guild.id, member.id, extraIds, {
+        suppressAll: true,
+        ttlMs: 5 * 60 * 1000,
+      });
     }
   }
 

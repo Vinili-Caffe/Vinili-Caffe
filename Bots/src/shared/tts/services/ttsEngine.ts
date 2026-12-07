@@ -195,6 +195,22 @@ async function destroyGuildVoiceConnection(guildId?, opts: Record<string, any> =
   if (settleMs > 0) await sleep(settleMs);
   return destroyed;
 }
+function releaseRadioDuckIfNeeded(state?) {
+  if (!state?._radioDuck) return;
+  const gid = String(state.guildId || "").trim();
+  state._radioDuck = false;
+  if (!gid) return;
+  try {
+    const { unduckAfterTts } = require("../../music/services/nativeAlwaysOnRadio") as typeof import("../../music/services/nativeAlwaysOnRadio");
+    unduckAfterTts(gid);
+  } catch (_) {}
+}
+
+function releaseLavalinkDuckIfNeeded(state?) {
+  if (!state?._lavalinkDuck) return;
+  state._lavalinkDuck = false;
+}
+
 async function ensureConnection(state?, voiceChannel?) {
   const musicBlock = resolveMusicBlocksTtsForGuild(voiceChannel.client, voiceChannel.guild.id);
   if (musicBlock.blocked) return null;
@@ -203,6 +219,55 @@ async function ensureConnection(state?, voiceChannel?) {
     return null;
   }
   const policy = getTtsVoiceJoinPolicy();
+  const guildId = voiceChannel.guild.id;
+
+  /* Radio nativa: duck/mix sul player radio — mai steal subscription (taglierebbe la radio). */
+  try {
+    const {
+      isNativeAlwaysOnRadioActive,
+      isNativeAlwaysOnRadioPresent,
+      getNativeAlwaysOnConnection,
+    } = require("../../music/services/nativeAlwaysOnRadio") as typeof import("../../music/services/nativeAlwaysOnRadio");
+    const nativeRadio =
+      isNativeAlwaysOnRadioActive(guildId) ||
+      isNativeAlwaysOnRadioPresent(guildId) ||
+      musicBlock.radioDuck;
+    if (nativeRadio) {
+      const radioConn = getNativeAlwaysOnConnection(guildId) || getVoiceConnection(guildId);
+      const radioCh = String(radioConn?.joinConfig?.channelId || "").trim();
+      if (radioConn && radioCh && radioCh === String(voiceChannel.id)) {
+        /*
+         * Non duckare qui: createTtsBuffer può richiedere 0.5–2s.
+         * Il duck parte in playTtsMixOnRadio appena l’audio è pronto (niente buco di radio).
+         */
+        state.connection = radioConn;
+        state.guildId = guildId;
+        state.channelId = voiceChannel.id;
+        state._radioDuck = true;
+        state._lavalinkDuck = false;
+        setLockedChannel(guildId, voiceChannel.id);
+        notifyBotPresenceVoiceActivity(voiceChannel.client);
+        return radioConn;
+      }
+    }
+  } catch (_) {}
+
+  /* +play Lavalink: spot interrupt/resume — non join nativo (ruba lo slot a Shoukaku). */
+  if (musicBlock.lavalinkDuck) {
+    const musicCh = String(musicBlock.channelId || "").trim();
+    if (musicCh && musicCh !== String(voiceChannel.id)) return null;
+    const player = voiceChannel.client?.shoukaku?.players?.get(guildId);
+    if (!player?.track && !voiceChannel.client?.shoukaku?.connections?.get(guildId)) return null;
+    state.connection = null;
+    state.guildId = guildId;
+    state.channelId = voiceChannel.id;
+    state._lavalinkDuck = true;
+    state._radioDuck = false;
+    setLockedChannel(guildId, voiceChannel.id);
+    notifyBotPresenceVoiceActivity(voiceChannel.client);
+    return { __lavalinkDuck: true, guildId, channelId: voiceChannel.id };
+  }
+
   if (state.connection?.joinConfig?.channelId === voiceChannel.id) {
     try {
       await entersState(state.connection, VoiceConnectionStatus.Ready, Math.min(policy.readyTimeoutMs, 8_000));
@@ -281,6 +346,8 @@ async function playNext(state?) {
   if (state.queue.length === 0) {
     state.playing = false;
     persistTtsQueueSnapshotNow();
+    releaseRadioDuckIfNeeded(state);
+    releaseLavalinkDuckIfNeeded(state);
     return;
   }
   const item = state.queue.shift();
@@ -290,25 +357,67 @@ async function playNext(state?) {
   );
   state.currentTtsFile = null;
   try {
+    /* Genera TTS in parallelo al join/duck: con radio evitiamo 1–2s di attesa in serie. */
+    const bufferPromise = createTtsBuffer(item.text, item.lang);
     const connection = await ensureConnection(state, item.voiceChannel);
     if (!connection) {
       state.playing = false;
+      releaseRadioDuckIfNeeded(state);
+      releaseLavalinkDuckIfNeeded(state);
       playNext(state);
       return;
     }
-    const buffer = await createTtsBuffer(item.text, item.lang);
+    const buffer = await bufferPromise;
     if (!buffer || buffer.length === 0) throw new Error("TTS buffer vuoto");
     fs.writeFileSync(tmpPath, buffer);
     state.currentTtsFile = tmpPath;
+
+    /* Con radio nativa: mix radio abbassata + TTS sullo stesso player (udibile sotto la voce). */
+    if (state._radioDuck) {
+      const { playTtsMixOnRadio } = require("../../music/services/nativeAlwaysOnRadio") as typeof import("../../music/services/nativeAlwaysOnRadio");
+      const mixed = await playTtsMixOnRadio(state.guildId, tmpPath);
+      safeUnlinkTtsFile(tmpPath);
+      state.currentTtsFile = null;
+      state.playing = false;
+      if (!mixed?.ok) {
+        logTtsPlayFailure(new Error(mixed?.reason || "radio_tts_mix_failed"));
+      }
+      if (!state.queue.length) releaseRadioDuckIfNeeded(state);
+      else playNext(state);
+      return;
+    }
+
+    /* Con +play Lavalink: spot TTS poi ripresa brano (un solo stream Discord). */
+    if (state._lavalinkDuck || connection?.__lavalinkDuck) {
+      const { playTtsOverLavalink } = require("../../music/services/playTtsOverLavalink") as typeof import("../../music/services/playTtsOverLavalink");
+      const spot = await playTtsOverLavalink(item.voiceChannel.client, state.guildId, tmpPath);
+      safeUnlinkTtsFile(tmpPath);
+      state.currentTtsFile = null;
+      state.playing = false;
+      if (!spot?.ok) {
+        logTtsPlayFailure(new Error(spot?.reason || "lavalink_tts_spot_failed"));
+      }
+      if (!state.queue.length) releaseLavalinkDuckIfNeeded(state);
+      else playNext(state);
+      return;
+    }
+
     const ffmpegArgs = ["-analyzeduration", "0", "-loglevel", "0", "-i", tmpPath, "-f", "s16le", "-ar", "48000", "-ac", "2",];
     const transcoder = new prism.FFmpeg(({ args: ffmpegArgs, shell: false, command: ffmpegStatic || "ffmpeg", } as any));
     const resource = createAudioResource(transcoder, { inputType: StreamType.Raw, inlineVolume: false, });
+    try {
+      connection.subscribe(state.player);
+    } catch (_) {}
     state.player.play(resource);
   } catch (err) {
     logTtsPlayFailure(err);
     safeUnlinkTtsFile(tmpPath);
     state.currentTtsFile = null;
     state.playing = false;
+    if (!state.queue.length) {
+      releaseRadioDuckIfNeeded(state);
+      releaseLavalinkDuckIfNeeded(state);
+    }
     playNext(state);
   }
 }
@@ -339,10 +448,15 @@ function cleanupAllTtsStateForGuild(guildId?) {
     } catch (err) {
       global.logger?.warn?.("[TTS] player stop:", err?.message || err);
     }
-    if (state.connection) {
+    const sharedRadio = Boolean(state._radioDuck);
+    const sharedLavalink = Boolean(state._lavalinkDuck);
+    releaseRadioDuckIfNeeded(state);
+    releaseLavalinkDuckIfNeeded(state);
+    /* Non destroy della connection radio nativa / sessione Lavalink condivisa. */
+    if (state.connection && !sharedRadio && !sharedLavalink) {
       destroyVoiceConnectionSafe(state.connection);
-      state.connection = null;
     }
+    state.connection = null;
     ttsStates.delete(channelId);
   }
   guildLocks.delete(gid);

@@ -168,6 +168,14 @@ async function waitForLavalinkTcpThenInitShoukaku(client?) {
   } catch (err) {
     client._shoukakuInitPending = false;
     global.logger?.error?.("[MUSIC] Inizializzazione Shoukaku fallita:", err?.message || err, err?.stack);
+    /* Anche senza Lavalink: watcher per radio nativa + automod in chill. */
+    try {
+      const { botHonorsMusicAlwaysOn } = require("../../music/musicBotHooks") as typeof import("../../music/musicBotHooks");
+      if (botHonorsMusicAlwaysOn()) {
+        const { startAlwaysOnWatcher } = require("./musicAlwaysOn") as typeof import("./musicAlwaysOn");
+        startAlwaysOnWatcher(client);
+      }
+    } catch (_) {}
   }
 }
 

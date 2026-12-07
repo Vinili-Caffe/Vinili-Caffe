@@ -22,6 +22,7 @@ import {
 } from "@/lib/boards";
 import { cn } from "@/lib/cn";
 import { page } from "@/lib/site";
+import { setClientIndexable } from "@/lib/clientSeo";
 import { useLiveRefresh } from "@/lib/use-live-refresh";
 import { showToast } from "@/components/ui";
 import { ListingCard, ListingCardSkeleton, Spotlight } from "./ListingCard";
@@ -186,6 +187,11 @@ function KindBrowse({ kind }: { kind: BoardKind }) {
   const spotlight = !filtered && f.sort === "score" ? items.slice(0, 3) : [];
   const grid = spotlight.length === 3 ? items.slice(3) : items;
   const closedGate = !publicOpen && !staff;
+  /* soft-404 GSC su /vetrina/server/ quando anteprima chiusa o elenco vuoto al crawl */
+  useEffect(() => {
+    if (closedGate || (!loading && !err && items.length === 0 && !filtered)) setClientIndexable(false);
+    else if (!loading) setClientIndexable(true);
+  }, [closedGate, loading, err, items.length, filtered]);
   const hero = HERO[kind] || HERO[""];
   const set = (patch: Partial<Filters>) => setF((prev) => ({ ...prev, ...patch }));
   const toggleCompare = (id: string) => {

@@ -63,6 +63,7 @@ import {
   type SocialKey,
 } from "@/lib/boards";
 import { page } from "@/lib/site";
+import { setClientCanonical, setClientIndexable } from "@/lib/clientSeo";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/cn";
 import { chooseDialog, promptDialog, showToast, turnstileGate } from "@/components/ui";
@@ -194,6 +195,18 @@ export function ListingPage() {
   const track = (event: TrackEvent) => {
     if (listing?.id && !isOwner) trackListing(listing.id, event, {}, token);
   };
+
+  /* GSC soft-404: scheda assente → noindex; trovata → canonical con slug */
+  useEffect(() => {
+    if (slug && !listing && !err) return;
+    if (!slug || err || !listing) {
+      setClientIndexable(false);
+      setClientCanonical("/vetrina/");
+      return;
+    }
+    setClientIndexable(true);
+    setClientCanonical(`/vetrina/scheda/?slug=${encodeURIComponent(listing.slug || listing.id)}`);
+  }, [slug, listing, err]);
 
   useEffect(() => {
     if (!listing?.name) return;

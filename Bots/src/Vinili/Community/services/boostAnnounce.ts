@@ -136,7 +136,7 @@ async function handleBoostUpdate(oldMember?, newMember?) {
     } catch (ePc) {}
   }
 
-  const { currentCount, countIncreased, guildBoostDecreased, boostDrop } = computeBoostDelta(
+  const { currentCount, countIncreased, boostDelta, guildBoostDecreased, boostDrop } = computeBoostDelta(
     oldMember,
     newMember,
     guildId,
@@ -210,7 +210,8 @@ async function handleBoostUpdate(oldMember?, newMember?) {
   }
   let expectedSlots;
   if (startedBoostingNow) {
-    expectedSlots = Math.min(2, Math.max(1, recentNativeSlots || 1));
+    /* boostRace1: +2 al conteggio guild (due boost insieme) → aspetta 2 embed, non solo 1 */
+    expectedSlots = Math.min(2, Math.max(1, recentNativeSlots || 1, Number(boostDelta || 0) || 1));
   } else {
     expectedSlots = Math.min(
       2,
@@ -220,14 +221,15 @@ async function handleBoostUpdate(oldMember?, newMember?) {
   expectedSlots = Math.max(1, expectedSlots);
   /* boostFalseDouble2: 2° boost reale = countIncreased (o nativi ≥2), non il race del 1° messaggio system */
   const secondBoostConfirmed = Boolean(
-    additionalBoostWhileActive && (countIncreased || recentNativeSlots >= 2),
+    (additionalBoostWhileActive && (countIncreased || recentNativeSlots >= 2)) ||
+      (startedBoostingNow && (Number(boostDelta || 0) >= 2 || recentNativeSlots >= 2)),
   );
   await announceBoostFromMemberUpdate(boostAnnounceChannel, newMember, guildId, boostKey, {
     expectedSlots,
     currentCount,
     premiumSinceTs: newBoostTs,
     nativeEventIncrement: !startedBoostingNow,
-    nativeEventSlots: Math.max(1, recentNativeSlots >= 2 ? 2 : 1),
+    nativeEventSlots: Math.max(1, recentNativeSlots >= 2 || Number(boostDelta || 0) >= 2 ? 2 : 1),
     secondBoostConfirmed,
     allowSecondRecovery: secondBoostConfirmed,
   });

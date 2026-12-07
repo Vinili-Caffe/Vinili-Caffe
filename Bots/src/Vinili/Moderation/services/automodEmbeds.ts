@@ -169,8 +169,8 @@ function formatAutomodViolationTechnical(info?, { publicSafe = false } = {}) {
   const raw = String(info || "").trim();
   if (!raw) return null;
   if (publicSafe) {
-    if (/racist list|word_blacklist|blacklist|custom_token|profane|vulgar/i.test(raw)) {
-      return "Corrispondenza in lista parole vietate.";
+    if (/racist list|word_blacklist|blacklist|custom_token|blocked_glyph|script_spam|profane|vulgar/i.test(raw)) {
+      return "Corrispondenza in lista parole/simboli vietati.";
     }
     const invite = raw.match(/discord\.gg\/(\S+)/i);
     if (invite) return `Invito rilevato: \`discord.gg/${truncateText(invite[1], 32)}\``;
@@ -178,10 +178,15 @@ function formatAutomodViolationTechnical(info?, { publicSafe = false } = {}) {
   }
   const racist = raw.match(/racist list\s*\(([^:]+):\s*.+\)/i);
   if (racist) {
+    const srcRaw = String(racist[1] || "").trim();
     const src =
-      String(racist[1] || "").trim() === "custom_token"
+      srcRaw === "custom_token" || srcRaw === "custom_obfuscated" || srcRaw === "custom_phrase"
         ? "lista personalizzata server"
-        : String(racist[1] || "").replace(/_/g, " ");
+        : srcRaw === "blocked_glyph"
+          ? "simbolo vietato"
+          : srcRaw === "script_spam"
+            ? "caratteri/script spam"
+            : srcRaw.replace(/_/g, " ");
     return `Blacklist (${src}) · termine non mostrato nel log`;
   }
   return truncateText(raw, 180);
@@ -270,7 +275,20 @@ async function registerAutoModCase(message?, action?, violations = [], context: 
     const durationMs = mappedAction === "MUTE" && Number(context?.timeoutMs) > 0 ? Number(context.timeoutMs) : null;
     const reason = buildAutoModCaseReason(action, violations, { timeoutMs: durationMs, content: message?.content || "", });
     const config = await getModConfig(guild.id);
-    const { doc, created } = await createModCase({ guildId: guild.id, action: mappedAction, userId, modId, reason, durationMs, context: { channelId: String(message?.channelId || message?.channel?.id || ""), messageId: String(message?.id || ""), }, dedupe: { enabled: true, byMessageId: true, windowMs: 90_000, matchReason: true, }, });
+    const { doc, created } = await createModCase({
+      guildId: guild.id,
+      action: mappedAction,
+      userId,
+      modId,
+      reason,
+      durationMs,
+      context: {
+        channelId: String(message?.channelId || message?.channel?.id || ""),
+        messageId: String(message?.id || ""),
+      },
+      dedupe: { enabled: true, byMessageId: true, windowMs: 90_000, matchReason: true },
+      allowBotModerator: true,
+    });
     if (created) {
       await logModCase({
         client: message.client,

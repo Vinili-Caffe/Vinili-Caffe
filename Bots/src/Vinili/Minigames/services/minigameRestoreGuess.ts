@@ -5,13 +5,17 @@ const { normalizePlayerGuess, buildAliases } = require("./minigameSources") as t
 const { buildPlayerAnswerAliases, buildRevealHint, buildCountryHint, buildCapitalHint, buildRegionCapitalHint } = require("./minigameText") as typeof import("./minigameText");
 const { activeGames } = require("./minigameState") as typeof import("./minigameState");
 const { parseStateTarget, sendMinigameTimeoutAndClose, scheduleGenericHint } = require("./minigameRound") as typeof import("./minigameRound");
+const {
+  resolveGuessNumberTargetFromState,
+  resolveGuessWordTargetFromState,
+} = require("./minigamePromptFlash") as typeof import("./minigamePromptFlash");
 
 async function restoreGuessGames(client?, cfg?, channel?, state?, remainingMs?, endsAt?) {
   if (state.type === "guessNumber") {
     const timeout = setTimeout(async () => { const game = activeGames.get(cfg.channelId); if (!game) return; await sendMinigameTimeoutAndClose(client, cfg, cfg.channelId, channel, game, buildTimeoutNumberEmbed(game.target)); }, remainingMs); timeout.unref?.();
     const game = {
       type: "guessNumber",
-      target: Number(state.target),
+      target: resolveGuessNumberTargetFromState(state),
       min: Number(state.min),
       max: Number(state.max),
       rewardExp: Number(state.rewardExp || 0),
@@ -27,7 +31,7 @@ async function restoreGuessGames(client?, cfg?, channel?, state?, remainingMs?, 
     const timeout = setTimeout(async () => { const game = activeGames.get(cfg.channelId); if (!game) return; await sendMinigameTimeoutAndClose(client, cfg, cfg.channelId, channel, game, buildTimeoutWordEmbed(game.target)); }, remainingMs); timeout.unref?.();
     activeGames.set(cfg.channelId, {
       type: "guessWord",
-      target: String(state.target || "").toLowerCase(),
+      target: resolveGuessWordTargetFromState(state),
       rewardExp: Number(state.rewardExp || 0),
       startedAt: new Date(state.startedAt).getTime(),
       endsAt,

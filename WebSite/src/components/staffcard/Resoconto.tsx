@@ -152,7 +152,7 @@ export function Resoconto({ token, userId, canDecide, onChanged }: { token: stri
     if (!it) return;
     const title = override
       ? `Applicare "${override.label}"?`
-      : it.kind === "p" || it.kind === "b"
+      : isPm(it) || isBlogger(it)
         ? "Applicare l’esito proposto?"
         : "Confermare le proposte automatiche?";
     if (!(await confirmDialog({ title, message: it.azioneDisplay && !override ? it.azioneDisplay : undefined, confirmLabel: "Conferma" }))) return;
@@ -311,15 +311,17 @@ export function Resoconto({ token, userId, canDecide, onChanged }: { token: stri
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={busy} onClick={() => decide(true)} className="inline-flex items-center gap-1.5 rounded-full bg-[#3f7d4e] px-4 py-2 text-sm font-semibold text-crema disabled:opacity-50">
-                  {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} {isPm(it) ? "Applica l’esito proposto" : "Conferma le proposte automatiche"}
+                  {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}{" "}
+                  {isPm(it) || isBlogger(it) ? "Applica l’esito proposto" : "Conferma le proposte automatiche"}
                 </button>
                 <button type="button" onClick={() => setAlts((a) => !a)} className="inline-flex items-center gap-1.5 rounded-full bg-crema/8 px-4 py-2 text-sm font-semibold ring-1 ring-sand/25">
-                  <Undo2 className="size-4" /> {isPm(it) ? "Scegli Richiamo o Depex" : "Scegli un’altra valutazione"}
+                  <Undo2 className="size-4" />{" "}
+                  {isBlogger(it) ? "Scegli Nulla o Depex" : isPm(it) ? "Scegli Richiamo o Depex" : "Scegli un’altra valutazione"}
                 </button>
               </div>
               {alts && (
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {(isPm(it) ? RESO_ALTS.p : RESO_ALTS.s).map((a) => (
+                  {(isBlogger(it) ? RESO_ALTS.b : isPm(it) ? RESO_ALTS.p : RESO_ALTS.s).map((a) => (
                     <button key={a.label} type="button" disabled={busy} onClick={() => decide(true, a)} className="rounded-xl bg-crema/[0.04] px-3 py-2.5 text-left text-sm font-semibold ring-1 ring-sand/15 hover:ring-caramel/50">
                       {a.label}
                     </button>

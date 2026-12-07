@@ -41,7 +41,9 @@ async function trackBoostSlotsAnnouncedAndMaybeGrantDoubleBooster(member?, guild
   const mainId = String(IDs.guilds.main || "");
   if (!mainId || String(member?.guild?.id || "") !== mainId) return;
   if (member.user?.bot) return;
-  const next = Math.min(2, Math.max(0, Math.floor(Number(nextCount || 0))));
+  /* boostRace1: non abbassare mai gli slot (due send con prior stale=0 riscriverebbero 1 e toglierebbero il Double) */
+  const proposed = Math.min(2, Math.max(0, Math.floor(Number(nextCount || 0))));
+  const next = Math.min(2, Math.max(getAnnouncedBoostSlots(guildId, member.id), proposed));
   setAnnouncedBoostSlots(guildId, member.id, next);
   await persistAnnouncedBoostSlotsToDb(guildId, member.id).catch(() => null);
 

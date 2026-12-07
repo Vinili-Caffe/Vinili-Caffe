@@ -8,7 +8,7 @@ import { AuthGateCard } from "@/components/AuthGateCard";
 import { Reveal } from "@/components/Reveal";
 import { RichText } from "@/components/RichText";
 import { SubjectWorkflowChats } from "@/components/staff/SubjectWorkflowChats";
-import { Radio } from "@/components/ui";
+import { Radio, showToast } from "@/components/ui";
 import { clearDraft, loadDraft, saveDraft, useFormDraft } from "@/components/ui/form-drafts";
 import { useAuth } from "@/lib/auth";
 import {
@@ -24,6 +24,7 @@ import {
   type RoleType,
 } from "@/lib/applications";
 import { cn } from "@/lib/cn";
+import { enqueue, isOfflineApiFailure, OFFLINE_TOAST_CANDIDATURE } from "@/lib/offline-queue";
 
 const STEP = 4;
 const draftName = (t: RoleType) => `candidature:${t}`;
@@ -296,7 +297,17 @@ export function CandidatureBoard() {
     }
     const r = await submitApplication(token, type, payload);
     setBusy(false);
-    if (!r.ok) return setErr(r.message);
+    if (!r.ok) {
+      if (isOfflineApiFailure(undefined, r.message)) {
+        enqueue("candidature", { type, answers: payload });
+        showToast(OFFLINE_TOAST_CANDIDATURE);
+        draft.clear();
+        clearDraft(draftName(type));
+        setDone({ message: "Candidatura in coda: la inviamo appena torni online." });
+        return;
+      }
+      return setErr(r.message);
+    }
     draft.clear();
     clearDraft(draftName(type));
     setDone({ message: r.data.message, until: r.data.cooldown_until_ms });

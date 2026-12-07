@@ -1,7 +1,4 @@
 /** Ingresso membri: benvenuti mancati (dopo un riavvio o un errore). */
-const JOIN_RECOVER_HEARTBEAT_MS = 30 * 60_000;
-let lastJoinRecoverLogAt = 0;
-
 const { ActivityUserProfile } = require("../../Community/schemas/communitySchemas") as typeof import("../../Community/schemas/communitySchemas");
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 const { shouldSendPublicMemberAnnouncement } = require("../../Community/utils/memberPublicAnnouncementGate") as typeof import("../../Community/utils/memberPublicAnnouncementGate");
@@ -396,18 +393,14 @@ async function recoverJoinAnnouncementsOnStartup(client?, opts: Record<string, a
     await joinRecoverySleep(500);
   }
 
-  /* info (non warn): PM2 colora di rosso i warn anche se non è un errore. */
+  /* Solo recupero reale: niente heartbeat / dump periodico a zero. */
   const didWork =
     recovered > 0 ||
     rolesFixed > 0 ||
     pendingClearedGone > 0 ||
     pendingStaleCleared > 0 ||
-    missedRecovered > 0 ||
-    pendingReady > 0;
-  const now = Date.now();
-  const heartbeatDue = now - lastJoinRecoverLogAt >= JOIN_RECOVER_HEARTBEAT_MS;
-  if (didWork || heartbeatDue) {
-    lastJoinRecoverLogAt = now;
+    missedRecovered > 0;
+  if (didWork) {
     global.logger?.info?.(
       `[JOIN RECOVER] pending=${pendingProcessed} ready=${pendingReady} waitingVerify=${pendingWaitingVerify} clearedGone=${pendingClearedGone} staleCleared=${pendingStaleCleared} missedScanned=${missedScanned} missedSkippedOk=${missedSkippedOk} missedRecovered=${missedRecovered} welcomes=${recovered} rolesFixed=${rolesFixed} lookbackMs=${lookbackMs}`,
     );
@@ -565,6 +558,10 @@ async function runDeferredJoinAnnouncements(member?) {
   if (!member?.guild?.id || String(member.guild.id) !== String(IDs.guilds?.main || "")) return;
   const guildId = String(member.guild.id);
   const userId = String(member.id);
+  try {
+    const { isMuteRestoreQuietActive } = require("../../Moderation/utils/muteRestoreAnnounceSuppress") as typeof import("../../Moderation/utils/muteRestoreAnnounceSuppress");
+    if (await isMuteRestoreQuietActive(guildId, userId).catch(() => false)) return;
+  } catch (_) {}
   if (!(await shouldSendPublicMemberAnnouncement(member).catch(() => false))) {
     await markJoinAnnouncePending(member);
     return;

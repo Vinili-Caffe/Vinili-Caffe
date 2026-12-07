@@ -433,6 +433,29 @@ function guildHasBlockingNativeVoiceConnection(guildId?) {
 async function clearBlockingNativeVoiceForMusic(guildId?, client?) {
   const gid = String(guildId || "").trim();
   if (!gid || !guildHasBlockingNativeVoiceConnection(gid)) return false;
+  try {
+    const {
+      isVoiceCaptureHoldActive,
+      isVoiceCaptureActive,
+      getVoiceCaptureInfo,
+    } = require("../../../Vinili/Community/services/voiceContinuousCaptureService") as typeof import("../../../Vinili/Community/services/voiceContinuousCaptureService");
+    if (isVoiceCaptureActive(gid)) {
+      const info = getVoiceCaptureInfo(gid);
+      const nativeId = nativeVoiceChannelId(gid);
+      if (info && nativeId && String(info.voiceChannelId || "") === String(nativeId)) {
+        /* Automod/clip capture tiene la nativa: non distruggerla per la radio Lavalink. */
+        return true;
+      }
+    }
+    /* Join nativo in corso (entersState): non abortire la connessione appena creata. */
+    if (
+      typeof isVoiceCaptureHoldActive === "function" &&
+      isVoiceCaptureHoldActive(gid) &&
+      guildHasBlockingNativeVoiceConnection(gid)
+    ) {
+      return true;
+    }
+  } catch (_) {}
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       await musicPurgeTts(gid, client).catch(() => {});

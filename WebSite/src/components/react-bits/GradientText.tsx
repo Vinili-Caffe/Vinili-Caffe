@@ -2,9 +2,11 @@
 
 /**
  * React Bits — GradientText (adattato): gradiente caldo animato (sand → caramel → ember).
+ * Fuori viewport / continuous=0: animazione ferma (CSS + IO) senza cambiare il look a riposo.
  */
-import type { CSSProperties, ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useInViewFx } from "@/lib/use-in-view-fx";
 
 const DEFAULT = ["#c4a07a", "#d99a5b", "#f0b46e", "#f4e9d8"];
 
@@ -19,6 +21,8 @@ export function GradientText({
   colors?: string[];
   speed?: number;
 }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInViewFx(ref, { rootMargin: "12% 0px", threshold: 0.01 });
   const loop = [...colors, colors[0]];
   const style = {
     "--gt-speed": `${speed}s`,
@@ -28,9 +32,13 @@ export function GradientText({
 
   return (
     <span
+      ref={ref}
       className={cn(
         "inline-block bg-clip-text text-transparent [-webkit-background-clip:text] [-webkit-text-fill-color:transparent]",
-        "animate-vc-shiny",
+        inView ? "animate-vc-shiny" : "animate-none",
+        /* Firefox: il testo ritagliato sul gradiente non passa dalla scheda video e va ridipinto a ogni passo;
+           a scatti fitti il riflesso resta, ma la pagina non si blocca */
+        "supports-[-moz-appearance:none]:[animation-timing-function:steps(20)]",
         "motion-reduce:animate-none motion-reduce:text-sand motion-reduce:[-webkit-text-fill-color:unset]",
         className,
       )}

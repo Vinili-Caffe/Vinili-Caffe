@@ -281,7 +281,9 @@ export function DeviceFxProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<DeviceFxApi>(() => {
     const p = profile;
-    const caps = p?.caps ?? DEFAULT_CAPS;
+    /* Prima del profilo: niente continuous/default “full” — altrimenti Hero monta embers Infinity
+       e su Gecko restano attivi anche dopo il downgrade. */
+    const caps = p?.caps ?? { ...DEFAULT_CAPS, continuous: false, pointerFx: false, canvas: false, orbs: false, ping: false, blur: false };
     return {
       ready,
       profile: p,

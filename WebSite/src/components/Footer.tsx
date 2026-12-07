@@ -1,11 +1,14 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useSitePathname } from "@/lib/locale-path";
-import { COPYRIGHT_HREF, LEGAL, SOCIAL_LINKS, navGroupsForSeason, navLinkLocked } from "@/lib/site";
+import { COPYRIGHT_HREF, LEGAL, SOCIAL_LINKS, navGroupsForSeason, navLinkLocked, navLinkOpenBadge } from "@/lib/site";
 import { navLinkSeasonLive } from "@/lib/nav-season";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { NavIcon } from "@/lib/nav-icons";
+import { useAuth } from "@/lib/auth";
+import { loadStaffAccess, type StaffAccess } from "@/lib/staff";
 import { SeasonLiveNavTag, useNavSeasonTick } from "./SeasonLiveNav";
 import {
   EVENTO_BRAND,
@@ -77,6 +80,21 @@ export function Footer() {
     { title: "Eventi", links: eventoEventi },
   ].filter((c) => c.links.length);
   const highStaff = isEventoHighStaff(eventoAccess);
+  const { token } = useAuth();
+  const [openBadgeTracks, setOpenBadgeTracks] = useState<StaffAccess | null>(null);
+  useEffect(() => {
+    if (!token) {
+      setOpenBadgeTracks(null);
+      return;
+    }
+    let alive = true;
+    loadStaffAccess(token).then((r) => {
+      if (alive) setOpenBadgeTracks(r.ok ? r.data : null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [token]);
   const soon = t("auth.comingSoon");
   return (
     <footer
@@ -202,7 +220,11 @@ export function Footer() {
                                 )}
                               >
                                 {t(l.labelKey)}
-                                {seasonReady && navLinkSeasonLive(l) ? <SeasonLiveNavTag /> : null}
+                                {seasonReady && navLinkSeasonLive(l) ? (
+                                  <SeasonLiveNavTag />
+                                ) : navLinkOpenBadge(l, openBadgeTracks) ? (
+                                  <SeasonLiveNavTag label={t("nav.open")} tone="live" />
+                                ) : null}
                               </SmartLink>
                             )}
                           </li>

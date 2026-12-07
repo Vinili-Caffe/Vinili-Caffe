@@ -8,6 +8,13 @@ const MUSIC_INACTIVITY_MS_FALLBACK = Math.max(
   60_000,
   Number.isFinite(_musicIdleRawMs) && _musicIdleRawMs > 0 ? _musicIdleRawMs : 180_000,
 );
+/** Caffè/Groove: radio da soli → esci dopo pochi secondi (Vinili 24/7 no). */
+const _twinRadioAloneRawMs = Number(process.env.TWIN_RADIO_ALONE_LEAVE_MS || 10_000);
+const TWIN_RADIO_ALONE_LEAVE_MS = Math.max(
+  5_000,
+  Math.min(60_000, Number.isFinite(_twinRadioAloneRawMs) && _twinRadioAloneRawMs > 0 ? _twinRadioAloneRawMs : 10_000),
+);
+const twinRadioAloneSince = new Map();
 
 function resolveInactivityMs(guildId?) {
   try {
@@ -46,10 +53,47 @@ async function sendMusicInactivityLeaveEmbed(client?, textChannelId?, guildId?, 
   } catch (_) {}
 }
 
+async function leaveTwinRadioAlone(client?, guildId?, textChannelId?) {
+  const gid = String(guildId || "").trim();
+  if (!gid || !client) return;
+  twinRadioAloneSince.delete(gid);
+  musicIdleSince.delete(gid);
+  try {
+    const { stopManualRadio } = require("./musicAlwaysOn") as typeof import("./musicAlwaysOn");
+    await stopManualRadio(client, gid);
+  } catch (_) {
+    const sh = client.shoukaku;
+    guildQueues.delete(gid);
+    endListeners.delete(gid);
+    persistMusicQueueSnapshotNow(client);
+    try {
+      const pl = sh?.players?.get(gid);
+      if (pl) await pl.destroy();
+    } catch (_) {}
+    await leaveMusicVoiceChannelMarked(client, gid);
+  }
+  if (textChannelId) {
+    try {
+      const ch =
+        client.channels.cache.get(String(textChannelId)) ||
+        (await client.channels.fetch(String(textChannelId)).catch(() => null));
+      if (ch?.isTextBased?.() && !ch.isDMBased?.()) {
+        const embed = new EmbedBuilder()
+          .setColor(0xed4245)
+          .setDescription("Sono rimasto solo in vocale con la radio: esco 👋");
+        const payload = applyDefaultFooterToEmbeds({ embeds: [embed] }, ch.guild);
+        await ch.send(payload).catch(() => {});
+      }
+    } catch (_) {}
+  }
+  await musicLeaveTts(gid, client).catch(() => {});
+}
+
 async function tickMusicInactivity(client?) {
   const sh = client.shoukaku;
   if (!sh?.connections?.size) {
     musicIdleSince.clear();
+    twinRadioAloneSince.clear();
     return;
   }
   const now = Date.now();
@@ -58,12 +102,13 @@ async function tickMusicInactivity(client?) {
     if (!gid || !conn?.channelId) continue;
     try {
       const { botHonorsMusicAlwaysOn } = require("../../music/musicBotHooks") as typeof import("../../music/musicBotHooks");
-      /* Config guild condiviso: senza questo gate Caffè/Groove restano in vocale come la radio di Vinili. */
+      /* Vinili 24/7: non uscire mai da solo se always-on dashboard è attivo. */
       if (botHonorsMusicAlwaysOn()) {
         const { getConfig } = require("../../../MultiGuild/services/voiceRuntime") as typeof import("../../../MultiGuild/services/voiceRuntime");
         const voiceCfg = await getConfig(gid, false);
         if (voiceCfg?.music?.alwaysOn?.enabled && voiceCfg.music.alwaysOn.voiceChannelId) {
           musicIdleSince.delete(gid);
+          twinRadioAloneSince.delete(gid);
           continue;
         }
       }
@@ -71,6 +116,7 @@ async function tickMusicInactivity(client?) {
     const { isGuildClipRecording } = require("../../../Vinili/Community/services/voiceClipService") as typeof import("../../../Vinili/Community/services/voiceClipService");
     if (isGuildClipRecording(gid)) {
       musicIdleSince.delete(gid);
+      twinRadioAloneSince.delete(gid);
       continue;
     }
     const guild = client.guilds.cache.get(gid) || (await client.guilds.fetch(gid).catch(() => null));
@@ -85,6 +131,25 @@ async function tickMusicInactivity(client?) {
     }
     const player = sh.players.get(gid);
     const session = guildQueues.get(gid);
+    const emptyVc = humans === 0;
+
+    /* Caffè/Groove: radio attiva + soli in call → esci dopo pochi secondi. */
+    try {
+      const { isCoffeeStyleProfile, getMusicBotHooks } = require("../../music/musicBotHooks") as typeof import("../../music/musicBotHooks");
+      if (isCoffeeStyleProfile(getMusicBotHooks()?.profile) && session?.alwaysOn && emptyVc) {
+        if (!twinRadioAloneSince.has(gid)) {
+          twinRadioAloneSince.set(gid, now);
+          continue;
+        }
+        if (now - Number(twinRadioAloneSince.get(gid) || now) < TWIN_RADIO_ALONE_LEAVE_MS) continue;
+        await leaveTwinRadioAlone(client, gid, session?.textChannelId || null);
+        continue;
+      }
+      twinRadioAloneSince.delete(gid);
+    } catch (_) {
+      twinRadioAloneSince.delete(gid);
+    }
+
     const queueIdle = isMusicSessionQueueIdle(gid);
     /* playlistRaceFix1: tra un brano e l'altro / mirror probe non contare idle */
     const hasQueueWork = Boolean(
@@ -95,7 +160,6 @@ async function tickMusicInactivity(client?) {
           session._playAdvanceLock),
     );
     const trackPlaying = Boolean(player?.track) && !player.paused;
-    const emptyVc = humans === 0;
     const trulyIdle = !trackPlaying && !hasQueueWork && queueIdle;
     if (!emptyVc && !trulyIdle) {
       musicIdleSince.delete(gid);

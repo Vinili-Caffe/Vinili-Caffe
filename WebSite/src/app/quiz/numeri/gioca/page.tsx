@@ -12,6 +12,8 @@ export const metadata: Metadata = {
     title: "Gioca al Number Quiz",
     description: "Più o meno? Indovina quale numero è più alto e allunga la serie.",
   }),
+  /* sessioni ?cat= : app di gioco, non landing da indicizzare (GSC noindex / crawled-not-indexed) */
+  robots: { index: false, follow: true },
 };
 
 export default function NumberQuizPlayPage() {

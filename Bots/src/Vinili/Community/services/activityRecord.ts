@@ -1,7 +1,7 @@
 /** Attività: registrazione di messaggi e sessioni in vocale. */
 const mongoose = require("mongoose") as typeof import("mongoose");
 const { ensureMongoReady } = require("../../../shared/db/mongoConnect") as typeof import("../../../shared/db/mongoConnect");
-const { ACTIVITY_LEGACY_DAILY_DISABLED, ACTIVITY_LEGACY_HOURLY_DISABLED } = require("../schemas/communitySchemas") as typeof import("../schemas/communitySchemas");
+const { ActivityUserProfile, ACTIVITY_LEGACY_DAILY_DISABLED, ACTIVITY_LEGACY_HOURLY_DISABLED } = require("../schemas/communitySchemas") as typeof import("../schemas/communitySchemas");
 const { isValidGuildUserIdChannelId } = require("../../../shared/db/validateWriteIds") as typeof import("../../../shared/db/validateWriteIds");
 const { addExpWithLevel, MESSAGE_EXP, VOICE_EXP_PER_MINUTE, resolveMessageExp, resolveVoiceExpPerMinute, resolveMessageCooldownSec, shouldIgnoreExpForMember, isLevelExpGuild } = require("../../Level/services/expService") as typeof import("../../Level/services/expService");
 
@@ -41,6 +41,23 @@ function shouldOffloadActivityMessageWrites() {
     envFlagOn("ACTIVITY_WRITE_EXTERNAL") ||
     envFlagOn("BOT_SCHEDULER_EXTERNAL")
   );
+}
+
+/** Claim ottimistico del bucket vocale: solo un writer può bumpare lo stesso pending. */
+async function claimVoiceActivityBucket(guildId?, userId?, sessionStartedAt?, flushedBefore = 0, pendingSeconds = 0) {
+  const pending = Math.max(0, Math.floor(Number(pendingSeconds || 0)));
+  if (!pending || !guildId || !userId || !sessionStartedAt) return false;
+  const flushed = Math.max(0, Math.floor(Number(flushedBefore || 0)));
+  const res = await ActivityUserProfile.updateOne(
+    {
+      guildId: String(guildId),
+      userId: String(userId),
+      "profile.totals.sessionStartedAt": sessionStartedAt,
+      "profile.totals.voiceActivityBucketFlushSeconds": flushed,
+    },
+    { $inc: { "profile.totals.voiceActivityBucketFlushSeconds": pending } },
+  ).catch(() => null);
+  return Number(res?.modifiedCount || 0) > 0;
 }
 
 function buildMessageActivityTick(message?, now = new Date()) {
@@ -330,6 +347,7 @@ async function handleVoiceActivity(oldState?, newState?) {
   if (wasInVoice && !isInVoice) {
     const oldChannel = oldState?.channel || oldState?.guild?.channels?.cache?.get(oldState.channelId);
     const flushedBefore = Math.max(0, Number(doc.profile?.totals?.voiceActivityBucketFlushSeconds || 0));
+    const sessionStartedAt = doc.profile?.totals?.sessionStartedAt || null;
     let elapsedSeconds = 0;
     if (wasCountable) {
       const ignored = await shouldIgnoreExpForMember({ guildId, member, channelId: oldChannel?.id || null, });
@@ -348,8 +366,11 @@ async function handleVoiceActivity(oldState?, newState?) {
     }
     const remainingBucket = Math.max(0, elapsedSeconds - flushedBefore);
     if (oldChannel?.id && remainingBucket > 0) {
-      await bumpDailyVoice(guildId, userId, oldChannel.id, remainingBucket);
-      await bumpHourlyVoice(guildId, userId, oldChannel.id, remainingBucket);
+      const claimed = await claimVoiceActivityBucket(guildId, userId, sessionStartedAt, flushedBefore, remainingBucket);
+      if (claimed) {
+        await bumpDailyVoice(guildId, userId, oldChannel.id, remainingBucket, now);
+        await bumpHourlyVoice(guildId, userId, oldChannel.id, remainingBucket);
+      }
     }
     if (!doc.profile) doc.profile = {};
     if (!doc.profile.totals) doc.profile.totals = {};
@@ -361,6 +382,7 @@ async function handleVoiceActivity(oldState?, newState?) {
   if (wasInVoice && isInVoice && oldState.channelId !== newState.channelId) {
     const oldChannel = oldState?.channel || oldState?.guild?.channels?.cache?.get(oldState.channelId);
     const flushedBefore = Math.max(0, Number(doc.profile?.totals?.voiceActivityBucketFlushSeconds || 0));
+    const sessionStartedAt = doc.profile?.totals?.sessionStartedAt || null;
     let elapsedSeconds = 0;
     if (wasCountable) {
       const ignored = await shouldIgnoreExpForMember({ guildId, member, channelId: oldChannel?.id || null, });
@@ -379,8 +401,11 @@ async function handleVoiceActivity(oldState?, newState?) {
     }
     const remainingMove = Math.max(0, elapsedSeconds - flushedBefore);
     if (oldChannel?.id && remainingMove > 0) {
-      await bumpDailyVoice(guildId, userId, oldChannel.id, remainingMove);
-      await bumpHourlyVoice(guildId, userId, oldChannel.id, remainingMove);
+      const claimed = await claimVoiceActivityBucket(guildId, userId, sessionStartedAt, flushedBefore, remainingMove);
+      if (claimed) {
+        await bumpDailyVoice(guildId, userId, oldChannel.id, remainingMove, now);
+        await bumpHourlyVoice(guildId, userId, oldChannel.id, remainingMove);
+      }
     }
     if (!doc.profile) doc.profile = {};
     if (!doc.profile.totals) doc.profile.totals = {};
@@ -398,12 +423,16 @@ async function handleVoiceActivity(oldState?, newState?) {
     if (wasCountable && !isCountable) {
       const channel = oldState?.channel || newState?.channel || newState?.guild?.channels?.cache?.get(newState.channelId);
       const flushedBefore = Math.max(0, Number(doc.profile?.totals?.voiceActivityBucketFlushSeconds || 0));
+      const sessionStartedAt = doc.profile?.totals?.sessionStartedAt || null;
       const ignored = await shouldIgnoreExpForMember({ guildId, member, channelId: channel?.id || null, });
       const elapsedSeconds = await recordVoiceSessionEnd(doc, now, member.guild, ignored,);
       const remainingMute = Math.max(0, elapsedSeconds - flushedBefore);
       if (channel?.id && remainingMute > 0) {
-        await bumpDailyVoice(guildId, userId, channel.id, remainingMute);
-        await bumpHourlyVoice(guildId, userId, channel.id, remainingMute);
+        const claimed = await claimVoiceActivityBucket(guildId, userId, sessionStartedAt, flushedBefore, remainingMute);
+        if (claimed) {
+          await bumpDailyVoice(guildId, userId, channel.id, remainingMute, now);
+          await bumpHourlyVoice(guildId, userId, channel.id, remainingMute);
+        }
       }
       if (!doc.profile) doc.profile = {};
       if (!doc.profile.totals) doc.profile.totals = {};

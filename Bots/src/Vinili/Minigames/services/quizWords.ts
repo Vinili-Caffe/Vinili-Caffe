@@ -18,6 +18,7 @@ const { sendMinigameRolePing } = require("./minigameRolePing") as typeof import(
 const { sendMinigameMessage } = require("./minigameDiscord") as typeof import("./minigameDiscord");
 const { minigameDraftVars } = require("./minigameDraftSend") as typeof import("./minigameDraftSend");
 const { markSent, saveActiveGame, sendMinigameTimeoutAndClose, scheduleGenericHint } = require("./minigameRound") as typeof import("./minigameRound");
+const { armPromptFlashAfterStart } = require("./minigamePromptFlash") as typeof import("./minigamePromptFlash");
 const { translateToItalian, extractWordListFromApiPayload, loadWordList, fetchPhraseFromApiCandidates, isValidHangmanWord } = require("./quizSources") as typeof import("./quizSources");
 
 const DEFAULT_FAST_TYPE_API_URLS = ["https://api.quotable.io/random", "https://zenquotes.io/api/random",];
@@ -85,6 +86,7 @@ async function startGuessNumberGame(client?, cfg?) {
 
   if (!saved) return false;
   markSent(channelId);
+  await armPromptFlashAfterStart(client, cfg, channel, channelId);
 
   return true;
 }
@@ -150,6 +152,7 @@ async function startGuessWordGame(client?, cfg?) {
 
   if (!saved) return false;
   markSent(channelId);
+  await armPromptFlashAfterStart(client, cfg, channel, channelId);
 
   return true;
 }
@@ -263,6 +266,7 @@ async function startFastTypeGame(client?, cfg?) {
 
   if (!saved) return false;
   markSent(channelId);
+  await armPromptFlashAfterStart(client, cfg, channel, channelId);
   return true;
 }
 

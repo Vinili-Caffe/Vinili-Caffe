@@ -98,9 +98,7 @@ function restoreMusicQueueSnapshot() {
       }
       guildQueues.set(gid, restored);
     }
-    if (pruned > 0) {
-      global.logger?.info?.(`[MUSIC RESTORE] pruned ${pruned} finished/empty session(s)`);
-    }
+    /* pruned silenzioso: rumore a ogni boot */
   } catch (err) {
     global.logger?.warn?.("[MUSIC] queue snapshot restore failed:", err?.message || err);
   }
@@ -453,6 +451,8 @@ function attachEndHandler(client?, player?, guildId?) {
   };
 
   player.on("stuck", (ev?) => {
+    const session = guildQueues.get(gid);
+    if (session?._ttsSpotActive) return;
     logMusic("track stuck", {
       guildId: gid,
       thresholdMs: ev?.thresholdMs,
@@ -476,7 +476,7 @@ function attachEndHandler(client?, player?, guildId?) {
     });
     const session = guildQueues.get(gid);
     if (session) session.earlyPlayFailed = true;
-    if (session?._mirrorProbing) return;
+    if (session?._mirrorProbing || session?._ttsSpotActive) return;
     void advanceAfterFailure("exception");
   });
 
@@ -485,6 +485,8 @@ function attachEndHandler(client?, player?, guildId?) {
     if (reasonRaw === "replaced") return;
     const session = guildQueues.get(gid);
     if (!session) return;
+    /* TTS spot Lavalink: non avanzare la coda; playTtsOverLavalink ripristina il brano. */
+    if (session._ttsSpotActive) return;
     /* playlistRaceFix1: end durante mirror → segnala fail, non shiftare coda */
     if (session._mirrorProbing || session._playAdvanceLock) {
       session.earlyPlayFailed = true;

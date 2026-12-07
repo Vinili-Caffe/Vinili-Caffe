@@ -300,7 +300,8 @@ textarea:-webkit-autofill {
 :root {
   --vc-cursor-default: url("https://cdn.viniliecaffe.it/images/musicrecordspin-cursor-static.png") 12 12, auto;
   --vc-cursor-pointer: url("https://cdn.viniliecaffe.it/images/coffe-cursor-static.png") 9 11, pointer;
-  --vc-cursor-wait: url("https://cdn.viniliecaffe.it/images/vc-loading-cursor.png") 16 16, auto;
+  /* vc-loading-cursor.png non è sul CDN (404 a ogni attesa): cursore di attesa del sistema finché non c'è l'immagine */
+  --vc-cursor-wait: progress;
 }
 
 html.vc-site-cursor-ok,
@@ -415,6 +416,47 @@ html.vc-phone-preview body {
 .vc-xmas-twinkle {
   background: radial-gradient(circle, rgba(255, 240, 180, 0.95) 0 35%, transparent 70%);
   animation: vc-xmas-twinkle 2.8s ease-in-out infinite;
+}
+/* lucine: pulse CSS (compositor) al posto di Motion WAAPI per lampadina */
+.vc-xmas-bulb-glow {
+  animation: vc-xmas-bulb-glow var(--vc-xmas-bulb-dur, 3.4s) ease-in-out infinite;
+  animation-delay: var(--vc-xmas-bulb-delay, 0s);
+  will-change: opacity, transform;
+}
+@keyframes vc-xmas-bulb-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  60% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-xmas-bulb-glow {
+    animation: none !important;
+    opacity: 0.85 !important;
+    transform: translate(-50%, -50%) scale(1) !important;
+    will-change: auto !important;
+  }
+}
+html[data-vc-cap-continuous="0"] .vc-xmas-bulb-glow,
+html[data-vc-fx-motion="0"] .vc-xmas-bulb-glow,
+html[data-vc-perf-pause] .vc-xmas-bulb-glow {
+  animation: none !important;
+  opacity: 0.85 !important;
+  transform: translate(-50%, -50%) scale(1) !important;
+  will-change: auto !important;
 }
 .vc-xmas-twinkle--b {
   animation-delay: 0.9s;
@@ -621,9 +663,47 @@ html[data-theme="light"] .vc-xmas-static-snow {
 }
 html[data-vc-fx-motion="0"] .vc-xmas-glow,
 html[data-vc-fx-motion="0"] .vc-xmas-twinkle,
-html[data-vc-fx-motion="0"] .vc-xmas-flake {
+html[data-vc-fx-motion="0"] .vc-xmas-flake,
+/* continuous off: ferma glow/twinkle/flake anche se motion resta on (Lenis/Motion UI ok) */
+html[data-vc-cap-continuous="0"] .vc-xmas-glow,
+html[data-vc-cap-continuous="0"] .vc-xmas-twinkle,
+html[data-vc-cap-continuous="0"] .vc-xmas-flake,
+/* menu / digitazione: come canvas — niente CSS loop in background */
+html[data-vc-perf-pause] .vc-xmas-glow,
+html[data-vc-perf-pause] .vc-xmas-twinkle,
+html[data-vc-perf-pause] .vc-xmas-flake {
   animation: none !important;
   will-change: auto !important;
+}
+html[data-vc-cap-continuous="0"] .vc-xmas-glow {
+  filter: none !important;
+  opacity: 0.5;
+}
+/* Gecko: glow con blur animato = paint continuo sullo scroll; alone statico. */
+html[data-vc-engine="gecko"] .vc-xmas-glow {
+  animation: none !important;
+  filter: none !important;
+  opacity: 0.48;
+  will-change: auto !important;
+}
+html[data-vc-engine="gecko"] .vc-xmas-twinkle {
+  animation: none !important;
+  opacity: 0.8;
+}
+html[data-vc-engine="gecko"] .vc-xmas-flake {
+  /* drift più raro / meno costoso: resta movimento ma senza blur filter */
+  animation-duration: calc(var(--vc-xmas-flake-dur, 6.5s) * 1.35);
+}
+/* shiny / pulse: continuous off spegne anche su Chromium/Tauri (non solo Gecko) */
+html[data-vc-engine="gecko"] .animate-vc-shiny,
+html[data-vc-engine="gecko"] [class*="animate-vc-shiny"],
+html[data-vc-cap-continuous="0"] .animate-vc-shiny,
+html[data-vc-cap-continuous="0"] [class*="animate-vc-shiny"] {
+  animation: none !important;
+}
+html[data-vc-engine="gecko"] .animate-pulse,
+html[data-vc-cap-continuous="0"] .animate-pulse {
+  animation: none !important;
 }
 /* decorazioni ferme: ombre luminose spente (sono decine di filtri ridisegnati a ogni scorrimento) */
 .vc-xmas-still [class*="drop-shadow"],

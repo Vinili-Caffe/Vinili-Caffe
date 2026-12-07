@@ -10,11 +10,12 @@ const { getClientGuildCached, getGuildChannelCached, getGuildMemberCached, getGu
 const CUSTOM_VOICE_CATEGORY_ID = IDs.categories.categoryPrivate;
 const CHECK_INTERVAL_MS = 60 * 1000;
 let expiryLoopHandle = null;
-const CUSTOM_PERK_ELIGIBILITY_GRACE_DAYS = 7;
+const CUSTOM_PERK_ELIGIBILITY_GRACE_DAYS = 1;
 const CUSTOM_VOC_GRACE_MS = CUSTOM_PERK_ELIGIBILITY_GRACE_DAYS * 24 * 60 * 60 * 1000;
 const CUSTOM_ROLE_GRACE_MS = CUSTOM_PERK_ELIGIBILITY_GRACE_DAYS * 24 * 60 * 60 * 1000;
 const ELIGIBILITY_RECONCILE_BATCH = 40;
 let eligibilityReconcileCursor = "";
+let eligibilityBootstrapDone = false;
 
 async function execLean(queryOrValue?, fallback = null) {
   if (queryOrValue && typeof queryOrValue.lean === "function") {
@@ -210,18 +211,32 @@ async function runExpiredCustomRolesSweep(client?) {
 
   /* Riallinea chi ha ancora il custom ma non i ruoli slot (bug lista VOC vs slot Personalizza). */
   try {
-    const { syncCustomRoleEligibilityWindow } = require("./memberPerks") as typeof import("./memberPerks");
-    const q: Record<string, any> = {
-      $or: [{ roleId: { $ne: null } }, { secondaryRoleId: { $ne: null } }],
-      customRoleEligibilityLostAt: null,
-    };
+    const {
+      syncCustomRoleEligibilityWindow,
+      syncCustomVocEligibilityWindow,
+    } = require("./memberPerks") as typeof import("./memberPerks");
+    const bootstrap = !eligibilityBootstrapDone;
+    const q: Record<string, any> = bootstrap
+      ? {
+          $or: [
+            { roleId: { $ne: null } },
+            { secondaryRoleId: { $ne: null } },
+            { customVocChannelId: { $ne: null } },
+          ],
+        }
+      : {
+          $or: [{ roleId: { $ne: null } }, { secondaryRoleId: { $ne: null } }],
+          customRoleEligibilityLostAt: null,
+        };
     if (eligibilityReconcileCursor) q._id = { $gt: eligibilityReconcileCursor };
+    const limit = bootstrap ? 5000 : ELIGIBILITY_RECONCILE_BATCH;
     const pending = await execLean(
-      CustomRole.find(q).sort({ _id: 1 }).limit(ELIGIBILITY_RECONCILE_BATCH),
+      CustomRole.find(q).sort({ _id: 1 }).limit(limit),
       [],
     ).catch(() => []);
     if (!pending.length) {
       eligibilityReconcileCursor = "";
+      eligibilityBootstrapDone = true;
     } else {
       for (const doc of pending) {
         eligibilityReconcileCursor = String(doc?._id || eligibilityReconcileCursor);
@@ -232,6 +247,13 @@ async function runExpiredCustomRolesSweep(client?) {
           (await getGuildMemberCached(guild, doc.userId).catch(() => null));
         if (!member) continue;
         await syncCustomRoleEligibilityWindow(member).catch(() => {});
+        if (bootstrap || doc.customVocChannelId) {
+          await syncCustomVocEligibilityWindow(member).catch(() => {});
+        }
+      }
+      if (pending.length < limit) {
+        eligibilityReconcileCursor = "";
+        eligibilityBootstrapDone = true;
       }
     }
   } catch (err) {

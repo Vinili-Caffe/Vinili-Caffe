@@ -10,6 +10,7 @@ import { guildProfileAsData, isUserId, loadGuildProfile, loadProfile, loadProfil
 import { ServerSwitcher } from "./ServerSwitcher";
 import { GuildStaffView } from "./GuildStaffView";
 import { page } from "@/lib/site";
+import { setClientCanonical, setClientIndexable } from "@/lib/clientSeo";
 import { AlbumCover } from "./AlbumCover";
 import { CandyCollection, CustomStuff, RankCard, RolesList } from "./ProfileSections";
 import { ProfileBoards } from "./ProfileBoards";
@@ -116,6 +117,23 @@ export function ProfileView() {
   useEffect(() => {
     if (res?.r.status === "ok") document.title = `${res.r.data.displayName} · Vinili & Caffè`;
   }, [res]);
+
+  /* GSC: canonical stabile su /user/?id=…; soft-404 / shell vuota → noindex */
+  useEffect(() => {
+    if (!id) {
+      setClientIndexable(false);
+      setClientCanonical("/user/");
+      return;
+    }
+    if (!res || res.id !== id) return;
+    if (res.r.status === "ok") {
+      setClientIndexable(true);
+      setClientCanonical(`/user/?id=${encodeURIComponent(id)}`);
+      return;
+    }
+    setClientIndexable(false);
+    setClientCanonical("/classifiche/");
+  }, [id, res]);
 
   if (!id) {
     if (!ready) return <Skeleton />;

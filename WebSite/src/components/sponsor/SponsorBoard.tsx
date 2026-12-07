@@ -87,8 +87,8 @@ export function SponsorBoard() {
   const subtotal = lines.reduce((s, l) => s + l.price, 0);
   const total = promoPrice(subtotal, promo);
 
-  // Vercel conta tutti senza cookie ma non le sessioni: al loro posto le pagine al giorno
-  const byVisitor = analytics?.source === "vercel" || analytics?.sessions == null;
+  // Senza sessioni (fonte incompleta): mostriamo visitatori + pagine/giorno
+  const byVisitor = analytics?.sessions == null;
   const pps = analytics?.pagesPerSession ?? (analytics ? analytics.pageViews / Math.max(1, (byVisitor ? analytics.users : analytics.sessions) || 1) : 0);
   const audience = [
     { icon: <Eye />, label: "Pagine viste", value: analytics ? fmt(analytics.pageViews) : "—" },
@@ -363,7 +363,7 @@ export function SponsorBoard() {
         </div>
       </section>
 
-      {/* traffico vero del sito (Vercel, se no Google Analytics), per la vetrina "Sito web" */}
+      {/* traffico vero del sito (Google Analytics), per la vetrina "Sito web" */}
       <section>
         <Reveal className="mb-8">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-caramel">Vetrina sul sito · {(analytics?.label || "periodo recente").toLowerCase()}</p>

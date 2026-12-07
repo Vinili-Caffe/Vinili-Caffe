@@ -142,7 +142,7 @@ function makeBotsApp(name, loaderBots, memRestart, nodeHeapMb) {
       FORCE_SLASH_DEPLOY: "0",
       ENABLE_LOADER_GIT_PULL: "0",
       ENABLE_LOADER_NPM_INSTALL: "0",
-      VC_VOICE_PCM_RING_SEC: String(botEnvFromFile.VC_VOICE_PCM_RING_SEC || "20"),
+      VC_VOICE_PCM_RING_SEC: String(botEnvFromFile.VC_VOICE_PCM_RING_SEC || "60"),
       VC_ACTIVITY_CANVAS_GIF: String(botEnvFromFile.VC_ACTIVITY_CANVAS_GIF || "0"),
       VC_MUSIC_QUEUE_SNAPSHOT_MS: String(botEnvFromFile.VC_MUSIC_QUEUE_SNAPSHOT_MS || "30000"),
       VC_MINIGAME_TICK_MS: String(botEnvFromFile.VC_MINIGAME_TICK_MS || "30000"),
@@ -234,7 +234,8 @@ module.exports = {
     ensurePm2App(
       "site-api",
       "Vinili/site/http/durableSiteApiApp.js",
-      "620M",
+      /* RSS ~700M con heap 512: buffers/native oltre V8 → 620M faceva restart loop. */
+      "900M",
       {
         SITE_API_PORT: "3020",
         WEBSITE_CANDIDATURE_HTTP: "1",
@@ -242,7 +243,7 @@ module.exports = {
         PARTNERSHIP_MIGRATION_EXTERNAL: "1",
         VC_SITE_VOTE_WARM_MS: String(botEnvFromFile.VC_SITE_VOTE_WARM_MS || "60000"),
       },
-      "--max-old-space-size=512",
+      "--max-old-space-size=768",
     ),
     /* vote-drain + partnership-migration + bot-scheduler + community-poll in un processo (backgroundWorkersApp) */
     ensurePm2App(

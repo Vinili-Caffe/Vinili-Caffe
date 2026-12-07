@@ -117,19 +117,24 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
     });
   }
 
-  /* —— GIORNO RECORD: messaggi e vocale —— */
+  /* —— GIORNO RECORD: dinamico — messaggi in grande se c'è un top, altrimenti le ore —— */
   const peak = a.peakDay;
   const peakV = a.peakVoiceDay;
   const peakMsgOk = Boolean(peak && peak.messages >= (monthly ? PEAK_MIN_MONTH : PEAK_MIN));
-  const peakVoiceOk = Boolean(peakV && peakV.voiceSeconds >= (monthly ? PEAK_VOICE_MIN_H_MONTH : PEAK_VOICE_MIN_H) * 3600);
+  const peakVoiceSec = Math.min(Math.max(0, Number(peakV?.voiceSeconds) || 0), 24 * 60 * 60);
+  const peakVoiceOk = Boolean(peakV && peakVoiceSec >= (monthly ? PEAK_VOICE_MIN_H_MONTH : PEAK_VOICE_MIN_H) * 3600);
   const maxOf = monthly ? "più che in qualsiasi altro giorno del mese" : "il tuo massimo dell'anno";
-  if (peak && peakMsgOk) {
-    /* il record della vocale nella nota: stesso giorno o un altro */
+  const voicePeakStat =
+    peakVoiceSec < 3600
+      ? `${fmt(Math.max(1, Math.round(peakVoiceSec / 60)))} minuti in vocale`
+      : `${fmt(Math.round(peakVoiceSec / 3600))} ore in vocale`;
+  if (peakMsgOk && peak) {
+    /* top messaggi → cifra enorme + unità MESSAGGI; vocale solo in nota */
     const voiceNote =
       peakV && peakVoiceOk
         ? peakV.dateKey === peak.dateKey
-          ? `E quel giorno anche ${hours(peakV.voiceSeconds)} in vocale: record pure lì.`
-          : `Record in vocale: ${peakV.label}, con ${hours(peakV.voiceSeconds)}.`
+          ? `E quel giorno anche ${hours(peakVoiceSec)} in vocale: record pure lì.`
+          : `Record in vocale: ${peakV.label}, con ${hours(peakVoiceSec)}.`
         : undefined;
     cards.push({
       key: "peak",
@@ -139,14 +144,14 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
       body: `Quel giorno hai scritto ${fmt(peak.messages)} messaggi, ${maxOf}. Cos'era successo?`,
       footnote: voiceNote,
     });
-  } else if (peakV && peakVoiceOk) {
-    /* pochi messaggi ma tanta vocale: il record è quello della vocale */
+  } else if (peakVoiceOk && peakV) {
+    /* niente top messaggi → le ore in vocale diventano il numero grande */
     cards.push({
       key: "peak",
       kicker: "Il tuo giorno record",
       title: cap(peakV.label),
-      stat: hours(peakV.voiceSeconds),
-      body: `Quel giorno sei stato in vocale per ${hours(peakV.voiceSeconds)}, ${maxOf}. Chissà di cosa si parlava.`,
+      stat: voicePeakStat,
+      body: `Quel giorno sei stato in vocale per ${hours(peakVoiceSec)}, ${maxOf}. Chissà di cosa si parlava.`,
     });
   }
 
@@ -340,16 +345,20 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
   const skullTotal = a.skullTotal ?? 0;
   if (skullPosts >= (monthly ? SKULL_MIN_MONTH : SKULL_MIN)) {
     const top = a.skullTop;
-    const quote = top?.text ? (top.text.length > 90 ? `${top.text.slice(0, 89).trimEnd()}…` : top.text) : "";
+    const quote = top?.text ? (top.text.length > 140 ? `${top.text.slice(0, 139).trimEnd()}…` : top.text) : "";
+    const body =
+      skullPosts === 1
+        ? `Un tuo messaggio è finito in bacheca col 💀${skullTotal > 1 ? `, con ${fmt(skullTotal)} teschi` : ""}.`
+        : skullTotal === skullPosts
+          ? `${fmt(skullTotal)} tuoi messaggi sono finiti in bacheca col 💀.`
+          : `${fmt(skullTotal)} teschi su ${fmt(skullPosts)} tuoi messaggi finiti in bacheca col 💀.`;
     cards.push({
       key: "skull",
       kicker: "Teschi",
       title: "Fai ridere, ammettilo",
+      /* stesso numero del body: totale 💀, non i soli messaggi */
       stat: `${fmt(skullTotal)} teschi`,
-      body:
-        skullPosts === 1
-          ? `Un tuo messaggio è finito in bacheca col 💀, con ${fmt(skullTotal)} teschi.`
-          : `${fmt(skullPosts)} tuoi messaggi sono finiti in bacheca col 💀, per un totale di ${fmt(skullTotal)} teschi.`,
+      body,
       footnote: quote && skullPosts > 1 ? `Il più votato (${fmt(top!.count)} 💀): «${quote}»` : quote ? `«${quote}»` : undefined,
     });
   }

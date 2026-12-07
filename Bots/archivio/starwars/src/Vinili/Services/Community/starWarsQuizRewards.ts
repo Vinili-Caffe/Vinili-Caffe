@@ -112,9 +112,18 @@ async function grantStarWarsQuizWinRewards(
     grant,
   });
 
+  let eventTotal = 0;
+  try {
+    const wallet = await getStarWarsWallet(g, u, eventKey);
+    eventTotal = Math.max(0, safeInt(wallet?.exp));
+  } catch (_) {
+    eventTotal = 0;
+  }
+
   return {
     ok: Boolean(out?.ok),
     exp: eventExp,
+    eventTotal,
     credits,
     sideCredits: out?.sideWin?.credits || 0,
     bankCredits: out?.sideWin?.bankCredits || 0,

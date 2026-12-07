@@ -1,4 +1,4 @@
-# Film / media locali (CDN R2, non in deploy Vercel)
+# Film / media locali (CDN R2, non in deploy sito)
 *.mp4
 *.mkv
 Watch *.mp4
@@ -245,7 +245,6 @@ Bots/src/Vinili/Config/site.config.json.bak-*
 
 # Calendario evento
 .claude
-.vercel
 .vscode/*
 .env*
 .cursorignore/*
@@ -281,10 +280,10 @@ Assets/**
 skills-lock.json
 AGENTS.md
 .impeccable
-.vercelignore
 .taste-skill/**
 Bots/tools/swqa/**
 Video/**
+
 # traduzioni: chiave API e stato dei lotti restano in locale
 Scripts/i18n/.env
 Scripts/i18n/dati/lotti.json

@@ -332,9 +332,11 @@ export = (client?) => {
       const { buildMusicListPayload } = require("../../../shared/music/discord/buttons/musicListUi") as typeof import("../../../shared/music/discord/buttons/musicListUi");
       const { buildMusicControlCommands } = require("../../../shared/music/discord/prefixControls") as typeof import("../../../shared/music/discord/prefixControls");
       const { buildMusicViewCommands } = require("../../../shared/music/discord/prefixViews") as typeof import("../../../shared/music/discord/prefixViews");
+      const { buildMusicRadioCommands } = require("../../../shared/music/discord/prefixRadio") as typeof import("../../../shared/music/discord/prefixRadio");
       const sharedMusic = [
         ...buildMusicControlCommands({ prefix: "+", coffee: false }),
         ...buildMusicViewCommands({ prefix: "+", coffee: false, buildMusicListPayload }),
+        ...buildMusicRadioCommands({ prefix: "+", coffee: false, brandColor: 0x826bc2 }),
       ];
       for (const command of sharedMusic as any[]) {
         if (!command?.name) continue;

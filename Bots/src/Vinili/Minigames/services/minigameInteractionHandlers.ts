@@ -12,6 +12,7 @@ const {
   awardMinigameWinToUser,
   mergeHalloweenCandyDropIntoMessage,
   mergeStarWarsQuizRewardIntoMessage,
+  winDraftExpFromAward,
 } = require("./minigameRewards") as typeof import("./minigameRewards");
 const { treasureEmojiMatches, botPlacedTreasureReaction, getTreasureHuntMessageUrl } = require("./minigameTreasureEmoji") as typeof import("./minigameTreasureEmoji");
 const { getConfig } = require("./minigameConfig") as typeof import("./minigameConfig");
@@ -269,8 +270,7 @@ async function handleMinigameButtonWin(interaction?, game?, cfg?) {
           kind: "win",
           vars: minigameDraftVars(mainChannel, {
             user: `<@${interaction.user.id}>`,
-            exp: award.effectiveExp,
-            total: award.nextTotal,
+            ...winDraftExpFromAward(award, award.effectiveExp, award.nextTotal),
             streak: award.details?.newStreak ?? (award as any).newStreak ?? 1,
           }),
           mentionUserId: interaction.user.id,
@@ -292,7 +292,7 @@ async function handleMinigameButtonWin(interaction?, game?, cfg?) {
       warnMinigame(err);
     }
   } finally {
-    await clearActiveGame(client, winCfg).catch(() => { });
+    await clearActiveGame(client, winCfg, game).catch(() => { });
     endMinigameWinClose(channelId);
   }
 }

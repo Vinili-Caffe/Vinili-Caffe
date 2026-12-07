@@ -194,6 +194,26 @@ function createMathQuestion() {
   return pick();
 }
 
+/** Solo intero puro (anni, conteggi): niente "1a", "1977!" o testo misto. */
+function parseStrictWholeNumberGuess(raw?) {
+  const s = normalizeUserAnswerText(raw).replace(/\s+/g, "");
+  if (!/^\d{1,6}$/.test(s)) return null;
+  const n = Number.parseInt(s, 10);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Prima risposta del bank che è un intero (es. anno quiz SW / cultura). */
+function resolveNumericQuizTarget(answers?) {
+  const list = Array.isArray(answers) ? answers : [];
+  for (const a of list) {
+    const s = String(a ?? "").trim();
+    if (!/^\d{1,6}$/.test(s)) continue;
+    const n = Number.parseInt(s, 10);
+    if (Number.isFinite(n)) return n;
+  }
+  return null;
+}
+
 function parseMathGuess(raw?) {
   const compact = normalizeUserAnswerText(raw).replace(/\s+/g, "");
   if (!compact) return null;
@@ -459,4 +479,4 @@ function displayMemorySequence(row?) {
   return String(row?.sequence || "").trim();
 }
 
-export = { shuffleString, normalizeWord, compactNoSpaces, normalizeUserAnswerText, isValidGuessWord, normalizeRewardExp, decodeQuizText, isLikelyItalianText, normalizeTruthValue, buildStrictBankAliases, isExplicitBankAnswerCorrect, createMathQuestion, parseMathGuess, normalizeCharForGuess, maskHangmanWord, isStrictAliasGuessCorrect, extractWordGuessCandidates, buildPlayerAnswerAliases, buildPlainMaskedTextHint, buildRevealHint, buildCountryHint, buildCapitalHint, buildRegionCapitalHint, buildNumberNearHint, shuffleArray, normalizeMemorySequence, memoryEmojiMessageMatches, displayMemorySequence };
+export = { shuffleString, normalizeWord, compactNoSpaces, normalizeUserAnswerText, isValidGuessWord, normalizeRewardExp, decodeQuizText, isLikelyItalianText, normalizeTruthValue, buildStrictBankAliases, isExplicitBankAnswerCorrect, createMathQuestion, parseStrictWholeNumberGuess, resolveNumericQuizTarget, parseMathGuess, normalizeCharForGuess, maskHangmanWord, isStrictAliasGuessCorrect, extractWordGuessCandidates, buildPlayerAnswerAliases, buildPlainMaskedTextHint, buildRevealHint, buildCountryHint, buildCapitalHint, buildRegionCapitalHint, buildNumberNearHint, shuffleArray, normalizeMemorySequence, memoryEmojiMessageMatches, displayMemorySequence };

@@ -1,8 +1,8 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { motion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { isGeckoEngine } from "@/lib/device-fx";
 
 
 
@@ -31,6 +31,9 @@ function wireY(u: number) {
  * il riflesso e un alone di luce morbido. Brillano piano, a turno.
  */
 function StringLights({ live, palette = BULB_COLORS }: { live: boolean; palette?: string[] }) {
+  /* CSS pulse invece di Motion.infinite: su Chromium ~36 WAAPI erano costose quanto su Gecko. */
+  const gecko = typeof window !== "undefined" && isGeckoEngine();
+  const pulse = live && !gecko;
   const n = SWAGS * PER_SWAG;
   const bulbs = Array.from({ length: n }, (_, i) => {
     const u = (i + 0.5) / n;
@@ -60,19 +63,30 @@ function StringLights({ live, palette = BULB_COLORS }: { live: boolean; palette?
           {/* portalampada */}
           <span className="mx-auto block h-[6px] w-[5px] rounded-t-[1px] bg-gradient-to-b from-[#3a3a36] to-[#141412] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]" />
           {/* alone di luce */}
-          <motion.span
-            className="absolute left-1/2 top-[9px] block size-9 -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{ background: `radial-gradient(circle, ${b.color}55 0%, ${b.color}22 35%, transparent 70%)` }}
-            initial={false}
-            animate={live ? { opacity: [0.55, 1, 0.7, 1, 0.55], scale: [0.9, 1.06, 0.95, 1.04, 0.9] } : { opacity: 0.85, scale: 1 }}
-            transition={live ? { duration: 3.2 + (b.i % 5) * 0.55, repeat: Infinity, ease: "easeInOut", delay: (b.i * 0.37) % 3 } : undefined}
+          <span
+            className={cn(
+              "absolute left-1/2 top-[9px] block size-9 -translate-x-1/2 -translate-y-1/2 rounded-full",
+              pulse ? "vc-xmas-bulb-glow" : "opacity-85",
+            )}
+            style={
+              {
+                background: `radial-gradient(circle, ${b.color}55 0%, ${b.color}22 35%, transparent 70%)`,
+                ...(pulse
+                  ? ({
+                      "--vc-xmas-bulb-delay": `${((b.i * 0.37) % 3).toFixed(2)}s`,
+                      "--vc-xmas-bulb-dur": `${(3.2 + (b.i % 5) * 0.55).toFixed(2)}s`,
+                    } as CSSProperties)
+                  : null),
+              } as CSSProperties
+            }
           />
           {/* il vetro: goccia con il riflesso */}
           <span
             className="relative mx-auto -mt-px block h-[13px] w-[9px] rounded-[50%_50%_46%_46%/38%_38%_62%_62%]"
             style={{
               background: `radial-gradient(circle at 36% 28%, rgba(255,255,255,0.95) 0 12%, ${b.color} 38%, color-mix(in srgb, ${b.color} 60%, #000) 100%)`,
-              boxShadow: `0 0 6px 1px ${b.color}aa, 0 0 14px 3px ${b.color}44`,
+              /* una sola alone: doppio box-shadow ×36 lampadine pesa su Chromium software/Tauri */
+              boxShadow: gecko || !pulse ? `0 0 4px 1px ${b.color}88` : `0 0 6px 1px ${b.color}aa, 0 0 12px 2px ${b.color}33`,
             }}
           />
         </span>
@@ -81,9 +95,19 @@ function StringLights({ live, palette = BULB_COLORS }: { live: boolean; palette?
   );
 }
 
-/** neve ferma e morbida (chi ha riduci-movimento la vede comunque): puntini sfocati, più piccoli e più tenui lontano */
-function StaticSnow() {
-  const flakes = Array.from({ length: 34 }, (_, i) => {
+/**
+ * Neve decorativa. `live`: leggero drift CSS. `!live`: ferma (niente animazioni / blur per flake —
+ * su Gecko ~30 filter+animation tenevano la pagina a ~2 FPS anche con continuous=0).
+ */
+function StaticSnow({ live }: { live: boolean }) {
+  let touch = false;
+  try {
+    touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+  } catch {
+    /* ignore */
+  }
+  const n = live ? (touch ? 16 : 28) : touch ? 14 : 22;
+  const flakes = Array.from({ length: n }, (_, i) => {
     const r = (n: number) => {
       const x = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453;
       return x - Math.floor(x);
@@ -96,7 +120,11 @@ function StaticSnow() {
       {flakes.map((f, i) => (
         <span
           key={i}
-          className={cn("vc-xmas-flake absolute rounded-full", f.hideSm && "hidden sm:block")}
+          className={cn(
+            "absolute rounded-full",
+            live && "vc-xmas-flake",
+            f.hideSm && "hidden sm:block",
+          )}
           style={
             {
               top: f.t,
@@ -105,9 +133,12 @@ function StaticSnow() {
               height: f.size,
               opacity: f.o,
               background: "radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(235,245,255,0.6) 45%, transparent 75%)",
-              filter: f.size < 3.5 ? "blur(0.6px)" : "blur(0.3px)",
-              "--vc-xmas-flake-delay": `${(i % 8) * 0.45}s`,
-              "--vc-xmas-flake-dur": `${5.5 + (i % 5) * 0.7}s`,
+              ...(live
+                ? ({
+                    "--vc-xmas-flake-delay": `${(i % 8) * 0.45}s`,
+                    "--vc-xmas-flake-dur": `${5.5 + (i % 5) * 0.7}s`,
+                  } as CSSProperties)
+                : null),
             } as CSSProperties
           }
         />
@@ -132,9 +163,8 @@ export function ChristmasDecor({
 }) {
   return (
     <>
-      <StaticSnow />
+      <StaticSnow live={live} />
       <StringLights live={live} palette={newYear ? BULB_COLORS_NEW_YEAR : befana ? BULB_COLORS_BEFANA : BULB_COLORS} />
-
     </>
   );
 }

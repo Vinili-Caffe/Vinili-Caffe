@@ -3,9 +3,11 @@
 /**
  * React Bits — ShinyText (adattato): riflesso caldo che scorre sul testo.
  * Palette default Vinili (sand → crema).
+ * Fuori viewport: animazione ferma (Chromium/Tauri) senza cambiare lo stile a riposo.
  */
-import type { CSSProperties, ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useInViewFx } from "@/lib/use-in-view-fx";
 
 export function ShinyText({
   children,
@@ -21,6 +23,8 @@ export function ShinyText({
   color?: string;
   shine?: string;
 }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInViewFx(ref, { rootMargin: "12% 0px", threshold: 0.01 });
   const style = {
     "--shiny-speed": `${speed}s`,
     backgroundImage: `linear-gradient(110deg, ${color} 0%, ${color} 38%, ${shine} 50%, ${color} 62%, ${color} 100%)`,
@@ -29,9 +33,13 @@ export function ShinyText({
 
   return (
     <span
+      ref={ref}
       className={cn(
         "inline-block bg-clip-text text-transparent [-webkit-background-clip:text] [-webkit-text-fill-color:transparent]",
-        "animate-vc-shiny",
+        inView ? "animate-vc-shiny" : "animate-none",
+        /* Firefox: il testo ritagliato sul gradiente non passa dalla scheda video e va ridipinto a ogni passo;
+           a scatti fitti (~12 al secondo) il riflesso resta, ma la pagina non si blocca */
+        "supports-[-moz-appearance:none]:[animation-timing-function:steps(20)]",
         "motion-reduce:animate-none motion-reduce:[background-image:none] motion-reduce:text-sand motion-reduce:[-webkit-text-fill-color:unset]",
         className,
       )}

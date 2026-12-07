@@ -84,9 +84,11 @@ export = {
             );
           }
         }
+        const { isMuteRestoreQuietActive } = require("../../Moderation/utils/muteRestoreAnnounceSuppress") as typeof import("../../Moderation/utils/muteRestoreAnnounceSuppress");
+        const muteRestoreQuiet = await isMuteRestoreQuietActive(newMember.guild.id, newMember.id).catch(() => false);
         const canAnnNow = await shouldSendPublicMemberAnnouncement(newMember);
         const couldAnnBefore = await shouldSendPublicMemberAnnouncement(oldMember);
-        if (canAnnNow && !couldAnnBefore) {
+        if (canAnnNow && !couldAnnBefore && !muteRestoreQuiet) {
           await runDeferredJoinAnnouncements(newMember).catch((err?) => {
             global.logger?.warn?.("[guildMemberUpdate] deferred join announce:", newMember.guild.id, newMember.id, err?.message || err);
           });
@@ -271,8 +273,15 @@ export = {
       }
 
       await removePlusColorsIfNotEligible(newMember);
-      await maybeAnnounceManualSocialRolesAndGrantPicPermsBundle(oldMember, newMember);
-      await maybeSyncPatronRoleForMember(oldMember, newMember);
+      {
+        const { isMuteRestoreQuietActive } = require("../../Moderation/utils/muteRestoreAnnounceSuppress") as typeof import("../../Moderation/utils/muteRestoreAnnounceSuppress");
+        const muteRestoreQuiet = await isMuteRestoreQuietActive(newMember.guild.id, newMember.id).catch(() => false);
+        if (!muteRestoreQuiet) {
+          await maybeAnnounceManualSocialRolesAndGrantPicPermsBundle(oldMember, newMember);
+          await maybeSyncPatronRoleForMember(oldMember, newMember);
+          await maybeAnnounceDonationPackageInSupporters(oldMember, newMember);
+        }
+      }
       {
         const createKeys = resolveAutoValutazioneCreateKeysFromMemberUpdate(oldMember, newMember);
         await syncPersistentAutoValutazioniForMember(newMember, {
@@ -290,14 +299,23 @@ export = {
       await handleStaffBoostAutoValutazioneMemberUpdate(oldMember, newMember).catch((err?) => {
         global.logger?.warn?.("[guildMemberUpdate] staff boost auto valutazione:", newMember.id, err?.message || err);
       });
-      await maybeAnnounceDonationPackageInSupporters(oldMember, newMember);
 
       {
         const nickChanged = String(oldMember.nickname || "") !== String(newMember.nickname || "");
         const rolesChanged =
           oldMember.roles?.cache?.size !== newMember.roles?.cache?.size ||
           [...(newMember.roles?.cache?.keys?.() || [])].some((id?) => !oldMember.roles?.cache?.has?.(id));
-        const muteMirrorActive = memberIsInMuteMirrorState(newMember);
+        /* Mute manuale / strip mirror: non schedulare persist con member stale (debounce → false shrink warn). */
+        let muteMirrorActive = memberIsInMuteMirrorState(newMember) || memberIsInMuteMirrorState(oldMember);
+        if (!muteMirrorActive) {
+          try {
+            const { memberLooksRoleWiped } = require("../../Moderation/services/muteStaffProtect") as typeof import("../../Moderation/services/muteStaffProtect");
+            const mutedId = String(IDs.roles?.Muted || "").trim();
+            if (memberLooksRoleWiped(newMember, mutedId) || memberLooksRoleWiped(oldMember, mutedId)) {
+              muteMirrorActive = true;
+            }
+          } catch (_) {}
+        }
         if ((nickChanged || rolesChanged) && !newMember.user?.bot && !muteMirrorActive) {
           try {
             const { schedulePersistUserFullState } = require("./userFullStatePersistenceService") as typeof import("./userFullStatePersistenceService");

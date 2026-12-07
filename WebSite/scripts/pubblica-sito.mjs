@@ -1,7 +1,7 @@
-// Pubblica il sito sulla VPS (al posto di Vercel).
+// Pubblica il sito sulla VPS.
 //   node scripts/pubblica-sito.mjs            → usa out/ già costruito
 //   node scripts/pubblica-sito.mjs --build    → prima npm run build
-// Copia out/ in una cartella nuova sul server, aggiorna le regole nginx (da vercel.json),
+// Copia out/ in una cartella nuova sul server, aggiorna le regole nginx (da sito-nginx.json),
 // controlla che nginx le accetti e solo allora fa passare il sito alla versione nuova (in un colpo:
 // chi sta navigando non vede mai un sito a metà). Tiene le ultime 3 versioni per tornare indietro.
 import { execFileSync, spawn } from "node:child_process";
@@ -19,13 +19,24 @@ const LINK = "/var/www/viniliecaffe-sito";
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: "inherit", cwd: SITO, ...opts });
 const ssh = (script) => run("ssh", ["-o", "BatchMode=yes", HOST, script]);
 
-if (process.argv.includes("--build")) run("npm", ["run", "build"], { shell: true });
+if (process.argv.includes("--build")) {
+  /* Stessi step di package.json "build", senza npm/shell (DEP0190 su Node 22+). */
+  const nodeOpts = [process.env.NODE_OPTIONS, "--disable-warning=ExperimentalWarning"]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  const env = { ...process.env, NODE_OPTIONS: nodeOpts };
+  /* Node 22+: silenzia ExperimentalWarning localStorage durante il compile */
+  run(process.execPath, ["node_modules/next/dist/bin/next", "build"], { env });
+  run(process.execPath, [join(SITO, "..", "Scripts", "flatten-segments.mjs")], { env });
+  run(process.execPath, [join(SITO, "..", "Scripts", "inject-discord-component-embeds.mjs")], { env });
+}
 if (!existsSync(join(OUT, "index.html"))) {
   console.error("Manca out/index.html: prima costruisci il sito (npm run build).");
   process.exit(1);
 }
 
-/* regole nginx generate da vercel.json */
+/* regole nginx generate da sito-nginx.json */
 const tmp = mkdtempSync(join(tmpdir(), "vc-sito-"));
 const regole = execFileSync("node", ["scripts/nginx-regole.mjs"], { cwd: SITO });
 const mappe = execFileSync("node", ["scripts/nginx-regole.mjs", "--mappe"], { cwd: SITO });

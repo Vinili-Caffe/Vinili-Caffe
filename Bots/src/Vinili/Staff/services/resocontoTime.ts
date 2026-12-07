@@ -155,6 +155,24 @@ function getPmResocontoWindow(now = new Date()) {
   return { weekStart: windowStart, weekEnd };
 }
 
+/**
+ * Finestra Blogger allineata al ciclo resoconto: da domenica precedente 20:00 (Roma)
+ * a domenica corrente 20:00. Evita il buco domenica 20:00→lunedì 00:00 in cui i post
+ * creati/approvati non cadevano né nella settimana prima né in quella dopo.
+ */
+function getBloggerResocontoWindow(now = new Date()) {
+  const { windowStart, windowEndExclusive } = getCurrentResocontoPexWeekWindowUtc(now);
+  const weekStart = new Date(
+    windowStart.getTime() - (24 - RESOCONTO_CLOSE_HOUR_ROME) * 60 * 60 * 1000,
+  );
+  const endCap = new Date(windowEndExclusive.getTime() - 2 * 60 * 1000);
+  if (now.getTime() >= windowEndExclusive.getTime()) {
+    return { weekStart, weekEnd: endCap };
+  }
+  const weekEnd = now.getTime() < endCap.getTime() ? now : endCap;
+  return { weekStart, weekEnd };
+}
+
 function getStaffResocontoEvaluationWindow(now = new Date()) {
   const { weekStart, weekEnd } = getPmResocontoWindow(now);
   const r = parseRomeWallClock(now);
@@ -239,4 +257,4 @@ function formatThreadDateTime(value?) {
   });
 }
 
-export = { TIME_ZONE, wait, getRomeDateParts, createUtcFromRomeLocal, parseRomeWallClock, addDaysToRomeYmd, getResocontoClosingSundayUtc, getPartnerLeaderboardWeekBoundsUtc, getCurrentResocontoPexWeekWindowUtc, getPmResocontoWindow, getStaffResocontoEvaluationWindow, dayKeyToWeekdayLabel, parseItalianDate, getRomeStartOfDayUtc, resolveResocontoWeekKey, getResocontoWeekRangeFromWeekKey, formatThreadDateTime };
+export = { TIME_ZONE, wait, getRomeDateParts, createUtcFromRomeLocal, parseRomeWallClock, addDaysToRomeYmd, getResocontoClosingSundayUtc, getPartnerLeaderboardWeekBoundsUtc, getCurrentResocontoPexWeekWindowUtc, getPmResocontoWindow, getBloggerResocontoWindow, getStaffResocontoEvaluationWindow, dayKeyToWeekdayLabel, parseItalianDate, getRomeStartOfDayUtc, resolveResocontoWeekKey, getResocontoWeekRangeFromWeekKey, formatThreadDateTime };

@@ -227,8 +227,13 @@ async function createModCaseStore({
   durationMs,
   context,
   dedupe,
+  allowBotModerator = false,
 }) {
-  if (modId != null && BOT_MODERATOR_IDS.has(String(modId))) {
+  /*
+   * Skip casi “bot come moderatore” (mirror Discord / doppi): eccezione per automod/sanziona
+   * dove il bot è davvero l’esecutore e il caso deve risultare nei modlogs.
+   */
+  if (modId != null && BOT_MODERATOR_IDS.has(String(modId)) && !allowBotModerator) {
     const cfgDoc = await GlobalSettings.findOneAndUpdate(
       { guildId: IDs.guilds.main },
       { $setOnInsert: { guildId: IDs.guilds.main } },

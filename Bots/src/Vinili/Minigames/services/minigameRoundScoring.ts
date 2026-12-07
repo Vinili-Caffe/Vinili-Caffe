@@ -7,7 +7,13 @@ const { compactNoSpaces, normalizeUserAnswerText, buildStrictBankAliases, isExpl
 const { activeGames, channelWinClosing, clearNoParticipationDelay, clearActiveGame, beginMinigameWinClose, endMinigameWinClose } = require("./minigameState") as typeof import("./minigameState");
 const { reactMinigameWin } = require("./minigameDiscord") as typeof import("./minigameDiscord");
 const { applyMinigameDraftToPayload, minigameDraftVars } = require("./minigameDraftSend") as typeof import("./minigameDraftSend");
-const { handleExpReward, mergeHalloweenCandyDropIntoMessage, mergeStarWarsQuizRewardIntoMessage, awardMinigameWinToUser } = require("./minigameRewards") as typeof import("./minigameRewards");
+const {
+  handleExpReward,
+  mergeHalloweenCandyDropIntoMessage,
+  mergeStarWarsQuizRewardIntoMessage,
+  winDraftExpFromAward,
+  awardMinigameWinToUser,
+} = require("./minigameRewards") as typeof import("./minigameRewards");
 const { parseStateTarget, buildGameSnapshotFromPersistedState } = require("./minigameRoundEnd") as typeof import("./minigameRoundEnd");
 
 const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
@@ -307,10 +313,9 @@ async function handleMinigameWin(message?, game?, cfg?) {
       return;
     }
 
-    // Feedback solo al vincitore effettivo
-    await reactMinigameWin(message).catch(() => { });
-
     try {
+      /* winRace1: prima premio + annuncio, poi react. Se il bot muore a metà, al riavvio
+         lo state in DB (ancora presente) o la recovery orfana completa il premio. */
       const award = await awardMinigameWinToUser({
         client,
         guild: message.guild,
@@ -339,13 +344,14 @@ async function handleMinigameWin(message?, game?, cfg?) {
         award,
         message.author.id,
       );
+      const draftExp = winDraftExpFromAward(award, award.effectiveExp, award.nextTotal);
       const replyPayload = applyMinigameDraftToPayload(winPayload, {
         type: game.type,
         kind: "win",
         vars: minigameDraftVars(message.channel, {
           user: `<@${message.author.id}>`,
-          exp: award.effectiveExp,
-          total: award.nextTotal,
+          exp: draftExp.exp,
+          total: draftExp.total,
           streak: award.details?.newStreak ?? (award as any).newStreak ?? 1,
         }),
         mentionUserId: message.author.id,
@@ -353,6 +359,12 @@ async function handleMinigameWin(message?, game?, cfg?) {
       });
       /* come all'evento di Hogwarts: la risposta giusta si cancella (anche da +snipe), l'annuncio va nel canale */
       await message.channel.send(replyPayload).catch(() => { });
+      /* DB clear subito dopo premio riuscito: evita doppio premio se crash tra annuncio e finally */
+      if (channelId) {
+        /* passa `game`: beginMinigameWinClose l’ha già tolto da activeGames */
+        await clearActiveGame(client, clearCfg, game).catch(() => { });
+      }
+      await reactMinigameWin(message).catch(() => { });
       {
         const { deleteMinigameMessageQuietly } = require("./minigameCooldowns") as typeof import("./minigameCooldowns");
         await deleteMinigameMessageQuietly(message);
@@ -374,7 +386,7 @@ async function handleMinigameWin(message?, game?, cfg?) {
         await stripMinigameGameMessage(ch, game).catch(() => false);
       } catch (_) {}
       if (channelId) {
-        await clearActiveGame(client, clearCfg).catch(() => { });
+        await clearActiveGame(client, clearCfg, game).catch(() => { });
         endMinigameWinClose(channelId);
       }
       try {
@@ -388,9 +400,327 @@ async function handleMinigameWin(message?, game?, cfg?) {
   }
 }
 
+function messagePlainTextBlob(message?) {
+  if (!message) return "";
+  const embeds = Array.isArray(message.embeds) ? message.embeds : [];
+  const embedText = embeds
+    .map((e?) => [e?.title || "", e?.description || "", e?.footer?.text || ""].join("\n"))
+    .join("\n");
+  let componentsText = "";
+  try {
+    componentsText = JSON.stringify(message.components || []);
+  } catch (_) {
+    componentsText = "";
+  }
+  return [String(message.content || ""), embedText, componentsText].join("\n");
+}
+
+function messageLooksLikeMinigameWinAnnounce(message?, userId?) {
+  const uid = String(userId || "").trim();
+  if (!message || !uid) return false;
+  const text = messagePlainTextBlob(message);
+  if (!/ha\s+vinto/i.test(text)) return false;
+  return text.includes(`<@${uid}>`) || text.includes(`<@!${uid}>`) || text.includes(uid);
+}
+
+function reactionIsMinigameWinEmoji(reaction?) {
+  const id = String(reaction?.emoji?.id || "").trim();
+  if (id === "1482706144953897223") return true; /* VC_Events */
+  const name = String(reaction?.emoji?.name || "").trim();
+  if (name === "VC_Events") return true;
+  const raw = String(reaction?.emoji || "");
+  if (raw.includes("1482706144953897223")) return true;
+  /* fallback unicode usata se VC_Events fallisce */
+  return name === "✔" || name === "✔️" || raw === "\u2714" || raw === "\u2714\uFE0F";
+}
+
+function messageHasStarWarsEventRewardExtras(message?) {
+  return /premi\s+evento|crediti\s+evento|exp\s+evento|cassa\s+alpha/i.test(messagePlainTextBlob(message));
+}
+
+function inferMinigameTypeFromNearbyPrompt(sorted?, answerMsg?, botId?) {
+  const answerTs = Number(answerMsg?.createdTimestamp || 0);
+  if (!answerTs || !Array.isArray(sorted)) return "";
+  const { MINIGAME_TYPE_LABELS } = require("./minigameClassicDrafts") as typeof import("./minigameClassicDrafts");
+  const labels = Object.entries(MINIGAME_TYPE_LABELS || {}).sort((a, b) => String(b[1]).length - String(a[1]).length);
+  for (let i = sorted.length - 1; i >= 0; i -= 1) {
+    const m = sorted[i];
+    if (!m || Number(m.createdTimestamp || 0) >= answerTs) continue;
+    if (String(m.author?.id || "") !== String(botId || "")) continue;
+    if (answerTs - Number(m.createdTimestamp || 0) > 12 * 60 * 1000) break;
+    const embeds = Array.isArray(m.embeds) ? m.embeds : [];
+    const blob = [
+      String(m.content || ""),
+      ...embeds.map((e?) => [e?.title || "", e?.description || ""].join("\n")),
+    ]
+      .join("\n")
+      .toLowerCase();
+    for (const [type, label] of labels) {
+      if (label && blob.includes(String(label).toLowerCase())) return String(type);
+    }
+  }
+  return "";
+}
+
+function resolveOrphanRecoverGameContext(cfg?, inferredType = "") {
+  const { normalizeRewardExp } = require("./minigameText") as typeof import("./minigameText");
+  const hooks = require("../utils/starWarsMinigameHooks") as typeof import("../utils/starWarsMinigameHooks");
+  const swTheme = Boolean(hooks.shouldUseStarWarsTheme?.(cfg) || cfg?.starWarsEventLive);
+  let type = String(inferredType || "").trim();
+  if (swTheme) {
+    const exclusive = Array.isArray(hooks.STAR_WARS_EXCLUSIVE_GAME_TYPES)
+      ? hooks.STAR_WARS_EXCLUSIVE_GAME_TYPES
+      : ["starWarsQuiz", "hangman", "fastType", "memoryEmoji", "findBot", "guessNumber", "completeVerse", "starWarsGuessPlanet"];
+    if (!type || !exclusive.includes(type) || hooks.isStarWarsSpecialDiscordType?.(type)) {
+      type = exclusive.includes("starWarsQuiz") ? "starWarsQuiz" : exclusive[0] || "starWarsQuiz";
+    }
+  } else if (!type) {
+    type = "guessWord";
+  }
+  const fromType = Number(cfg?.[type]?.rewardExp);
+  const swFallback = Number(cfg?.starWarsQuiz?.rewardExp);
+  const classicFallback = Number(cfg?.guessWord?.rewardExp ?? cfg?.italianGK?.rewardExp ?? 100);
+  const rewardExp = normalizeRewardExp(
+    Number.isFinite(fromType) && fromType > 0
+      ? fromType
+      : swTheme && Number.isFinite(swFallback) && swFallback > 0
+        ? swFallback
+        : classicFallback,
+  );
+  return { type, rewardExp, swTheme };
+}
+
+/**
+ * Dopo un riavvio: react di vittoria già messa ma senza annuncio/premio (SIGINT a metà).
+ * Completa premio + embed per quei messaggi negli ultimi ~45 minuti.
+ * Durante l'evento SW usa tipo/reward dell'evento (crediti + cassa), non un minigame generico.
+ */
+async function recoverOrphanedMinigameWinsAfterRestart(client?, cfg?, channel?) {
+  if (!client?.user?.id || !channel?.messages?.fetch || !cfg) return { ok: false, recovered: 0 };
+  const botId = String(client.user.id);
+  const guild = channel.guild;
+  if (!guild?.id) return { ok: false, recovered: 0 };
+  const lookbackMs = 45 * 60 * 1000;
+  const minTs = Date.now() - lookbackMs;
+  const batch = await channel.messages.fetch({ limit: 80 }).catch(() => null);
+  if (!batch?.size) return { ok: true, recovered: 0 };
+
+  const sorted = [...batch.values()].sort(
+    (a?, b?) => Number(a.createdTimestamp || 0) - Number(b.createdTimestamp || 0),
+  );
+  let recovered = 0;
+
+  for (const msg of sorted) {
+    if (!msg || msg.author?.bot || msg.system || msg.webhookId) continue;
+    const ts = Number(msg.createdTimestamp || 0);
+    if (!ts || ts < minTs) continue;
+    const reactions = msg.reactions?.cache;
+    if (!reactions?.size) continue;
+    let hasBotWinReact = false;
+    for (const r of reactions.values()) {
+      if (!reactionIsMinigameWinEmoji(r)) continue;
+      /* dopo restart `.me` a volte manca sul fetch: basta emoji vittoria + count */
+      if (r?.me || Number(r?.count || 0) > 0) {
+        hasBotWinReact = true;
+        break;
+      }
+    }
+    if (!hasBotWinReact) continue;
+
+    const uid = String(msg.author.id);
+    const alreadyAnnounced = sorted.some((w?) => {
+      if (!w || String(w.author?.id || "") !== botId) return false;
+      const wts = Number(w.createdTimestamp || 0);
+      if (wts < ts || wts > ts + 3 * 60 * 1000) return false;
+      return messageLooksLikeMinigameWinAnnounce(w, uid);
+    });
+    if (alreadyAnnounced) continue;
+
+    try {
+      const inferred = inferMinigameTypeFromNearbyPrompt(sorted, msg, botId);
+      const ctx = resolveOrphanRecoverGameContext(cfg, inferred);
+      const game = {
+        type: ctx.type,
+        rewardExp: ctx.rewardExp,
+        startedAt: Math.max(0, ts - 60_000),
+        _orphanRecover: true,
+      };
+      const award = await awardMinigameWinToUser({
+        client,
+        guild,
+        userId: uid,
+        cfg,
+        game,
+        rewardExp: ctx.rewardExp,
+        channelId: String(channel.id),
+      });
+      const winPayload = mergeStarWarsQuizRewardIntoMessage(
+        mergeHalloweenCandyDropIntoMessage(
+          {
+            embeds: [
+              buildWinEmbed(
+                uid,
+                award.effectiveExp,
+                award.nextTotal,
+                award.details,
+                await resolveWinEmbedImageUrl(cfg, uid),
+              ),
+            ],
+          },
+          award,
+          uid,
+        ),
+        award,
+        uid,
+      );
+      const draftExp = winDraftExpFromAward(award, award.effectiveExp, award.nextTotal);
+      const replyPayload = applyMinigameDraftToPayload(winPayload, {
+        type: ctx.type,
+        kind: "win",
+        vars: minigameDraftVars(channel, {
+          user: `<@${uid}>`,
+          exp: draftExp.exp,
+          total: draftExp.total,
+          streak: award.details?.newStreak ?? (award as any).newStreak ?? 1,
+        }),
+        mentionUserId: uid,
+        guild,
+      });
+      await channel.send(replyPayload).catch(() => null);
+      if (award.member) await handleExpReward(client, award.member, award.nextTotal).catch(() => null);
+      recovered += 1;
+      console.log(
+        `[MINIGAMES] premio orfano recuperato dopo riavvio: user=${uid} type=${ctx.type} exp=${award.effectiveExp} sw=${Boolean(award?.starWarsQuizReward?.ok)}`,
+      );
+    } catch (err) {
+      warnMinigame(err);
+    }
+  }
+  return { ok: true, recovered };
+}
+
+/**
+ * Vittorie già annunciate senza premi evento SW (es. orphan recover generico durante l'evento).
+ * Concede solo crediti/cassa/exp evento, senza rifare l'EXP minigioco.
+ */
+async function repairMissingStarWarsEventRewardsAfterRestart(client?, cfg?, channel?) {
+  const hooks = require("../utils/starWarsMinigameHooks") as typeof import("../utils/starWarsMinigameHooks");
+  if (!hooks.shouldUseStarWarsTheme?.(cfg) && !cfg?.starWarsEventLive) {
+    return { ok: true, repaired: 0, reason: "sw_theme_off" };
+  }
+  if (!client?.user?.id || !channel?.messages?.fetch || !cfg) return { ok: false, repaired: 0 };
+  const botId = String(client.user.id);
+  const guild = channel.guild;
+  if (!guild?.id) return { ok: false, repaired: 0 };
+
+  const lookbackMs = 90 * 60 * 1000;
+  const minTs = Date.now() - lookbackMs;
+  const batch = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+  if (!batch?.size) return { ok: true, repaired: 0 };
+  const sorted = [...batch.values()].sort(
+    (a?, b?) => Number(a.createdTimestamp || 0) - Number(b.createdTimestamp || 0),
+  );
+
+  const { grantStarWarsQuizWinRewards } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizRewards") as typeof import("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizRewards");
+  const { getBotState, setBotState } = require("../../../shared/botState/botStateStore") as typeof import("../../../shared/botState/botStateStore");
+  const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
+  const repairedKey = `minigameSwOrphanRepair.${guild.id}`;
+  const already = (await getBotState(repairedKey, null).catch(() => null)) || {};
+  const doneIds = new Set(Array.isArray(already?.ids) ? already.ids.map(String) : []);
+  let repaired = 0;
+
+  for (const msg of sorted) {
+    if (!msg || String(msg.author?.id || "") !== botId) continue;
+    const mid = String(msg.id || "");
+    if (!mid || doneIds.has(mid)) continue;
+    const ts = Number(msg.createdTimestamp || 0);
+    if (!ts || ts < minTs) continue;
+    const announceText = messagePlainTextBlob(msg);
+    if (!/ha\s+vinto/i.test(announceText)) continue;
+    if (messageHasStarWarsEventRewardExtras(msg)) {
+      doneIds.add(mid);
+      continue;
+    }
+    const uid = /<@!?(\d{15,22})>/.exec(announceText)?.[1] || "";
+    if (!uid) continue;
+    /* firma orphan incompleto: react di vittoria sulla risposta (anche senza .me dopo restart) */
+    const orphanAnswer = sorted.some((a?) => {
+      if (!a || String(a.author?.id || "") !== uid || a.author?.bot) return false;
+      const ats = Number(a.createdTimestamp || 0);
+      if (!ats || ats > ts || ts - ats > 8 * 60 * 1000) return false;
+      const reactions = a.reactions?.cache;
+      if (!reactions?.size) return false;
+      for (const r of reactions.values()) {
+        if (!reactionIsMinigameWinEmoji(r)) continue;
+        if (r?.me || Number(r?.count || 0) > 0) return true;
+      }
+      return false;
+    });
+    /* oppure follow-up già presente */
+    const followUpDone = sorted.some((w?) => {
+      if (!w || String(w.author?.id || "") !== botId) return false;
+      const wts = Number(w.createdTimestamp || 0);
+      if (wts <= ts || wts > ts + 10 * 60 * 1000) return false;
+      if (!messageHasStarWarsEventRewardExtras(w)) return false;
+      const text = messagePlainTextBlob(w);
+      return text.includes(uid) || text.includes(`<@${uid}>`);
+    });
+    if (followUpDone) {
+      doneIds.add(mid);
+      continue;
+    }
+    /* senza react ancora in cache: ripara comunque le vittorie recenti incomplete (idempotente via bot state) */
+    if (!orphanAnswer && Date.now() - ts > 3 * 60 * 60 * 1000) continue;
+
+    try {
+      const sw = await grantStarWarsQuizWinRewards(client, {
+        guildId: guild.id,
+        userId: uid,
+        cfg,
+      });
+      if (!sw?.ok) {
+        console.log(`[MINIGAMES] riparazione premi SW saltata: user=${uid} err=${sw?.error || "fail"}`);
+        continue;
+      }
+      const bits = [];
+      if (sw.exp > 0) bits.push(`${E.VC_EXP} **+${Number(sw.exp).toLocaleString("it-IT")}** exp evento`);
+      if (sw.credits > 0) bits.push(`${E.VC_crediti} **+${Number(sw.credits).toLocaleString("it-IT")}** crediti evento`);
+      if (sw.sideCredits > 0 || sw.bankCredits > 0) {
+        bits.push(
+          `${E.VC_crediti} **+${Number(sw.sideCredits || 0)}** personali · **+${Number(sw.bankCredits || 0)}** banca fazione`,
+        );
+      }
+      if (sw.crateId && sw.crateQty > 0) {
+        bits.push(`**+${sw.crateQty} Cassa Alpha** (${sw.quizCorrectTotal}ª vittoria)`);
+      } else if (sw.untilNextCrate > 0) {
+        bits.push(`Cassa Alpha tra **${sw.untilNextCrate}** vittorie`);
+      }
+      await channel
+        .send({
+          content: `<@${uid}> 🌌 **Premi evento** recuperati dopo il riavvio${bits.length ? ` · ${bits.join(" · ")}` : ""}`,
+          allowedMentions: { users: [uid] },
+        })
+        .catch(() => null);
+      doneIds.add(mid);
+      repaired += 1;
+      console.log(
+        `[MINIGAMES] premi SW recuperati su vittoria incompleta: user=${uid} credits=${sw.credits || 0} crate=${sw.crateId || "-"}`,
+      );
+    } catch (err) {
+      warnMinigame(err);
+    }
+  }
+  if (doneIds.size) {
+    await setBotState(repairedKey, { ids: [...doneIds].slice(-80), at: new Date().toISOString() }).catch(() => null);
+  }
+  return { ok: true, repaired };
+}
+
 export = { awardGeonosianTeammates,
   catchUpMemoryEmojiWinFromHistory,
   catchUpTextMinigameWinFromHistory,
   tryAwardMissedMinigameWinFromHistory,
+  recoverOrphanedMinigameWinsAfterRestart,
+  repairMissingStarWarsEventRewardsAfterRestart,
   handleMinigameWin,
 };

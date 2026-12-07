@@ -97,7 +97,7 @@ async function persistMuteRoleSnapshotToProfile(guildId?, userId?, roleIds?) {
     "profile.muteRoleSnapshot.at": new Date(),
   };
   if (personality.length) update["profile.personalityRoleIds"] = personality;
-  await ActivityUserProfile.updateOne({ guildId: gid, userId: uid }, { $set: update }, { upsert: true }).catch(() => null);
+  await ActivityUserProfile.updateOne({ guildId: gid, userId: uid }, { $set: update }, { upsert: true });
   scheduleFullStateAfterPersonality(gid, uid);
 }
 

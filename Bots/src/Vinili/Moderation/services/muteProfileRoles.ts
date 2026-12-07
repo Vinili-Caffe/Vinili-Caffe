@@ -109,6 +109,7 @@ async function resyncProfileDerivedRolesForMember(member?, client?, options: Rec
   const userId = String(member.id);
   const reason = String(options.reason || "Recupero ruoli post-mute");
   const out = { levelRoles: [], tenure: false, zodiac: false, ageBracket: false, clanTag: false, customRole: [], secondaryCustomRole: [], personality: [], minigame: [] };
+  registerMuteMirrorRestoreRoleSuppress(guildId, userId, [], { suppressAll: true, ttlMs: 5 * 60 * 1000 });
 
   const stats = await getUserExpStats(guildId, userId).catch(() => null);
   if (stats?.level != null) {

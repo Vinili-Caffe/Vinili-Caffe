@@ -158,4 +158,32 @@ function getDayBoundsForDateKey(dateKey?) {
   return { startMs, endMs };
 }
 
-export = { DAY_MS, getDayKey, getHourKey, getLastNDaysKeys, getLastNHourKeys, getHourKeysBetween, getDayKeysBetween, secondsOverlappingRange, expandDateKeysToHourKeys, getWeekKey, getDayBoundsForDateKey };
+/** Spezza un bucket di secondi che termina a `endedAt` sulle date Rome (evita dump multi-giorno su un solo dateKey). */
+function splitSecondsByDayKeys(endedAt?, totalSeconds = 0) {
+  let left = Math.max(0, Math.floor(Number(totalSeconds || 0)));
+  if (!left) return [];
+  let endMs = new Date(endedAt || Date.now()).getTime();
+  if (!Number.isFinite(endMs)) endMs = Date.now();
+  const out = [];
+  while (left > 0 && out.length < 400) {
+    const probeMs = Math.max(0, endMs - 1);
+    const dateKey = getDayKey(new Date(probeMs));
+    const bounds = getDayBoundsForDateKey(dateKey);
+    if (!bounds) {
+      out.push({ dateKey, seconds: left });
+      break;
+    }
+    const sliceStartMs = Math.max(bounds.startMs, endMs - left * 1000);
+    const take = Math.min(left, Math.max(0, Math.floor((endMs - sliceStartMs) / 1000)));
+    if (take <= 0) {
+      out.push({ dateKey, seconds: left });
+      break;
+    }
+    out.push({ dateKey, seconds: take });
+    left -= take;
+    endMs = sliceStartMs;
+  }
+  return out;
+}
+
+export = { DAY_MS, getDayKey, getHourKey, getLastNDaysKeys, getLastNHourKeys, getHourKeysBetween, getDayKeysBetween, secondsOverlappingRange, expandDateKeysToHourKeys, getWeekKey, getDayBoundsForDateKey, splitSecondsByDayKeys };

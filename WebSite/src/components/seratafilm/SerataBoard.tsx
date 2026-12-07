@@ -162,6 +162,11 @@ function syncCountdownAudioOffset(a: HTMLAudioElement, remainingMs: number) {
 }
 
 /** Cinema: countdown, BGM, ultimi 10s fullscreen + audio sync, autoplay, redirect a /grazie/, copertina. */
+/** Data (AAAA-MM-GG) di un istante nel fuso di Roma. */
+function romeDateKey(ms: number) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+}
+
 export function SerataBoard() {
   const { ready, token } = useAuth();
   const router = useRouter();
@@ -169,6 +174,8 @@ export function SerataBoard() {
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
   const [stubTorn, setStubTorn] = useState(false);
+  /* sabato a cui si riferisce la matrice letta dal bot (dopo mezzanotte e fino alle 4 è ancora quello di ieri) */
+  const [stubSaturday, setStubSaturday] = useState("");
   const [canTear, setCanTear] = useState(false);
   const [now, setNow] = useState<number | null>(null);
   const [filmPlaying, setFilmPlaying] = useState(false);
@@ -350,6 +357,7 @@ export function SerataBoard() {
       if (att.ok) {
         setStubTorn(Boolean(att.data.stubTorn || att.data.willAttend));
         setCanTear(Boolean(att.data.editable));
+        setStubSaturday(String((att.data as { saturdayKey?: string | null }).saturdayKey || ""));
       }
       const next = String(r.filmStreamUrl || "").trim();
       if (!next) return;
@@ -615,8 +623,10 @@ export function SerataBoard() {
               poster={poster}
               atMs={target}
               token={token}
-              stubTorn={stubTorn}
-              canTear={canTear}
+              /* la matrice vale solo se è della serata mostrata (prima, dopo mezzanotte il biglietto del sabato
+                 dopo risultava già staccato con la matrice di ieri) */
+              stubTorn={stubTorn && (!stubSaturday || stubSaturday === romeDateKey(target))}
+              canTear={canTear && (!stubSaturday || stubSaturday === romeDateKey(target))}
               onTorn={() => {
                 setStubTorn(true);
                 setCanTear(false);

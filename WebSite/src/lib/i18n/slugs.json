@@ -1,5 +1,5 @@
 {
-  "_nota": "Nome delle pagine nell'indirizzo per lingua (solo lettere a-z, cifre e trattini; le lingue con altri alfabeti sono traslitterate). Dopo una modifica: node Scripts/i18n/slug-rewrites.mjs per aggiornare vercel.json.",
+  "_nota": "Nome delle pagine nell'indirizzo per lingua (solo lettere a-z, cifre e trattini; le lingue con altri alfabeti sono traslitterate). Dopo una modifica: node scripts/locale-routes.mjs per aggiornare sito-nginx.json.",
   "segmenti": {
     "chi-siamo": { "en": "who-we-are", "es": "quienes-somos", "fr": "qui-sommes-nous", "de": "uber-uns", "pt": "quem-somos", "ru": "o-nas", "zh": "guanyu-women", "ja": "watashitachi-ni-tsuite", "ko": "uri-sogae", "ar": "man-nahnu", "nl": "over-ons", "pl": "o-nas", "tr": "hakkimizda", "hi": "hamare-bare-mein", "id": "tentang-kami", "uk": "pro-nas", "vi": "ve-chung-toi", "ro": "despre-noi", "sv": "om-oss" },
     "regole": { "en": "rules", "es": "reglas", "fr": "regles", "de": "regeln", "pt": "regras", "ru": "pravila", "zh": "guize", "ja": "ruru", "ko": "gyuchik", "ar": "qawaid", "nl": "regels", "pl": "zasady", "tr": "kurallar", "hi": "niyam", "id": "aturan", "uk": "pravyla", "vi": "quy-tac", "ro": "reguli", "sv": "regler" },
