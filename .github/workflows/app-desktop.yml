@@ -61,15 +61,29 @@ jobs:
 
       - run: npm ci
 
-      # aggiornamenti automatici: Mac e Linux firmati qui con la chiave nei «secrets» del repository
-      # (TAURI_SIGNING_PRIVATE_KEY); Windows è firmato in locale. Senza chiave: build senza aggiornamenti.
+      # aggiornamenti automatici: Mac/Linux con TAURI_SIGNING_PRIVATE_KEY;
+      # Windows NSIS: se ci sono i secret Azure Trusted Signing → firma Authenticode.
       - name: Build
         shell: bash
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ secrets.AZURE_TRUSTED_SIGNING_ENDPOINT }}
+          AZURE_TRUSTED_SIGNING_ACCOUNT: ${{ secrets.AZURE_TRUSTED_SIGNING_ACCOUNT }}
+          AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE: ${{ secrets.AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
         run: |
-          if [ "${{ matrix.platform }}" != "windows-latest" ] && [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+          EXTRA_CFG=()
+          if [ "${{ matrix.platform }}" = "windows-latest" ]; then
+            node scripts/merge-windows-sign.mjs
+            if [ -f src-tauri/tauri.windows-sign.json ]; then
+              npm i -g @azure/trusted-signing-cli
+              EXTRA_CFG+=(--config src-tauri/tauri.windows-sign.json)
+            fi
+            npx tauri build ${{ matrix.args }} "${EXTRA_CFG[@]}" --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          elif [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
             npx tauri build ${{ matrix.args }}
           else
             npx tauri build ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":false}}'

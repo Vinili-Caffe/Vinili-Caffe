@@ -62,10 +62,17 @@ tasto destro → Apri. Per firmarla e farla aprire normalmente serve l'account A
 
 Serve un certificato di firma del codice (Code Signing). Due strade:
 
-- **Azure Trusted Signing** (il più economico, circa 10 $/mese): in `src-tauri/tauri.conf.json`, sotto
-  `bundle.windows`, aggiungere
-  `"signCommand": "trusted-signing-cli -e <endpoint> -a <account> -c <profilo> %1"`.
-- **Certificato classico (OV/EV)** installato sul PC: `"certificateThumbprint": "<impronta>"`,
-  `"digestAlgorithm": "sha256"`, `"timestampUrl": "http://timestamp.digicert.com"`.
+- **Azure Trusted Signing** (il più economico, circa 10 $/mese): imposta le env
+  `AZURE_TRUSTED_SIGNING_ENDPOINT`, `AZURE_TRUSTED_SIGNING_ACCOUNT`,
+  `AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE`, poi:
+  ```powershell
+  node .\scripts\merge-windows-sign.mjs
+  npm i -g @azure/trusted-signing-cli   # una volta
+  node .\node_modules\@tauri-apps\cli\tauri.js build --config src-tauri/tauri.windows-sign.json
+  ```
+  In alternativa: `VC_WINDOWS_SIGN_COMMAND` con il comando completo (`%1` = file da firmare).
+- **Certificato classico (OV/EV)** installato sul PC: in `tauri.conf.json` sotto `bundle.windows`
+  `"certificateThumbprint": "<impronta>"`, `"digestAlgorithm": "sha256"`,
+  `"timestampUrl": "http://timestamp.digicert.com"`.
 
-Poi si rifà la build: Tauri firma da solo app e installabile.
+Poi si rifà la build: Tauri firma da solo app e installabile. Lo Store MSIX resta firmato da Microsoft.

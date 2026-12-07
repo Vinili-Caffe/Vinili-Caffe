@@ -788,16 +788,40 @@ fn on_menu(app: &AppHandle, id: &str) {
     }
 }
 
+/// Prova TCP breve verso il sito: se risponde apriamo subito l'URL remoto (niente splash → hop).
+fn sito_raggiungibile() -> bool {
+    use std::net::{TcpStream, ToSocketAddrs};
+    use std::time::Duration;
+    let Ok(mut addrs) = ("www.viniliecaffe.it", 443).to_socket_addrs() else {
+        return false;
+    };
+    let Some(addr) = addrs.next() else {
+        return false;
+    };
+    TcpStream::connect_timeout(&addr, Duration::from_millis(450)).is_ok()
+}
+
 fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let handle = app.clone();
-    /* si riapre dall'ultima pagina vista (la pagina di avvio la apre subito se c'è rete) */
+    /* online → sito remoto subito; offline → splash locale con «Riprova» */
     let ultima = ultima_pagina(app);
-    let avvio = if ultima == "/" {
-        "index.html".to_string()
+    let url = if sito_raggiungibile() {
+        let path = if ultima == "/" {
+            "/?app=desktop".to_string()
+        } else {
+            format!("{ultima}{}", if ultima.contains('?') { "&app=desktop" } else { "?app=desktop" })
+        };
+        /* path già validato in ultima_pagina */
+        WebviewUrl::External(format!("{SITE}{path}").parse().expect("url sito"))
     } else {
-        format!("index.html?p={ultima}")
+        let avvio = if ultima == "/" {
+            "index.html".to_string()
+        } else {
+            format!("index.html?p={ultima}")
+        };
+        WebviewUrl::App(avvio.into())
     };
-    let b = WebviewWindowBuilder::new(app, "main", WebviewUrl::App(avvio.into()));
+    let b = WebviewWindowBuilder::new(app, "main", url);
     #[cfg(windows)]
     let b = b.additional_browser_args(ARGOMENTI_WEBVIEW);
     b
