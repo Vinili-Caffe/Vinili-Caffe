@@ -15,6 +15,10 @@ const {
   awardMinigameWinToUser,
 } = require("./minigameRewards") as typeof import("./minigameRewards");
 const { parseStateTarget, buildGameSnapshotFromPersistedState } = require("./minigameRoundEnd") as typeof import("./minigameRoundEnd");
+const {
+  reactionQualifiesAsOrphanWin,
+  textLooksLikeIncidentalWinMention,
+} = require("./minigameOrphanWinGuard") as typeof import("./minigameOrphanWinGuard");
 
 const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
 async function catchUpMemoryEmojiWinFromHistory(client?, cfg?, channel?, game?) {
@@ -420,18 +424,33 @@ function messageLooksLikeMinigameWinAnnounce(message?, userId?) {
   if (!message || !uid) return false;
   const text = messagePlainTextBlob(message);
   if (!/ha\s+vinto/i.test(text)) return false;
+  /* «hai vinto 2 di fila» / «torna domani» non sono l'annuncio del premio */
+  if (textLooksLikeIncidentalWinMention(text)) return false;
   return text.includes(`<@${uid}>`) || text.includes(`<@!${uid}>`) || text.includes(uid);
 }
 
-function reactionIsMinigameWinEmoji(reaction?) {
-  const id = String(reaction?.emoji?.id || "").trim();
-  if (id === "1482706144953897223") return true; /* VC_Events */
-  const name = String(reaction?.emoji?.name || "").trim();
-  if (name === "VC_Events") return true;
-  const raw = String(reaction?.emoji || "");
-  if (raw.includes("1482706144953897223")) return true;
-  /* fallback unicode usata se VC_Events fallisce */
-  return name === "✔" || name === "✔️" || raw === "\u2714" || raw === "\u2714\uFE0F";
+/** `.me` a volte manca sul fetch dopo il restart: in quel caso si guarda chi ha reagito. */
+async function reactionAddedByBot(reaction?, botId?) {
+  const bid = String(botId || "").trim();
+  if (!bid || !reaction) return false;
+  if (reaction.me === true) return true;
+  try {
+    const users = await reaction.users?.fetch?.();
+    if (typeof users?.has === "function" && users.has(bid)) return true;
+  } catch (_) {}
+  return false;
+}
+
+async function messageHasRecoverableWinReaction(message?, botId?) {
+  const reactions = message?.reactions?.cache;
+  if (!reactions || typeof reactions.values !== "function") return false;
+  const content = String(message?.content || "");
+  for (const r of reactions.values()) {
+    /* true = «conterebbe se l'avesse messa il bot»: evita il fetch sulle spunte dell'impiccato */
+    if (!reactionQualifiesAsOrphanWin(r, content, true)) continue;
+    if (await reactionAddedByBot(r, botId)) return true;
+  }
+  return false;
 }
 
 function messageHasStarWarsEventRewardExtras(message?) {
@@ -509,23 +528,31 @@ async function recoverOrphanedMinigameWinsAfterRestart(client?, cfg?, channel?) 
     (a?, b?) => Number(a.createdTimestamp || 0) - Number(b.createdTimestamp || 0),
   );
   let recovered = 0;
+  /* L'annuncio di recupero nasce al boot, spesso più di 3 minuti dopo la risposta:
+     al giro dopo non rientra nella finestra e il premio veniva dato di nuovo. */
+  const { getBotState, setBotState } = require("../../../shared/botState/botStateStore") as typeof import("../../../shared/botState/botStateStore");
+  const recoveredKey = `minigameOrphanWinRecovered.${guild.id}`;
+  const alreadyRecovered = (await getBotState(recoveredKey, null).catch(() => null)) || {};
+  const recoveredIds = new Set(
+    Array.isArray(alreadyRecovered?.ids) ? alreadyRecovered.ids.map(String) : [],
+  );
+  const rememberRecovered = async (messageId?) => {
+    const id = String(messageId || "").trim();
+    if (!id || recoveredIds.has(id)) return;
+    recoveredIds.add(id);
+    await setBotState(recoveredKey, {
+      ids: [...recoveredIds].slice(-200),
+      at: new Date().toISOString(),
+    }).catch(() => null);
+  };
 
   for (const msg of sorted) {
     if (!msg || msg.author?.bot || msg.system || msg.webhookId) continue;
+    const mid = String(msg.id || "");
+    if (!mid || recoveredIds.has(mid)) continue;
     const ts = Number(msg.createdTimestamp || 0);
     if (!ts || ts < minTs) continue;
-    const reactions = msg.reactions?.cache;
-    if (!reactions?.size) continue;
-    let hasBotWinReact = false;
-    for (const r of reactions.values()) {
-      if (!reactionIsMinigameWinEmoji(r)) continue;
-      /* dopo restart `.me` a volte manca sul fetch: basta emoji vittoria + count */
-      if (r?.me || Number(r?.count || 0) > 0) {
-        hasBotWinReact = true;
-        break;
-      }
-    }
-    if (!hasBotWinReact) continue;
+    if (!(await messageHasRecoverableWinReaction(msg, botId))) continue;
 
     const uid = String(msg.author.id);
     const alreadyAnnounced = sorted.some((w?) => {
@@ -534,7 +561,10 @@ async function recoverOrphanedMinigameWinsAfterRestart(client?, cfg?, channel?) 
       if (wts < ts || wts > ts + 3 * 60 * 1000) return false;
       return messageLooksLikeMinigameWinAnnounce(w, uid);
     });
-    if (alreadyAnnounced) continue;
+    if (alreadyAnnounced) {
+      await rememberRecovered(mid);
+      continue;
+    }
 
     try {
       const inferred = inferMinigameTypeFromNearbyPrompt(sorted, msg, botId);
@@ -554,6 +584,7 @@ async function recoverOrphanedMinigameWinsAfterRestart(client?, cfg?, channel?) 
         rewardExp: ctx.rewardExp,
         channelId: String(channel.id),
       });
+      await rememberRecovered(mid);
       const winPayload = mergeStarWarsQuizRewardIntoMessage(
         mergeHalloweenCandyDropIntoMessage(
           {
@@ -637,25 +668,28 @@ async function repairMissingStarWarsEventRewardsAfterRestart(client?, cfg?, chan
     if (!ts || ts < minTs) continue;
     const announceText = messagePlainTextBlob(msg);
     if (!/ha\s+vinto/i.test(announceText)) continue;
+    /* pausa «2 di fila» e tetto giornaliero: si cancellano da soli, ma se il processo muore prima restano in chat */
+    if (textLooksLikeIncidentalWinMention(announceText)) {
+      doneIds.add(mid);
+      continue;
+    }
     if (messageHasStarWarsEventRewardExtras(msg)) {
       doneIds.add(mid);
       continue;
     }
     const uid = /<@!?(\d{15,22})>/.exec(announceText)?.[1] || "";
     if (!uid) continue;
-    /* firma orphan incompleto: react di vittoria sulla risposta (anche senza .me dopo restart) */
-    const orphanAnswer = sorted.some((a?) => {
-      if (!a || String(a.author?.id || "") !== uid || a.author?.bot) return false;
+    /* firma orphan incompleto: react di vittoria del bot sulla risposta */
+    let orphanAnswer = false;
+    for (const a of sorted) {
+      if (!a || String(a.author?.id || "") !== uid || a.author?.bot) continue;
       const ats = Number(a.createdTimestamp || 0);
-      if (!ats || ats > ts || ts - ats > 8 * 60 * 1000) return false;
-      const reactions = a.reactions?.cache;
-      if (!reactions?.size) return false;
-      for (const r of reactions.values()) {
-        if (!reactionIsMinigameWinEmoji(r)) continue;
-        if (r?.me || Number(r?.count || 0) > 0) return true;
+      if (!ats || ats > ts || ts - ats > 8 * 60 * 1000) continue;
+      if (await messageHasRecoverableWinReaction(a, botId)) {
+        orphanAnswer = true;
+        break;
       }
-      return false;
-    });
+    }
     /* oppure follow-up già presente */
     const followUpDone = sorted.some((w?) => {
       if (!w || String(w.author?.id || "") !== botId) return false;
