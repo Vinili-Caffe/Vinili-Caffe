@@ -821,6 +821,19 @@ async function staffDeleteListingReview(client?, payload: Record<string, any> = 
   };
 }
 
+/** boardRatingHeal1: all'avvio, media e numero recensioni delle schede del server e del bot ricalcolati
+    (recensioni cancellate direttamente dal database non aggiornavano la scheda). */
+async function recomputeMainListingsRating() {
+  const out: Record<string, any> = {};
+  for (const [key, find] of [["server", findMainGuildServerListing], ["bot", findMainBotListing]] as const) {
+    try {
+      const listing: any = await find();
+      if (listing?._id) out[key] = await recomputeListingRating(String(listing._id));
+    } catch (_) {}
+  }
+  return out;
+}
+
 export = {
   mainBotAppId,
   BL,
@@ -844,4 +857,5 @@ export = {
   removeSiteServerReviewFromMainBoardListing,
   staffDeleteListingReview,
   recomputeListingRating,
+  recomputeMainListingsRating,
 };

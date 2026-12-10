@@ -9,7 +9,8 @@ export const DESKTOP_STORE_URL = "https://apps.microsoft.com/detail/9PL71VFFNXRW
 
 /** Mac e Linux: release GitHub «latest» a ogni tag app-v…. */
 const RELEASE = "https://github.com/Vinili-Caffe/Vinili/releases/latest/download";
-export const DESKTOP_MAC_APPLE_URL = `${RELEASE}/Vinili-e-Caffe-Mac-Apple.dmg`;
-export const DESKTOP_MAC_INTEL_URL = `${RELEASE}/Vinili-e-Caffe-Mac-Intel.dmg`;
-export const DESKTOP_LINUX_DEB_URL = `${RELEASE}/Vinili-e-Caffe-Linux.deb`;
-export const DESKTOP_LINUX_APPIMAGE_URL = `${RELEASE}/Vinili-e-Caffe-Linux.AppImage`;
+/* nomi fissi del rebrand (dalla 0.6.0): li crea .github/workflows/app-desktop.yml */
+export const DESKTOP_MAC_APPLE_URL = `${RELEASE}/Vinili-Mac-Apple.dmg`;
+export const DESKTOP_MAC_INTEL_URL = `${RELEASE}/Vinili-Mac-Intel.dmg`;
+export const DESKTOP_LINUX_DEB_URL = `${RELEASE}/Vinili-Linux.deb`;
+export const DESKTOP_LINUX_APPIMAGE_URL = `${RELEASE}/Vinili-Linux.AppImage`;

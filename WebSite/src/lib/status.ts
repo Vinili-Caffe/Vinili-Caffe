@@ -37,6 +37,15 @@ export const DOWN = 0;
 export const PENDING = 2;
 export const MAINT = 3;
 
+/* I monitor su Uptime Kuma hanno ancora i nomi di prima del rebrand: in pagina si mostrano quelli nuovi. */
+function brandServiceName(raw: string): string {
+  return String(raw || "")
+    .replace(/Vinili\s*(?:&amp;|&|e)\s*Caff[èe]/gi, "Vinili")
+    .replace(/\bBot\s+Caff[èe]\b/gi, "Bot Console")
+    .replace(/\bCaff[èe]\b/gi, "Console")
+    .trim();
+}
+
 export async function loadStatus(): Promise<StatusData | null> {
   try {
     const [pageRes, hbRes] = await Promise.all([
@@ -51,7 +60,7 @@ export async function loadStatus(): Promise<StatusData | null> {
         const id = String(m.id);
         services.push({
           id,
-          name: m.name,
+          name: brandServiceName(m.name),
           beats: (hb.heartbeatList?.[id] ?? []) as Beat[],
           uptime24: typeof hb.uptimeList?.[`${id}_24`] === "number" ? hb.uptimeList[`${id}_24`] : null,
         });

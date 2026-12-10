@@ -550,6 +550,16 @@ function buildDeferredStartupTasks(client?, primaryScheduler?, engagementTick?, 
       enabled: startupEnabled(primaryScheduler && fullSync, true),
       run: () => syncAllMembersClanTags(client),
     },
+    {
+      /* boardRatingHeal1: media e numero recensioni delle schede Vetrina del server e del bot sempre giusti */
+      label: "vetrina main listings rating",
+      weight: 93,
+      enabled: startupEnabled(primaryScheduler, true),
+      run: async () => {
+        const { recomputeMainListingsRating } = require("../../../site/boards/boardReviews") as typeof import("../../../site/boards/boardReviews");
+        await recomputeMainListingsRating();
+      },
+    },
     /* rebrand (contenuti dashboard + icone ruoli) e pulizia utente bloccato: lavori una tantum già fatti, tolti dall'avvio.
        I file restano (MultiGuild/services/rebrandMigration, roleIconsVinili, sitePurgeUser) se serve rilanciarli. */
   ];
