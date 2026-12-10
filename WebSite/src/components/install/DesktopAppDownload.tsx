@@ -5,6 +5,7 @@ import { Bell, CheckCircle2, Download, Keyboard, Monitor, Music, PictureInPictur
 import { cn } from "@/lib/cn";
 import { BTN_PRIMARY_LG, PANEL } from "@/lib/ui";
 import { isDesktopApp } from "@/lib/desktop-app";
+import { DesktopAppGallery } from "./DesktopAppGallery";
 import {
   DESKTOP_LINUX_APPIMAGE_URL,
   DESKTOP_LINUX_DEB_URL,
@@ -78,6 +79,8 @@ export function DesktopAppDownload() {
         <p className="relative mt-5 text-crema/75">
           Un&apos;app vera, leggerissima: il sito in una finestra sua, con l&apos;icona vicino all&apos;orologio e qualche comodità in più.
         </p>
+
+        <DesktopAppGallery />
 
         <ul className="relative mt-6 grid gap-3 sm:grid-cols-2">
           {FEATURES.map(({ icon: Icon, title, text }) => (
@@ -162,6 +165,28 @@ export function DesktopAppDownload() {
                 </p>
               </>
             )
+          )}
+          {!inApp && (
+            /* chi scarica per un altro computer (es. da Windows per il Mac di casa) */
+            <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-sand/10 pt-4 text-xs text-crema/45">
+              <span className="font-semibold uppercase tracking-[0.14em] text-sand/70">Altri sistemi</span>
+              {[
+                { href: STORE_LIVE ? STORE_URL : WIN_URL, label: "Windows", ext: STORE_LIVE },
+                { href: MAC_APPLE_URL, label: "Mac (chip Apple)" },
+                { href: MAC_INTEL_URL, label: "Mac (Intel)" },
+                { href: LINUX_DEB_URL, label: "Linux .deb" },
+                { href: LINUX_APPIMAGE_URL, label: "AppImage" },
+              ].map((l) => (
+                <a
+                  key={l.label}
+                  href={l.href}
+                  {...(l.ext ? { target: "_blank", rel: "noopener" } : { download: true })}
+                  className="text-crema/65 underline decoration-sand/30 underline-offset-2 transition hover:text-caramel hover:decoration-caramel"
+                >
+                  {l.label}
+                </a>
+              ))}
+            </p>
           )}
         </div>
       </div>

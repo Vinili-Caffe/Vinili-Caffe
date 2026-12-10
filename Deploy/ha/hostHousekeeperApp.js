@@ -232,6 +232,35 @@ async function cleanupTmp() {
   return removed;
 }
 
+/* copie di sicurezza delle pubblicazioni dei bot (~/vc_bot_bak_<data>_<etichetta>): tiene solo le ultime 10 */
+const BOT_BACKUP_DIR = String(process.env.HOST_HOUSEKEEPER_BACKUP_DIR || "/home/ubuntu").trim();
+const BOT_BACKUP_KEEP = Math.max(3, Number(process.env.HOST_HOUSEKEEPER_BACKUP_KEEP || 10) || 10);
+
+async function cleanupBotBackups() {
+  let list = [];
+  try {
+    list = fs
+      .readdirSync(BOT_BACKUP_DIR)
+      .filter((n) => n.startsWith("vc_bot_bak_"))
+      .map((n) => {
+        const full = path.join(BOT_BACKUP_DIR, n);
+        let t = 0;
+        try {
+          t = fs.statSync(full).mtimeMs;
+        } catch (_) {}
+        return { full, t };
+      })
+      .sort((a, b) => b.t - a.t);
+  } catch (_) {
+    return 0;
+  }
+  let removed = 0;
+  for (const row of list.slice(BOT_BACKUP_KEEP)) {
+    if (rmTreeSafe(row.full)) removed += 1;
+  }
+  return removed;
+}
+
 async function cleanupCaches() {
   const actions = [];
   // journal
@@ -312,11 +341,12 @@ async function runCleanup(reason) {
     const tmpN = await cleanupTmp();
     await cleanupCaches();
     const logsN = await cleanupPm2Logs();
+    const bakN = await cleanupBotBackups();
     const z = await reapZombiesReport();
     lastCleanupAt = Date.now();
     /* solo se ha davvero pulito qualcosa (o se la pulizia non era quella programmata) */
-    if (tmpN || logsN || z || reason !== "schedule") {
-      log("info", `cleanup done reason=${reason}`, `tmpRemoved=${tmpN} logsTrimmed=${logsN} zombies=${z}`);
+    if (tmpN || logsN || bakN || z || reason !== "schedule") {
+      log("info", `cleanup done reason=${reason}`, `tmpRemoved=${tmpN} logsTrimmed=${logsN} backupsRemoved=${bakN} zombies=${z}`);
     }
     try {
       fs.writeFileSync(

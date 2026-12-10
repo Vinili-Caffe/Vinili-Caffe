@@ -96,6 +96,13 @@ async function main(shared?: { client?: any } | null) {
   startStafferDellaSettimanaLoop(client);
   startWeeklyStaffResocontoLoop(client);
   startTestGuildMirrorSyncLoop(client);
+  /* crashLoopAlert1: processo che si riavvia da solo di continuo → avviso negli highers */
+  try {
+    const { startCrashLoopAlert } = require("./crashLoopAlert") as typeof import("./crashLoopAlert");
+    startCrashLoopAlert(client);
+  } catch (err) {
+    console.error("[COMMUNITY-POLL] crash alert:", err?.message || err);
+  }
   try {
     startDiscadiaVoteMonthRolloverCron(client);
   } catch (err) {
