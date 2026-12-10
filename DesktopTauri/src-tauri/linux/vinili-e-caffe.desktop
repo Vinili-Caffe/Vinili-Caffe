@@ -5,7 +5,7 @@ Comment={{comment}}
 {{/if}}
 Exec={{exec}}
 Icon={{icon}}
-Name=Vinili & Caffè
+Name=Vinili
 Terminal=false
 Type=Application
 {{#if mime_type}}

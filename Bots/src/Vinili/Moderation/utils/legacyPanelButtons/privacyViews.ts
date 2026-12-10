@@ -47,7 +47,7 @@ async function sendPrivacyViewsLeaderboard(interaction?, kind?, title?) {
 
   const embed = new EmbedBuilder()
 
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle(title)
     .setDescription(description)
     .setFooter({

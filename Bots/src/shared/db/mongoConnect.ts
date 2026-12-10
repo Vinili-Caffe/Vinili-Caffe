@@ -215,7 +215,7 @@ function logDb(client?, level?, ...args) {
 }
 
 function resolveMongoClient(client?) {
-  return client || global.__vinylsDiscordClient || global.botClient || null;
+  return client || global.__viniliDiscordClient || global.botClient || null;
 }
 
 function scheduleMongoReconnect(client?) {
@@ -400,10 +400,7 @@ async function ensureMongoIndexes({ reason = "manual" } = {}) {
     } catch (err) {
       if (isBenignIndexError(err)) {
         skipped += 1;
-        global.logger?.debug?.(
-          `[DATABASE] createIndexes skip ${model?.modelName || "?"}:`,
-          err?.message || err,
-        );
+        /* Indici già presenti / nome diverso: silenzioso (prima spamava bot-workers a ogni boot). */
       } else {
         failed += 1;
         global.logger?.warn?.(

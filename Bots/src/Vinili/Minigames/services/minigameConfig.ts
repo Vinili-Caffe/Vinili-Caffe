@@ -90,7 +90,12 @@ function applyDashboardMinigameScoring(base?) {
         out[type] = { ...prev, ...patch };
       };
       if (gameOpts.guessNumber) mergeType("guessNumber", { min: gameOpts.guessNumber.min, max: gameOpts.guessNumber.max });
-      if (gameOpts.hangman) mergeType("hangman", { maxMisses: gameOpts.hangman.maxMisses });
+      if (gameOpts.hangman) {
+        /* Vecchio default dashboard = 10 (errori globali); ora vite personali a 5. */
+        let mm = Math.max(3, Number(gameOpts.hangman.maxMisses || 5));
+        if (mm === 10) mm = 5;
+        mergeType("hangman", { maxMisses: mm });
+      }
       if (gameOpts.memoryEmoji) mergeType("memoryEmoji", { displayMs: gameOpts.memoryEmoji.displayMs });
       if (gameOpts.drivingQuiz) mergeType("drivingQuiz", { userAnswerCooldownMs: gameOpts.drivingQuiz.userAnswerCooldownMs });
       if (gameOpts.guessPlayer) mergeType("guessPlayer", { onlyFamous: gameOpts.guessPlayer.onlyFamous !== false });
@@ -293,8 +298,30 @@ function getAvailableGameTypes(cfg?) {
   return types;
 }
 
+function maxPlayedAtMs(map?) {
+  if (!map || typeof map.get !== "function") return 0;
+  let max = 0;
+  for (const v of map.values()) {
+    const t = Number(v);
+    if (Number.isFinite(t) && t > max) max = t;
+  }
+  return max;
+}
+
 function hydrateLastPlayedFromDoc(channelId?, doc?) {
   if (!channelId || !doc) return;
+  /* Non sovrascrivere memoria più fresca del DB (save in volo → altrimenti riparte lo stesso tipo). */
+  const memAt = lastPlayedAtByChannelAndType.get(channelId);
+  const memMax = maxPlayedAtMs(memAt);
+  let docMax = 0;
+  if (doc.lastPlayedAt && typeof doc.lastPlayedAt === "object") {
+    for (const v of Object.values(doc.lastPlayedAt)) {
+      const t = Number(v);
+      if (Number.isFinite(t) && t > docMax) docMax = t;
+    }
+  }
+  if (memMax > docMax + 250) return;
+
   if (Array.isArray(doc.lastPlayedTypes) && doc.lastPlayedTypes.length) {
     lastPlayedGameTypesByChannel.set(
       channelId,
@@ -312,6 +339,30 @@ function hydrateLastPlayedFromDoc(channelId?, doc?) {
   if (doc.recentQuestionKeys && typeof doc.recentQuestionKeys === "object") {
     hydrateRecentQuestionKeys(channelId, doc.recentQuestionKeys);
   }
+}
+
+/** Già uscito oggi (timestamp): non reiniettare in coda finché non si ricostruisce il ciclo. */
+function wasPlayedToday(channelId?, type?, todayKey?) {
+  if (!channelId || !type || !todayKey) return false;
+  const at = lastPlayedAtByChannelAndType.get(channelId)?.get(type);
+  if (typeof at !== "number" || !(at > 0)) return false;
+  return getRomeDateKey(new Date(at)) === todayKey;
+}
+
+/**
+ * Solo tipi davvero nuovi (sblocco a metà giornata), non quelli già pescati/giocati oggi.
+ * Reinserire i consumati spezzava la rotazione e ripeteva lo stesso minigioco.
+ */
+function filterNewUnlockTypes(channelId?, missing?, todayKey?) {
+  const list = Array.isArray(missing) ? missing : [];
+  if (!list.length) return [];
+  const recent = new Set(lastPlayedGameTypesByChannel.get(channelId) || []);
+  return list.filter((t?) => {
+    if (!t) return false;
+    if (recent.has(t)) return false;
+    if (wasPlayedToday(channelId, t, todayKey)) return false;
+    return true;
+  });
 }
 
 async function loadRotationState(client?, cfg?, guildIdOverride = null) {
@@ -488,7 +539,7 @@ function pickLeastRecentGameType(available?, cooldownUntilByType?, skipTypes?, l
   return ranked[0] || pool[0] || null;
 }
 
-/** Inietta tipi sbloccati a metà giornata (es. podrace) senza consumare lo slot. */
+/** Inietta solo sblocchi nuovi a metà giornata (es. podrace), mai i tipi già giocati oggi. */
 async function ensureAvailableTypesInQueue(client?, cfg?) {
   const available = getAvailableGameTypes(cfg);
   if (!available.length) return;
@@ -505,8 +556,19 @@ async function ensureAvailableTypesInQueue(client?, cfg?) {
     rotationDateByChannel.set(channelId, todayKey);
     queue = [];
   }
+  if (!queue.length) {
+    /* Ciclo nuovo: piena rotazione (hot in coda). */
+    const { head, tail } = buildMissingInject(cfg, channelId, available.slice());
+    setChannelRotationQueue(channelId, [...head, ...tail]);
+    await saveRotationState(client, cfg, guildId);
+    return;
+  }
   const inQueue = new Set(queue);
-  const missing = available.filter((t?) => !inQueue.has(t));
+  const missing = filterNewUnlockTypes(
+    channelId,
+    available.filter((t?) => !inQueue.has(t)),
+    todayKey,
+  );
   if (!missing.length) {
     setChannelRotationQueue(channelId, queue);
     return;
@@ -529,11 +591,15 @@ async function getNextGameType(client?, cfg?, opts?) {
   const skipTypes = opts?.excludeTypes instanceof Set ? opts.excludeTypes : null;
   let queue = getChannelRotationQueue(channelId);
   const dateOk = rotationDateByChannel.get(channelId) === todayKey;
-  /* Togli tipi non più disponibili: non reshuffle l’intera coda al minimo cambio pool SW. */
+  /* Togli tipi non più disponibili; reinietta SOLO sblocchi nuovi, non i consumati. */
   if (dateOk && queue.length) {
     queue = queue.filter((t?) => availableSet.has(t));
     const inQueue = new Set(queue);
-    const missing = available.filter((t?) => !inQueue.has(t));
+    const missing = filterNewUnlockTypes(
+      channelId,
+      available.filter((t?) => !inQueue.has(t)),
+      todayKey,
+    );
     if (missing.length) {
       const { head, tail } = buildMissingInject(cfg, channelId, missing);
       queue = [...head, ...queue, ...tail];
@@ -552,6 +618,8 @@ async function getNextGameType(client?, cfg?, opts?) {
   const lastPlayedArr = channelId ? (lastPlayedGameTypesByChannel.get(channelId) || []).slice(-excludeLimit) : [];
   const lastExact = lastPlayedArr.length ? lastPlayedArr[lastPlayedArr.length - 1] : null;
   const excludeSet = new Set(lastPlayedArr);
+  /* Divieto duro: mai lo stesso tipo due volte di fila se c’è alternativa. */
+  if (lastExact && available.length > 1) excludeSet.add(lastExact);
   const cooldownUntilByType = channelId ? (lastPlayedAtByChannelAndType.get(channelId) || new Map()) : new Map();
   const isOnCooldown = (type?) => {
     const at = cooldownUntilByType.get(type);
@@ -581,7 +649,7 @@ async function getNextGameType(client?, cfg?, opts?) {
       break;
     }
     tried.add(cand);
-    if (excludeSet.has(cand) || isOnCooldown(cand)) {
+    if (excludeSet.has(cand) || isOnCooldown(cand) || (lastExact && cand === lastExact && available.length > 1)) {
       queue.push(cand);
       continue;
     }
@@ -591,7 +659,11 @@ async function getNextGameType(client?, cfg?, opts?) {
   setChannelRotationQueue(channelId, queue);
   if (!next) {
     const free = available.filter(
-      (t?) => !excludeSet.has(t) && !isOnCooldown(t) && !skipTypes?.has(t),
+      (t?) =>
+        !excludeSet.has(t) &&
+        !isOnCooldown(t) &&
+        !skipTypes?.has(t) &&
+        !(lastExact && t === lastExact && available.length > 1),
     );
     if (free.length) {
       next = free[randomBetween(0, free.length - 1)];
@@ -599,10 +671,10 @@ async function getNextGameType(client?, cfg?, opts?) {
       next = pickLeastRecentGameType(available, cooldownUntilByType, skipTypes, lastExact);
     }
   }
-  /* Cintura: con più di un tipo disponibile non ripartire subito con l’ultimo. */
+  /* Cintura finale: con più di un tipo disponibile non ripartire subito con l’ultimo. */
   if (next && lastExact && next === lastExact && available.length > 1) {
     const alt = pickLeastRecentGameType(available, cooldownUntilByType, skipTypes, lastExact);
-    if (alt) next = alt;
+    if (alt && alt !== lastExact) next = alt;
   }
   /* NON rimettere `next` in coda: la rotazione si esaurisce e poi si ricostruisce */
   if (getChannelRotationQueue(channelId).length === 0) {

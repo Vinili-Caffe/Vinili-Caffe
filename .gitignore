@@ -109,7 +109,6 @@ web_modules/
 
 # dotenv environment variable files
 .env
-.env.r2
 .env.development.local
 .env.test.local
 .env.production.local
@@ -288,3 +287,9 @@ Video/**
 Scripts/i18n/.env
 Scripts/i18n/dati/lotti.json
 Scripts/i18n/dati/_*
+
+# script usa e getta (diagnosi / pubblicazioni a mano): mai su GitHub, possono contenere password
+Scripts/tmp-*
+Deploy/tmp-*
+Deploy/_tmp-*
+Bots/scripts/tmp-*

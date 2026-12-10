@@ -37,7 +37,7 @@ function ArchiveFolder({ className }: { className?: string }) {
   return (
     <div className={cn("relative mx-auto w-40 select-none", className)} aria-hidden>
       <div className="absolute -top-2 left-6 h-4 w-16 rounded-t-md bg-caramel/70" />
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-caramel/15 to-roast p-4 shadow-[0_24px_50px_-28px_rgba(212,145,80,0.55)] ring-1 ring-caramel/40">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-caramel/15 to-roast p-4 shadow-[0_24px_50px_-28px_rgba(226, 85, 255,0.55)] ring-1 ring-caramel/40">
         <div className="space-y-2">
           <span className="block h-2 rounded-full bg-crema/15" />
           <span className="block h-2 w-[80%] rounded-full bg-crema/10" />
@@ -85,7 +85,7 @@ function Card({
       className={cn(
         "rounded-3xl p-6 ring-1 sm:p-7",
         tone === "danger" && "bg-roast/70 ring-[#a83a2c]/35",
-        tone === "info" && "bg-gradient-to-b from-caramel/15 to-roast ring-caramel/40 shadow-[0_30px_80px_-30px_rgba(212,145,80,0.35)]",
+        tone === "info" && "bg-gradient-to-b from-caramel/15 to-roast ring-caramel/40 shadow-[0_30px_80px_-30px_rgba(226, 85, 255,0.35)]",
         tone === "default" && "bg-gradient-to-b from-caramel/[0.1] via-roast/85 to-roast ring-sand/15",
       )}
     >
@@ -212,8 +212,8 @@ export function DatiBoard() {
           <div className="min-w-0 flex-1 text-center sm:text-left">
             <p className="font-script text-3xl text-caramel">L&apos;archivio</p>
             <p className="mt-1 text-crema/65">
-              Qui puoi esercitare i diritti GDPR sui dati personali trattati da <strong className="text-crema">Vinili &amp; Caffè</strong>{" "}
-              (sito web, app desktop e bot Discord Vinili, Caffè e Groove) collegati al tuo account Discord.
+              Qui puoi esercitare i diritti GDPR sui dati personali trattati da <strong className="text-crema">Vinili</strong>{" "}
+              (sito web, app desktop e bot Discord Vinili, Console e Groove) collegati al tuo account Discord.
             </p>
             <p className="mt-2 text-sm text-crema/50">
               Per i dettagli sul trattamento consulta la{" "}

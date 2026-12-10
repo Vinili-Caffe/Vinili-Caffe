@@ -5,20 +5,25 @@ import { Bell, CheckCircle2, Download, Keyboard, Monitor, Music, PictureInPictur
 import { cn } from "@/lib/cn";
 import { BTN_PRIMARY_LG, PANEL } from "@/lib/ui";
 import { isDesktopApp } from "@/lib/desktop-app";
+import {
+  DESKTOP_LINUX_APPIMAGE_URL,
+  DESKTOP_LINUX_DEB_URL,
+  DESKTOP_MAC_APPLE_URL,
+  DESKTOP_MAC_INTEL_URL,
+  DESKTOP_STORE_LIVE,
+  DESKTOP_STORE_URL,
+  DESKTOP_WIN_URL,
+} from "@/lib/desktop-download";
 
-/** File pubblicati con l'app (DesktopTauri/scripts/pubblica-download.mjs). */
-const WIN_URL = "/download/Vinili-e-Caffe-Setup.exe";
-/** Microsoft Store: l'app è approvata, su Windows è la scelta principale (firma di Microsoft, niente avvisi). */
-const STORE_LIVE = true;
-const STORE_URL = "https://apps.microsoft.com/detail/9PL71VFFNXRW?mode=direct";
+const WIN_URL = DESKTOP_WIN_URL;
+const STORE_LIVE = DESKTOP_STORE_LIVE;
+const STORE_URL = DESKTOP_STORE_URL;
 /** Sticker ufficiale «Scarica da Microsoft» (lo fornisce Microsoft, va usato così com'è). */
 const STORE_BADGE = "https://get.microsoft.com/images/it%20dark.svg";
-/** Mac e Linux: li costruisce e pubblica GitHub a ogni versione (tag app-v…); «latest» dà sempre l'ultima. */
-const RELEASE = "https://github.com/Vinili-Caffe/Vinili-Caffe/releases/latest/download";
-const MAC_APPLE_URL = `${RELEASE}/Vinili-e-Caffe-Mac-Apple.dmg`;
-const MAC_INTEL_URL = `${RELEASE}/Vinili-e-Caffe-Mac-Intel.dmg`;
-const LINUX_DEB_URL = `${RELEASE}/Vinili-e-Caffe-Linux.deb`;
-const LINUX_APPIMAGE_URL = `${RELEASE}/Vinili-e-Caffe-Linux.AppImage`;
+const MAC_APPLE_URL = DESKTOP_MAC_APPLE_URL;
+const MAC_INTEL_URL = DESKTOP_MAC_INTEL_URL;
+const LINUX_DEB_URL = DESKTOP_LINUX_DEB_URL;
+const LINUX_APPIMAGE_URL = DESKTOP_LINUX_APPIMAGE_URL;
 
 type Os = "windows" | "mac" | "linux" | "phone" | null;
 
@@ -39,7 +44,7 @@ const FEATURES = [
   { icon: Keyboard, title: "Sempre aggiornata", text: "Si aggiorna da sola, e con Ctrl+Alt+V la apri o la nascondi al volo." },
 ];
 
-/** «Vinili & Caffè sul computer»: scarica l'app per Windows, Mac e Linux. */
+/** «Vinili sul computer»: scarica l'app per Windows, Mac e Linux. */
 export function DesktopAppDownload() {
   const [os, setOs] = useState<Os>(null);
   const [inApp, setInApp] = useState(false);
@@ -54,10 +59,10 @@ export function DesktopAppDownload() {
         {/* bagliore caldo dietro al titolo */}
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-[radial-gradient(circle,rgba(217,154,91,0.28),transparent_65%)] blur-2xl"
+          className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-[radial-gradient(circle,rgba(226, 85, 255,0.28),transparent_65%)] blur-2xl"
         />
         <div className="relative flex flex-wrap items-center gap-3">
-          <span className="flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-caramel/30 to-ember/20 text-caramel ring-1 ring-sand/25 shadow-[0_12px_30px_-12px_rgba(212,145,80,0.45)]">
+          <span className="flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-caramel/30 to-ember/20 text-caramel ring-1 ring-sand/25 shadow-[0_12px_30px_-12px_rgba(226, 85, 255,0.45)]">
             <Monitor className="size-7" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -65,7 +70,7 @@ export function DesktopAppDownload() {
               Per il computer
             </p>
             <h2 className="mt-2 font-display text-2xl font-semibold text-crema sm:text-3xl">
-              Vinili &amp; Caffè <span className="bg-gradient-to-r from-caramel to-ember bg-clip-text italic text-transparent">sul tuo PC</span>
+              Vinili <span className="bg-gradient-to-r from-caramel to-ember bg-clip-text italic text-transparent">sul tuo PC</span>
             </h2>
           </div>
         </div>
@@ -135,7 +140,7 @@ export function DesktopAppDownload() {
                   href={STORE_URL}
                   target="_blank"
                   rel="noopener"
-                  className="inline-block rounded-md transition duration-200 hover:-translate-y-0.5 hover:drop-shadow-[0_10px_24px_rgba(217,154,91,0.35)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-caramel"
+                  className="inline-block rounded-md transition duration-200 hover:-translate-y-0.5 hover:drop-shadow-[0_10px_24px_rgba(226, 85, 255,0.35)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-caramel"
                 >
                   <img src={STORE_BADGE} alt="Scarica dal Microsoft Store" width={200} height={55} className="h-[55px] w-auto" />
                 </a>

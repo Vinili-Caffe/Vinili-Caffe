@@ -1,5 +1,10 @@
 const fs = require("fs") as typeof import("fs");
 const path = require("path") as typeof import("path");
+const {
+  findHateSpeechMatch,
+  findScriptSpamMatch,
+  findBlockedGlyphMatch,
+} = require("../../Vinili/Moderation/utils/automodHateSpeechMatch") as typeof import("../../Vinili/Moderation/utils/automodHateSpeechMatch");
 
 const MARKOV_EXTRA_BANNED_TOKENS = Object.freeze([
   "negroni",
@@ -18,16 +23,6 @@ const MARKOV_SUBSTRING_BANNED_TERMS = Object.freeze([
   "niggers",
 ]);
 
-const RACIST_WORD_PATTERNS = [
-    /\bn[\W_]*[i1l!|][\W_]*g[\W_]*g[\W_]*([e3a@][\W_]*)?r?\b/iu,
-    /n[\W_]*[i1l!|][\W_]*g[\W_]*g[\W_]*([e3a@][\W_]*)?r?/iu,
-  /n[\W_]*[i1l!|][\W_]*g[\W_]*[e3][\W_]*r/iu,
-  /\bk[\W_]*i[\W_]*k[\W_]*e\b/iu,
-  /\bc[\W_]*h[\W_]*i[\W_]*n[\W_]*k\b/iu,
-  /\bw[\W_]*e[\W_]*t[\W_]*b[\W_]*a[\W_]*c[\W_]*k\b/iu,
-  /\bp[\W_]*a[\W_]*k[\W_]*i\b/iu,
-];
-
 const LEET_MAP = new Map([
   ["0", "o"],
   ["1", "i"],
@@ -44,8 +39,9 @@ const LEET_MAP = new Map([
   ["|", "i"],
 ]);
 
-const RACIST_WORDS_DIR = path.resolve(__dirname, "../../Vinili/Config/automodRacistWords");
-const RACIST_WORDS_FILE = path.resolve(__dirname, "../../Vinili/Config/automodRacistWords.json");
+/* Path corretti: lista hate/automod sotto Moderation/config (non Vinili/Config). */
+const RACIST_WORDS_DIR = path.resolve(__dirname, "../../Vinili/Moderation/config/automodRacistWords");
+const RACIST_WORDS_FILE = path.resolve(__dirname, "../../Vinili/Moderation/config/automodRacistWords.json");
 
 let cachedTerms = null;
 let cachedSubstringTerms = null;
@@ -122,7 +118,7 @@ function loadSubstringBannedTerms() {
   const all = new Set(
     MARKOV_SUBSTRING_BANNED_TERMS.map(normalizeTerm).filter((t?) => t && t.length >= 4),
   );
-    for (const term of loadBannedTerms()) {
+  for (const term of loadBannedTerms()) {
     if (!term || /\s/.test(term)) continue;
     if (/^n+i+g+/.test(term) && term.length >= 4) all.add(term);
   }
@@ -154,16 +150,22 @@ function tokenMatchesBannedTerm(token?, term?) {
 function findBannedWordMatch(text?) {
   const raw = String(text || "");
   if (!raw.trim()) return null;
+
+  /* Stesso motore dell'automod (hate / slurs / glyph spam) = allineato al regolamento 1.2. */
+  try {
+    const hate = findHateSpeechMatch(raw);
+    if (hate) return { source: "automod_hate", term: hate.term || hate.source || "hate" };
+    const glyphs = findBlockedGlyphMatch(raw);
+    if (glyphs) return { source: "automod_glyph", term: glyphs.name || "glyph" };
+    const script = findScriptSpamMatch(raw);
+    if (script) return { source: "automod_script", term: script.name || "script" };
+  } catch (_) {
+    /* fallback sotto */
+  }
+
   const normalized = normalizeForCheck(raw);
   if (!normalized) return null;
   const compact = compactAlnum(normalized);
-
-  for (let i = 0; i < RACIST_WORD_PATTERNS.length; i += 1) {
-    const re = RACIST_WORD_PATTERNS[i];
-    if (re.test(raw) || re.test(normalized)) {
-      return { source: "regex", term: `pattern#${i + 1}` };
-    }
-  }
 
   for (const term of loadSubstringBannedTerms()) {
     if (!term) continue;
@@ -212,4 +214,5 @@ function filterBannedLines(lines?) {
 export = {
   isMarkovBannedText,
   filterBannedLines,
+  findBannedWordMatch,
 };

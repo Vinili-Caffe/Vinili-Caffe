@@ -102,10 +102,10 @@ export type AnnouncementsConfig = {
 
 /** Bump e voti (server tenant) */
 export type BumpReward = { roleId: string | null; hours: number };
-export type BumpService = "disboard" | "discadia";
+export type BumpService = "disboard" | "discadia" | "myserver";
 export type VoteService = "topgg" | "discadia";
 /** EXP di bump e voti (solo server principale) */
-export type BumpExpKey = "disboard" | "discadia" | "topgg" | "discadiaVote";
+export type BumpExpKey = "disboard" | "discadia" | "myserver" | "topgg" | "discadiaVote";
 export type BumpExp = {
   enabled: boolean;
   minExp: number;
@@ -219,7 +219,7 @@ export type CommunityData = {
 export function emptyDraft(over: Partial<MsgDraft> = {}): MsgDraft {
   return {
     content: "",
-    embed: { enabled: true, title: "", description: "", color: "#d49150", imageUrl: "", thumbnailUrl: "", footerText: "", timestamp: false, authorName: "", authorIconUrl: "", fields: [] },
+    embed: { enabled: true, title: "", description: "", color: "#e255ff", imageUrl: "", thumbnailUrl: "", footerText: "", timestamp: false, authorName: "", authorIconUrl: "", fields: [] },
     buttons: [],
     v2: { enabled: false, container: true, accentColor: "", blocks: [] },
     mentionUsers: false,

@@ -133,7 +133,7 @@ export function VetrinaSearch({
           value={local.q}
           onChange={(e) => setLocal((prev) => ({ ...prev, q: e.target.value }))}
           placeholder={kind === "bot" ? "Cerca un bot per nome, funzione o tag…" : "Cerca un server per nome, tema o tag…"}
-          className="w-full rounded-full bg-roast/90 py-4 pl-[4.5rem] pr-32 text-lg text-crema shadow-[0_24px_60px_-30px_rgba(217,154,91,0.6)] outline-none ring-1 ring-sand/20 backdrop-blur placeholder:text-crema/35 focus:ring-2 focus:ring-ember/50"
+          className="w-full rounded-full bg-roast/90 py-4 pl-[4.5rem] pr-32 text-lg text-crema shadow-[0_24px_60px_-30px_rgba(226, 85, 255,0.6)] outline-none ring-1 ring-sand/20 backdrop-blur placeholder:text-crema/35 focus:ring-2 focus:ring-ember/50"
         />
         {local.q && (
           <button

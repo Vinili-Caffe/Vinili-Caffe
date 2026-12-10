@@ -107,10 +107,17 @@ export function NotifNavigate() {
       try {
         const pending = sessionStorage.getItem("vc-notif-pending-nav");
         if (!pending) return;
-        /* destinazione vecchia (più di 1 minuto) o senza orario: non riportare più lì
-           (prima restava salvata e ti rimandava alla notifica precedente a ogni pagina) */
-        const at = Number(sessionStorage.getItem("vc-notif-pending-nav-at") || 0);
-        if (!at || Date.now() - at > 60_000) {
+        /* allineato allo stash SW (180s): senza at si assume “ora” (boot legacy) */
+        let at = Number(sessionStorage.getItem("vc-notif-pending-nav-at") || 0);
+        if (!at) {
+          at = Date.now();
+          try {
+            sessionStorage.setItem("vc-notif-pending-nav-at", String(at));
+          } catch {
+            /* ignore */
+          }
+        }
+        if (Date.now() - at > 180_000) {
           sessionStorage.removeItem("vc-notif-pending-nav");
           sessionStorage.removeItem("vc-notif-pending-nav-at");
           return;
@@ -134,19 +141,23 @@ export function NotifNavigate() {
     };
 
     poke();
-    /* iOS: click → start_url / wake tardivo; ripeti drain (più lunghi dopo resume). */
-    const timers = [120, 350, 700, 1200, 2000, 3500, 5500, 9000].map((ms) => window.setTimeout(poke, ms));
+    /* iOS: click → start_url / wake tardivo; anche dopo freeze lungo (~1 min). */
+    const timers = [80, 200, 450, 900, 1600, 2800, 4500, 7000, 12000, 20000, 35000].map((ms) =>
+      window.setTimeout(poke, ms),
+    );
 
     const onVis = () => {
       if (document.visibilityState === "visible") {
         poke();
-        window.setTimeout(poke, 300);
+        window.setTimeout(poke, 120);
+        window.setTimeout(poke, 400);
         window.setTimeout(poke, 1200);
       }
     };
     const onShow = () => {
       poke();
-      window.setTimeout(poke, 250);
+      window.setTimeout(poke, 120);
+      window.setTimeout(poke, 400);
     };
     window.addEventListener("pageshow", onShow);
     document.addEventListener("visibilitychange", onVis);

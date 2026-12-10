@@ -14,7 +14,7 @@ const StatusBoard = dynamic(
 );
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/status/", title: "Stato", description: "Lo stato del sito e dei bot di Vinili & Caffè, aggiornato in tempo reale." }),
+  ...pageSocialMeta({ path: "/status/", title: "Stato", description: "Lo stato del sito e dei bot di Vinili, aggiornato in tempo reale." }),
 };
 
 export default async function StatusPage() {
@@ -24,7 +24,7 @@ export default async function StatusPage() {
       <DiscordComponentEmbed
         path="/status/"
         title="Stato"
-        description="Lo stato del sito e dei bot di Vinili & Caffè, aggiornato in tempo reale."
+        description="Lo stato del sito e dei bot di Vinili, aggiornato in tempo reale."
       />
       <PageHero
         icon={<Activity />}

@@ -102,7 +102,7 @@ export = (client?) => {
           coffee: true,
           buildMusicListPayload,
         }),
-        ...buildMusicRadioCommands({ prefix: runtimePrefix || ",", coffee: true, brandColor: 0x6f4e37 }),
+        ...buildMusicRadioCommands({ prefix: runtimePrefix || ",", coffee: true, brandColor: 0x5fe6ff }),
       ];
       for (const command of sharedMusic as any[]) {
         if (!command?.name) continue;
@@ -121,7 +121,7 @@ export = (client?) => {
 
     try {
       const { buildTwinClipCommand } = require("../../../shared/clip/buildTwinClipCommand") as typeof import("../../../shared/clip/buildTwinClipCommand");
-      const clipCmd = buildTwinClipCommand({ sourceBot: "coffee", brandColor: "#6f4e37" });
+      const clipCmd = buildTwinClipCommand({ sourceBot: "coffee", brandColor: "#5fe6ff" });
       clipCmd.folder = "Community";
       ensurePrefixSubcommandMetadata(clipCmd);
       ensurePrefixUsageMetadata(clipCmd, runtimePrefix);

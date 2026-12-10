@@ -1,6 +1,6 @@
-# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository
+﻿# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository
 # Mostra il pulsante "Sponsor" sulla pagina del repo.
 
 custom:
-  - "https://www.vinili.it/donazioni/"
-  - "https://www.paypal.com/paypalme/vinilishop"
+  - "https://www.viniliecaffe.it/donazioni/"
+  - "https://paypal.me/vinilishop"

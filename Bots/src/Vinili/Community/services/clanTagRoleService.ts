@@ -8,7 +8,10 @@ const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import(".
 const GLOBAL_GUILDED_ROLE_ID = IDs.roles.Guilded;
 const MAIN_GUILD_ID = IDs.guilds.main;
 const ANNOUNCE_CHANNEL_ID = IDs.channels.supporters;
-const MAIN_SERVER_TAG = "V&C";
+/* tag del server: «LP» dal rebrand Vinili; «V&C» resta valido finché Discord mostra ancora quello vecchio a qualcuno
+   (così nessuno perde il ruolo Guilded durante il cambio). Conta comunque solo il tag del server principale. */
+const MAIN_SERVER_TAG = "LP";
+const MAIN_SERVER_TAGS = ["LP", "V&C"];
 const MAIN_BOT_ID = IDs.bots.ViniliCaffeBot || "1329118940110127204";
 
 function normalizeForMatch(text?) {
@@ -58,7 +61,8 @@ async function resolveClanTagMatch(member?, client?, userForClan = null, options
   const user = userForClan || member?.user;
   if (!user) return { match: null, lookupFailed: true };
 
-  const mainTagNorm = normalizeForMatch(MAIN_SERVER_TAG);
+  const mainTagNorms = new Set(MAIN_SERVER_TAGS.map((t) => normalizeForMatch(t)));
+  void MAIN_SERVER_TAG;
   const memberId = String(member?.id || user?.id || "");
   const guildId = String(member?.guild?.id || "");
 
@@ -103,7 +107,7 @@ async function resolveClanTagMatch(member?, client?, userForClan = null, options
 
     const isMainGuild = String(clanGuildId || "") === String(MAIN_GUILD_ID);
 
-    if (isMainGuild && tagNorm === mainTagNorm) {
+    if (isMainGuild && mainTagNorms.has(tagNorm)) {
       return { match: { type: "native", tag: clan.tag, identityGuildId: MAIN_GUILD_ID }, lookupFailed: false };
     }
   }
@@ -322,7 +326,7 @@ async function announceNewGuildedMember(member?, tag?, roleIdAssigned = null) {
 
     const avatarUrl = guildMemberDisplayAvatarUrlDynamic(member, { size: 256 });
     const embed = new EmbedBuilder()
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .setAuthor({
         name: memberDisplayName(member),
         iconURL: avatarUrl,

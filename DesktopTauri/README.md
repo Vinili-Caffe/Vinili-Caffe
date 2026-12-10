@@ -1,11 +1,14 @@
-# Vinili & Caffè per computer (Tauri)
+# Vinili per computer (Tauri)
 
 L'app apre il sito vero (`www.viniliecaffe.it`) in una finestra sua e aggiunge: icona vicino all'orologio con menu
 (su Windows una finestrella nello stile del sito, `avvio/menu.html`), notifiche del computer (scelta per tipo, suoni,
-«Tra un'ora», clic → pagina giusta, icona che lampeggia), pallino delle non lette, Rich Presence su Discord (pagina o
-brano con copertina e avanzamento; pagine private nascoste), scorciatoie Ctrl+Alt+M (musica) e Ctrl+Alt+V
-(mostra/nascondi), mini lettore, avvio con Windows, aggiornamenti automatici (dallo Store: avviso fisso finché non
-aggiorni), link `viniliecaffe://`, pagina senza connessione.
+«Tra un'ora», clic → pagina giusta, icona che lampeggia), centro attività delle ultime notifiche, pallino delle non
+lette, Rich Presence su Discord (pagina o brano con copertina e avanzamento; pagine private nascoste; bottone «Apri
+Discord» nel menu), scorciatoie globali configurabili (play/pausa, mostra/nascondi, mini lettore, muto, notifiche),
+pannello in ascolto always-on-top (mute e seek), download in `Downloads/Vinili`,
+modalità serata a schermo intero, condivisione OS (`viniliecaffe://share…` e Share
+Target nello Store), avvio con Windows, aggiornamenti automatici (dallo Store: avviso fisso finché non aggiorni),
+link `viniliecaffe://`, pagina senza connessione.
 
 ## Nuova versione per Windows
 
@@ -21,11 +24,18 @@ aggiorni), link `viniliecaffe://`, pagina senza connessione.
 
 3. `node scripts/pubblica-download.mjs "Cosa cambia"` → copia l'installabile in `WebSite/public/download/`
    e aggiorna `latest.json`.
-4. Pubblica il sito (push su main): il tasto «Scarica per Windows» della pagina `/app/` dà la versione nuova e le
+4. Pubblica il sito (`WebSite`: `node scripts/pubblica-sito.mjs --build`): il tasto «Scarica per Windows» della pagina `/app/` dà la versione nuova e le
    app installate si aggiornano da sole (controllano all'avvio e ogni 6 ore, o dal menu «Controlla aggiornamenti»).
 
 Nota: dalla cartella «Vinili & Caffè Bots» `npx`/`npm run` non funzionano per via della `&` nel nome: si chiama
 la CLI con `node` come sopra.
+
+## Dalla 0.6.0: nome «Vinili»
+
+L'eseguibile si chiama `vinili.exe` e si installa in `%LOCALAPPDATA%\Vinili`. L'installer (`src-tauri/windows/hooks.nsh`)
+toglie da solo la vecchia «Vinili & Caffè» (cartella, collegamenti, voce in «App installate») senza toccare i dati
+(accesso e preferenze restano: l'identificativo `it.viniliecaffe.desktop` non cambia). «Avvia con Windows» segue il
+nuovo percorso al primo avvio. L'app accetta entrambi i domini (`viniliecaffe.it` e `viniliecaffe.it`).
 
 ## Microsoft Store (gratis, firma di Microsoft)
 
@@ -37,7 +47,7 @@ Avvio) e usa l'ID del pacchetto per le notifiche.
 Una volta sola:
 
 1. Account sviluppatore gratuito su https://storedeveloper.microsoft.com (individuale).
-2. Partner Center → App e giochi → Nuovo prodotto → **App MSIX o PWA** → prenota il nome «Vinili & Caffè».
+2. Partner Center → App e giochi → Nuovo prodotto → **App MSIX o PWA** → prenota il nome «Vinili».
 3. Partner Center → l'app → Gestione prodotto → **Identità del prodotto**: copia i tre valori in `store.json`
    (`Package/Identity/Name`, `Package/Identity/Publisher`, `Package/Properties/PublisherDisplayName`).
 
@@ -48,7 +58,7 @@ node .\node_modules\@tauri-apps\cli\tauri.js build --no-bundle
 node scripts/pacchetto-store.mjs
 ```
 
-Poi Partner Center → nuovo invio → Pacchetti → carica `dist-store/Vinili-e-Caffe_<versione>.0.msix`, compila
+Poi Partner Center → nuovo invio → Pacchetti → carica `dist-store/Vinili_<versione>.0.msix`, compila
 scheda (descrizione, screenshot, età) e invia alla certificazione. Il permesso «runFullTrust» va motivato: è
 un'app desktop (Tauri/WebView2) che mostra il sito e usa icona nell'area di notifica e notifiche.
 

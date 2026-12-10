@@ -203,10 +203,14 @@ async function ensureStaffChatThread(client?, guild?, parent?, spec?, savedId?) 
     return existing;
   }
 
-  const thread = await createStaffChatThread(parent, guild, spec);
-  if (!thread) return null;
-  await setStaffChatThreadId(spec.key, thread.id);
-  return thread;
+  /* Non ricreare thread cancellati a mano: al boot bastava un id morto in BotState per rifarli. */
+  if (savedId) {
+    await setStaffChatThreadId(spec.key, null);
+    global.logger?.warn?.(
+      `${logTag} thread assente (key=${spec.key} saved=${savedId}) — NON ricreato, id pulito.`,
+    );
+  }
+  return null;
 }
 
 async function retireStaffChatHubMessage(parent?) {

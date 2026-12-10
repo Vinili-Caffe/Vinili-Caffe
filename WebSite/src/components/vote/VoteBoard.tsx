@@ -97,7 +97,7 @@ function VoteKey({
             {t(mine === 1 ? "vote.votedHereOnce" : "vote.votedHereMany", { n: nf.format(mine) })}
           </p>
         )}
-        {/* Cool Mode: al click schizzano cuori, dischi e tazzine */}
+        {/* Cool Mode: al click schizzano cuori, dischi e note */}
         <CoolMode>
         <motion.a
           href={p.href}
@@ -130,7 +130,7 @@ function GoalDisc({ total, goal }: { total: number; goal: number }) {
     <div className="relative mx-auto size-56 sm:size-64">
       <div className="absolute inset-0 rounded-full bg-[repeating-radial-gradient(circle,#0b0705_0_1.5px,#1d140e_1.5px_3px)] shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)] ring-1 ring-sand/15" />
       <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90">
-        <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(244,233,216,0.08)" strokeWidth="4" />
+        <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(243, 236, 255,0.08)" strokeWidth="4" />
         <motion.circle
           cx="50"
           cy="50"
@@ -146,8 +146,8 @@ function GoalDisc({ total, goal }: { total: number; goal: number }) {
         />
         <defs>
           <linearGradient id="vc-goal" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#f0b46e" />
-            <stop offset="1" stopColor="#d99a5b" />
+            <stop offset="0" stopColor="#5fe6ff" />
+            <stop offset="1" stopColor="#e255ff" />
           </linearGradient>
         </defs>
       </svg>

@@ -6,6 +6,7 @@ import { useEventoStaffAccess } from "@/components/evento/EventoAccessGate";
 import { useEventoSortGate } from "@/components/evento/EventoSortContext";
 import { eventoEventiNavForViewer, eventoPrimaryNavForViewer } from "@/lib/evento-starwars";
 import { cn } from "@/lib/cn";
+import { maskChars } from "@/components/ui/Censored";
 
 /** Tab sottomenu evento Star Wars (filtrate per HS / finestra pubblica + feature calendar). */
 export function EventoNav({ className }: { className?: string }) {
@@ -42,8 +43,8 @@ export function EventoNav({ className }: { className?: string }) {
               title="In arrivo"
               className="cursor-not-allowed rounded-full bg-black/20 px-3 py-1.5 text-xs font-semibold tracking-wide text-crema/35 ring-1 ring-sand/10 sm:text-[0.8rem]"
             >
-              <span className="blur-[2.5px] select-none" aria-hidden>
-                {item.label}
+              <span className="select-none tracking-widest opacity-50" aria-hidden>
+                {maskChars(Math.min(12, Math.max(6, item.label?.length || 8)))}
               </span>
             </span>
           );

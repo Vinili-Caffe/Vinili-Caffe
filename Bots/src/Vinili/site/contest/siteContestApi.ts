@@ -171,7 +171,7 @@ async function ensureMember(client?, userId?) {
         ok: false,
         status: 403,
         error: "not_in_guild",
-        message: "Devi essere nel server Discord Vinili & Caffè per partecipare.",
+        message: "Devi essere nel server Discord Vinili per partecipare.",
       };
     }
   } catch (_) {
@@ -225,8 +225,8 @@ function submissionPublic(sub?, { hideAuthor = false, blurAuthor = false } = {})
     category: sub.category || "main",
     likes: Number(sub.likes) || 0,
     createdAt: sub.createdAt ? new Date(sub.createdAt).toISOString() : null,
-    /* Nome sempre presente in classifica; blurAuthor = sfocato in UI fino a fine evento. */
-    displayName: sub.displayName || null,
+    /* blurAuthor: niente nome reale in JSON (solo placeholder); UI non può leggerlo da ispeziona. */
+    displayName: blurAuthor ? "Partecipante" : sub.displayName || null,
     avatarUrl: blurAuthor ? null : sub.avatarUrl || null,
     userId: blurAuthor ? null : sub.userId || null,
     nameBlurred: Boolean(blurAuthor),

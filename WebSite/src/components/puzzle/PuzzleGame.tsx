@@ -636,7 +636,7 @@ export function PuzzleGame({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12 }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="max-w-sm rounded-[2rem] bg-gradient-to-b from-caramel/15 to-roast p-8 text-center ring-1 ring-caramel/40 shadow-[0_30px_80px_-30px_rgba(212,145,80,0.45)]"
+              className="max-w-sm rounded-[2rem] bg-gradient-to-b from-caramel/15 to-roast p-8 text-center ring-1 ring-caramel/40 shadow-[0_30px_80px_-30px_rgba(226, 85, 255,0.45)]"
             >
               <p className="font-script text-2xl text-sand">{timedOut ? "Tempo scaduto" : "Completato"}</p>
               <h3 className="mt-1 font-display text-3xl font-semibold">

@@ -15,6 +15,7 @@ import {
 } from "@/lib/evento-starwars";
 import { cn } from "@/lib/cn";
 import { page } from "@/lib/site";
+import { maskChars } from "@/components/ui/Censored";
 
 function linkActive(pathname: string, href: string, id: string) {
   const p = pathname.endsWith("/") ? pathname : `${pathname}/`;
@@ -68,7 +69,9 @@ function EventiMenu({ items }: { items: EventoNavItemView[] }) {
                 item.locked ? (
                   <li key={item.id}>
                     <span className="block cursor-not-allowed rounded-xl px-3 py-2 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-crema/35">
-                      <span className="blur-[2.5px] select-none">{item.label}</span>
+                      <span className="select-none tracking-widest opacity-50" aria-hidden>
+                        {maskChars(Math.min(12, Math.max(6, item.label?.length || 8)))}
+                      </span>
                     </span>
                   </li>
                 ) : (
@@ -146,8 +149,8 @@ export function EventoTopNav() {
                   title="In arrivo"
                   className="relative shrink-0 cursor-not-allowed rounded-full px-2.5 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-crema/35 sm:px-3 sm:text-[0.72rem]"
                 >
-                  <span className="blur-[2.5px] select-none" aria-hidden>
-                    {item.label}
+                  <span className="select-none tracking-widest opacity-50" aria-hidden>
+                    {maskChars(Math.min(12, Math.max(6, item.label?.length || 8)))}
                   </span>
                 </span>
               );

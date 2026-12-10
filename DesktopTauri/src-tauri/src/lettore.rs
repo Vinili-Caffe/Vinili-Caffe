@@ -22,13 +22,13 @@ fn crea(app: &AppHandle) {
     #[cfg(windows)]
     let b = b.additional_browser_args(crate::ARGOMENTI_WEBVIEW);
     let Ok(w) = b
-        .title("Vinili & Caffè · lettore")
+        .title("Vinili · lettore")
         .inner_size(400.0, 150.0)
         .resizable(false)
         .decorations(false)
         .always_on_top(true)
         .skip_taskbar(true)
-        .background_color(tauri::window::Color(0x16, 0x0d, 0x08, 0xff))
+        .background_color(tauri::window::Color(0x10, 0x09, 0x1f, 0xff))
         .visible(false)
         .build()
     else {

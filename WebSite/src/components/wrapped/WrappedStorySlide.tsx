@@ -170,7 +170,7 @@ export function WrappedStorySlide({ card, mood, data }: { card: StoryCard; mood:
             src={data.user.avatarUrl || undefined}
             name={data.user.displayName}
             noPresence
-            className="absolute left-1/2 top-1/2 size-[42%] -translate-x-1/2 -translate-y-1/2 ring-4 ring-[#1b1410]"
+            className="absolute left-1/2 top-1/2 size-[42%] -translate-x-1/2 -translate-y-1/2 ring-4 ring-[#180d2f]"
           />
         </motion.div>
         <Kicker text={card.kicker} mood={mood} />
@@ -212,7 +212,7 @@ export function WrappedStorySlide({ card, mood, data }: { card: StoryCard; mood:
             style={{ background: mood.mark, color: mood.paper }}
           >
             <div className="flex items-start justify-between text-[0.65rem] font-bold uppercase tracking-[0.25em] opacity-80">
-              <span>Vinili & Caffè</span>
+              <span>Vinili</span>
               <span>Lato A</span>
             </div>
             <p className="font-display text-[clamp(2.2rem,9vw,3.4rem)] font-semibold leading-[0.92]">{card.title}</p>

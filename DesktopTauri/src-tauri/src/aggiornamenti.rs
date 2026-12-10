@@ -30,7 +30,7 @@ pub fn segui_store(app: AppHandle) {
                 if nuova {
                     notifiche::mostra(
                         &app,
-                        "C'è una nuova versione di Vinili & Caffè",
+                        "C'è una nuova versione di Vinili",
                         "Aggiornala dal Microsoft Store: ci vuole un attimo. Clicca qui.",
                         "store:",
                         "aggiornamento-store",
@@ -76,7 +76,7 @@ pub fn controlla(app: AppHandle, a_mano: bool) {
             Ok(Some(update)) => {
                 notifiche::mostra(
                     &app,
-                    "Vinili & Caffè si sta aggiornando",
+                    "Vinili si sta aggiornando",
                     &format!(
                         "Arriva la versione {}: l'app si riapre da sola tra poco.",
                         update.version
@@ -102,7 +102,7 @@ pub fn controlla(app: AppHandle, a_mano: bool) {
                 if a_mano {
                     notifiche::mostra(
                         &app,
-                        "Vinili & Caffè è aggiornata",
+                        "Vinili è aggiornata",
                         &format!(
                             "Hai già l'ultima versione ({}).",
                             app.package_info().version

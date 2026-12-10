@@ -6,7 +6,7 @@ const { resolveWebsiteGuildMember } =
 
 const cache = new Map<string, { ok: boolean; at: number; user?: any }>();
 const CACHE_MS = 60_000;
-const NOT_MEMBER = "Per giocare al Music Quiz devi essere nel server Discord di Vinili & Caffè.";
+const NOT_MEMBER = "Per giocare al Music Quiz devi essere nel server Discord di Vinili.";
 
 type MusicQuizAuth =
   | { ok: true; userId: string; displayName: string; avatarUrl: string; member: any }
@@ -105,7 +105,8 @@ async function musicQuizViewer(client?, req?): Promise<MusicQuizViewer> {
         signal: AbortSignal.timeout(6000),
       });
       const u: any = r.ok ? await r.json() : null;
-      if (u?.id) {
+      const { isSiteUserBlacklisted } = require("./siteUserBlacklist") as typeof import("./siteUserBlacklist");
+      if (u?.id && !(await isSiteUserBlacklisted(u.id))) {
         v = {
           ok: true,
           guest: false,

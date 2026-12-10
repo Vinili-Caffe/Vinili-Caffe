@@ -15,6 +15,17 @@ const MUTED_ROLE_ID = String(IDs.roles?.Muted || "").trim();
 const RESTORE_ON_REJOIN_ROLE_IDS = ["1463248874725576879", "1463248847768785038", "1443252279477272647"];
 const DEFAULT_RETENTION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+function profileHasSanctionOrMuteSnapshot(doc?) {
+  const cases = Array.isArray(doc?.moderation?.modCases) ? doc.moderation.modCases : [];
+  if (cases.length > 0) return true;
+  const snap = doc?.profile?.muteRoleSnapshot?.roleIds;
+  if (Array.isArray(snap) && snap.length > 0) return true;
+  if (doc?.profile?.muteRoleSnapshot?.permanent === true) return true;
+  const automod = doc?.moderation?.automodBadUser;
+  if (automod && Number(automod.totalTriggers || 0) > 0) return true;
+  return false;
+}
 const NO_AUTO_RESTORE_STAFF_PM_ROLE_IDS = new Set([IDs.roles?.PartnerManager, IDs.roles?.Staff, IDs.roles?.Helper, IDs.roles?.Mod, IDs.roles?.SeniorModerator, IDs.roles?.HighStaff, IDs.roles?.Director, IDs.roles?.Admin, IDs.roles?.Founder].filter(Boolean).map((id?) => String(id)));
 
 function filterRestoreRoleIdsExcludingStaffPm(roleIds?) {
@@ -70,6 +81,12 @@ function resolveRetentionDays() {
 
 function resolveExpiryDate() {
   return new Date(Date.now() + resolveRetentionDays() * DAY_MS);
+}
+
+/** Sanzionati / mute snapshot: niente TTL (Mongo ignora expiresAt assente). */
+function resolveLeaveBackupExpiresAt(profileDoc?) {
+  if (profileHasSanctionOrMuteSnapshot(profileDoc)) return null;
+  return resolveExpiryDate();
 }
 
 function getTrackedRolesFromMember(member?) {
@@ -152,21 +169,23 @@ async function backupUserOnLeave(guildId?, userId?, member = null) {
       ? { guildId: gid, userId: uid, profile: { discordState } }
       : null;
 
-  await UserLeaveBackup.updateOne(
-    { guildId: gid, userId: uid },
-    {
-      $set: {
-        guildId: gid,
-        userId: uid,
-        backupDoc,
-        restoreRoleIds,
-        rejoinTrackedRoleIds: trackedRoleIds,
-        leftAt: new Date(),
-        expiresAt: resolveExpiryDate(),
-      },
+  const expiresAt = resolveLeaveBackupExpiresAt(profileSource);
+  const update: Record<string, any> = {
+    $set: {
+      guildId: gid,
+      userId: uid,
+      backupDoc,
+      restoreRoleIds,
+      rejoinTrackedRoleIds: trackedRoleIds,
+      leftAt: new Date(),
     },
-    { upsert: true },
-  ).catch(() => null);
+  };
+  if (expiresAt) {
+    update.$set.expiresAt = expiresAt;
+  } else {
+    update.$unset = { expiresAt: "" };
+  }
+  await UserLeaveBackup.updateOne({ guildId: gid, userId: uid }, update, { upsert: true }).catch(() => null);
   return true;
 }
 
@@ -296,8 +315,16 @@ async function restoreUserOnJoin(guildId?, userId?, member = null) {
       );
   let payload = backup?.backupDoc || null;
   if (backup?.expiresAt && new Date(backup.expiresAt).getTime() <= Date.now()) {
-    await UserLeaveBackup.deleteOne({ guildId: gid, userId: uid }).catch(() => null);
-    payload = null;
+    /* Sanzioni/snapshot: non buttare il backup anche se la vecchia expiry 7d è scaduta. */
+    if (profileHasSanctionOrMuteSnapshot(backup?.backupDoc)) {
+      await UserLeaveBackup.updateOne(
+        { guildId: gid, userId: uid },
+        { $unset: { expiresAt: "" } },
+      ).catch(() => null);
+    } else {
+      await UserLeaveBackup.deleteOne({ guildId: gid, userId: uid }).catch(() => null);
+      payload = null;
+    }
   }
   if ((!payload || typeof payload !== "object") && restoreRoleIds.length === 0) return false;
 
@@ -442,7 +469,11 @@ async function resolveNextLeaveBackupExpiryClock(guildId?, userId?) {
   const gid = String(guildId || "");
   const uid = String(userId || "");
   if (!isValidGuildUserId(gid, uid)) return resolveExpiryDate();
-  const b = await UserLeaveBackup.findOne({ guildId: gid, userId: uid }).select("expiresAt").lean().catch(() => null);
+  const b = await UserLeaveBackup.findOne({ guildId: gid, userId: uid })
+    .select("expiresAt backupDoc")
+    .lean()
+    .catch(() => null);
+  if (b && (profileHasSanctionOrMuteSnapshot(b.backupDoc) || b.expiresAt == null)) return null;
   if (b?.expiresAt) return new Date(b.expiresAt);
   return resolveExpiryDate();
 }

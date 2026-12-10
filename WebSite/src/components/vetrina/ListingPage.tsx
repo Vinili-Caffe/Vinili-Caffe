@@ -210,7 +210,7 @@ export function ListingPage() {
 
   useEffect(() => {
     if (!listing?.name) return;
-    document.title = `${listing.name} · Vetrina · Vinili & Caffè`;
+    document.title = `${listing.name} · Vetrina · Vinili`;
     const desc = (listing.tagline || listing.description || "").replace(/\s+/g, " ").trim().slice(0, 160);
     const setMeta = (attr: string, key: string, value: string) => {
       if (!value) return;
@@ -284,7 +284,7 @@ export function ListingPage() {
   }
 
   const l = listing;
-  const accent = /^#[0-9a-f]{6}$/i.test(l.accent || "") ? l.accent : "#d99a5b";
+  const accent = /^#[0-9a-f]{6}$/i.test(l.accent || "") ? l.accent : "#e255ff";
   const invite = l.kind === "bot" ? l.botInviteUrl : l.inviteUrl;
   const feats = listingFeatures(l);
   const members = Number(l.stats?.members) || 0;
@@ -425,7 +425,7 @@ export function ListingPage() {
               style={{
                 background: [
                   `radial-gradient(ellipse 90% 45% at 50% 0%, ${accent}33, transparent 55%)`,
-                  "linear-gradient(to bottom, rgba(14,9,6,0.35) 0%, rgba(14,9,6,0.7) 45%, rgba(14,9,6,0.92) 80%, var(--color-espresso) 100%)",
+                  "linear-gradient(to bottom, rgba(11, 6, 23,0.35) 0%, rgba(11, 6, 23,0.7) 45%, rgba(11, 6, 23,0.92) 80%, var(--color-espresso) 100%)",
                 ].join(", "),
               }}
             />
@@ -462,7 +462,7 @@ export function ListingPage() {
               <div className="flex items-center gap-4 sm:gap-6">
                 <div
                   className="relative size-20 shrink-0 overflow-hidden rounded-[1.5rem] shadow-[0_24px_50px_-22px_rgba(0,0,0,0.9)] ring-4 ring-espresso/80 sm:size-28 sm:rounded-[1.75rem]"
-                  style={{ background: `radial-gradient(circle at 35% 30%, ${accent}88, #1a110c 75%)` }}
+                  style={{ background: `radial-gradient(circle at 35% 30%, ${accent}88, #140b28 75%)` }}
                 >
                   {l.iconUrl ? (
                      
@@ -478,7 +478,7 @@ export function ListingPage() {
                 <SmartLink
                   href={listHref("server", { guildTag: l.stats.guildTag })}
                   className="mt-3 inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-sm font-bold transition hover:brightness-110"
-                  style={{ background: `${l.stats.guildTagBadgeColor || accent}33`, color: l.stats.guildTagBadgeColor || "#f4e9d8" }}
+                  style={{ background: `${l.stats.guildTagBadgeColor || accent}33`, color: l.stats.guildTagBadgeColor || "#f3ecff" }}
                   title="Altri server con questo guild tag"
                 >
                   {l.stats.guildTagBadgeUrl ? (
@@ -499,7 +499,7 @@ export function ListingPage() {
                 onClick={() => track("invite")}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-caramel to-ember px-6 py-3 font-bold text-ink shadow-[0_18px_40px_-18px_rgba(240,180,110,0.9)] transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
+                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-caramel to-ember px-6 py-3 font-bold text-ink shadow-[0_18px_40px_-18px_rgba(95, 230, 255,0.9)] transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
               >
                 {l.kind === "bot" ? "Aggiungi il bot" : "Entra nel server"} <ArrowUpRight className="size-4" />
               </a>
@@ -1026,8 +1026,8 @@ function StreakFlame({
           />
           <defs>
             <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#f0b46e" />
-              <stop offset="100%" stopColor="#e07840" />
+              <stop offset="0%" stopColor="#5fe6ff" />
+              <stop offset="100%" stopColor="#ce37e9" />
             </linearGradient>
           </defs>
         </svg>
@@ -1036,7 +1036,7 @@ function StreakFlame({
             className={cn(
               "size-5 transition-colors",
               n > 0 && "animate-streak-flicker",
-              n <= 0 ? "text-crema/25" : blaze ? "text-orange-400" : hot ? "text-ember" : "text-caramel",
+              n <= 0 ? "text-crema/25" : blaze ? "text-[#ff5ad8]" : hot ? "text-ember" : "text-caramel",
             )}
             fill={n > 0 ? "currentColor" : "none"}
           />
@@ -1161,7 +1161,7 @@ function VotePromoCard({
   return (
     <div
       className="overflow-hidden rounded-3xl p-6 ring-1 ring-caramel/30"
-      style={{ background: `radial-gradient(120% 120% at 0% 0%, ${accent}44, transparent 60%), #1a110c` }}
+      style={{ background: `radial-gradient(120% 120% at 0% 0%, ${accent}44, transparent 60%), #140b28` }}
     >
       <p className="font-script text-2xl text-ember">Ti piace?</p>
       <p className="mt-1 font-display text-2xl font-semibold">Dagli una spinta</p>

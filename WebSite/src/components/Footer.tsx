@@ -1,15 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useSitePathname } from "@/lib/locale-path";
-import { COPYRIGHT_HREF, LEGAL, SOCIAL_LINKS, navGroupsForSeason, navLinkLocked, navLinkOpenBadge } from "@/lib/site";
-import { navLinkSeasonLive } from "@/lib/nav-season";
+import { COPYRIGHT_HREF, LEGAL, SOCIAL_LINKS, navGroupsForSeason, navLinkLocked } from "@/lib/site";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { NavIcon } from "@/lib/nav-icons";
-import { useAuth } from "@/lib/auth";
-import { loadStaffAccess, type StaffAccess } from "@/lib/staff";
-import { SeasonLiveNavTag, useNavSeasonTick } from "./SeasonLiveNav";
 import {
   EVENTO_BRAND,
   eventoEventiNavForViewer,
@@ -63,9 +58,7 @@ export function Footer() {
   const { t } = useI18n();
   const pathname = useSitePathname() || "/";
   const year = new Date().getFullYear();
-  const { tick: seasonTick, ready: seasonReady } = useNavSeasonTick();
   const navGroups = navGroupsForSeason();
-  void seasonTick;
   const eventoChrome = useEventoChrome();
   const { ready: eventoReady, access: eventoAccess } = useEventoStaffAccess();
   const { needsSort: eventoNeedsSort } = useEventoSortGate();
@@ -80,21 +73,6 @@ export function Footer() {
     { title: "Eventi", links: eventoEventi },
   ].filter((c) => c.links.length);
   const highStaff = isEventoHighStaff(eventoAccess);
-  const { token } = useAuth();
-  const [openBadgeTracks, setOpenBadgeTracks] = useState<StaffAccess | null>(null);
-  useEffect(() => {
-    if (!token) {
-      setOpenBadgeTracks(null);
-      return;
-    }
-    let alive = true;
-    loadStaffAccess(token).then((r) => {
-      if (alive) setOpenBadgeTracks(r.ok ? r.data : null);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [token]);
   const soon = t("auth.comingSoon");
   return (
     <footer
@@ -107,7 +85,7 @@ export function Footer() {
         aria-hidden
         style={{
           background:
-            "radial-gradient(ellipse 70% 50% at 50% 0%, rgba(217,154,91,0.18), transparent 60%)",
+            "radial-gradient(ellipse 70% 50% at 50% 0%, rgba(226, 85, 255,0.18), transparent 60%)",
         }}
       />
       <div className="relative mx-auto max-w-6xl px-5 py-12 text-center sm:px-6 sm:py-16">
@@ -168,10 +146,10 @@ export function Footer() {
                             <span
                               aria-disabled="true"
                               title="In arrivo"
-                              className="cursor-not-allowed text-[0.8rem] text-crema/35 sm:text-sm"
+                              className="cursor-not-allowed text-[0.8rem] text-crema/45 sm:text-sm"
                             >
-                              <span className="blur-[2.5px] select-none" aria-hidden>
-                                {l.label}
+                              <span className="select-none tracking-widest opacity-50" aria-hidden>
+                                ••••••••
                               </span>
                             </span>
                           ) : (
@@ -202,29 +180,18 @@ export function Footer() {
                               <span
                                 aria-disabled="true"
                                 title={soon}
-                                className="inline-flex cursor-not-allowed items-center gap-1.5 text-[0.8rem] text-crema/35 sm:text-sm"
+                                className="cursor-not-allowed text-[0.8rem] text-crema/45 sm:text-sm"
                               >
-                                <span className="blur-[2.5px] select-none" aria-hidden>
-                                  {t(l.labelKey)}
-                                </span>
-                                <span className="shrink-0 rounded-full bg-espresso/90 px-1.5 py-px text-[0.55rem] font-bold uppercase tracking-[0.16em] text-sand/80 ring-1 ring-sand/25">
-                                  {soon}
+                                <span className="select-none tracking-widest opacity-50" aria-hidden>
+                                  ••••••••
                                 </span>
                               </span>
                             ) : (
                               <SmartLink
                                 href={l.href}
-                                className={cn(
-                                  footerUnderlineClass(pathActive(pathname, l.href)),
-                                  "inline-flex items-center gap-1.5 text-[0.8rem] sm:text-sm",
-                                )}
+                                className={cn(footerUnderlineClass(pathActive(pathname, l.href)), "text-[0.8rem] sm:text-sm")}
                               >
                                 {t(l.labelKey)}
-                                {seasonReady && navLinkSeasonLive(l) ? (
-                                  <SeasonLiveNavTag />
-                                ) : navLinkOpenBadge(l, openBadgeTracks) ? (
-                                  <SeasonLiveNavTag label={t("nav.open")} tone="live" />
-                                ) : null}
                               </SmartLink>
                             )}
                           </li>

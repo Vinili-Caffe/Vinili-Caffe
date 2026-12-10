@@ -6,12 +6,22 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
 /// Gruppi di notifiche che si possono accendere o spegnere uno per uno.
-pub const GRUPPI: [(&str, &str); 5] = [
+pub const GRUPPI: [(&str, &str); 6] = [
     ("ticket", "Ticket"),
     ("menzioni", "Menzioni e risposte"),
+    ("bacheca", "Bacheca e vetrina"),
     ("voti", "Voti e premi"),
     ("eventi", "Eventi e serate"),
     ("altro", "Altre notifiche"),
+];
+
+/// Scorciatoie globali: (id, etichetta, shortcut default).
+pub const SCORCIATOIE: [(&str, &str, &str); 5] = [
+    ("musica", "Play / pausa", "ctrl+alt+KeyM"),
+    ("mostra", "Mostra / nascondi", "ctrl+alt+KeyV"),
+    ("lettore", "Mini lettore", "ctrl+alt+KeyL"),
+    ("mute", "Muto volume", "ctrl+alt+shift+KeyM"),
+    ("notifiche", "Apri notifiche", "ctrl+alt+KeyN"),
 ];
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -19,6 +29,7 @@ pub const GRUPPI: [(&str, &str); 5] = [
 pub struct Preferenze {
     pub ticket: bool,
     pub menzioni: bool,
+    pub bacheca: bool,
     pub voti: bool,
     pub eventi: bool,
     pub altro: bool,
@@ -26,6 +37,16 @@ pub struct Preferenze {
     pub discord: bool,
     /// Orario silenzioso (notifiche senza suono): indice di SILENZIO, 0 = spento.
     pub silenzio: u8,
+    /// Modalità serata / kiosk.
+    pub kiosk: bool,
+    /// Path kiosk (default home).
+    pub kiosk_path: String,
+    /// Scorciatoie abilitate per azione.
+    pub sc_musica: bool,
+    pub sc_mostra: bool,
+    pub sc_lettore: bool,
+    pub sc_mute: bool,
+    pub sc_notifiche: bool,
 }
 
 /// Orari silenziosi tra cui scegliere: (etichetta, ora d'inizio, ora di fine).
@@ -41,12 +62,20 @@ impl Default for Preferenze {
         Self {
             ticket: true,
             menzioni: true,
+            bacheca: true,
             voti: true,
             eventi: true,
             altro: true,
             suoni: true,
             discord: true,
             silenzio: 0,
+            kiosk: false,
+            kiosk_path: "/".into(),
+            sc_musica: true,
+            sc_mostra: true,
+            sc_lettore: true,
+            sc_mute: true,
+            sc_notifiche: true,
         }
     }
 }
@@ -71,20 +100,38 @@ impl Preferenze {
         match id {
             "ticket" => self.ticket,
             "menzioni" => self.menzioni,
+            "bacheca" => self.bacheca,
             "voti" => self.voti,
             "eventi" => self.eventi,
             _ => self.altro,
+        }
+    }
+    pub fn scorciatoia_on(&self, id: &str) -> bool {
+        match id {
+            "musica" => self.sc_musica,
+            "mostra" => self.sc_mostra,
+            "lettore" => self.sc_lettore,
+            "mute" => self.sc_mute,
+            "notifiche" => self.sc_notifiche,
+            _ => true,
         }
     }
     pub fn inverti(&mut self, id: &str) {
         match id {
             "ticket" => self.ticket = !self.ticket,
             "menzioni" => self.menzioni = !self.menzioni,
+            "bacheca" => self.bacheca = !self.bacheca,
             "voti" => self.voti = !self.voti,
             "eventi" => self.eventi = !self.eventi,
             "altro" => self.altro = !self.altro,
             "suoni" => self.suoni = !self.suoni,
             "discord" => self.discord = !self.discord,
+            "kiosk" => self.kiosk = !self.kiosk,
+            "sc_musica" => self.sc_musica = !self.sc_musica,
+            "sc_mostra" => self.sc_mostra = !self.sc_mostra,
+            "sc_lettore" => self.sc_lettore = !self.sc_lettore,
+            "sc_mute" => self.sc_mute = !self.sc_mute,
+            "sc_notifiche" => self.sc_notifiche = !self.sc_notifiche,
             _ => {}
         }
     }
@@ -144,6 +191,13 @@ pub fn gruppo_da_tipo(kind: &str) -> &'static str {
     let k = kind.to_lowercase();
     if k.contains("ticket") || k.contains("appell") || k.contains("candidatur") {
         "ticket"
+    } else if k.contains("board")
+        || k.contains("bacheca")
+        || k.contains("vetrina")
+        || k.contains("revisione")
+        || k.contains("scheda")
+    {
+        "bacheca"
     } else if k.contains("mention")
         || k.contains("menzion")
         || k.contains("reply")

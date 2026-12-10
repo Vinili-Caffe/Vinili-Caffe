@@ -131,19 +131,19 @@ async function fetchForumThreadsViaDiscordJs(forum?) {
   } catch {}
 
   for (const type of ["public", "private"]) {
-    try {
-      let before;
+  try {
+    let before;
       for (let page = 0; page < 10; page += 1) {
-        const archived = await forum.threads
+      const archived = await forum.threads
           ?.fetchArchived?.({ before, limit: 100, type })
-          .catch(() => null);
-        const threads = [...(archived?.threads?.values?.() || [])];
-        if (!threads.length) break;
+        .catch(() => null);
+      const threads = [...(archived?.threads?.values?.() || [])];
+      if (!threads.length) break;
         for (const t of threads) push(t);
-        before = threads[threads.length - 1]?.id;
-        if (!archived?.hasMore) break;
-      }
-    } catch {}
+      before = threads[threads.length - 1]?.id;
+      if (!archived?.hasMore) break;
+    }
+  } catch {}
   }
   return out;
 }
@@ -186,10 +186,10 @@ async function countBloggerWeeklyApprovedArticles(guild?, userId?, weekStart?, w
   if (rest) {
     rows = await fetchForumThreadsViaRest(rest, guild.id, forumId);
   } else {
-    const forum =
+  const forum =
       guild.channels?.cache?.get?.(forumId) ||
       (await guild.channels?.fetch?.(forumId).catch(() => null));
-    if (!forum || forum.type !== ChannelType.GuildForum) return 0;
+  if (!forum || forum.type !== ChannelType.GuildForum) return 0;
     rows = await fetchForumThreadsViaDiscordJs(forum);
   }
 

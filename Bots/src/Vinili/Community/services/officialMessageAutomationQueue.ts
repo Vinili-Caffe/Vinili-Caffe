@@ -164,6 +164,7 @@ async function runJob(job: QueueJob) {
       handleVoteManagerMessage,
       handleDisboardBump,
       handleDiscadiaBump,
+      handleMyServerBump,
     } = require("./officialMessageAutomationHandlers") as typeof import("./officialMessageAutomationHandlers");
     const { logEventError } = require("./officialMessageCommunityHandlers") as typeof import("./officialMessageCommunityHandlers");
 
@@ -176,6 +177,10 @@ async function runJob(job: QueueJob) {
       return;
     }
     if (await handleDiscadiaBump(fresh, client)) {
+      activeRecheckByMessageId.delete(job.messageId);
+      return;
+    }
+    if (await handleMyServerBump(fresh, client)) {
       activeRecheckByMessageId.delete(job.messageId);
       return;
     }

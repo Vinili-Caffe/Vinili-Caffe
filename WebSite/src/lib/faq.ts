@@ -18,7 +18,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     id: "cose-vinili",
     category: "server",
-    title: "Che cos’è Vinili & Caffè?",
+    title: "Che cos’è Vinili?",
     body: "È una community italiana su Discord. Ci si trova per parlare di tutto, ascoltare musica insieme nelle stanze vocali, giocare e partecipare agli eventi che organizziamo durante l’anno. Esiste solo online: il server Discord è il punto d’incontro, e questo sito raccoglie regole, guide e le pagine della community.",
   },
   {

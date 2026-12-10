@@ -292,7 +292,7 @@ export = {
       }
 
       const summary = new EmbedBuilder()
-        .setColor(client.config?.embedModLight || "#6f4e37")
+        .setColor(client.config?.embedModLight || "#e255ff")
         .setDescription(
           `#️⃣ **Channel:** <#${channel.id}>\n` +
             `👤 **Moderator:** <@${message.author.id}>\n` +

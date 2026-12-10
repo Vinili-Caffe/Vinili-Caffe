@@ -18,7 +18,7 @@ const { hasEventWeekWinnerGrant } = require("../../Community/services/weekWinner
 const { hasExtraCustomPerksUnlock } = require("../../Community/utils/customPerksUnlock") as typeof import("../../Community/utils/customPerksUnlock");
 const { setMemberRolesSafe, resolveGuildBotMember } = require("./muteRoleRest") as typeof import("./muteRoleRest");
 const { isPostUnmuteReconciliationCurrent, markPostUnmuteReconciliationComplete, wasRecentUnmuteProfileRecoveryDone, markMuteMirrorStaffProtect, memberIsInMuteMirrorState, shouldSuppressStaffDepexForMuteMirror, dbReady, loadProfileMuteSnapshotRoleIds, loadSnapshot, isCommunicationTimeoutActive, hasPendingMuteMirrorSnapshot } = require("./muteStaffProtect") as typeof import("./muteStaffProtect");
-const { EMPTY_SNAPSHOT_COOLDOWN_MS, upsertSnapshot, hasSnapshot, isEmptySnapshotOnCooldown, markEmptySnapshotCooldown, clearEmptySnapshotCooldown, recoverSnapshotRoleIdsFallback, clearSnapshot, collectSnapshotRoleIds, buildRolesWhileMuted, resolveMutedRoleContext, shouldDeferRoleRestoreForMuteMirror, captureMuteRoleSnapshot } = require("./muteSnapshot") as typeof import("./muteSnapshot");
+const { EMPTY_SNAPSHOT_COOLDOWN_MS, upsertSnapshot, hasSnapshot, isEmptySnapshotOnCooldown, markEmptySnapshotCooldown, clearEmptySnapshotCooldown, recoverSnapshotRoleIdsFallback, clearSnapshot, isPermanentMuteSnapshot, markMuteSnapshotPermanent, collectSnapshotRoleIds, buildRolesWhileMuted, resolveMutedRoleContext, shouldDeferRoleRestoreForMuteMirror, captureMuteRoleSnapshot } = require("./muteSnapshot") as typeof import("./muteSnapshot");
 const { didCommunicationTimeoutChange, resolveCommunicationTimeoutUntilMs } = require("./muteTimeout") as typeof import("./muteTimeout");
 const { resyncProfileDerivedRolesForMember } = require("./muteProfileRoles") as typeof import("./muteProfileRoles");
 const { restoreRolesAfterCommunicationTimeoutEnd } = require("./muteRestore") as typeof import("./muteRestore");
@@ -35,6 +35,46 @@ const ACTIVE_MUTE_RECONCILE_LIMIT = 80;
 let muteMirrorSweepInFlight = null;
 let activeMuteReconcileInFlight = null;
 
+async function applyManualPermanentMute(oldMember?, newMember?, options: Record<string, any> = {}) {
+  if (!newMember?.guild || newMember.user?.bot) return { ok: false, reason: "bad_member" };
+  const guild = newMember.guild;
+  const mutedRoleId = String(IDs.roles?.Muted || "").trim();
+  if (!mutedRoleId) return { ok: false, reason: "no_muted_role" };
+
+  const me = await resolveGuildBotMember(guild);
+  const ctx = await resolveMutedRoleContext(guild, me, mutedRoleId);
+  if (!ctx) return { ok: false, reason: "muted_role_unusable" };
+
+  const reason = String(options.reason || "Muted manuale (permanente)").trim();
+  const fresh =
+    (await getGuildMemberCached(guild, newMember.id, { preferFresh: true }).catch(() => null)) ||
+    newMember;
+  let snapshotIds = collectSnapshotRoleIds(oldMember || fresh, ctx.mutedRoleId);
+  if (!snapshotIds.length) {
+    snapshotIds = collectSnapshotRoleIds(fresh, ctx.mutedRoleId);
+  }
+  if (!snapshotIds.length) {
+    snapshotIds = await recoverSnapshotRoleIdsFallback(guild.id, newMember.id, ctx.mutedRoleId);
+  }
+  if (!snapshotIds.length) {
+    await newMember.roles.add(ctx.mutedRoleId, reason).catch(() => null);
+    await markMuteSnapshotPermanent(guild.id, newMember.id, true).catch(() => null);
+    return { ok: false, reason: "empty_snapshot" };
+  }
+
+  await upsertSnapshot(guild.id, newMember.id, snapshotIds, { permanent: true });
+  if (!(await hasSnapshot(guild.id, newMember.id))) {
+    await newMember.roles.add(ctx.mutedRoleId, reason).catch(() => null);
+    return { ok: false, reason: "persist_failed" };
+  }
+
+  const stripTarget = buildRolesWhileMuted(fresh, me, ctx.mutedRoleId);
+  await setMemberRolesSafe(newMember, stripTarget, reason).catch((err?) => {
+    global.logger?.warn?.("[mutedMirrorRole] manual mute strip failed:", guild.id, newMember.id, err?.message || err);
+  });
+  return { ok: true, reason: "applied" };
+}
+
 async function syncMutedMirrorRoleFromMemberUpdate(oldMember?, newMember?) {
   if (!newMember?.guild || newMember.user?.bot) return;
   try {
@@ -46,15 +86,30 @@ async function syncMutedMirrorRoleFromMemberUpdate(oldMember?, newMember?) {
   if (!mutedRoleId) return;
 
   if (!didCommunicationTimeoutChange(oldMember, newMember)) {
-        const nowActive = isCommunicationTimeoutActive(newMember);
+    const nowActive = isCommunicationTimeoutActive(newMember);
+    const hadMuted = Boolean(oldMember?.roles?.cache?.has(mutedRoleId));
     const hasMuted = newMember.roles.cache.has(mutedRoleId);
+
+    /* Muted messo/tolto a mano (niente cambio timeout Discord). */
+    if (!nowActive && !hadMuted && hasMuted) {
+      await applyManualPermanentMute(oldMember, newMember, {
+        reason: "Muted manuale (permanente)",
+      });
+      return;
+    }
+    if (!nowActive && hadMuted && !hasMuted) {
+      await restoreRolesAfterCommunicationTimeoutEnd(newMember, {
+        reason: "Rimozione Muted manuale",
+        wasUnmuteFlow: true,
+      });
+      return;
+    }
+
     if (!(nowActive || hasMuted)) return;
-    const oldSize = oldMember?.roles?.cache?.size || 0;
-    const newSize = newMember?.roles?.cache?.size || 0;
-    if (newSize <= oldSize && hasMuted) {
-          }
     await enforceMutedStripIfNeeded(newMember, {
-      reason: "Timeout Discord / +mute (ruoli extra)",
+      reason: nowActive
+        ? "Timeout Discord / +mute (ruoli extra)"
+        : "Muted permanente (ruoli extra)",
     });
     return;
   }
@@ -85,7 +140,10 @@ async function syncMutedMirrorRoleFromMemberUpdate(oldMember?, newMember?) {
       });
       return;
     }
-    await upsertSnapshot(guild.id, newMember.id, snapshotIds);
+    const keepPermanent = await isPermanentMuteSnapshot(guild.id, newMember.id);
+    await upsertSnapshot(guild.id, newMember.id, snapshotIds, {
+      permanent: keepPermanent ? true : false,
+    });
     if (!(await hasSnapshot(guild.id, newMember.id))) {
       global.logger?.error?.(
         "[mutedMirrorRole] abort strip: snapshot non disponibile",
@@ -112,6 +170,14 @@ async function syncMutedMirrorRoleFromMemberUpdate(oldMember?, newMember?) {
 
   if (!nowActive) {
     const saved = await loadSnapshot(guild.id, newMember.id);
+    /* Timeout finito ma Muted permanente ancora sul membro → non ripristinare. */
+    if (hasMuted && (await isPermanentMuteSnapshot(guild.id, newMember.id))) {
+      await enforceMutedStripIfNeeded(newMember, {
+        me,
+        reason: "Muted permanente (fine timeout Discord)",
+      });
+      return;
+    }
     if (wasActive || hasMuted || saved.length > 0) {
       await restoreRolesAfterCommunicationTimeoutEnd(newMember, {
         me,
@@ -169,7 +235,21 @@ async function runSweepExpiredCommunicationTimeoutMirrors(client?, options: Reco
             continue;
     }
     const untilMs = await resolveCommunicationTimeoutUntilMs(member, guild);
-        if (untilMs == null || untilMs > Date.now()) continue;
+    if (untilMs == null || untilMs > Date.now()) continue;
+
+    const stillHasMuted = Boolean(mutedRoleId && member.roles.cache.has(mutedRoleId));
+    if (stillHasMuted && (!Number.isFinite(untilMs) || untilMs <= 0)) {
+      await markMuteSnapshotPermanent(guildId, userId, true).catch(() => null);
+      await enforceMutedStripIfNeeded(member, {
+        ...options,
+        client,
+        reason: "Muted permanente (sweep snapshot)",
+      });
+      continue;
+    }
+    if (await isPermanentMuteSnapshot(guildId, userId)) {
+      continue;
+    }
 
     const result = await restoreRolesAfterCommunicationTimeoutEnd(member, {
       ...options,
@@ -214,11 +294,33 @@ async function runSweepExpiredCommunicationTimeoutMirrors(client?, options: Reco
           continue;
         }
         const untilMs = await resolveCommunicationTimeoutUntilMs(member, guild);
+        /* null = non risolto → non toccare; ancora in timeout → aspetta. */
         if (untilMs == null || untilMs > Date.now()) continue;
 
         const saved = await loadSnapshot(guild.id, member.id);
-        if (saved.length === 0 && !member.roles.cache.has(mutedRoleId)) {
+        const stillHasMuted = member.roles.cache.has(mutedRoleId);
+        if (saved.length === 0 && !stillHasMuted) {
           mutedRole.members?.delete?.(member.id);
+          continue;
+        }
+
+        /*
+         * Muted presente senza timeout Discord = mute permanente/manuale:
+         * non auto-unmute; mantieni strip ruoli.
+         */
+        if (stillHasMuted && (!Number.isFinite(untilMs) || untilMs <= 0)) {
+          if (saved.length === 0) {
+            await markMuteSnapshotPermanent(guild.id, member.id, true).catch(() => null);
+          } else if (!(await isPermanentMuteSnapshot(guild.id, member.id))) {
+            await markMuteSnapshotPermanent(guild.id, member.id, true).catch(() => null);
+          }
+          seen.add(key);
+          scanned += 1;
+          await enforceMutedStripIfNeeded(member, {
+            ...options,
+            client,
+            reason: "Muted permanente (sweep enforce)",
+          });
           continue;
         }
 
@@ -283,6 +385,20 @@ async function sweepRecentUnmuteProfileRecovery(client?, options: Record<string,
       await markPostUnmuteReconciliationComplete(guildId, userId);
       continue;
     }
+    /* Muted manuale/permanente: non auto-unmute dal recovery post-unmute. */
+    if (hasMuted) {
+      if (saved.length === 0 || (await isPermanentMuteSnapshot(guildId, userId))) {
+        if (saved.length) {
+          await markMuteSnapshotPermanent(guildId, userId, true).catch(() => null);
+          await enforceMutedStripIfNeeded(member, {
+            client,
+            reason: "Muted permanente (post-unmute recovery skip)",
+          }).catch(() => null);
+        }
+        await markPostUnmuteReconciliationComplete(guildId, userId);
+        continue;
+      }
+    }
 
     scanned += 1;
     const resync = await restoreRolesAfterCommunicationTimeoutEnd(member, {
@@ -300,7 +416,27 @@ async function sweepRecentUnmuteProfileRecovery(client?, options: Record<string,
 }
 
 async function handleMuteMirrorOnMemberLeave(member?) {
-        void member;
+  if (!member?.guild || member.user?.bot) return;
+  const mutedRoleId = String(IDs.roles?.Muted || "").trim();
+  if (!mutedRoleId) return;
+  const hasMuted = Boolean(member.roles?.cache?.has?.(mutedRoleId));
+  const timeoutActive = isCommunicationTimeoutActive(member);
+  if (!hasMuted && !timeoutActive) return;
+
+  const guild = member.guild;
+  let saved = await loadSnapshot(guild.id, member.id);
+  if (!saved.length) {
+    const snapshotIds = collectSnapshotRoleIds(member, mutedRoleId);
+    if (snapshotIds.length) {
+      await upsertSnapshot(guild.id, member.id, snapshotIds, {
+        permanent: hasMuted && !timeoutActive,
+      }).catch(() => null);
+      saved = snapshotIds;
+    }
+  }
+  if (hasMuted && !timeoutActive) {
+    await markMuteSnapshotPermanent(guild.id, member.id, true).catch(() => null);
+  }
 }
 
 async function syncMutedMirrorOnMemberJoin(member?) {
@@ -318,7 +454,20 @@ async function syncMutedMirrorOnMemberJoin(member?) {
   let saved = await loadSnapshot(guild.id, member.id);
   if (!timeoutActive && !saved.length) return;
 
-    if (!timeoutActive && saved.length) {
+  const permanent = await isPermanentMuteSnapshot(guild.id, member.id);
+  if (!timeoutActive && saved.length && permanent) {
+    const reasonIn = "Rejoin: Muted permanente";
+    if (!member.roles.cache.has(ctx.mutedRoleId)) {
+      await member.roles.add(ctx.mutedRoleId, reasonIn).catch(() => null);
+    }
+    const stripTarget = buildRolesWhileMuted(member, me, ctx.mutedRoleId);
+    await setMemberRolesSafe(member, stripTarget, reasonIn).catch((err?) => {
+      global.logger?.warn?.("[mutedMirrorRole] permanent rejoin strip failed:", guild.id, member.id, err?.message || err);
+    });
+    return;
+  }
+
+  if (!timeoutActive && saved.length) {
     await restoreRolesAfterCommunicationTimeoutEnd(member, {
       me,
       mutedRoleId: ctx.mutedRoleId,
@@ -379,9 +528,10 @@ async function enforceMutedStripIfNeeded(member?, options: Record<string, any> =
   const ctx = await resolveMutedRoleContext(guild, me, mutedRoleId);
   if (!ctx) return false;
 
-    if (timeoutActive && !(await hasSnapshot(guild.id, member.id))) {
+  const needsSnapshotSeed = !(await hasSnapshot(guild.id, member.id));
+  if (needsSnapshotSeed && (timeoutActive || hasMuted)) {
     if (isEmptySnapshotOnCooldown(guild.id, member.id)) {
-            if (!member.roles.cache.has(ctx.mutedRoleId)) {
+      if (!member.roles.cache.has(ctx.mutedRoleId)) {
         await member.roles.add(ctx.mutedRoleId, String(options.reason || "Timeout Discord / +mute")).catch(() => null);
       }
       return false;
@@ -394,7 +544,9 @@ async function enforceMutedStripIfNeeded(member?, options: Record<string, any> =
       snapshotIds = await recoverSnapshotRoleIdsFallback(guild.id, member.id, ctx.mutedRoleId);
     }
     if (snapshotIds.length) {
-      await upsertSnapshot(guild.id, member.id, snapshotIds);
+      await upsertSnapshot(guild.id, member.id, snapshotIds, {
+        permanent: hasMuted && !timeoutActive,
+      });
       clearEmptySnapshotCooldown(guild.id, member.id);
     }
   }
@@ -421,7 +573,8 @@ async function enforceMutedStripIfNeeded(member?, options: Record<string, any> =
     return false;
   }
 
-    if (timeoutActive && !(await hasSnapshot(guild.id, member.id))) {
+  if (!(await hasSnapshot(guild.id, member.id))) {
+    /* Senza snapshot non strippare a vuoto: rischi di perdere i ruoli. */
     markEmptySnapshotCooldown(guild.id, member.id);
     if (!member.roles.cache.has(ctx.mutedRoleId)) {
       await member.roles.add(ctx.mutedRoleId, String(options.reason || "Timeout Discord / +mute")).catch(() => null);
@@ -429,7 +582,10 @@ async function enforceMutedStripIfNeeded(member?, options: Record<string, any> =
     return false;
   }
 
-  const reason = String(options.reason || "Timeout Discord / +mute (enforce strip)").trim();
+  const reason = String(
+    options.reason ||
+      (timeoutActive ? "Timeout Discord / +mute (enforce strip)" : "Muted permanente (enforce strip)"),
+  ).trim();
   await setMemberRolesSafe(member, stripTarget, reason).catch((err?) => {
     global.logger?.warn?.("[mutedMirrorRole] enforce strip failed:", guild.id, member.id, err?.message || err);
   });

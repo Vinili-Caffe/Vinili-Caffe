@@ -42,6 +42,7 @@ const {
   detectInvite,
   findBlacklistedWordMatch,
   countZalgo,
+  detectAsciiArtOrBinary,
 } = require("./automodDetect") as typeof import("./automodDetect");
 
 /* deps: soglie/runtime da automodMessagePipeline.getDetectViolationDeps (niente export type: rompe export= con esbuild CJS) */
@@ -439,6 +440,12 @@ async function detectViolations(message?, state?, profile?, deps?) {
         info: `${lineBreaks} new lines`,
       });
     }
+  }
+
+  /* asciiArtBinary1: solo cancellazione (niente heat/timeout), gestita in automodMessagePipeline */
+  if (!spamWhitelisted) {
+    const art = detectAsciiArtOrBinary(content);
+    if (art) violations.push({ key: "ascii_art", heat: 0, info: art.info });
   }
 
   if (!spamWhitelisted && TEXT_RULES.zalgo.enabled) {

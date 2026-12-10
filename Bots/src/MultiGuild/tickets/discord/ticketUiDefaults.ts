@@ -6,10 +6,10 @@ const {
 } = require("../../../Vinili/Partner/i18n/tenantPartnershipI18n/languages") as typeof import("../../../Vinili/Partner/i18n/tenantPartnershipI18n/languages");
 
 const DEFAULT_TICKET_PANEL_TITLE = "Apri un ticket";
-const DEFAULT_TICKET_PANEL_COLOR = "#6F4E37";
+const DEFAULT_TICKET_PANEL_COLOR = "#e255ff";
 const DEFAULT_TICKET_BUTTON_EMOJI = Object.freeze({ name: "📩" });
-const DEFAULT_TICKET_WELCOME_COLOR = "#6F4E37";
-const FALLBACK_TICKET_PANEL_FOOTER = "© 2026 Vinili & Caffè. Tutti i diritti riservati.";
+const DEFAULT_TICKET_WELCOME_COLOR = "#e255ff";
+const FALLBACK_TICKET_PANEL_FOOTER = "© 2026 Vinili. Tutti i diritti riservati.";
 
 const DEFAULT_TICKET_PANEL_TITLE_BY_LANG = Object.freeze({
   it: "Apri un ticket",

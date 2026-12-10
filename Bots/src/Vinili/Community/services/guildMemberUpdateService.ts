@@ -106,6 +106,13 @@ export = {
           global.logger?.warn?.("[guildMemberUpdate] native timeout mirror:", newMember.id, err?.message || err);
         });
       } catch (_) {}
+      /* mutedRoleMirror1: ruolo Muted messo/tolto a mano → caso modlogs + log come +mute/+unmute (in background) */
+      try {
+        const { mirrorMutedRoleFromMemberUpdate } = require("../../Moderation/services/discordNativeModerationMirror") as typeof import("../../Moderation/services/discordNativeModerationMirror");
+        void mirrorMutedRoleFromMemberUpdate(oldMember, newMember).catch((err?) => {
+          global.logger?.warn?.("[guildMemberUpdate] muted role mirror:", newMember.id, err?.message || err);
+        });
+      } catch (_) {}
       try {
         const { memberIsMuted } = require("../../site/staff/appeals/unmuteWebsiteHandlers") as typeof import("../../site/staff/appeals/unmuteWebsiteHandlers");
         const { autoClosePendingAppealsForUser } = require("../../site/staff/siteStaffAppealsRuntime") as typeof import("../../site/staff/siteStaffAppealsRuntime");

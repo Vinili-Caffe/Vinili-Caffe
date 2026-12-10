@@ -84,8 +84,8 @@ export function CursorLight() {
 
   const xmas = typeof document !== "undefined" && isChristmasSeason();
   const glow = xmas
-    ? "radial-gradient(circle at 50% 50%, rgba(255,210,120,0.32) 0%, rgba(196,30,58,0.14) 42%, transparent 70%)"
-    : "radial-gradient(circle at 50% 50%, rgba(236,205,176,0.28) 0%, rgba(212,168,136,0.12) 42%, transparent 70%)";
+    ? "radial-gradient(circle at 50% 50%, rgba(255,255,255,0.3) 0%, rgba(95,230,255,0.14) 42%, transparent 70%)"
+    : "radial-gradient(circle at 50% 50%, rgba(198,176,236,0.28) 0%, rgba(219,108,239,0.12) 42%, transparent 70%)";
 
   return (
     <div

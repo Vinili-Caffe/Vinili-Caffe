@@ -153,7 +153,7 @@ async function sendSubjectInviteDmOnce(client?, access?, chat?) {
   const label = subjectInviteLabel(access.queue, access.workflow);
   const path = subjectWorkflowChatPath(access.queue, access.dedupeKey);
   const payload = {
-    content: `Hai un messaggio nella tua **${label}** su Vinili & Caffè.\nApri la chat per leggere e rispondere allo staff.`,
+    content: `Hai un messaggio nella tua **${label}** su Vinili.\nApri la chat per leggere e rispondere allo staff.`,
     components: [buildSiteLinkRow("Apri chat", path)],
   };
 

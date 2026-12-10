@@ -11,7 +11,7 @@ const Guidelines = dynamic(
 );
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/vetrina/linee-guida-recensioni/", title: "Linee guida · Vetrina", description: "Come scrivere una recensione utile nella Vetrina di Vinili & Caffè, cosa non è ammesso e come gestiamo le segnalazioni." }),
+  ...pageSocialMeta({ path: "/vetrina/linee-guida-recensioni/", title: "Linee guida · Vetrina", description: "Come scrivere una recensione utile nella Vetrina di Vinili, cosa non è ammesso e come gestiamo le segnalazioni." }),
 };
 
 export default function Page() {
@@ -20,7 +20,7 @@ export default function Page() {
       <DiscordComponentEmbed
         path="/vetrina/linee-guida-recensioni/"
         title="Linee Guida · Vetrina"
-        description="Come scrivere una recensione utile nella Vetrina di Vinili & Caffè, cosa non è ammesso e come gestiamo le segnalazioni."
+        description="Come scrivere una recensione utile nella Vetrina di Vinili, cosa non è ammesso e come gestiamo le segnalazioni."
       />
       <VetrinaHeader icon={<ScrollText />} kicker="Vetrina" title="Linee" accent="guida" text="Come scrivere una recensione utile, cosa è vietato e come gestiamo le segnalazioni." />
       <div className="pt-10">

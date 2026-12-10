@@ -40,7 +40,7 @@ async function execute(client?) {
       return;
     }
     client._readyBootstrapDone = true;
-    global.__vinylsDiscordClient = client;
+    global.__viniliDiscordClient = client;
 
     const readyStartedAt = Date.now();
     const maxListeners = resolveMaxListeners(client);

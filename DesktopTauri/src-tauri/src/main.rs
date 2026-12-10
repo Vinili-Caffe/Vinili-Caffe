@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    vinili_e_caffe_lib::run()
+    vinili_lib::run()
 }

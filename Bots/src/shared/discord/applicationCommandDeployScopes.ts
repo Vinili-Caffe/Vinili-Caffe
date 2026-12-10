@@ -64,7 +64,7 @@ async function ensureActivityEntryPoint(rest?, clientId?) {
     await rest.post(Routes.applicationCommands(clientId), {
       body: {
         name: "launch",
-        description: "Gioca al Music Quiz di Vinili & Caffè",
+        description: "Gioca al Music Quiz di Vinili",
         type: ENTRY_POINT_TYPE,
         /* 2 = DISCORD_LAUNCH_ACTIVITY: lo avvia Discord */
         handler: 2,

@@ -12,7 +12,7 @@ const MINIGAME_WIN_EMOJI = E.VC_Events;
 const MINIGAME_CORRECT_FALLBACK_EMOJI = "\u2714";
 const MINIGAME_WRONG_EMOJI = E.VC_Cross;
 const V2_FLAG = Number(MessageFlags?.IsComponentsV2 || 1 << 15);
-const DEFAULT_MG_FOOTER = "© 2026 Vinili & Caffè. Tutti i diritti riservati.";
+const DEFAULT_MG_FOOTER = "© 2026 Vinili. Tutti i diritti riservati.";
 
 function embedToPlainJson(embed?) {
   if (!embed) return null;

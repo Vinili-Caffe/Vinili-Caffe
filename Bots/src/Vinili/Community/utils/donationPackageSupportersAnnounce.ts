@@ -133,7 +133,7 @@ function buildDonationPackageEmbed(tier?, member?, isPurchase = false) {
   return new EmbedBuilder()
     .setAuthor({ name: memberDisplayName(member), iconURL: avatarUrl || undefined })
     .setDescription(perkBlock)
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setThumbnail(avatarUrl || null)
 }
 

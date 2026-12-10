@@ -5,7 +5,7 @@ const { shouldApplyMultiGuildLayer } = require("../core/accessPolicy") as typeof
 const { guildIconUrl, userAvatarUrlDynamic } = require("../../shared/discord/guildDiscordIdentity") as typeof import("../../shared/discord/guildDiscordIdentity");
 const { botPhotoCdnUrl } = require("../../shared/discord/botPhotosCdn") as typeof import("../../shared/discord/botPhotosCdn");
 
-const TENANT_EMBED_COLOR = "#826bc2";
+const TENANT_EMBED_COLOR = "#e255ff";
 const LEGACY_VINILI_EMBED_COLOR = "#6f4e37";
 const LEGACY_VINILI_EMBED_COLOR_INT = 0x6f4e37;
 const BRANDING_IMAGE_NAME = "tenant-standard.gif";

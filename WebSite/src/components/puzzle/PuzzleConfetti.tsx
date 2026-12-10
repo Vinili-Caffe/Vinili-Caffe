@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-const COLORS = ["#d4a888", "#6dcf8a", "#f0e2cf", "#e07a6a", "#8ec5ff", "#f6c945", "#ffffff", "#c9a0ff"];
+const COLORS = ["#db6cef", "#6dcf8a", "#dacdf2", "#e07a6a", "#8ec5ff", "#db45f6", "#ffffff", "#c9a0ff"];
 
 type Part = {
   x: number;
@@ -94,7 +94,7 @@ export function PuzzleConfetti({ active }: { active: boolean }) {
         ctx!.save();
         ctx!.translate(gun.x, gun.y);
         ctx!.rotate(left ? -0.55 : 0.55);
-        ctx!.fillStyle = "rgba(212,168,136,0.55)";
+        ctx!.fillStyle = "rgba(219,108,239,0.55)";
         ctx!.beginPath();
         ctx!.moveTo(-7, 10);
         ctx!.lineTo(7, 10);
@@ -102,7 +102,7 @@ export function PuzzleConfetti({ active }: { active: boolean }) {
         ctx!.lineTo(-3, -18);
         ctx!.closePath();
         ctx!.fill();
-        ctx!.fillStyle = "rgba(255,240,220,0.35)";
+        ctx!.fillStyle = "rgba(245, 238, 255,0.35)";
         ctx!.fillRect(-2.5, -22, 5, 8);
         ctx!.restore();
       }

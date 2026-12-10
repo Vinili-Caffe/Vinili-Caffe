@@ -123,7 +123,7 @@ function CategoryCard({ c, i, synced }: { c: NumberQuizCategory; i: number; sync
     >
       <NQLink
         to={{ cat: c.id }}
-        className="group relative block aspect-[4/3] w-full text-left overflow-hidden rounded-3xl bg-roast ring-1 ring-sand/12 transition hover:-translate-y-1 hover:ring-caramel/50 hover:shadow-[0_24px_50px_-24px_rgba(214,154,95,0.6)]"
+        className="group relative block aspect-[4/3] w-full text-left overflow-hidden rounded-3xl bg-roast ring-1 ring-sand/12 transition hover:-translate-y-1 hover:ring-caramel/50 hover:shadow-[0_24px_50px_-24px_rgba(226, 85, 255,0.6)]"
       >
         {c.cover ? (
           <NQImg

@@ -33,7 +33,7 @@ const {
   buildGlobalChannelDeniedEmbed,
   buildGlobalNotYourControlEmbed,
 } = createPermissionDeniedEmbeds({
-  color: "#6f4e37",
+  color: "#5fe6ff",
   normalizeRoleList,
   filterRolesByGuildCache: true,
   emojis: (() => {

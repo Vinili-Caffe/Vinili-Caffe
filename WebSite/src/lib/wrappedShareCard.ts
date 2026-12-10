@@ -31,7 +31,7 @@ let cache: CacheEntry | null = null;
 let inflight: { key: string; promise: Promise<WrappedShareCard[]> } | null = null;
 
 function cacheKey(data: WrappedPayload) {
-  return `${data.user.id}:${data.period || "yearly"}:${data.monthKey || data.year}:${data.allTime.level}:${data.allTime.messagesTotal}:${data.allTime.voiceTotalSeconds}:${data.allTime.votesTotal}:${data.archetype.id}:sleeve3:${buildStoryCards(data).length}`;
+  return `${data.user.id}:${data.period || "yearly"}:${data.monthKey || data.year}:${data.allTime.level}:${data.allTime.messagesTotal}:${data.allTime.voiceTotalSeconds}:${data.allTime.votesTotal}:${data.archetype.id}:highlights14deck:${buildStoryCards(data).length}`;
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -85,7 +85,7 @@ function paintAvatar(
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(217,154,91,0.55)";
+  ctx.strokeStyle = "rgba(226, 85, 255,0.55)";
   ctx.lineWidth = 3;
   ctx.stroke();
   ctx.beginPath();
@@ -98,9 +98,9 @@ function paintAvatar(
     const dh = img.naturalHeight * scale;
     ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
   } else {
-    ctx.fillStyle = "#3a2818";
+    ctx.fillStyle = "#2a1a4a";
     ctx.fillRect(cx - r, cy - r, size, size);
-    ctx.fillStyle = "#e8c49a";
+    ctx.fillStyle = "#d9c8ff";
     ctx.font = `600 ${Math.round(size * 0.36)}px ${FONT_DISPLAY}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -179,6 +179,181 @@ function paintDots(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.restore();
 }
 
+/** Logo Discord (24×24) per il badge del riquadro giradischi. */
+const DISCORD_PATH =
+  "M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z";
+
+/**
+ * Riquadro del giradischi nell'angolo in basso a destra, come la scheda «Entra» della home:
+ * vetro caldo inclinato che esce dal bordo, badge Discord, giradischi col disco del server e tasto «Entra».
+ * Disegnato a mano (niente immagine sgranata).
+ */
+/** Parte piena di `giradischi.png` (489×275): il riquadro col giradischi, senza il bagliore trasparente intorno. */
+const DECK_CARD_BOX = { x: 134 / 489, y: 82 / 275, w: 214 / 489, h: 154 / 275 };
+
+/**
+ * Riquadro «Entra» della home (immagine originale `giradischi.png`) che esce dall'angolo in basso a destra,
+ * inclinato. Se l'immagine non c'è, lo disegna a mano.
+ */
+function paintDeckCorner(
+  ctx: CanvasRenderingContext2D,
+  deck: HTMLImageElement | null,
+  logo: HTMLImageElement | null,
+  width: number,
+  height: number,
+  story: boolean,
+) {
+  if (!deck || !deck.naturalWidth) {
+    paintDeckCard(ctx, logo, width, height, story);
+    return;
+  }
+  /* larghezza del riquadro sulla card; l'immagine intera è più grande per il bagliore intorno */
+  const cardW = story ? width * 0.56 : width * 0.42;
+  const scale = cardW / (DECK_CARD_BOX.w * deck.naturalWidth);
+  const iw = deck.naturalWidth * scale;
+  const ih = deck.naturalHeight * scale;
+  const cardH = DECK_CARD_BOX.h * ih;
+  /* centro del riquadro: esce dall'angolo ma lascia vedere disco e «Entra» */
+  const cx = width - cardW * 0.34;
+  const cy = height - cardH * (story ? 0.42 : 0.4);
+  const ox = (DECK_CARD_BOX.x + DECK_CARD_BOX.w / 2) * iw;
+  const oy = (DECK_CARD_BOX.y + DECK_CARD_BOX.h / 2) * ih;
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.translate(cx, cy);
+  ctx.rotate((-9 * Math.PI) / 180);
+  ctx.shadowColor = "rgba(0,0,0,0.55)";
+  ctx.shadowBlur = cardW * 0.1;
+  ctx.shadowOffsetY = cardW * 0.03;
+  ctx.drawImage(deck, -ox, -oy, iw, ih);
+  ctx.restore();
+}
+
+function paintDeckCard(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null, width: number, height: number, story: boolean) {
+  const w = story ? width * 0.6 : width * 0.42;
+  const h = w * 0.86;
+  /* esce dall'angolo ma lascia vedere disco e tasto «Entra» */
+  const cx = width - w * 0.34;
+  const cy = height - h * (story ? 0.42 : 0.4);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((-9 * Math.PI) / 180);
+  const x = -w / 2;
+  const y = -h / 2;
+  const r = w * 0.09;
+
+  /* vetro caldo con bagliore */
+  ctx.shadowColor = "rgba(0,0,0,0.6)";
+  ctx.shadowBlur = w * 0.12;
+  ctx.shadowOffsetY = w * 0.04;
+  roundRect(ctx, x, y, w, h, r);
+  const g = ctx.createLinearGradient(x, y, x + w, y + h);
+  g.addColorStop(0, "rgba(70, 36, 120,0.97)");
+  g.addColorStop(0.55, "rgba(36, 18, 70,0.97)");
+  g.addColorStop(1, "rgba(20, 10, 40,0.97)");
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.lineWidth = Math.max(1.5, w * 0.006);
+  ctx.strokeStyle = "rgba(95, 230, 255,0.35)";
+  ctx.stroke();
+  const glow = ctx.createRadialGradient(x + w * 0.25, y + h * 0.1, 0, x + w * 0.25, y + h * 0.1, w * 0.8);
+  glow.addColorStop(0, "rgba(95, 230, 255,0.22)");
+  glow.addColorStop(1, "rgba(95, 230, 255,0)");
+  roundRect(ctx, x, y, w, h, r);
+  ctx.fillStyle = glow;
+  ctx.fill();
+
+  /* piatto del giradischi */
+  const px = x + w * 0.1;
+  const py = y + h * 0.16;
+  const pw = w * 0.8;
+  const ph = h * 0.6;
+  roundRect(ctx, px, py, pw, ph, w * 0.05);
+  const pg = ctx.createLinearGradient(px, py, px, py + ph);
+  pg.addColorStop(0, "#2e1a52");
+  pg.addColorStop(1, "#150b2b");
+  ctx.fillStyle = pg;
+  ctx.fill();
+  ctx.strokeStyle = "rgba(240, 228, 255,0.12)";
+  ctx.lineWidth = Math.max(1, w * 0.004);
+  ctx.stroke();
+
+  /* disco */
+  const rr = ph * 0.43;
+  const rcx = px + pw * 0.42;
+  const rcy = py + ph * 0.5;
+  paintRecord(ctx, logo, rcx, rcy, rr);
+
+  /* braccio */
+  const ax = px + pw * 0.86;
+  const ay = py + ph * 0.16;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#b9aee0";
+  ctx.lineWidth = Math.max(2, w * 0.016);
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(ax - pw * 0.02, ay + ph * 0.5);
+  ctx.lineTo(rcx + rr * 0.55, rcy + rr * 0.5);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(ax, ay, w * 0.035, 0, Math.PI * 2);
+  ctx.fillStyle = "#1e1238";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(240, 228, 255,0.25)";
+  ctx.lineWidth = Math.max(1, w * 0.005);
+  ctx.stroke();
+
+  /* badge Discord in alto a sinistra */
+  const bs = w * 0.13;
+  const bx = x + w * 0.06;
+  const by = y + h * 0.02 - bs * 0.35;
+  roundRect(ctx, bx, by, bs, bs, bs * 0.28);
+  ctx.fillStyle = "#5865F2";
+  ctx.shadowColor = "rgba(88,101,242,0.6)";
+  ctx.shadowBlur = bs * 0.5;
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  try {
+    const p = new Path2D(DISCORD_PATH);
+    ctx.save();
+    const k = (bs * 0.62) / 24;
+    ctx.translate(bx + bs * 0.19, by + bs * 0.2);
+    ctx.scale(k, k);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill(p);
+    ctx.restore();
+  } catch {
+    /* Path2D non disponibile: resta il badge */
+  }
+
+  /* tasto «Entra» */
+  const bw = w * 0.42;
+  const bh = h * 0.13;
+  const btx = x + (w - bw) / 2;
+  const bty = y + h * 0.81;
+  roundRect(ctx, btx, bty, bw, bh, bh / 2);
+  const bg = ctx.createLinearGradient(btx, bty, btx, bty + bh);
+  bg.addColorStop(0, "#e255ff");
+  bg.addColorStop(1, "#8a2bb0");
+  ctx.fillStyle = bg;
+  ctx.shadowColor = "rgba(226, 85, 255,0.55)";
+  ctx.shadowBlur = bh * 0.6;
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.fillStyle = "#f7f1ff";
+  ctx.font = `700 ${Math.round(bh * 0.46)}px ${FONT_BODY}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("Entra", btx + bw / 2, bty + bh / 2 + 1);
+  ctx.restore();
+  ctx.textBaseline = "alphabetic";
+}
+
+/** Palette di scorta se due mood hanno paper troppo simili. */
+const SHARE_PAPER_FALLBACK = ["#d4512c", "#183b45", "#efe3cc", "#1e4d9c", "#4f6428", "#7b2f55", "#e6a935", "#2b2150"] as const;
+
 /* il vinile: il logo del disco, o solchi disegnati se non si carica */
 function paintRecord(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null, cx: number, cy: number, r: number) {
   ctx.save();
@@ -205,22 +380,44 @@ function paintRecord(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | nul
     }
     ctx.beginPath();
     ctx.arc(cx, cy, r * 0.3, 0, Math.PI * 2);
-    ctx.fillStyle = "#c98b50";
+    ctx.fillStyle = "#e255ff";
     ctx.fill();
   }
   ctx.restore();
 }
 
+/** Pochi brani in evidenza: la card non è un resoconto completo. */
+const SHARE_TRACK_ORDER = ["messages", "voice", "days", "peak", "games", "owl", "channel", "support", "particular", "board", "skull"] as const;
+
+function pickShareHighlights(stories: StoryCard[], max = 5): StoryCard[] {
+  const pool = stories.filter((c) => c.stat && !["hello", "share", "role", "thanks", "boost", "voicechannel"].includes(c.key));
+  const byKey = new Map(pool.map((c) => [c.key, c]));
+  const out: StoryCard[] = [];
+  for (const k of SHARE_TRACK_ORDER) {
+    const hit = byKey.get(k);
+    if (hit) {
+      out.push(hit);
+      byKey.delete(k);
+      if (out.length >= max) return out;
+    }
+  }
+  for (const c of byKey.values()) {
+    out.push(c);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
 /**
- * L'immagine da condividere, nello stile del Wrapped: fondo espresso con la fascia terracotta,
- * la tua «busta» color crema (foto, nome, ruolo) con il disco che spunta, e i numeri principali
- * in riquadri a colore pieno, con gli stessi colori delle schede.
+ * Card da condividere: busta vinile grande + poche highlight leggibili
+ * (stile copertina / etichetta caffè, non dashboard).
  */
 async function makeCard(
   data: WrappedPayload,
   format: WrappedShareFormat,
   avatar: HTMLImageElement | null,
   logo: HTMLImageElement | null,
+  deck: HTMLImageElement | null = null,
 ): Promise<WrappedShareCard> {
   const story = format === "story";
   const width = story ? STORY_W : SQUARE;
@@ -233,17 +430,8 @@ async function makeCard(
 
   const stories = buildStoryCards(data);
   const role = stories.find((c) => c.key === "role");
-  /* tutte le schede con un dato (prima solo le prime 8) */
-  const tiles = stories.filter((c) => c.key !== "hello" && c.key !== "share" && c.key !== "role" && c.stat);
-  /* più di 8: riquadri su 3 colonne e busta più piccola, così c'è posto per tutte */
-  const many = tiles.length > 8;
+  const highlights = pickShareHighlights(stories, story ? 5 : 4);
   const a = data.allTime;
-  /* livello, classifica e top %: le pillole sotto la busta, come nel resoconto */
-  const pills: { label: string; strong?: boolean }[] = [
-    { label: `Livello ${fmt(a.level)}` },
-    { label: `#${fmt(a.allTimeRank)} in classifica` },
-    ...(a.betterThanPct > 0 ? [{ label: `Top ${Math.max(1, 100 - a.betterThanPct)}% del server`, strong: true }] : []),
-  ];
   const name = plainName(data.user.displayName || data.user.username || "Tu");
   const initials = name
     .split(/\s+/)
@@ -252,180 +440,204 @@ async function makeCard(
     .map((p) => p[0] || "")
     .join("");
   const period = wrappedPeriodLabel(data);
-  const pad = story ? 56 : 40;
+  const pad = story ? 48 : 34;
+  const roleLabel = (role?.title || data.archetype.label || "").toUpperCase();
 
-  /* fondo: espresso con la fascia terracotta in diagonale e il retino */
-  ctx.fillStyle = "#140d09";
+  /* fondo espresso + fascia terracotta a retino */
+  ctx.fillStyle = "#10091f";
   ctx.fillRect(0, 0, width, height);
   ctx.save();
   ctx.beginPath();
-  if (story) {
-    ctx.moveTo(0, height * 0.2);
-    ctx.lineTo(width, height * 0.12);
-    ctx.lineTo(width, height * 0.62);
-    ctx.lineTo(0, height * 0.7);
-  } else {
-    ctx.moveTo(width * 0.52, 0);
-    ctx.lineTo(width, 0);
-    ctx.lineTo(width, height);
-    ctx.lineTo(width * 0.34, height);
-  }
+  /* stessa fascia diagonale in storia e quadrata (la quadrata ricalca la storia, in piccolo) */
+  ctx.moveTo(0, height * (story ? 0.1 : 0.12));
+  ctx.lineTo(width, 0);
+  ctx.lineTo(width, height * (story ? 0.42 : 0.46));
+  ctx.lineTo(0, height * (story ? 0.52 : 0.58));
   ctx.closePath();
-  ctx.fillStyle = "#d4512c";
+  ctx.fillStyle = "#d63cf0";
   ctx.fill();
   ctx.clip();
-  paintDots(ctx, 0, 0, width, height, "rgba(42,18,10,0.22)", 16, 2);
+  paintDots(ctx, 0, 0, width, height, "rgba(30, 10, 60,0.28)", 15, 2.1);
   ctx.restore();
 
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
 
-  /* titolo */
-  const titleX = pad;
-  let y = story ? 120 : 92;
-  ctx.fillStyle = "#f0b46e";
-  ctx.font = `700 ${story ? 20 : 15}px ${FONT_BODY}`;
-  ctx.fillText(`VINILI & CAFFÈ · REWIND ${period.toUpperCase()}`, titleX, y);
-  y += story ? 92 : 72;
-  ctx.fillStyle = "#f4e9d8";
-  ctx.font = `600 ${story ? 96 : 72}px ${FONT_DISPLAY}`;
-  ctx.fillText("Il tuo", titleX, y);
-  y += story ? 86 : 64;
-  ctx.fillStyle = "#f0b46e";
-  ctx.font = `italic 600 ${story ? 96 : 72}px ${FONT_DISPLAY}`;
-  ctx.fillText("Rewind", titleX, y);
+  /* brand */
+  let y = story ? 78 : 52;
+  ctx.fillStyle = "#5fe6ff";
+  ctx.font = `700 ${story ? 17 : 13}px ${FONT_BODY}`;
+  ctx.fillText(`VINILI · ${period.toUpperCase()}`, pad, y);
 
-  /* la busta: in basso a destra nel quadrato, al centro nella storia */
-  /* S = misura «piena» con cui si disegna l'interno; sleeve = misura vera sulla card (più piccola se le schede sono tante) */
-  const S = story ? 400 : 300;
-  const sleeve = story ? (many ? 300 : 400) : many ? 240 : 300;
-  const sf = sleeve / S;
-  const sx = story ? (width - sleeve) / 2 - 40 : width - pad - sleeve + 10;
-  const sy = story ? y + 46 : pad + 10;
-  /* il disco che spunta a destra */
-  paintRecord(ctx, logo, sx + sleeve * (story ? 0.98 : 0.82), sy + sleeve / 2, sleeve * 0.45);
+  y += story ? 58 : 40;
+  ctx.fillStyle = "#f3ecff";
+  ctx.font = `600 ${story ? 64 : 42}px ${FONT_DISPLAY}`;
+  ctx.fillText("Il tuo", pad, y);
+  const wIl = ctx.measureText("Il tuo ").width;
+  ctx.fillStyle = "#5fe6ff";
+  ctx.font = `italic 600 ${story ? 64 : 42}px ${FONT_DISPLAY}`;
+  ctx.fillText("Rewind", pad + wIl, y);
+
+  /* busta grande: protagonista della card */
+  const S = story ? 460 : 290;
+  const sx = (width - S) / 2 - (story ? 28 : 24);
+  const sy = y + (story ? 28 : 20);
+  paintRecord(ctx, logo, sx + S * 0.97, sy + S / 2, S * 0.46);
 
   ctx.save();
-  ctx.translate(sx + sleeve / 2, sy + sleeve / 2);
-  ctx.rotate((-2 * Math.PI) / 180);
-  ctx.translate(-(sx + sleeve / 2), -(sy + sleeve / 2));
-  ctx.translate(sx, sy);
-  ctx.scale(sf, sf);
-  ctx.translate(-sx, -sy);
-  ctx.shadowColor = "rgba(0,0,0,0.6)";
-  ctx.shadowBlur = 50;
+  ctx.translate(sx + S / 2, sy + S / 2);
+  ctx.rotate((-2.4 * Math.PI) / 180);
+  ctx.translate(-(sx + S / 2), -(sy + S / 2));
+  ctx.shadowColor = "rgba(0,0,0,0.65)";
+  ctx.shadowBlur = 56;
   ctx.shadowOffsetY = 26;
-  ctx.fillStyle = "#f2e6d0";
+  ctx.fillStyle = "#f1eaff";
   ctx.fillRect(sx, sy, S, S);
   ctx.shadowColor = "transparent";
-  paintDots(ctx, sx + S * 0.55, sy + S * 0.55, S * 0.45, S * 0.45, "rgba(200,85,61,0.3)", story ? 16 : 12, story ? 2.4 : 1.8);
+  paintDots(ctx, sx + S * 0.52, sy + S * 0.55, S * 0.48, S * 0.45, "rgba(214, 60, 240,0.28)", story ? 16 : 12, story ? 2.4 : 1.7);
 
-  const ip = story ? 34 : 22;
-  ctx.fillStyle = "rgba(27,20,16,0.7)";
-  ctx.font = `700 ${story ? 17 : 12}px ${FONT_BODY}`;
+  const ip = story ? 36 : 22;
+  ctx.fillStyle = "rgba(20, 11, 40,0.65)";
+  ctx.font = `700 ${story ? 16 : 11}px ${FONT_BODY}`;
   ctx.textAlign = "left";
-  ctx.fillText("VINILI REWIND", sx + ip, sy + ip + (story ? 14 : 10));
+  ctx.fillText("VINILI REWIND", sx + ip, sy + ip + (story ? 13 : 9));
   ctx.textAlign = "right";
-  ctx.fillText(period.toUpperCase(), sx + S - ip, sy + ip + (story ? 14 : 10));
+  ctx.fillText("33 GIRI", sx + S - ip, sy + ip + (story ? 13 : 9));
 
-  const av = story ? 124 : 76;
+  const av = story ? 132 : 78;
   const acx = sx + ip + av / 2;
-  const acy = sy + ip + (story ? 50 : 32) + av / 2;
+  const acy = sy + ip + (story ? 48 : 30) + av / 2;
   ctx.beginPath();
   ctx.arc(acx, acy, av / 2 + (story ? 7 : 5), 0, Math.PI * 2);
-  ctx.fillStyle = "#c8553d";
+  ctx.fillStyle = "#d63cf0";
   ctx.fill();
   paintAvatar(ctx, avatar, acx, acy, av, initials || "?");
 
   ctx.textAlign = "left";
-  const nameSize = story ? 56 : 38;
-  ctx.fillStyle = "#1b1410";
-  ctx.font = `600 ${nameSize}px ${FONT_DISPLAY}`;
-  ctx.fillText(fit(ctx, name, S - ip * 2), sx + ip, sy + S - ip - (story ? 54 : 34));
-  ctx.fillStyle = "#c8553d";
-  ctx.font = `700 ${story ? 19 : 13}px ${FONT_BODY}`;
-  ctx.fillText(fit(ctx, `LATO A · ${(role?.title || data.archetype.label).toUpperCase()}`, S - ip * 2), sx + ip, sy + S - ip - (story ? 14 : 8));
+  ctx.fillStyle = "#180d2f";
+  ctx.font = `600 ${story ? 56 : 34}px ${FONT_DISPLAY}`;
+  ctx.fillText(fit(ctx, name, S - ip * 2), sx + ip, sy + S - ip - (story ? 52 : 32));
+  ctx.fillStyle = "#d63cf0";
+  ctx.font = `700 ${story ? 18 : 12}px ${FONT_BODY}`;
+  ctx.fillText(fit(ctx, `LATO A · ${roleLabel}`, S - ip * 2), sx + ip, sy + S - ip - (story ? 14 : 8));
   ctx.restore();
 
-  /* le pillole: nella storia sotto la busta, nel quadrato sotto il titolo (a capo se non stanno) */
-  const pillH = story ? 44 : 32;
-  const pillGap = story ? 10 : 8;
-  let pillsBottom = 0;
-  {
-    const maxX = story ? width - pad : sx - 24;
-    let px = pad;
-    let py = story ? sy + sleeve + 34 : y + 30;
-    ctx.font = `700 ${story ? 19 : 14}px ${FONT_BODY}`;
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "left";
-    for (const p of pills) {
-      const w = ctx.measureText(p.label).width + (story ? 36 : 26);
-      if (px + w > maxX && px > pad) {
-        px = pad;
-        py += pillH + pillGap;
-      }
-      roundRect(ctx, px, py, w, pillH, pillH / 2);
-      ctx.fillStyle = p.strong ? "#f0b46e" : "rgba(244,233,216,0.1)";
-      ctx.fill();
-      if (!p.strong) {
-        ctx.strokeStyle = "rgba(244,233,216,0.25)";
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-      }
-      ctx.fillStyle = p.strong ? "#140d09" : "#f4e9d8";
-      ctx.fillText(p.label, px + (story ? 18 : 13), py + pillH / 2 + 1);
-      px += w + pillGap;
-    }
-    pillsBottom = py + pillH;
-    ctx.textBaseline = "alphabetic";
-  }
+  /* una riga di meta: livello + rank, tipografia etichetta */
+  const metaY = sy + S + (story ? 42 : 28);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(243, 236, 255,0.72)";
+  ctx.font = `700 ${story ? 18 : 13}px ${FONT_BODY}`;
+  const meta = [
+    `Lv. ${fmt(a.level)}`,
+    `#${fmt(a.allTimeRank)}`,
+    a.betterThanPct > 0 ? `Top ${Math.max(1, 100 - a.betterThanPct)}%` : "",
+  ]
+    .filter(Boolean)
+    .join("   ·   ");
+  ctx.fillText(meta, width / 2, metaY);
 
-  /* ogni scheda con un dato, in un riquadro a colore pieno (colori delle schede) */
-  if (tiles.length) {
-    const cols = many ? 3 : 2;
-    const gap = story ? 14 : 10;
-    const top = (story ? pillsBottom : Math.max(sy + sleeve, pillsBottom)) + (story ? 30 : 24);
-    const bottom = height - (story ? 76 : 42);
-    const rows = Math.ceil(tiles.length / cols);
-    const tw = (width - pad * 2 - gap * (cols - 1)) / cols;
-    const th = Math.min(story ? 150 : 120, (bottom - top - gap * (rows - 1)) / rows);
-    const k = th / (story ? 150 : 120);
-    tiles.forEach((t, i) => {
+  /* riquadri 2 colonne; footer sotto */
+  const top = metaY + (story ? 28 : 20);
+  const footerReserve = story ? 52 : 36;
+  const gapX = story ? 14 : 10;
+  const gapY = story ? 12 : 10;
+  const nHi = highlights.length;
+  const hiRows = Math.ceil(nHi / 2);
+  const gridRows = Math.max(1, hiRows);
+  const gridBottom = height - footerReserve;
+
+  if (nHi) {
+    const gridW = width - pad * 2;
+    const cellW = (gridW - gapX) / 2;
+    const cellH = Math.min(story ? 136 : 120, (gridBottom - top - gapY * Math.max(0, gridRows - 1)) / Math.max(1, gridRows));
+    const usedPapers: string[] = [];
+
+    highlights.forEach((t, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const x = pad + col * (cellW + gapX);
+      const cy = top + row * (cellH + gapY);
       const m = moodForStoryKey(t.key);
-      const tx = pad + (i % cols) * (tw + gap);
-      const ty = top + Math.floor(i / cols) * (th + gap);
-      roundRect(ctx, tx, ty, tw, th, Math.max(12, (story ? 24 : 16) * k));
-      ctx.fillStyle = m.paper;
-      ctx.fill();
       const { num, unit } = splitStat(t.stat);
-      const tp = Math.max(12, (story ? 22 : 15) * k);
+
+      let paper = m.paper;
+      let ink = m.ink;
+      let mark = m.mark;
+      if (usedPapers.includes(paper.toLowerCase())) {
+        paper = SHARE_PAPER_FALLBACK[i % SHARE_PAPER_FALLBACK.length]!;
+        const dark =
+          paper === "#183b45" ||
+          paper === "#1e4d9c" ||
+          paper === "#4f6428" ||
+          paper === "#7b2f55" ||
+          paper === "#2b2150" ||
+          paper === "#d4512c";
+        ink = dark ? "#f7f1ff" : "#180d2f";
+        mark = dark ? (paper === "#d4512c" ? "#1a0833" : "#5fe6ff") : "#d63cf0";
+        if (paper === "#d4512c") {
+          ink = "#f7f1ff";
+          mark = "#1a0833";
+        }
+      }
+      usedPapers.push(paper.toLowerCase());
+
+      roundRect(ctx, x, cy, cellW, cellH, story ? 20 : 14);
+      ctx.fillStyle = paper;
+      ctx.fill();
+
+      const tp = story ? 16 : 12;
+      const kickFs = Math.round(Math.min(story ? 13 : 11, cellH * 0.12));
+      const unitFs = Math.round(Math.min(story ? 13 : 11, cellH * 0.11));
+      const headH = tp + kickFs + 6;
+      const footH = unit ? tp + unitFs + 4 : tp;
+      const midTop = cy + headH;
+      const midBot = cy + cellH - footH;
+      const midH = Math.max(16, midBot - midTop);
+      const innerW = cellW - tp * 2;
+
       ctx.textAlign = "left";
-      ctx.fillStyle = m.ink;
-      /* in alto: la scheda e il suo titolo («MESSAGGI · COPYMASTER») */
-      ctx.globalAlpha = 0.78;
-      ctx.font = `700 ${Math.max(10, Math.round((story ? 15 : 12) * Math.max(0.8, k)))}px ${FONT_BODY}`;
-      const label = t.title && t.title !== t.stat ? `${t.kicker} · ${t.title}` : t.kicker;
-      ctx.fillText(fit(ctx, label.toUpperCase(), tw - tp * 2), tx + tp, ty + tp + 10 * Math.max(0.8, k));
-      ctx.globalAlpha = 1;
-      /* in basso: il numero grande e l'unità */
-      ctx.font = `600 ${Math.round((story ? 60 : 46) * k)}px ${FONT_DISPLAY}`;
-      const numText = fit(ctx, num, tw - tp * 2);
-      ctx.fillText(numText, tx + tp, ty + th - tp);
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = mark;
+      ctx.font = `700 ${kickFs}px ${FONT_BODY}`;
+      ctx.fillText(fit(ctx, t.kicker.toUpperCase(), innerW), x + tp, cy + tp + kickFs);
+
+      let numFs = Math.min(story ? 40 : 26, midH * 0.78);
+      ctx.font = `600 ${Math.round(numFs)}px ${FONT_DISPLAY}`;
+      while (numFs > 14 && ctx.measureText(String(num)).width > innerW) {
+        numFs -= 1;
+        ctx.font = `600 ${Math.round(numFs)}px ${FONT_DISPLAY}`;
+      }
+      const maxGlyph = midH * 0.86;
+      if (numFs > maxGlyph) numFs = Math.max(14, maxGlyph);
+      ctx.font = `600 ${Math.round(numFs)}px ${FONT_DISPLAY}`;
+      const numText = fit(ctx, String(num), innerW);
+      const nm = ctx.measureText(numText);
+      const asc = Math.max(nm.actualBoundingBoxAscent || 0, numFs * 0.7);
+      const desc = Math.max(nm.actualBoundingBoxDescent || 0, numFs * 0.1);
+      const base = midTop + (midH - (asc + desc)) / 2 + asc;
+      ctx.fillStyle = ink;
+      ctx.fillText(numText, x + tp, base);
+
       if (unit) {
-        const nw = ctx.measureText(numText).width;
-        ctx.font = `700 ${Math.max(10, Math.round((story ? 16 : 13) * Math.max(0.8, k)))}px ${FONT_BODY}`;
-        ctx.globalAlpha = 0.78;
-        ctx.fillText(fit(ctx, unit.toUpperCase(), tw - tp * 2 - nw - 10), tx + tp + nw + 10, ty + th - tp - 3);
+        ctx.globalAlpha = 0.7;
+        ctx.fillStyle = ink;
+        ctx.font = `700 ${unitFs}px ${FONT_BODY}`;
+        ctx.fillText(fit(ctx, unit.toUpperCase(), innerW), x + tp, cy + cellH - tp);
         ctx.globalAlpha = 1;
       }
     });
+
   }
 
-  ctx.fillStyle = "rgba(244,233,216,0.55)";
-  ctx.font = `600 ${story ? 20 : 14}px ${FONT_BODY}`;
-  ctx.textAlign = story ? "center" : "left";
+  /* dopo i riquadri: il riquadro del giradischi che esce dall'angolo in basso a destra (come la home) */
+  paintDeckCorner(ctx, deck, logo, width, height, story);
+
+  ctx.fillStyle = "rgba(243, 236, 255,0.5)";
+  ctx.font = `600 ${story ? 17 : 12}px ${FONT_BODY}`;
+  /* a sinistra: a destra c'è il riquadro del giradischi */
+  ctx.textAlign = "left";
   ctx.textBaseline = "bottom";
-  ctx.fillText("viniliecaffe.it/rewind", story ? width / 2 : pad, height - (story ? 40 : 18));
+  ctx.fillText("viniliecaffe.it/rewind", pad, height - (story ? 24 : 14));
 
   const blob = await canvasToJpegBlob(canvas);
   const slug = data.period === "monthly" ? String(data.monthKey || data.year) : String(data.year);
@@ -447,18 +659,20 @@ async function makeCard(
 
 async function buildAll(data: WrappedPayload, onFirst?: (card: WrappedShareCard) => void): Promise<WrappedShareCard[]> {
   const avatarUrl = sizedDiscordCdn(data.user.avatarUrl, 256, { animate: false });
-  const [avatar, logo] = await Promise.all([
+  const [avatar, logo, deck] = await Promise.all([
     loadImage(avatarUrl, true, 800),
     /* il logo sta sul CDN (altra origine): senza CORS "sporca" la tela e l'immagine non si può più esportare */
     loadImage(cdnUrl("/images/logo-disco.png"), true, 900),
+    /* riquadro «Entra» della home, immagine originale (stessa origine: la tela resta esportabile) */
+    loadImage("/images/giradischi.png?v=rw1", true, 1200),
   ]);
 
   /* se un'immagine blocca comunque l'esportazione, la card si rifà senza immagini invece di fallire */
   const make = async (format: WrappedShareFormat) => {
     try {
-      return await makeCard(data, format, avatar, logo);
+      return await makeCard(data, format, avatar, logo, deck);
     } catch {
-      return makeCard(data, format, null, null);
+      return makeCard(data, format, null, null, null);
     }
   };
   const story = await make("story");
@@ -547,7 +761,7 @@ type SlideImages = { avatar: HTMLImageElement | null; logo: HTMLImageElement | n
 
 /**
  * La singola schermata come immagine, nello stile della card finale: fondo espresso con la fascia
- * diagonale a retino, intestazione «Vinili & Caffè · Rewind», e al centro la scheda coi suoi colori
+ * diagonale a retino, intestazione «Vinili · Rewind», e al centro la scheda coi suoi colori
  * (numero enorme, titolo evidenziato, frase) con il disco che spunta da dietro. Sotto: chi sei e l'indirizzo.
  */
 async function makeSlideCard(
@@ -585,7 +799,7 @@ async function makeSlideCard(
   const stat = card.stat ? splitStat(card.stat) : null;
 
   /* fondo: espresso + fascia diagonale nel colore di luce della scheda, col retino */
-  ctx.fillStyle = "#140d09";
+  ctx.fillStyle = "#10091f";
   ctx.fillRect(0, 0, width, height);
   const glow = ctx.createRadialGradient(width * 0.5, height * 0.35, 10, width * 0.5, height * 0.35, Math.max(width, height) * 0.7);
   glow.addColorStop(0, `${mood.accent}33`);
@@ -609,23 +823,23 @@ async function makeSlideCard(
   ctx.fillStyle = mood.accent;
   ctx.fill();
   ctx.clip();
-  paintDots(ctx, 0, 0, width, height, "rgba(42,18,10,0.2)", 16, 2);
+  paintDots(ctx, 0, 0, width, height, "rgba(30, 10, 60,0.2)", 16, 2);
   ctx.restore();
 
   /* intestazione */
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   let y = story ? 112 : 70;
-  ctx.fillStyle = "#f0b46e";
+  ctx.fillStyle = "#5fe6ff";
   ctx.font = `700 ${story ? 20 : 15}px ${FONT_BODY}`;
-  ctx.fillText(`VINILI & CAFFÈ · REWIND ${period.toUpperCase()}`, pad, y);
+  ctx.fillText(`VINILI · REWIND ${period.toUpperCase()}`, pad, y);
   if (story) {
     y += 78;
-    ctx.fillStyle = "#f4e9d8";
+    ctx.fillStyle = "#f3ecff";
     ctx.font = `600 76px ${FONT_DISPLAY}`;
     ctx.fillText("Il mio", pad, y);
     const w = ctx.measureText("Il mio ").width;
-    ctx.fillStyle = "#f0b46e";
+    ctx.fillStyle = "#5fe6ff";
     ctx.font = `italic 600 76px ${FONT_DISPLAY}`;
     ctx.fillText("Rewind", pad + w, y);
   }
@@ -841,16 +1055,16 @@ async function makeSlideCard(
     paintAvatar(ctx, imgs.avatar, pad + av / 2, by, av, initials || "?");
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#f4e9d8";
+    ctx.fillStyle = "#f3ecff";
     ctx.font = `600 38px ${FONT_DISPLAY}`;
     ctx.fillText(fit(ctx, name, width - pad * 2 - av - 24), pad + av + 22, by - 12);
-    ctx.fillStyle = "rgba(244,233,216,0.55)";
+    ctx.fillStyle = "rgba(243, 236, 255,0.55)";
     ctx.font = `600 18px ${FONT_BODY}`;
     ctx.fillText("viniliecaffe.it/rewind", pad + av + 22, by + 22);
   } else {
     ctx.textAlign = "left";
     ctx.textBaseline = "bottom";
-    ctx.fillStyle = "rgba(244,233,216,0.6)";
+    ctx.fillStyle = "rgba(243, 236, 255,0.6)";
     ctx.font = `600 14px ${FONT_BODY}`;
     ctx.fillText(fit(ctx, `${name} · viniliecaffe.it/rewind`, width - pad * 2), pad, height - 22);
   }

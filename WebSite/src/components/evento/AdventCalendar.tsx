@@ -268,17 +268,34 @@ export function AdventCalendar({ embedded = false }: { embedded?: boolean }) {
 
   const rows = useMemo(() => {
     if (days && days.length) return days;
-    return ADVENT_DAYS.map((slot) => ({
-      day: slot.day,
-      label: slot.label,
-      rewards: slot.rewards,
-      claimed: false,
-      claimedAt: null,
-      canClaim: Boolean(highStaff && token),
-      unlocked: highStaff || (localToday != null && slot.day <= localToday),
-      missed: !highStaff && localToday != null && slot.day < localToday,
-      activity: null,
-    }));
+    return ADVENT_DAYS.map((slot) => {
+      const unlocked = highStaff || (localToday != null && slot.day <= localToday);
+      const missed = !highStaff && localToday != null && slot.day < localToday;
+      if (!unlocked && !highStaff) {
+        return {
+          day: slot.day,
+          label: "",
+          rewards: [],
+          claimed: false,
+          claimedAt: null,
+          canClaim: false,
+          unlocked: false,
+          missed: Boolean(missed),
+          activity: null,
+        };
+      }
+      return {
+        day: slot.day,
+        label: slot.label,
+        rewards: slot.rewards,
+        claimed: false,
+        claimedAt: null,
+        canClaim: Boolean(highStaff && token),
+        unlocked,
+        missed: Boolean(missed),
+        activity: null,
+      };
+    });
   }, [days, localToday, highStaff, token]);
 
   const byDay = useMemo(() => {

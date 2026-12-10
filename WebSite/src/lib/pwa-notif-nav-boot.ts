@@ -1,7 +1,7 @@
 /**
  * Boot async (head): se lo SW ha stashato una URL da notificationclick,
  * vai lì PRIMA del resume PWA (altrimenti iOS resta su start_url/home).
- * Marker: pushClickNavIos5
+ * Marker: pushClickNavIos7 — ritenta lo stash (race: pagina parte prima del put SW).
  */
 export const PWA_NOTIF_NAV_BOOT = `(async function(){try{
 if(window.__vcNotifNavBoot)return;window.__vcNotifNavBoot=1;
@@ -18,41 +18,56 @@ function pathKey(href){
     return p+String(u.search||"")+String(u.hash||"");
   }catch(e){return""}
 }
-try{
-var cache=await caches.open(CACHE);
-var res=await cache.match(REQ);
-if(!res){markReady();return}
-var data=null;
-try{data=await res.json()}catch(eJ){data=null}
-var url=String(data&&data.url||"").trim();
-var at=Number(data&&data.t||0)||0;
-if(!url||(at>0&&Date.now()-at>180000)){
-  await cache.delete(REQ).catch(function(){});
+function go(next){
+  try{
+    sessionStorage.setItem("vc-pwa-left-start","1");
+    sessionStorage.removeItem("vc-pwa-want-home");
+    sessionStorage.setItem("vc-notif-pending-nav",next);
+    sessionStorage.setItem("vc-notif-pending-nav-at",String(Date.now()));
+    window.__vcNotifNavDone=1;
+    window.__vcPwaResumeSkip=1;
+  }catch(eT){}
   markReady();
+  try{location.replace(next)}catch(eR){try{location.href=next}catch(e2){}}
+}
+async function readStash(){
+  try{
+    var cache=await caches.open(CACHE);
+    var res=await cache.match(REQ);
+    if(!res)return null;
+    var data=null;
+    try{data=await res.json()}catch(eJ){data=null}
+    var url=String(data&&data.url||"").trim();
+    var at=Number(data&&data.t||0)||0;
+    if(!url||(at>0&&Date.now()-at>180000)){
+      await cache.delete(REQ).catch(function(){});
+      return null;
+    }
+    var u=null;
+    try{u=new URL(url,location.origin)}catch(eU){return null}
+    if(u.origin!==location.origin)return null;
+    var next=pathKey(u.href);
+    return next||null;
+  }catch(e){return null}
+}
+try{
+/* iOS: tap push → start_url mentre lo SW ancora scrive lo stash; ritenta qualche volta */
+var delays=[0,80,200,450,900,1600];
+for(var i=0;i<delays.length;i++){
+  if(delays[i]>0)await new Promise(function(r){setTimeout(r,delays[i]- (i?delays[i-1]:0))});
+  var next=await readStash();
+  if(!next)continue;
+  var here=pathKey(location.href);
+  if(next===here){
+    try{var c=await caches.open(CACHE);await c.delete(REQ)}catch(eD){}
+    try{sessionStorage.setItem("vc-pwa-left-start","1");sessionStorage.removeItem("vc-pwa-want-home");sessionStorage.removeItem("vc-notif-pending-nav")}catch(eS){}
+    window.__vcNotifNavDone=1;
+    markReady();
+    return;
+  }
+  go(next);
   return;
 }
-var u=null;
-try{u=new URL(url,location.origin)}catch(eU){markReady();return}
-if(u.origin!==location.origin){markReady();return}
-var next=pathKey(u.href);
-if(!next){markReady();return}
-var here=pathKey(location.href);
-if(next===here){
-  await cache.delete(REQ).catch(function(){});
-  try{sessionStorage.setItem("vc-pwa-left-start","1");sessionStorage.removeItem("vc-pwa-want-home");sessionStorage.removeItem("vc-notif-pending-nav")}catch(eS){}
-  window.__vcNotifNavDone=1;
-  markReady();
-  return;
-}
-/* Non cancellare lo stash finché non siamo arrivati: iOS può riaprire start_url. */
-try{
-  sessionStorage.setItem("vc-pwa-left-start","1");
-  sessionStorage.removeItem("vc-pwa-want-home");
-  sessionStorage.setItem("vc-notif-pending-nav",next);
-  window.__vcNotifNavDone=1;
-  window.__vcPwaResumeSkip=1;
-}catch(eT){}
 markReady();
-try{location.replace(next)}catch(eR){try{location.href=next}catch(e2){}}
 }catch(eInner){markReady()}
 }catch(eAll){try{window.__vcNotifNavReady=1}catch(eZ){}}})();`;

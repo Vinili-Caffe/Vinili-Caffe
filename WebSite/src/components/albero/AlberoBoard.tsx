@@ -41,7 +41,7 @@ function AlberoFrame({ children, className }: { children: ReactNode; className?:
     <section className="flex min-h-[100dvh] items-center px-3 pb-8 pt-20 sm:px-5 sm:pt-[5.5rem]">
       <div
         className={cn(
-          "relative isolate mx-auto w-full max-w-7xl overflow-hidden rounded-[2rem] bg-[#0a0604] text-[#f4e9d8] shadow-[0_40px_100px_-40px_rgba(0,0,0,0.9)] ring-1 ring-[#f4e9d8]/10 sm:rounded-[2.75rem]",
+          "relative isolate mx-auto w-full max-w-7xl overflow-hidden rounded-[2rem] bg-[#07040f] text-[#f3ecff] shadow-[0_40px_100px_-40px_rgba(0,0,0,0.9)] ring-1 ring-[#f3ecff]/10 sm:rounded-[2.75rem]",
           className,
         )}
       >
@@ -54,18 +54,18 @@ function AlberoFrame({ children, className }: { children: ReactNode; className?:
 function AlberoTitle({ count }: { count?: number }) {
   return (
     <>
-      <p className="inline-flex items-center gap-2 rounded-full border border-[#f4e9d8]/25 bg-black/20 px-3.5 py-1.5 text-[0.65rem] font-bold uppercase tracking-[0.24em] backdrop-blur-sm">
-        <TreePine className="size-3.5 text-[#f0b46e]" aria-hidden />
-        Natale · Vinili & Caffè
+      <p className="inline-flex items-center gap-2 rounded-full border border-[#f3ecff]/25 bg-black/20 px-3.5 py-1.5 text-[0.65rem] font-bold uppercase tracking-[0.24em] backdrop-blur-sm">
+        <TreePine className="size-3.5 text-[#5fe6ff]" aria-hidden />
+        Natale · Vinili
       </p>
       <h1 className="mt-4 font-display text-[clamp(2.4rem,5.5vw,4.6rem)] font-semibold leading-[0.9] tracking-tight drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
         L&apos;albero
         <br />
-        <span className="italic text-[#f0b46e]">della community</span>
+        <span className="italic text-[#5fe6ff]">della community</span>
       </h1>
-      <p className="mt-3 max-w-xs text-sm leading-snug text-[#f4e9d8]/80 drop-shadow">
+      <p className="mt-3 max-w-xs text-sm leading-snug text-[#f3ecff]/80 drop-shadow">
         Scrivi un desiderio, appendi la tua palla e spostala sull&apos;albero.
-        {count ? <span className="mt-1 block font-semibold text-[#f0b46e]">{count === 1 ? "1 palla appesa" : `${count} palle appese`}</span> : null}
+        {count ? <span className="mt-1 block font-semibold text-[#5fe6ff]">{count === 1 ? "1 palla appesa" : `${count} palle appese`}</span> : null}
       </p>
     </>
   );
@@ -75,9 +75,9 @@ function AlberoShell({ children, title, text }: { children: ReactNode; title?: s
   return (
     <AlberoFrame className="grid min-h-[min(40rem,calc(100dvh-8.5rem))] place-items-center">
       <div className="px-6 py-16 text-center">
-        <TreePine className="mx-auto size-10 text-[#f0b46e]" aria-hidden />
+        <TreePine className="mx-auto size-10 text-[#5fe6ff]" aria-hidden />
         {title ? <p className="mt-4 font-display text-3xl">{title}</p> : null}
-        {text ? <p className="mt-2 text-sm text-[#f4e9d8]/65">{text}</p> : null}
+        {text ? <p className="mt-2 text-sm text-[#f3ecff]/65">{text}</p> : null}
         {children}
       </div>
     </AlberoFrame>
@@ -539,7 +539,7 @@ export function AlberoBoard() {
                       setDraft((d) => ({ ...d, x: TREE_DEFAULT.x, y: TREE_DEFAULT.y }));
                       setComposerOpen(true);
                     }}
-                    className="pointer-events-auto inline-flex min-h-12 items-center gap-2 rounded-full bg-[#f0b46e] px-6 text-sm font-bold text-[#140d09] shadow-[0_14px_40px_-12px_rgba(240,180,110,0.65)] transition hover:-translate-y-0.5"
+                    className="pointer-events-auto inline-flex min-h-12 items-center gap-2 rounded-full bg-[#5fe6ff] px-6 text-sm font-bold text-[#10091f] shadow-[0_14px_40px_-12px_rgba(95, 230, 255,0.65)] transition hover:-translate-y-0.5"
                   >
                     <Sparkles className="size-4" /> Scrivi una lettera per Babbo Natale
                   </button>
@@ -586,7 +586,7 @@ export function AlberoBoard() {
                       setDraft((d) => ({ ...d, x: TREE_DEFAULT.x, y: TREE_DEFAULT.y }));
                       setComposerOpen(true);
                     }}
-                    className="pointer-events-auto inline-flex min-h-12 items-center gap-2 rounded-full bg-[#f0b46e] px-6 text-sm font-bold text-[#140d09] shadow-[0_14px_40px_-12px_rgba(240,180,110,0.65)] transition hover:-translate-y-0.5"
+                    className="pointer-events-auto inline-flex min-h-12 items-center gap-2 rounded-full bg-[#5fe6ff] px-6 text-sm font-bold text-[#10091f] shadow-[0_14px_40px_-12px_rgba(95, 230, 255,0.65)] transition hover:-translate-y-0.5"
                   >
                     <Sparkles className="size-4" /> Scrivi una lettera per Babbo Natale
                   </button>
@@ -795,7 +795,7 @@ export function AlberoBoard() {
                       className={cn(
                         "relative flex items-center gap-3 rounded-2xl p-3 text-left ring-1 transition-[background-color,box-shadow,transform] duration-200 active:scale-[0.98]",
                         on
-                          ? "bg-caramel/12 ring-caramel/55 shadow-[0_10px_30px_-18px_rgba(240,180,110,0.8)]"
+                          ? "bg-caramel/12 ring-caramel/55 shadow-[0_10px_30px_-18px_rgba(95, 230, 255,0.8)]"
                           : "bg-espresso/70 ring-crema/10 hover:bg-crema/[0.05] hover:ring-crema/20",
                       )}
                     >

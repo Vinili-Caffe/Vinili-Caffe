@@ -389,8 +389,9 @@ async function maybeStartRandomGame(client?, force = false) {
         if (cfg.channelId) {
           const prev = lastPlayedGameTypesByChannel.get(cfg.channelId) || [];
           const poolSize = getAvailableGameTypes(cfg).length || LAST_PLAYED_ROTATION_SIZE;
-          const keep = lastPlayedLimitForPool(poolSize);
-          const next = [...prev.filter((t?) => t !== gameType), gameType].slice(-keep);
+          const keep = Math.max(lastPlayedLimitForPool(poolSize), LAST_PLAYED_ROTATION_SIZE);
+          /* Cronologico (niente dedupe): serve a non ripescare lo stesso di fila dopo un reload. */
+          const next = [...prev, gameType].slice(-keep);
           lastPlayedGameTypesByChannel.set(cfg.channelId, next);
           let atMap = lastPlayedAtByChannelAndType.get(cfg.channelId);
           if (!atMap) {
@@ -646,6 +647,19 @@ async function bootstrapMinigameScheduler(client?) {
     const ch = cfg?.channelId ? await getChannelCached(client, cfg.channelId) : null;
     void rebuildTodayMinigameWins(client, ch?.guild?.id || cfg?.guildId, cfg?.channelId).catch(() => null);
   } catch (_) {}
+
+  /* one-shot: speciali Discord (podrace…) → quizCorrectTotal hub evento */
+  try {
+    const {
+      backfillSpecialDiscordWinsIntoEventTotal,
+    } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsSpecialWinsBackfill") as typeof import("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsSpecialWinsBackfill");
+    void backfillSpecialDiscordWinsIntoEventTotal(client, {
+      channelId: cfg?.channelId || null,
+      guildId: cfg?.guildId || null,
+    }).catch((err?) => global.logger?.warn?.("[SW MG] special wins backfill:", err?.message || err));
+  } catch (err) {
+    global.logger?.warn?.("[SW MG] special wins backfill require:", (err as any)?.message || err);
+  }
 
   let activityBackfill = { ok: false, count: 0 };
   try {

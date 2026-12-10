@@ -6,7 +6,7 @@ const { safeMessageReply } = require("../../shared/discord/replyRuntime") as typ
 const { getGuildMemberCached } = require("../../shared/discord/interactionEntityCache") as typeof import("../../shared/discord/interactionEntityCache");
 const { loadPermissions } = require("../Moderation/utils/commandPermissions") as typeof import("../Moderation/utils/commandPermissions");
 const twinE = require("../../shared/emojis/twinSafeEmojis") as typeof import("../../shared/emojis/twinSafeEmojis");
-const HELP_EMBED_COLOR = "#8a7a5c";
+const HELP_EMBED_COLOR = "#ff5ad8";
 const ERROR_EMBED_COLOR = "Red";
 const PRIVATE_FLAG = 1 << 6;
 const NO_REPLY_MENTIONS = { repliedUser: false };
@@ -626,7 +626,7 @@ function buildHelpV2Container(page?, navState?) {
   }
   return {
     type: ComponentType.Container,
-    accentColor: 0x6f4e37,
+    accentColor: 0xff5ad8,
     components,
   };
 }
@@ -895,7 +895,7 @@ function buildPrefixDetailedHelpEmbed(query?, entries?, context: Record<string, 
   const snippetLines = collectPrefixExampleLines(command, commandName, prefixBase, subEntries.map((entry?) => ({ invoke: entry.invoke })), requestedSub);
 
   const embed = new EmbedBuilder()
-    .setColor("#8a7a5c")
+    .setColor("#ff5ad8")
     .setTitle(String(`Guida: ${prefixBase}${commandName}`).slice(0, 256))
     .setDescription(String(getPrefixDescription(command) || "").slice(0, 4096));
 
@@ -1003,7 +1003,7 @@ function buildSlashDetailedHelpEmbed(query?, entries?, context: Record<string, a
   const perm = context?.permissions?.slash?.[commandName];
   const roleIds = Array.isArray(perm) ? perm : Array.isArray(perm?.roles) ? perm.roles : null;
   const effectiveSyntax = syntaxLines.length ? syntaxLines : [`\`/${commandName}\``];
-  const embed = new EmbedBuilder().setColor("#8a7a5c").setTitle(String(`Guida: /${commandName}`).slice(0, 256)).setDescription(String(normalizeDescription(hit.dataJson.description)).slice(0, 4096));
+  const embed = new EmbedBuilder().setColor("#ff5ad8").setTitle(String(`Guida: /${commandName}`).slice(0, 256)).setDescription(String(normalizeDescription(hit.dataJson.description)).slice(0, 4096));
   const fields = [];
   pushChunkedField(fields, "Sintassi 📝", effectiveSyntax);
   pushChunkedField(fields, "Permessi", [`Ruoli richiesti: ${formatRoleMentions(roleIds)}`]);

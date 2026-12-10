@@ -23,10 +23,10 @@ const {
 } = require("../../MultiGuild/utils/tenantEmbedBranding") as typeof import("../../MultiGuild/utils/tenantEmbedBranding");
 
 const DEFAULT_ACCENT_INT =
-  normalizeEmbedColorInt(TENANT_EMBED_COLOR) || LEGACY_VINILI_EMBED_COLOR_INT || 0x6f4e37;
-const SITE_CAFFE_ACCENT_INT = LEGACY_VINILI_EMBED_COLOR_INT || 0x6f4e37;
+  normalizeEmbedColorInt(TENANT_EMBED_COLOR) || LEGACY_VINILI_EMBED_COLOR_INT || 0xe255ff;
+const SITE_CAFFE_ACCENT_INT = LEGACY_VINILI_EMBED_COLOR_INT || 0xe255ff;
 const SITE_LOGO_URL = "https://www.viniliecaffe.it/images/og-server-icon.gif?v=20261025ogGif1";
-const SITE_DISCORD_INVITE = "https://discord.gg/viniliecaffe";
+const SITE_DISCORD_INVITE = "https://discord.gg/vinili";
 const SITE_ORIGIN = "https://www.viniliecaffe.it";
 
 function resolvePageAccentColorInt(guildId?, override?) {

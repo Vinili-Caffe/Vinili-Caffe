@@ -22,7 +22,7 @@ function brandColorForClient(client?) {
   try {
     const profile = getMusicBotHooks()?.profile;
     if (isCoffeeStyleProfile(profile)) {
-      return profile === "groove" ? 0x8a7a5c : 0x6f4e37;
+      return profile === "groove" ? 0xe255ff : 0xe255ff;
     }
   } catch (_) {}
   return 0x826bc2;

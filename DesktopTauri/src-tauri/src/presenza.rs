@@ -1,5 +1,5 @@
 //! Rich Presence su Discord: sul profilo compare cosa stai guardando nell'app
-//! («Su Vinili & Caffè — Rewind») o, se la musica suona, «Sta ascoltando» con copertina, artista
+//! («Su Vinili — Rewind») o, se la musica suona, «Sta ascoltando» con copertina, artista
 //! e barra di avanzamento. Le pagine private (staff, ticket, dashboard…) non si vedono.
 //! Gira su un thread suo; se Discord è chiuso riprova più tardi.
 
@@ -9,11 +9,11 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use discord_rich_presence::{activity, DiscordIpc, DiscordIpcClient};
 
-/// Applicazione Discord di Vinili & Caffè (la stessa dell'attività PreMiD).
+/// Applicazione Discord di Vinili (la stessa dell'attività PreMiD).
 const CLIENT_ID: &str = "1329118940110127204";
 const SITE: &str = "https://www.viniliecaffe.it";
-const LOGO: &str = "https://www.viniliecaffe.it/pwa-icon-512.png";
-const INVITO: &str = "https://discord.gg/viniliecaffe";
+const LOGO: &str = "https://www.viniliecaffe.it/pwa-icon-512.png?v=20261210vinyls1";
+const INVITO: &str = "https://discord.gg/vinili";
 
 /// Pagine che riguardano solo te o lo staff: su Discord compare solo «Sul sito».
 const PRIVATE: [&str; 12] = [
@@ -48,7 +48,7 @@ pub enum Msg {
 
 pub struct Presenza(pub Mutex<Sender<Msg>>);
 
-/// Dal titolo della pagina («Rewind ǀ Vinili & Caffè») tiene il pezzo che non è il marchio.
+/// Dal titolo della pagina («Rewind ǀ Vinili») tiene il pezzo che non è il marchio.
 fn nome_pagina(titolo: &str) -> String {
     let parti: Vec<&str> = titolo
         .split(['ǀ', '|', '·'])
@@ -60,7 +60,7 @@ fn nome_pagina(titolo: &str) -> String {
     }
     parti
         .into_iter()
-        .find(|p| !p.starts_with("Vinili & Caffè"))
+        .find(|p| !p.starts_with("Vinili"))
         .map(|p| p.chars().take(100).collect())
         .unwrap_or_else(|| "Home".to_string())
 }
@@ -144,15 +144,15 @@ fn ciclo(rx: Receiver<Msg>) {
             activity::Button::new(if nascosta { "Apri il sito" } else { "Apri la pagina" }, &link),
             activity::Button::new("Entra nel server", INVITO),
         ];
-        let sotto = format!("Vinili & Caffè · {pagina}");
+        let sotto = format!("Vinili · {pagina}");
         let attivita = match &in_ascolto {
-            /* «Sta ascoltando Vinili & Caffè»: brano, artista, copertina e barra di avanzamento */
+            /* «Sta ascoltando Vinili»: brano, artista, copertina e barra di avanzamento */
             Some(b) => {
                 let mut tempi = activity::Timestamps::new();
                 if let Some((da, a)) = b.tempi {
                     tempi = tempi.start(da).end(a);
                 }
-                let artista = if b.artista.trim().is_empty() { "Vinili & Caffè" } else { b.artista.as_str() };
+                let artista = if b.artista.trim().is_empty() { "Vinili" } else { b.artista.as_str() };
                 activity::Activity::new()
                     .activity_type(activity::ActivityType::Listening)
                     .details(&b.titolo)
@@ -168,10 +168,10 @@ fn ciclo(rx: Receiver<Msg>) {
                     .buttons(bottoni)
             }
             None => activity::Activity::new()
-                .details("Su Vinili & Caffè")
+                .details("Su Vinili")
                 .state(&pagina)
                 .timestamps(activity::Timestamps::new().start(inizio))
-                .assets(activity::Assets::new().large_image(LOGO).large_text("Vinili & Caffè"))
+                .assets(activity::Assets::new().large_image(LOGO).large_text("Vinili"))
                 .buttons(bottoni),
         };
         let ok = client

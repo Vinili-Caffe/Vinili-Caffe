@@ -234,6 +234,7 @@ async function buildTranscriptAvatarMap(client?, ticketDoc?) {
       put(botUser.globalName, botUrl);
       put(botUser.tag, botUrl);
       put("Vinili", botUrl);
+      put("Vinili", botUrl);
     }
   } catch {
     /* ignore */

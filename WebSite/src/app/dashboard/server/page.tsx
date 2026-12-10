@@ -9,7 +9,7 @@ const ServerPicker = dynamic(
 );
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/dashboard/server/", title: "I miei server", description: "Dashboard bot Vinili & Caffè: scegli il server e gestisci configurazione e moduli." }),
+  ...pageSocialMeta({ path: "/dashboard/server/", title: "I miei server", description: "Dashboard bot Vinili: scegli il server e gestisci configurazione e moduli." }),
   robots: { index: false },
 };
 
@@ -19,7 +19,7 @@ export default function DashboardServersPage() {
       <DiscordComponentEmbed
         path="/dashboard/server/"
         title="I miei server"
-        description="Dashboard bot Vinili & Caffè: scegli il server e gestisci configurazione e moduli."
+        description="Dashboard bot Vinili: scegli il server e gestisci configurazione e moduli."
       />
       <ServerPicker />
     </>

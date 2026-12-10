@@ -8,7 +8,7 @@ import { DiscordComponentEmbed } from "@/components/DiscordComponentEmbed";
 import { pageSocialMeta } from "@/lib/og";
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/wiki/", title: "Wiki", description: "I comandi dei bot Vinili, Caffè e Groove spiegati uno per uno: musica in vocale, livelli, statistiche, voce sintetica e minigiochi." }),
+  ...pageSocialMeta({ path: "/wiki/", title: "Wiki", description: "I comandi dei bot Vinili, Console e Groove spiegati uno per uno: musica in vocale, livelli, statistiche, voce sintetica e minigiochi." }),
 };
 
 export default async function WikiPage() {
@@ -18,7 +18,7 @@ export default async function WikiPage() {
       <DiscordComponentEmbed
         path="/wiki/"
         title="Wiki"
-        description="I comandi dei bot Vinili, Caffè e Groove spiegati uno per uno: musica in vocale, livelli, statistiche, voce sintetica e minigiochi."
+        description="I comandi dei bot Vinili, Console e Groove spiegati uno per uno: musica in vocale, livelli, statistiche, voce sintetica e minigiochi."
       />
       <PageHero
         icon={<BookOpen />}

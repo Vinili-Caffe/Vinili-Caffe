@@ -2,7 +2,7 @@ const { EmbedBuilder, AttachmentBuilder, ActionRowBuilder, ButtonBuilder, Button
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 const { getGuildChannelCached } = require("../../../shared/discord/interactionEntityCache") as typeof import("../../../shared/discord/interactionEntityCache");
 const { runAutoModMessage } = require("../../Moderation/services/automodService") as typeof import("../../Moderation/services/automodService");
-const { handleDisboardBump, handleDiscadiaBump, handleVoteManagerMessage } = require("../../Community/services/officialMessageAutomationHandlers") as typeof import("../../Community/services/officialMessageAutomationHandlers");
+const { handleDisboardBump, handleDiscadiaBump, handleMyServerBump, handleVoteManagerMessage } = require("../../Community/services/officialMessageAutomationHandlers") as typeof import("../../Community/services/officialMessageAutomationHandlers");
 const { handleMentionAutoReactions, handleWordReactions } = require("../../Community/services/officialMessageCommunityHandlers") as typeof import("../../Community/services/officialMessageCommunityHandlers");
 const { toDiscordTimestamp } = require("../../Moderation/utils/channelRolesLogUtils") as typeof import("../../Moderation/utils/channelRolesLogUtils");
 const { handlePartnerDescriptionMessageUpsert, isPartnerDescriptionChannel } = require("../../Partner/services/partnerDescriptionSyncService") as typeof import("../../Partner/services/partnerDescriptionSyncService");
@@ -334,6 +334,7 @@ export = {
         try {
           if (await handleDisboardBump(updated, resolvedClient)) return;
           if (await handleDiscadiaBump(updated, resolvedClient)) return;
+          if (await handleMyServerBump(updated, resolvedClient)) return;
           await handleVoteManagerMessage(updated, resolvedClient);
         } catch (error) {
           global.logger?.error?.("[messageUpdate] gestori automazione failed:", error);

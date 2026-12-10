@@ -67,7 +67,7 @@ const FONT_CATALOG = Object.freeze({
 const FONT_KEYS = new Set(Object.keys(FONT_CATALOG));
 const ORIENTATIONS = new Set(["horizontal", "vertical"]);
 const AVATAR_MODES = new Set(["static", "dynamic"]);
-const DEFAULT_FOOTER = "discord.gg/viniliecaffe";
+const DEFAULT_FOOTER = "discord.gg/vinili";
 const DEFAULT_FADE_DEPTH = 22;
 const DEFAULT_FADE_OPACITY = 100;
 

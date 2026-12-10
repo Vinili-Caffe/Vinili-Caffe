@@ -4,11 +4,13 @@ import { motion } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 import { VinylRecord } from "@/components/VinylRecord";
 import type { WrappedMood } from "@/lib/wrappedMoods";
+import { cn } from "@/lib/cn";
 
 /* dove sta il disco su ogni scheda: così ogni pagina ha una composizione sua */
 const LAYOUT: Record<string, { x: string; y: string; size: string; show: boolean }> = {
   hello: { x: "62%", y: "-18%", size: "min(115vw,46rem)", show: true },
-  days: { x: "-38%", y: "52%", size: "min(95vw,38rem)", show: true },
+  /* a sinistra, più in basso e più piccolo: su telefono non copre le scritte scure sulla carta chiara */
+  days: { x: "-52%", y: "68%", size: "min(72vw,26rem)", show: true },
   messages: { x: "58%", y: "58%", size: "min(90vw,36rem)", show: false },
   voice: { x: "48%", y: "-30%", size: "min(110vw,44rem)", show: true },
   support: { x: "-30%", y: "-24%", size: "min(85vw,34rem)", show: false },
@@ -16,6 +18,7 @@ const LAYOUT: Record<string, { x: string; y: string; size: string; show: boolean
   games: { x: "-34%", y: "-20%", size: "min(90vw,36rem)", show: false },
   particular: { x: "50%", y: "54%", size: "min(100vw,40rem)", show: true },
   role: { x: "-40%", y: "58%", size: "min(90vw,36rem)", show: false },
+  thanks: { x: "55%", y: "-30%", size: "min(90vw,36rem)", show: false },
   share: { x: "60%", y: "-26%", size: "min(100vw,40rem)", show: true },
 };
 
@@ -49,7 +52,12 @@ export function WrappedSlideDecor({ mood, celebrate }: { mood: WrappedMood; cele
           transition={reduce ? undefined : { duration: 24, repeat: Infinity, ease: "linear" }}
         >
           {l.show ? (
-            <VinylRecord className="size-full opacity-95 drop-shadow-[0_30px_60px_rgba(0,0,0,0.45)]" />
+            <VinylRecord
+              className={cn(
+                "size-full drop-shadow-[0_30px_60px_rgba(0,0,0,0.45)]",
+                mood.id === "days" ? "opacity-45 sm:opacity-70" : "opacity-95",
+              )}
+            />
           ) : (
             <div className="relative size-full">
               {[0, 7, 14, 21, 28, 35, 42].map((m) => (
@@ -68,6 +76,17 @@ export function WrappedSlideDecor({ mood, celebrate }: { mood: WrappedMood; cele
             "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")",
         }}
       />
+
+      {/* carta chiara + vinile scuro: velo sul testo così da telefono le scritte restano leggibili */}
+      {mood.id === "days" ? (
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(105deg, rgba(239,227,204,0.92) 0%, rgba(239,227,204,0.78) 42%, rgba(239,227,204,0.25) 72%, transparent 100%)",
+          }}
+        />
+      ) : null}
 
       {/* festa: coriandoli quadrati dal basso */}
       {celebrate && !reduce

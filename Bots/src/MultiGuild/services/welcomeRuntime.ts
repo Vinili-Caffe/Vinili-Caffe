@@ -38,7 +38,7 @@ async function sendDashboardWelcome(member?) {
     member.guild?.client?.rest ||
     (global as any).botClient?._rest ||
     (global as any).botClient?.rest ||
-    (global as any).__vinylsDiscordClient?.rest;
+    (global as any).__viniliDiscordClient?.rest;
   if (!rest?.post) {
     global.logger?.warn?.("[WELCOME] skip: no REST client", guild.id);
     return null;

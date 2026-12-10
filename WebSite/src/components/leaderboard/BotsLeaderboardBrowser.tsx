@@ -456,7 +456,7 @@ export function BotsLeaderboardBrowser({ initial }: { initial: BotsLeaderPage | 
       {selfOutside && data?.self ? (
         <div className="mt-10 overflow-hidden rounded-2xl bg-gradient-to-b from-caramel/[0.08] via-roast/85 to-roast ring-1 ring-caramel/30">
           <div className="px-4 pt-3 text-xs uppercase tracking-[0.2em] text-crema/40 sm:px-6">
-            {board === "partners" ? "La tua posizione" : "Vinili & Caffè"}
+            {board === "partners" ? "La tua posizione" : "Vinili"}
           </div>
           <ul>
             <Row row={data.self} unit={unit} rows={[...metricRows, data.self]} />

@@ -8,7 +8,7 @@ import { DiscordComponentEmbed } from "@/components/DiscordComponentEmbed";
 import { pageSocialMeta } from "@/lib/og";
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/copyright/", title: "Copyright e licenza", description: "Diritti sui contenuti, sul codice e sul marchio di Vinili & Caffè, e cosa si può riutilizzare." }),
+  ...pageSocialMeta({ path: "/copyright/", title: "Copyright e licenza", description: "Diritti sui contenuti, sul codice e sul marchio di Vinili, e cosa si può riutilizzare." }),
 };
 
 export default function CopyrightPage() {
@@ -18,7 +18,7 @@ export default function CopyrightPage() {
       <DiscordComponentEmbed
         path="/copyright/"
         title="Copyright e licenza"
-        description="Diritti sui contenuti, sul codice e sul marchio di Vinili & Caffè, e cosa si può riutilizzare."
+        description="Diritti sui contenuti, sul codice e sul marchio di Vinili, e cosa si può riutilizzare."
       />
       <PageHero
         icon={<Copyright />}

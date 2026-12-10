@@ -545,7 +545,12 @@ function buildEntries(client?, permissions?, options: Record<string, any> = {}) 
     )
       continue;
 
-    const perm = getCommandPermissionNode(permissions.slash, dataJson.name);
+    const category = resolveContextCategory(command, dataJson);
+    let perm = getCommandPermissionNode(permissions.slash, dataJson.name);
+    /* context partnership: se manca la chiave col nome lungo, usa i permessi di /partnership */
+    if (!perm && String(category || "").toLowerCase() === "partnership") {
+      perm = getCommandPermissionNode(permissions.slash, "partnership");
+    }
     const roles = resolveHelpPermissionRoles(perm);
 
     entries.push({
@@ -557,7 +562,7 @@ function buildEntries(client?, permissions?, options: Record<string, any> = {}) 
         CONTEXT_HELP_DESCRIPTIONS[dataJson.name] ||
         `Comando context (${commandType === ApplicationCommandType.User ? "utente" : "messaggio"}).`,
       ),
-      category: resolveContextCategory(command, dataJson),
+      category,
       roles,
     });
   }
@@ -1554,6 +1559,18 @@ function buildMiniHelpEmbed(query?, entries?, context: Record<string, any> = {})
     .setDescription(`${lines.join("\n")}${extra}`);
 }
 
+/** Categorie tipicamente staff: senza ruoli in permissions non devono uscire nella wiki ospite. */
+const GUEST_HIDDEN_EMPTY_ROLE_CATEGORIES = new Set([
+  "starwars",
+  "ticket",
+  "partnership",
+  "staff",
+  "admin",
+  "moderation",
+  "partner",
+  "dev",
+]);
+
 /** Catalog for site wiki — same entries/filter as +help for the given Discord roles. */
 function buildWikiHelpCatalog(client?, roleIds = []) {
   const permissions = loadPermissions();
@@ -1565,10 +1582,18 @@ function buildWikiHelpCatalog(client?, roleIds = []) {
   );
   const memberRoleId = String(IDs.roles?.Member || "").trim();
   if (memberRoleId && !memberRoles.has(memberRoleId)) memberRoles.add(memberRoleId);
+  const privilegedIds = HELP_PRIVILEGED_ROLE_IDS.map(String);
+  const guestLike = !hasAnyRole(memberRoles, privilegedIds);
 
-  const visible = allEntries.filter(
-    (entry?) => canMemberSeeEntry(entry, memberRoles) && !isTenantOnlyWikiEntry(entry),
-  );
+  const visible = allEntries.filter((entry?) => {
+    if (!canMemberSeeEntry(entry, memberRoles) || isTenantOnlyWikiEntry(entry)) return false;
+    if (!guestLike) return true;
+    const roles = Array.isArray(entry?.roles) ? entry.roles : [];
+    if (roles.length) return true;
+    const cat = String(entry?.category || "").toLowerCase();
+    if (GUEST_HIDDEN_EMPTY_ROLE_CATEGORIES.has(cat)) return false;
+    return true;
+  });
   const byCat = new Map();
   for (const entry of visible) {
     const key = String(entry?.category || "misc").toLowerCase();

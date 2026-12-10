@@ -204,7 +204,7 @@ export function V2Editor({
         {value.container ? (
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-sm text-crema/80">
-              <Toggle size="sm" checked={Boolean(value.accentColor)} onChange={(on) => onChange({ ...value, accentColor: on ? "#d49150" : "" })} label="Colore laterale" />
+              <Toggle size="sm" checked={Boolean(value.accentColor)} onChange={(on) => onChange({ ...value, accentColor: on ? "#e255ff" : "" })} label="Colore laterale" />
               Colore laterale
             </label>
             {value.accentColor ? <ColorPicker value={value.accentColor} onChange={(accentColor) => onChange({ ...value, accentColor })} className="flex" /> : null}

@@ -666,6 +666,8 @@ async function cleanupActivityUserProfileOnGuildLeave(guildId?, userId?, client?
 
   const keepModeration =
     doc.moderation != null && typeof doc.moderation === "object";
+  const hasModCases =
+    Array.isArray(doc?.moderation?.modCases) && doc.moderation.modCases.length > 0;
   const keepEventWeekWinners =
     Array.isArray(doc?.profile?.totals?.exp?.event?.weekWinners) && doc.profile.totals.exp.event.weekWinners.length > 0;
   const keepCustomPerksCleanup = Boolean(pendingCustomPerksCleanup);
@@ -673,8 +675,16 @@ async function cleanupActivityUserProfileOnGuildLeave(guildId?, userId?, client?
   const muteRoleSnapshot =
     Array.isArray(doc?.profile?.muteRoleSnapshot?.roleIds) && doc.profile.muteRoleSnapshot.roleIds.length > 0
       ? doc.profile.muteRoleSnapshot
-      : null;
+      : doc?.profile?.muteRoleSnapshot?.permanent === true
+        ? doc.profile.muteRoleSnapshot
+        : null;
   const keepMuteSnapshot = Boolean(muteRoleSnapshot);
+  const discordState =
+    doc?.profile?.discordState && typeof doc.profile.discordState === "object"
+      ? doc.profile.discordState
+      : null;
+  /* Sanzionati / mute: snapshot Discord resta per sempre, oltre i 7d del leave backup. */
+  const keepDiscordState = Boolean(discordState) && (hasModCases || keepMuteSnapshot || keepModeration);
 
   if (
     !keepModeration &&
@@ -682,7 +692,8 @@ async function cleanupActivityUserProfileOnGuildLeave(guildId?, userId?, client?
     !keepStaffGrace &&
     !keepCustomPerksCleanup &&
     !keepRolesHistoryRetention &&
-    !keepMuteSnapshot
+    !keepMuteSnapshot &&
+    !keepDiscordState
   ) {
     await ActivityUserProfile.deleteOne({ _id: doc._id }).catch(() => { });
     return;
@@ -710,6 +721,9 @@ async function cleanupActivityUserProfileOnGuildLeave(guildId?, userId?, client?
   }
   if (keepMuteSnapshot) {
     profile.muteRoleSnapshot = muteRoleSnapshot;
+  }
+  if (keepDiscordState) {
+    profile.discordState = discordState;
   }
   if (Object.keys(profile).length) payload.profile = profile;
 

@@ -71,11 +71,11 @@ function pageTitle(): string {
         : ''
   if (!sep)
     return 'Home'
-  // «Pagina ǀ Vinili & Caffè», «Nome · Vinili & Caffè» (profili) e il vecchio «Vinili & Caffè • … ǀ Pagina»: si tiene il pezzo che non è il marchio
+  // «Pagina ǀ Vinili», «Nome · Vinili» (profili) e il vecchio «Vinili • … ǀ Pagina»: si tiene il pezzo che non è il marchio
   const page = title
     .split(sep)
     .map(part => part.trim())
-    .find(part => part && !part.startsWith('Vinili & Caffè'))
+    .find(part => part && !part.startsWith('Vinili'))
   return page || 'Home'
 }
 
@@ -104,7 +104,7 @@ presence.on('UpdateData', async () => {
     if (site.image && /^https:\/\//.test(site.image)) {
       presenceData.largeImageKey = site.image
       presenceData.smallImageKey = ActivityAssets.Logo
-      presenceData.smallImageText = 'Vinili & Caffè'
+      presenceData.smallImageText = 'Vinili'
     }
     if (site.startedAt)
       presenceData.startTimestamp = Math.floor(site.startedAt / 1000)

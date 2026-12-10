@@ -125,7 +125,7 @@ export function FeedbackSheet({ s, token, viewer, onClose, onLogin, onUpdate, on
         <div className="space-y-8 p-5 sm:p-7">
           {/* il biglietto */}
           <article className="relative rounded-sm bg-paper p-6 pt-8 text-ink shadow-[0_18px_30px_-18px_rgba(0,0,0,0.9)]">
-            <span className="absolute left-1/2 top-2.5 size-4 -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_35%_30%,#f0b46e,#9a5a24)] shadow" />
+            <span className="absolute left-1/2 top-2.5 size-4 -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_35%_30%,#5fe6ff,#8a2bb0)] shadow" />
             <Stamp status={s.status} className="absolute right-5 top-5 -rotate-6 text-xs" />
             <div className="flex items-center gap-2.5 pr-28">
               <Avatar userId={s.userId} src={s.authorAvatarUrl} name={s.authorName} className="size-9 text-sm" />

@@ -74,6 +74,9 @@ export function MusicDock({
   toggleRef.current = onToggle;
   const volumeFnRef = useRef(onVolume);
   volumeFnRef.current = onVolume;
+  const seekFnRef = useRef(onSeek);
+  seekFnRef.current = onSeek;
+  const volBeforeMuteRef = volBeforeMute;
   /* stato per il mini lettore dell'app (volume e avanzamento; titolo e play arrivano dalla Media Session) */
   useEffect(() => {
     (window as Window & { __vcMusic?: { volume: number; seek: number; duration: number } }).__vcMusic = { volume, seek, duration };
@@ -82,9 +85,22 @@ export function MusicDock({
     const onMedia = (e: Event) => {
       const d = (e as CustomEvent).detail;
       if (d === "toggle") toggleRef.current();
-      /* volume dal mini lettore dell'app */
-      else if (d && typeof d === "object" && d.type === "volume" && Number.isFinite(Number(d.value))) {
-        volumeFnRef.current(Math.min(1, Math.max(0, Number(d.value))));
+      /* volume / mute / seek dal mini lettore o dalle scorciatoie dell'app */
+      else if (d && typeof d === "object") {
+        if (d.type === "volume" && Number.isFinite(Number(d.value))) {
+          volumeFnRef.current(Math.min(1, Math.max(0, Number(d.value))));
+        } else if (d.type === "mute") {
+          const w = window as Window & { __vcMusic?: { volume: number } };
+          const v = Number(w.__vcMusic?.volume);
+          if (Number.isFinite(v) && v > 0.001) {
+            volBeforeMuteRef.current = v;
+            volumeFnRef.current(0);
+          } else {
+            volumeFnRef.current(volBeforeMuteRef.current || 0.5);
+          }
+        } else if (d.type === "seek" && Number.isFinite(Number(d.value)) && seekFnRef.current) {
+          seekFnRef.current(Math.min(1, Math.max(0, Number(d.value))));
+        }
       }
     };
     window.addEventListener("vc-desktop-media", onMedia);

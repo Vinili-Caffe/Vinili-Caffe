@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   ...pageSocialMeta({
     path: "/albero/",
     title: "Albero di Natale",
-    description: "Appendi la tua palla sull'albero della community Vinili & Caffè.",
+    description: "Appendi la tua palla sull'albero della community Vinili.",
   }),
 };
 

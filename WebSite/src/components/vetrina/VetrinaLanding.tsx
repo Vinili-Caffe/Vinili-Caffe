@@ -19,7 +19,7 @@ const DOORS: { kind: BoardKind; title: string; text: string; icon: LucideIcon; h
     text: "Community di gaming, musica, chiacchiere ed eventi. Sfogliale e trova quella giusta per te.",
     icon: Server,
     href: "/vetrina/server/",
-    tint: "rgba(217,154,91,0.45)",
+    tint: "rgba(226, 85, 255,0.45)",
   },
   {
     kind: "bot",

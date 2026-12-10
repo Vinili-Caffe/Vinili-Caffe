@@ -24,7 +24,7 @@ export function useTilt(maxDeg = 12) {
   const rotateY = useSpring(ry, spring);
   const scale = useSpring(1, spring);
   const glareOpacity = useSpring(glow, spring);
-  const glare = useMotionTemplate`radial-gradient(circle at ${gx}% ${gy}%, rgba(255,240,220,0.28), transparent 55%)`;
+  const glare = useMotionTemplate`radial-gradient(circle at ${gx}% ${gy}%, rgba(245, 238, 255,0.28), transparent 55%)`;
 
   const handlers = {
     onPointerMove: (e: React.PointerEvent<HTMLElement>) => {

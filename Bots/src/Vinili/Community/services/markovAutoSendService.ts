@@ -101,10 +101,10 @@ function getAutoSendConfig(client?) {
   const mediaImageShare = Number.isFinite(mediaImageShareRaw) ? Math.min(1, Math.max(0, mediaImageShareRaw)) : 0.7;
   const gapRaw = Number(auto.minSendGapMs ?? auto.channelCooldownMs ?? 45_000);
   const minSendGapMs = Number.isFinite(gapRaw) ? Math.max(0, gapRaw) : 45_000;
-  const maxSymbolsRaw = Number(auto.maxSymbols ?? markov.defaultMaxSymbols ?? 180);
-  const maxSymbols = Number.isFinite(maxSymbolsRaw) ? Math.min(500, Math.max(60, maxSymbolsRaw)) : 180;
-  const maxWordsRaw = Number(auto.maxWords ?? 22);
-  const maxWords = Number.isFinite(maxWordsRaw) ? Math.min(80, Math.max(4, maxWordsRaw)) : 22;
+  const maxSymbolsRaw = Number(auto.maxSymbols ?? markov.defaultMaxSymbols ?? 280);
+  const maxSymbols = Number.isFinite(maxSymbolsRaw) ? Math.min(500, Math.max(60, maxSymbolsRaw)) : 280;
+  const maxWordsRaw = Number(auto.maxWords ?? 48);
+  const maxWords = Number.isFinite(maxWordsRaw) ? Math.min(80, Math.max(4, maxWordsRaw)) : 48;
   return {
     enabled: auto.enabled !== false && markov.enabled !== false,
     minMessagesBetween: Math.max(5, Number(auto.minMessagesBetween ?? 15)),
@@ -259,8 +259,8 @@ function isPrefixCommandMessage(message?, client?) {
   if (!text) return false;
   if (looksLikeWrittenCommand(text)) return true;
   const coffeePrefix = String(client?.config?.markov?.coffeeStylePrefix || ",").trim() || ",";
-  const vinylsPrefix = String(client?.config?.markov?.vinylsStylePrefix || client?.config?.prefix || "+").trim() || "+";
-  for (const prefix of [coffeePrefix, vinylsPrefix, "+", ",", ".", "/"]) {
+  const viniliPrefix = String(client?.config?.markov?.viniliStylePrefix || client?.config?.prefix || "+").trim() || "+";
+  for (const prefix of [coffeePrefix, viniliPrefix, "+", ",", ".", "/"]) {
     if (!prefix) continue;
     if (text.startsWith(prefix) && /^[a-zA-Z0-9_-]+/.test(text.slice(prefix.length))) {
       return true;
@@ -512,6 +512,7 @@ async function composeMarkovText(client?, channel?, corpus?, autoCfg?) {
       count: 1,
       corpusScope: "guild",
       maxSymbols: autoCfg.maxSymbols,
+      targetSymbols: Math.min(autoCfg.maxSymbols, Math.max(140, Math.floor(autoCfg.maxSymbols * 0.92))),
       corpusLines: safeCorpus,
     });
     if (!result.ok || !result.lines?.[0]) continue;
@@ -907,7 +908,7 @@ function startMarkovAutoSendWorkerLoop(client?) {
 
 async function handleMarkovAutoSendMessageCreate(message?, client?) {
   try {
-    /* MARKOV_EXTERNAL=1 sul gateway: solo counter/due su BotState; generate+send su vinyls-markov */
+    /* MARKOV_EXTERNAL=1 sul gateway: solo counter/due su BotState; generate+send su vinili-markov */
     if (!shouldStartExternalWorkerLoop("MARKOV")) {
       return await enqueueMarkovAutoSendTick(message, client);
     }

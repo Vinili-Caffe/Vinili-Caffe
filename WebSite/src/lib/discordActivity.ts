@@ -391,10 +391,10 @@ function startPresenceBridge(sdk: Sdk) {
           ...(p.startedAt ? { timestamps: { start: Math.floor(p.startedAt) } } : {}),
           assets: {
             large_image: p.image && /^https:\/\//.test(p.image) ? mapUrl(p.image) : mapUrl("https://cdn.viniliecaffe.it/images/logo-disco.png"),
-            large_text: p.imageText || "Vinili & Caffè",
+            large_text: p.imageText || "Vinili",
           },
         }
-      : { type: 0, details: "Su Vinili & Caffè" };
+      : { type: 0, details: "Su Vinili" };
     const key = JSON.stringify(activity);
     if (key === last) return;
     last = key;

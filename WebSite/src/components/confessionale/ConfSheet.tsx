@@ -134,9 +134,9 @@ export function ConfSheet({ c, token, viewer, onClose, onUpdate }: { c: Confessi
         animate={{ x: 0 }}
         exit={{ x: "100%" }}
         transition={{ type: "spring", stiffness: 280, damping: 32 }}
-        className="scheme-dark relative flex h-full w-full max-w-2xl flex-col overflow-y-auto bg-[#120b08] shadow-2xl ring-1 ring-sand/10"
+        className="scheme-dark relative flex h-full w-full max-w-2xl flex-col overflow-y-auto bg-[#0c0812] shadow-2xl ring-1 ring-sand/10"
       >
-        <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-sand/10 bg-[#120b08] px-5 py-4 sm:px-7">
+        <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-sand/10 bg-[#0c0812] px-5 py-4 sm:px-7">
           <span className="text-xs font-bold uppercase tracking-[0.2em] text-crema/55">Confessione · {STATUS[c.status]}</span>
           <button type="button" onClick={onClose} aria-label="Chiudi" className="ml-auto rounded-full p-2 text-crema/60 hover:bg-crema/8 hover:text-crema">
             <X className="size-5" />
@@ -150,7 +150,7 @@ export function ConfSheet({ c, token, viewer, onClose, onUpdate }: { c: Confessi
             animate={{ rotateY: 0, opacity: 1 }}
             transition={{ delay: 0.18, duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
             style={{ transformOrigin: "0% 50%" }}
-            className="relative overflow-hidden rounded-sm bg-[#ece0c8] p-6 text-ink shadow-[0_24px_40px_-24px_rgba(0,0,0,1)] sm:p-8"
+            className="relative overflow-hidden rounded-sm bg-[#ece4ff] p-6 text-ink shadow-[0_24px_40px_-24px_rgba(0,0,0,1)] sm:p-8"
           >
             {/* l'ombra della pagina che si alza */}
             <motion.span
@@ -164,9 +164,15 @@ export function ConfSheet({ c, token, viewer, onClose, onUpdate }: { c: Confessi
             {c.status === "soft_deleted" && (
               <p className="relative z-10 mb-3 text-center text-xs font-bold uppercase tracking-[0.2em] text-ink/55">Eliminata</p>
             )}
-            <div className={cn(c.status === "soft_deleted" && "select-none blur-[4px] saturate-50")}>
+            <div>
               <p className="text-xs text-ink/50">{c.createdAt ? timeAgo(c.createdAt) : ""}</p>
-              <DiscordContent text={c.content} className="mt-3 font-display text-2xl leading-relaxed" />
+              {c.status === "soft_deleted" ? (
+                <p className="mt-3 select-none font-display text-2xl leading-relaxed tracking-widest text-ink/35" aria-hidden>
+                  ••••••••••••••••••••••••••
+                </p>
+              ) : (
+                <DiscordContent text={c.content} className="mt-3 font-display text-2xl leading-relaxed" />
+              )}
               <div className="mt-6 flex items-end justify-between gap-3">
                 <button
                   type="button"
@@ -181,7 +187,7 @@ export function ConfSheet({ c, token, viewer, onClose, onUpdate }: { c: Confessi
                   <Heart className="size-4" fill={liked ? "currentColor" : "none"} />
                   <span className="lining-nums">{likes}</span>
                 </button>
-                <p className="font-script text-3xl text-ink/60">— Anonimo ☕</p>
+                <p className="font-script text-3xl text-ink/60">— Anonimo 💿</p>
               </div>
             </div>
           </motion.article>

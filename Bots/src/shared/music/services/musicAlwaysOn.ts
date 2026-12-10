@@ -554,7 +554,7 @@ function scheduleAlwaysOnRejoin(client?, guildId?, delayMs = 2500) {
   rejoinTimers.set(gid, t);
 }
 
-/** Dashboard (site-api) non ha Lavalink: sveglia bots-vinyls via BotState. */
+/** Dashboard (site-api) non ha Lavalink: sveglia bots-vinili via BotState. */
 async function requestAlwaysOnWake(guildId?) {
   const gid = String(guildId || "").trim();
   if (!gid) return;
@@ -642,7 +642,7 @@ function notifyAlwaysOnConfigChanged(client?, guildId?) {
     }
   } catch (_) {}
   void requestAlwaysOnWake(gid);
-  /* Vinyls: prova subito anche senza Shoukaku (radio nativa). Su site-api resta il wake. */
+  /* Vinili: prova subito anche senza Shoukaku (radio nativa). Su site-api resta il wake. */
   if (client) {
     void ensureAlwaysOnForGuild(client, gid, { force: true }).catch((err?) => {
       global.logger?.warn?.("[MUSIC] alwaysOn config ensure:", err?.message || err);

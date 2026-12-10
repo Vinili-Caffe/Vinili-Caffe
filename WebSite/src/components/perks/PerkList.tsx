@@ -2,6 +2,7 @@ import { Check, Sparkles } from "lucide-react";
 import type { Perk } from "@/lib/perks";
 import { cn } from "@/lib/cn";
 import { RichText } from "../RichText";
+import { SoonLockedLabel } from "@/components/ui/Censored";
 
 export function NewTag({ className }: { className?: string }) {
   return (
@@ -24,17 +25,24 @@ export function NewTag({ className }: { className?: string }) {
 export function PerkList({ perks, className }: { perks: Perk[]; className?: string }) {
   return (
     <ul className={cn("space-y-2.5", className)}>
-      {perks.map((p) => (
-        <li key={p.text} className="flex gap-2.5 text-[0.95rem] leading-relaxed text-crema/75">
-          <Check className="mt-1 size-4 shrink-0 text-caramel" />
-          <span className="min-w-0 inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="min-w-0">
-              <RichText text={p.text} />
+      {perks.map((p, i) =>
+        p.soon ? (
+          <li key={`soon-${i}`} className="flex gap-2.5 text-[0.95rem] leading-relaxed">
+            <Check className="mt-1 size-4 shrink-0 text-crema/25" aria-hidden />
+            <SoonLockedLabel soon="SOON" className="min-w-0 flex-1 text-crema/55" />
+          </li>
+        ) : (
+          <li key={p.text} className="flex gap-2.5 text-[0.95rem] leading-relaxed text-crema/75">
+            <Check className="mt-1 size-4 shrink-0 text-caramel" />
+            <span className="min-w-0 inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="min-w-0">
+                <RichText text={p.text} />
+              </span>
+              {p.isNew ? <NewTag /> : null}
             </span>
-            {p.isNew ? <NewTag /> : null}
-          </span>
-        </li>
-      ))}
+          </li>
+        ),
+      )}
     </ul>
   );
 }

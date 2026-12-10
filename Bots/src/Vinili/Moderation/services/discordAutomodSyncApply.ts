@@ -38,7 +38,7 @@ function buildBlockActions(alertChannelId?, guild?) {
     {
       type: AutoModerationActionType.BlockMessage,
       metadata: {
-        customMessage: "Messaggio bloccato da AutoMod (Vinili & Caffè).",
+        customMessage: "Messaggio bloccato da AutoMod (Vinili).",
       },
     },
   ];
@@ -316,6 +316,22 @@ function rulePayloadMatches(rule?, spec?, exemptChannels?, exemptRoles?) {
   );
 }
 
+/* automodRealChange1: impronta della regola com'è su Discord. Se dopo la modifica è uguale a prima,
+   Discord non ha cambiato niente (es. limiti sui canali esenti) → non conta come aggiornamento e non si logga. */
+function ruleSignature(rule?) {
+  if (!rule) return "";
+  return stableSerialize({
+    name: String(rule.name || ""),
+    eventType: Number(rule.eventType),
+    triggerType: Number(rule.triggerType),
+    enabled: Boolean(rule.enabled),
+    meta: normalizeTriggerMetadata(rule.triggerMetadata, rule.triggerType),
+    actions: (rule.actions || []).map((a?) => ({ type: Number(a.type), metadata: normalizeActionMetadata(a.metadata) })),
+    ch: [...collectExemptEntityIds(rule.exemptChannels)].sort(),
+    ro: [...collectExemptEntityIds(rule.exemptRoles)].sort(),
+  });
+}
+
 async function syncGuildDiscordAutomodRules(guild?, options: Record<string, any> = {}) {
   const guildId = String(guild?.id || "");
   if (!guildId) return { ok: false, reason: "no_guild" };
@@ -467,6 +483,7 @@ async function syncGuildDiscordAutomodRules(guild?, options: Record<string, any>
       continue;
     }
     if (rulePayloadMatches(found, spec, exemptChannels, exemptRoles)) continue;
+    const beforeSig = ruleSignature(found);
     const edited = await applyRuleEdit(found, {
       name: payload.name,
       eventType: payload.eventType,
@@ -481,7 +498,7 @@ async function syncGuildDiscordAutomodRules(guild?, options: Record<string, any>
       failed.push({ name: spec.name, error: err?.message || String(err) });
       return null;
     });
-    if (edited) updated += 1;
+    if (edited && (typeof edited !== "object" || ruleSignature(edited) !== beforeSig)) updated += 1;
   }
   const refreshed = await guild.autoModerationRules.fetch().catch(() => null);
   const allRulesAfter = refreshed ? [...refreshed.values()] : allRules;

@@ -115,7 +115,7 @@ export function ProfileView() {
   }, [token]);
 
   useEffect(() => {
-    if (res?.r.status === "ok") document.title = `${res.r.data.displayName} · Vinili & Caffè`;
+    if (res?.r.status === "ok") document.title = `${res.r.data.displayName} · Vinili`;
   }, [res]);
 
   /* GSC: canonical stabile su /user/?id=…; soft-404 / shell vuota → noindex */
@@ -276,7 +276,7 @@ export function ProfileView() {
                   owns={owns}
                   hideNavigator
                   embedded
-                  serverName="Vinili & Caffè"
+                  serverName="Vinili"
                   onNavigate={(uid) => goTab("staff", uid)}
                   onBadges={(node) => setPmBadges({ uid: p.userId, node })}
                 />

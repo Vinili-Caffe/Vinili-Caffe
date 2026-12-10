@@ -1,5 +1,5 @@
 /**
- * Probe/wait Lavalink condiviso (Vinyls + Coffee) — evita doppia copia del wait TCP/HTTP.
+ * Probe/wait Lavalink condiviso (Vinili + Coffee) — evita doppia copia del wait TCP/HTTP.
  */
 const net = require("net") as typeof import("net");
 

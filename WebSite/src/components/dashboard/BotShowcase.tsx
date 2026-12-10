@@ -113,7 +113,7 @@ function SpinningRecord() {
         aria-hidden
       >
         <div className="size-full rounded-full bg-[repeating-radial-gradient(circle_at_center,#141010_0px,#141010_2px,#221a16_3px,#141010_4px)] ring-1 ring-black/60" />
-        <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_40deg,transparent_0deg,rgba(255,236,210,0.12)_30deg,transparent_70deg,transparent_180deg,rgba(255,236,210,0.08)_215deg,transparent_250deg)]" />
+        <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_40deg,transparent_0deg,rgba(227,211,254,0.12)_30deg,transparent_70deg,transparent_180deg,rgba(227,211,254,0.08)_215deg,transparent_250deg)]" />
         <div className="absolute inset-[32%] overflow-hidden rounded-full bg-gradient-to-br from-caramel to-ember p-1.5 ring-4 ring-black/40">
           <BotAvatar className="size-full" />
         </div>
@@ -291,7 +291,7 @@ export function BotShowcase() {
       <section className="relative grid items-center gap-10 pb-6 pt-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:pt-6">
         <div>
           <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="inline-flex items-center gap-2 rounded-full bg-caramel/10 px-3 py-1 text-xs font-semibold text-ember ring-1 ring-caramel/25">
-            <Disc3 className="size-3.5" aria-hidden /> Il bot di Vinili &amp; Caffè
+            <Disc3 className="size-3.5" aria-hidden /> Il bot di Vinili
           </motion.p>
           <motion.h1
             initial={{ opacity: 0, y: 14 }}

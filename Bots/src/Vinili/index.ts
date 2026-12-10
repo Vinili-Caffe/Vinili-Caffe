@@ -1,5 +1,5 @@
 /*!
- * Copyright (c) 2024–2026 Vinili & Caffè. Tutti i diritti riservati.
+ * Copyright (c) 2024–2026 Vinili. Tutti i diritti riservati.
  * Uso, copia, modifica e distribuzione vietati senza autorizzazione scritta.
  * SPDX-License-Identifier: LicenseRef-Proprietary-ViniliCaffe — vedi LICENSE.
  */
@@ -28,7 +28,7 @@ try {
 {
   const { createConsoleLogs } = require("../shared/logging/consoleLogs") as typeof import("../shared/logging/consoleLogs");
   const { createBotLogger } = require("../shared/logging/createBotLogger") as typeof import("../shared/logging/createBotLogger");
-  const vinylsLogConfig = require("./config.json") as typeof import("./config.json");
+  const viniliLogConfig = require("./config.json") as typeof import("./config.json");
   const baseLogs = createConsoleLogs({ withBuffers: true });
   global.logger = Object.assign(
     createBotLogger({
@@ -38,7 +38,7 @@ try {
           .trim()
           .toLowerCase();
         if (fromEnv) return fromEnv;
-        return String(vinylsLogConfig.logLevel || "info");
+        return String(viniliLogConfig.logLevel || "info");
       },
     }),
     { logs: baseLogs },
@@ -97,9 +97,9 @@ try {
   setDefaultFooterApplier((payload?, source?) =>
     applyDefaultFooterToEmbeds(payload, source?.guild || source?.channel?.guild || null),
   );
-  const vinylsConfig = require("./config.json") as typeof import("./config.json");
+  const viniliConfig = require("./config.json") as typeof import("./config.json");
   try {
-    require("./Config/emergencyRoleIdRemap").applyEmergencyRoleRemapToConfig(vinylsConfig);
+    require("./Config/emergencyRoleIdRemap").applyEmergencyRoleRemapToConfig(viniliConfig);
   } catch (_) {}
   /* perfP0: intents curati (niente Object.values di tutto il gateway) */
   /* TODO(perf): GuildPresences — drop when worker sweep + filtered presenceUpdate no longer need broad presence cache. */
@@ -113,12 +113,12 @@ try {
     intents: baseIntents,
     partials: basePartials,
     ...buildDiscordClientMemoryOptions(discord),
-    presence: buildInitialClientPresenceOptions(vinylsConfig),
+    presence: buildInitialClientPresenceOptions(viniliConfig),
     rest: buildDiscordJsRestOptions({ timeout: 15_000, retries: 2 }),
     /* se Discord risponde lento, discord.js ritenta l'invio: con il nonce Discord scarta il doppione (prima uscivano messaggi doppi) */
     enforceNonce: true,
   });
-  client.config = vinylsConfig;
+  client.config = viniliConfig;
   installRestRttProbe(client);
   patchClientPresenceGuard(client);
   try {
@@ -467,7 +467,7 @@ initializeCommandCollections(client, { includeSnipes: true });
       global.logger?.warn?.("[MultiGuild] attach failed:", err?.message || err);
     }
 
-            global.__vinylsDiscordClient = client;
+            global.__viniliDiscordClient = client;
     client.__prefixCommandsReady = false;
     client.__slashCommandsReady = false;
     client.__bootCommandsReady = false;

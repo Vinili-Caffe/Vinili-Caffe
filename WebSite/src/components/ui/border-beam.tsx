@@ -12,7 +12,7 @@ export function BorderBeam({
   size = 90,
   duration = 7,
   from = "#ff73fa",
-  to = "#f0b46e",
+  to = "#5fe6ff",
   borderWidth = 1.5,
   delay = 0,
 }: {

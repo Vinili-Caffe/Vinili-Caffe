@@ -18,7 +18,7 @@ const HOST_ROLE = String(process.env.HOST_ROLE || "primary").trim().toLowerCase(
 const BOTS_GRACE = Math.max(120_000, Number(process.env.HOST_WATCHDOG_BOTS_GRACE_MS || 240_000) || 240_000);
 const BOOT_GRACE_MS = {
   bots: BOTS_GRACE,
-  "bots-vinyls": BOTS_GRACE,
+  "bots-vinili": BOTS_GRACE,
   "bots-coffee": BOTS_GRACE,
   "bots-groove": BOTS_GRACE,
   "site-api": Math.max(60_000, Number(process.env.HOST_WATCHDOG_SITE_API_GRACE_MS || 90_000) || 90_000),
@@ -31,8 +31,8 @@ const LAVALINK_PASSWORD = String(process.env.LAVALINK_PASSWORD || "youshallnotpa
 /** key: contatore errori separato quando due controlli riguardano lo stesso processo pm2. */
 /** @type {{ name: string, key?: string, kind: 'http'|'tcp', url?: string, host?: string, port?: number, headers?: Record<string,string> }} */
 const CHECKS = [
-  /* perfP0: health webhook è sul processo Vinyls (LOADER_BOTS=vinyls) */
-  { name: "bots-vinyls", kind: "http", url: "http://127.0.0.1:3000/webhooks/health" },
+  /* perfP0: health webhook è sul processo Vinili (LOADER_BOTS=vinili) */
+  { name: "bots-vinili", kind: "http", url: "http://127.0.0.1:3000/webhooks/health" },
   { name: "bots-coffee", kind: "http", url: "http://127.0.0.1:3011/health" },
   { name: "bots-groove", kind: "http", url: "http://127.0.0.1:3012/health" },
   { name: "site-api", kind: "http", url: "http://127.0.0.1:3020/webhooks/site-api/health" },
@@ -51,7 +51,7 @@ const CHECKS = [
 
 const PM2_RESTARTABLE = new Set([
   "bots",
-  "bots-vinyls",
+  "bots-vinili",
   "bots-coffee",
   "bots-groove",
   "site-api",

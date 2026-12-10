@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Vinili & Caffè",
-  "version": "0.5.6",
+  "productName": "Vinili",
+  "version": "0.6.0",
   "identifier": "it.viniliecaffe.desktop",
   "build": {
     "frontendDist": "../avvio"
@@ -26,8 +26,8 @@
       "icons/icon.ico",
       "icons/icon.icns"
     ],
-    "shortDescription": "Vinili & Caffè",
-    "longDescription": "La community di Vinili & Caffè in un'app per computer: il sito, le notifiche e l'icona vicino all'orologio.",
+    "shortDescription": "Vinili",
+    "longDescription": "La community di Vinili in un'app per computer: il sito, le notifiche e l'icona vicino all'orologio.",
     "windows": {
       "webviewInstallMode": {
         "type": "downloadBootstrapper"
@@ -38,14 +38,15 @@
           "Italian",
           "English"
         ],
-        "displayLanguageSelector": false
+        "displayLanguageSelector": false,
+        "installerHooks": "./windows/hooks.nsh"
       }
     },
     "createUpdaterArtifacts": true,
     "resources": [
       "icone-barra/*.ico"
     ],
-    "publisher": "Vinili & Caffè",
+    "publisher": "Vinili",
     "homepage": "https://www.viniliecaffe.it"
   },
   "plugins": {

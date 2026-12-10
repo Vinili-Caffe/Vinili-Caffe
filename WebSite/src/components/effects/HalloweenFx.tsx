@@ -333,9 +333,9 @@ export function HalloweenFx() {
                 stroke="rgba(60,36,22,0.35)"
                 strokeWidth="2"
               />
-              <ellipse cx="40" cy="44" rx="5" ry="7" fill="#2a1a12" />
-              <ellipse cx="60" cy="44" rx="5" ry="7" fill="#2a1a12" />
-              <ellipse cx="50" cy="62" rx="6" ry="8" fill="#2a1a12" />
+              <ellipse cx="40" cy="44" rx="5" ry="7" fill="#22133f" />
+              <ellipse cx="60" cy="44" rx="5" ry="7" fill="#22133f" />
+              <ellipse cx="50" cy="62" rx="6" ry="8" fill="#22133f" />
             </svg>
             <span className="-mt-1 font-script text-5xl text-ember drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)] sm:text-6xl">Boo!</span>
           </span>

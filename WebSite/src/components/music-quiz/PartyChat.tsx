@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { MessageSquare, Send, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { getChatGroupFlags } from "@/lib/chatMessageGrouping";
 import type { MusicQuizPartyChatMsg } from "@/lib/musicQuiz";
 
 /** quanti messaggi degli altri non sono ancora stati letti (si azzera aprendo la chat) */
@@ -87,7 +88,7 @@ export function ChatDrawer({
                 <X className="size-4" />
               </button>
             </div>
-            <div ref={list} className="flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-3">
+            <div ref={list} className="flex-1 space-y-0 overflow-y-auto overscroll-contain px-3 py-3">
               {!enabled ? (
                 <p className="py-10 text-center text-sm text-crema/45">L&apos;host ha spento la chat.</p>
               ) : !chat.length ? (
@@ -97,12 +98,39 @@ export function ChatDrawer({
                   Saluta mentre arrivano gli altri.
                 </p>
               ) : (
-                chat.map((m) => {
+                chat.map((m, i) => {
                   const mine = m.userId === me;
+                  const group = getChatGroupFlags(chat, i);
                   return (
-                    <div key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
-                      <div className={cn("max-w-[85%] rounded-2xl px-3 py-2", mine ? "rounded-br-md bg-caramel/20" : "rounded-bl-md bg-espresso/70")}>
-                        {!mine ? <p className="text-[11px] font-bold text-caramel">{m.name}</p> : null}
+                    <div
+                      key={m.id}
+                      className={cn(
+                        "flex",
+                        mine ? "justify-end" : "justify-start",
+                        group.stacked ? "mt-0.5" : "mt-2 first:mt-0",
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "max-w-[85%] px-3 py-2",
+                          mine
+                            ? cn(
+                                "bg-caramel/20",
+                                group.isFirstInGroup && group.isLastInGroup && "rounded-2xl rounded-br-md",
+                                group.isFirstInGroup && !group.isLastInGroup && "rounded-2xl rounded-br-md",
+                                !group.isFirstInGroup && group.isLastInGroup && "rounded-2xl rounded-tr-md rounded-br-md",
+                                !group.isFirstInGroup && !group.isLastInGroup && "rounded-2xl rounded-r-md",
+                              )
+                            : cn(
+                                "bg-espresso/70",
+                                group.isFirstInGroup && group.isLastInGroup && "rounded-2xl rounded-bl-md",
+                                group.isFirstInGroup && !group.isLastInGroup && "rounded-2xl rounded-bl-md",
+                                !group.isFirstInGroup && group.isLastInGroup && "rounded-2xl rounded-tl-md rounded-bl-md",
+                                !group.isFirstInGroup && !group.isLastInGroup && "rounded-2xl rounded-l-md",
+                              ),
+                        )}
+                      >
+                        {!mine && group.showHeader ? <p className="text-[11px] font-bold text-caramel">{m.name}</p> : null}
                         <p className="whitespace-pre-wrap break-words text-sm text-crema/90">{m.text}</p>
                       </div>
                     </div>

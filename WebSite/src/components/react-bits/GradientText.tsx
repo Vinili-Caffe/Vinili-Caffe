@@ -8,7 +8,7 @@ import { useRef, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { useInViewFx } from "@/lib/use-in-view-fx";
 
-const DEFAULT = ["#c4a07a", "#d99a5b", "#f0b46e", "#f4e9d8"];
+const DEFAULT = ["#b7a3e6", "#e255ff", "#5fe6ff", "#f3ecff"];
 
 export function GradientText({
   children,

@@ -1,10 +1,10 @@
-# Vinili & Caffè — DiscordBot
+# Vinili — DiscordBot
 
-Workspace per i bot **Vinili**, **Caffè** e **Groove**, app desktop ufficiale, sito web e script di supporto.
+Workspace per i bot **Vinili**, **Console** e **Groove**, app desktop ufficiale, sito web e script di supporto.
 
 ## Licenza e copyright
 
-**Copyright © 2024–2026 Vinili & Caffè. Tutti i diritti riservati.**
+**Copyright © 2024–2026 Vinili. Tutti i diritti riservati.**
 
 Il codice sorgente è **proprietario**: non è consentito copiare, modificare,
 distribuire o usare il software senza autorizzazione scritta dei titolari.

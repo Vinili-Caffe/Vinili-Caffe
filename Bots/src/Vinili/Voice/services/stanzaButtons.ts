@@ -113,7 +113,7 @@ async function handleStanzaButton(interaction?) {
   if (parsed.head === "stanza_emoji") {
     registerStanzaEmojiPending(guild.id, interaction.user.id, parsed.channelId);
     const embed = new EmbedBuilder()
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .setTitle("🌀 · Cambia Emoji")
       .setDescription("Invia un'emoji Unicode (es: 🫧, 🔥).");
     await interaction.reply({ embeds: [embed], flags: 64 }).catch(() => {});

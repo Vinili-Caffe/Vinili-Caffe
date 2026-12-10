@@ -90,7 +90,7 @@ async function handleInfoStrikeInteraction(interaction?) {
   let embed;
   if (page <= 0) {
     embed = new EmbedBuilder()
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .setTitle(`Who is ${accountUsername(member)}?`)
       .setDescription(
         `Usa \`+info\` di nuovo per la scheda completa.\n\n**Active Strikes:** \`${strikeItems.length}\`\nPage: 1/${totalPages}`,
@@ -101,7 +101,7 @@ async function handleInfoStrikeInteraction(interaction?) {
       (item?, i?) => `\`${strikePageIndex * 5 + i + 1}\` ${item}`,
     );
     embed = new EmbedBuilder()
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .setTitle(`${accountUsername(member)}'s Strikes:`)
       .setDescription(
         [

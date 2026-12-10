@@ -60,7 +60,7 @@ export function usePipPlayer() {
     try {
       const w = await api.requestWindow({ width: 340, height: 132 });
       copyStyles(w);
-      w.document.title = "Vinili & Caffè";
+      w.document.title = "Vinili";
       w.addEventListener("pagehide", () => setWin(null), { once: true });
       setWin(w);
     } catch (err) {
@@ -106,20 +106,20 @@ export function MiniPlayerPip({
   if (!win) return null;
   const pct = Math.round(Math.min(1, Math.max(0, seek)) * 1000) / 10;
   return createPortal(
-    <div className="relative flex h-screen items-center gap-3 overflow-hidden bg-[radial-gradient(ellipse_at_20%_50%,#3a2216_0%,#160d08_60%,#0e0906_100%)] px-3">
+    <div className="relative flex h-screen items-center gap-3 overflow-hidden bg-[radial-gradient(ellipse_at_20%_50%,#3a2216_0%,#160d08_60%,#0b0617_100%)] px-3">
       {/* il disco gira quando suona */}
       <div
         aria-hidden
         className={cn(
-          "relative size-[84px] shrink-0 rounded-full shadow-[0_0_30px_rgba(217,154,91,0.25)] ring-1 ring-black/60",
-          "bg-[radial-gradient(circle,#d99a5b_0_18%,#111_19%_22%,#1b1512_23%_100%)]",
+          "relative size-[84px] shrink-0 rounded-full shadow-[0_0_30px_rgba(226, 85, 255,0.25)] ring-1 ring-black/60",
+          "bg-[radial-gradient(circle,#e255ff_0_18%,#111_19%_22%,#1b1512_23%_100%)]",
           on && "animate-[spin_4s_linear_infinite]",
         )}
       >
-        <span className="absolute inset-[30%] rounded-full bg-[radial-gradient(circle_at_35%_30%,#e3a868,#a86a35)]" />
+        <span className="absolute inset-[30%] rounded-full bg-[radial-gradient(circle_at_35%_30%,#d85eed,#ac16c7)]" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[0.55rem] font-semibold uppercase tracking-[0.25em] text-caramel">Vinili &amp; Caffè</p>
+        <p className="text-[0.55rem] font-semibold uppercase tracking-[0.25em] text-caramel">Vinili</p>
         <p className="mt-0.5 truncate font-display text-base font-semibold leading-tight text-crema" title={label}>
           {label}
         </p>
@@ -131,7 +131,7 @@ export function MiniPlayerPip({
         type="button"
         onClick={onToggle}
         aria-label={on ? "Pausa" : "Play"}
-        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#e3a868] to-[#c27a3f] text-ink shadow-[0_10px_30px_-10px_rgba(240,180,110,0.7)] transition active:scale-95"
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#d85eed] to-[#c71be6] text-ink shadow-[0_10px_30px_-10px_rgba(95, 230, 255,0.7)] transition active:scale-95"
       >
         {on ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current pl-px" />}
       </button>

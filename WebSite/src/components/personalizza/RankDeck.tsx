@@ -204,7 +204,7 @@ function LocalOpacityOverlay({
     <span
       aria-hidden
       className="pointer-events-none absolute inset-0 mix-blend-soft-light"
-      style={{ background: "rgba(248, 244, 236, 0.22)", opacity: Math.min(0.98, 0.12 + strength * 0.9) }}
+      style={{ background: "rgba(240, 234, 250, 0.22)", opacity: Math.min(0.98, 0.12 + strength * 0.9) }}
     />
   );
 }
@@ -590,7 +590,7 @@ export function RankDeck({
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {hasCustom && (
-                <div className="relative overflow-hidden rounded-2xl ring-2 ring-caramel shadow-[0_0_0_1px_rgba(217,154,91,0.4)]">
+                <div className="relative overflow-hidden rounded-2xl ring-2 ring-caramel shadow-[0_0_0_1px_rgba(226, 85, 255,0.4)]">
                   {draft.wallpaperUrl ? (
                      
                     <img src={draft.wallpaperUrl} alt="" className="aspect-video w-full object-cover" />
@@ -617,7 +617,7 @@ export function RankDeck({
                     onClick={() => patch({ wallpaperKey: w.key, wallpaperUrl: "", wallpaperUrlOmitted: false })}
                     className={cn(
                       "overflow-hidden rounded-2xl ring-1 transition-[transform,filter,box-shadow] duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.97]",
-                      on ? "ring-2 ring-caramel shadow-[0_0_0_1px_rgba(217,154,91,0.4)]" : "ring-sand/15 hover:ring-sand/35",
+                      on ? "ring-2 ring-caramel shadow-[0_0_0_1px_rgba(226, 85, 255,0.4)]" : "ring-sand/15 hover:ring-sand/35",
                     )}
                   >
                     {w.previewUrl ? (

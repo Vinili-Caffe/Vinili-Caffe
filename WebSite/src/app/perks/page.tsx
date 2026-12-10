@@ -13,7 +13,7 @@ import { DiscordComponentEmbed } from "@/components/DiscordComponentEmbed";
 import { pageSocialMeta } from "@/lib/og";
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/perks/", title: "Perks", description: "I ruoli che si possono ottenere su Vinili & Caffè e cosa sbloccano: boost del server, livelli, verifica e badge." }),
+  ...pageSocialMeta({ path: "/perks/", title: "Perks", description: "I ruoli che si possono ottenere su Vinili e cosa sbloccano: boost del server, livelli, verifica e badge." }),
 };
 
 function SectionTitle({ icon, kicker, title, text }: { icon: React.ReactNode; kicker: string; title: string; text?: string }) {
@@ -34,7 +34,7 @@ export default function PerksPage() {
       <DiscordComponentEmbed
         path="/perks/"
         title="Perks"
-        description="I ruoli che si possono ottenere su Vinili & Caffè e cosa sbloccano: boost del server, livelli, verifica e badge."
+        description="I ruoli che si possono ottenere su Vinili e cosa sbloccano: boost del server, livelli, verifica e badge."
       />
       <PageHero
         icon={<Gem />}

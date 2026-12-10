@@ -1,5 +1,5 @@
-/* Vinili & Caffè — service worker: notifiche push, clic sulle notifiche, badge dell'app e pagina offline.
-   build: staleDeployBump1-20261130
+/* Vinili — service worker: notifiche push, clic sulle notifiche, badge dell'app e pagina offline.
+   build: pushClickNavIos7-20261209
    Le pagine vere non si mettono mai in cache, così non si vedono versioni vecchie.
 
    Regola delle push (vale per tutti i browser): OGNI push mostra una notifica. Una push che non mostra
@@ -11,7 +11,7 @@
    - Apple     { web_push: 8030, notification: { title, body, navigate, tag, data, app_badge } }
      iOS 18.4+ / Safari 18.5+ lo mostrano da soli senza svegliare questo file; le versioni prima lo passano qui. */
 
-const OFFLINE_CACHE = "vc-offline-v4";
+const OFFLINE_CACHE = "vc-offline-v5";
 const OFFLINE_URL = "/offline/";
 const OFFLINE_ASSETS = [OFFLINE_URL, "/favicon.ico", "/favicon-32.png"];
 /* La destinazione del clic sopravvive all'avvio della PWA (lib/pwa-notif-nav-boot.ts la legge). */
@@ -166,15 +166,18 @@ function readPush(event) {
 }
 
 async function show(p) {
-  const title = p.title || p.body.slice(0, 120) || "Vinili & Caffè";
+  const title = p.title || p.body.slice(0, 120) || "Vinili";
   const body = p.body && p.body !== title ? p.body : "";
   const safeIcon = (s, fallback) => (!s || /\.gif(?:\?|$)/i.test(s) ? fallback : s);
+  const openUrl = String((p.data && p.data.openUrl) || "/notifications/").trim() || "/notifications/";
   const options = {
     body,
     icon: safeIcon(p.icon, STILL_ICON),
     /* Android status bar: silhouette monocroma (non riusare l'icona colorata). */
     badge: safeIcon(p.badgeIcon, STILL_BADGE),
-    data: { ...p.data, url: p.data.openUrl },
+    data: { ...p.data, url: openUrl, openUrl, navigate: openUrl },
+    /* Safari/iOS: alcuni client leggono navigate a livello notifica (come Apple 8030) */
+    navigate: openUrl,
     lang: "it",
   };
   if (p.tag) {
@@ -231,8 +234,6 @@ self.addEventListener("pushsubscriptionchange", (event) => {
 
 /* ---------- clic ---------- */
 
-const isIos = () => /iPhone|iPad|iPod/i.test(String((self.navigator && self.navigator.userAgent) || ""));
-
 async function stashNotifNav(absUrl) {
   try {
     const cache = await caches.open(NAV_CACHE);
@@ -260,7 +261,7 @@ function clickTarget(notification) {
   if (!raw || raw === "/" || /\/\?app=/i.test(raw)) raw = "/notifications/";
   try {
     const u = new URL(raw, self.location.origin);
-    if (/^(?:www\.)?viniliecaffe\.it$/i.test(u.hostname)) {
+    if (/^(?:www\.)?(?:vinili|viniliecaffe)\.it$/i.test(u.hostname)) {
       u.protocol = "https:";
       u.hostname = self.location.hostname;
     }
@@ -272,11 +273,24 @@ function clickTarget(notification) {
   }
 }
 
+function withTimeout(promise, ms) {
+  return Promise.race([
+    Promise.resolve(promise).then(
+      (v) => ({ ok: true, v }),
+      () => ({ ok: false }),
+    ),
+    new Promise((resolve) => {
+      setTimeout(() => resolve({ ok: false, timeout: true }), ms);
+    }),
+  ]);
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const abs = clickTarget(event.notification);
   event.waitUntil(
     (async () => {
+      /* stash PRIMA: se iOS apre start_url, il boot legge subito la destinazione */
       await stashNotifNav(abs);
       const list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       const originClients = (list || []).filter((c) => String(c.url || "").startsWith(self.location.origin));
@@ -285,12 +299,11 @@ self.addEventListener("notificationclick", (event) => {
         return;
       }
       const want = pathKey(abs);
-      /* preferisci tab già sulla destinazione, poi quella in focus */
       const same =
         originClients.find((c) => pathKey(c.url) === want) ||
         originClients.find((c) => c.focused) ||
         originClients[0];
-      /* iOS: avvisa TUTTI i client — il focused può essere sospeso e perdere il messaggio */
+      /* iOS: avvisa tutti — il focused può essere frozen */
       for (const c of originClients) {
         try {
           c.postMessage({ type: "vc:notif-navigate", url: abs, t: Date.now() });
@@ -298,23 +311,17 @@ self.addEventListener("notificationclick", (event) => {
           /* ignore */
         }
       }
-      await same.focus().catch(() => null);
+      /* focus/navigate su client frozen possono appendersi ~60s: timeout stretti */
+      await withTimeout(same.focus(), 250);
       if (pathKey(same.url) === want) return;
-      /*
-       * Client.navigate: su Safari/iOS recenti spesso funziona in-PWA.
-       * Prima era saltato su iOS → solo postMessage, perso se il JS era frozen.
-       */
-      if (typeof same.navigate === "function") {
-        const ok = await same.navigate(abs).then(() => true, () => false);
-        if (ok) return;
+      for (const c of originClients) {
+        if (typeof c.navigate !== "function") continue;
+        const nav = await withTimeout(c.navigate(abs), 400);
+        if (nav && nav.ok) return;
       }
-      /*
-       * iOS: con un client già aperto openWindow spesso apre Safari / start_url.
-       * Fallback solo se nessun client ha ricevuto il messaggio (lista vuota già gestita sopra).
-       * Qui: desktop/Android openWindow; iOS resta su stash+postMessage+navigate.
-       */
-      if (!isIos() && self.clients.openWindow) {
-        await self.clients.openWindow(abs).catch(() => null);
+      /* non aspettare oltre: openWindow same-origin di solito resta in PWA */
+      if (self.clients.openWindow) {
+        await withTimeout(self.clients.openWindow(abs), 1500);
       }
     })(),
   );

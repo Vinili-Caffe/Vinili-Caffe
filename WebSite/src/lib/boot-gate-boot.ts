@@ -11,10 +11,10 @@ function ensureCurtain(){
   c=document.createElement("div");
   c.id="vc-boot-curtain";
   c.setAttribute("aria-hidden","true");
-  c.style.cssText="position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:#0e0906;";
+  c.style.cssText="position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:#0b0617;";
   try{
     var light=root.getAttribute("data-vc-theme")==="light"||root.getAttribute("data-theme")==="light";
-    if(light)c.style.background="#efe6dc";
+    if(light)c.style.background="#efe9fb";
   }catch(eL){}
   /* su <html>, non body: l’hydrate di React non lo cancella */
   root.appendChild(c);

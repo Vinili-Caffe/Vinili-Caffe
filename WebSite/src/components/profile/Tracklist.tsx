@@ -41,7 +41,7 @@ export function Tracklist({ p }: { p: ProfileData }) {
               <span className="shrink-0 text-right">
                 <NumberTicker value={t.n} format={t.fmt} className="block font-display text-2xl font-bold leading-none lining-nums tabular-nums" />
                 {t.rank ? (
-                  <a href={page("/classifiche/")} className="mt-1 inline-block text-xs font-semibold text-[#9a5a24] lining-nums hover:underline" title={`Classifica ${t.board}`}>
+                  <a href={page("/classifiche/")} className="mt-1 inline-block text-xs font-semibold text-[#8a2bb0] lining-nums hover:underline" title={`Classifica ${t.board}`}>
                     #{fmt(t.rank)} in classifica
                   </a>
                 ) : (

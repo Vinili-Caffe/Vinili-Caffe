@@ -120,7 +120,7 @@ function corsAllowlistPermitsAnyLoopbackDevOrigin(allowlist?) {
   return allowlist.some((o?) => isLoopbackBrowserOriginUrl(o));
 }
 
-function loadVinylsConfig() {
+function loadViniliConfig() {
   const configPath = path.join(ROOT, "Vinili", "config.json");
   const cfg = JSON.parse(fs.readFileSync(configPath, "utf8"));
   try {
@@ -178,7 +178,7 @@ async function main() {
   } catch (err) {
     console.warn("[SITE-API] tenant cache warm:", err?.message || err);
   }
-  const config = loadVinylsConfig();
+  const config = loadViniliConfig();
   const client: any = await createSiteApiRestClient(config, token);
   global.botClient = client;
   /* siteApiW6: register handlers sync; await command loads after listen */
@@ -317,6 +317,14 @@ async function main() {
     mountSiteAuthSessionMiddleware(app);
   } catch (err) {
     console.warn("[SITE-API] site auth session middleware:", err?.message || err);
+  }
+
+  /* siteIpBan1: IP degli utenti bloccati dal sito → niente sito per nessuno + avviso agli highers */
+  try {
+    const { mountSiteIpBan } = require("./siteUserBlacklist") as typeof import("./siteUserBlacklist");
+    mountSiteIpBan(app, client);
+  } catch (err) {
+    console.warn("[SITE-API] site ip ban:", err?.message || err);
   }
 
   app.get("/webhooks/site-api/health", (_req?, res?) => {

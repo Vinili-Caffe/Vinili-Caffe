@@ -8,7 +8,7 @@
  *   node Deploy/cdn-sync-media.mjs --uploads         # anche contest/boards già su disco
  *   PROVA=1 node Deploy/cdn-sync-media.mjs --vps     # elenca, non carica
  *
- * Credenziali (env o file .env.r2 nella root repo / Bots / /opt/bot/.env):
+ * Credenziali (env o file .env nella root repo / Bots / /opt/bot/.env):
  *   VC_R2_ACCOUNT_ID  VC_R2_ACCESS_KEY_ID  VC_R2_SECRET_ACCESS_KEY
  *   VC_R2_BUCKET=vc-media  VC_PHOTOS_CDN_ORIGIN=https://cdn.viniliecaffe.it
  */
@@ -39,12 +39,7 @@ function loadEnvFile(file) {
   }
 }
 
-for (const f of [
-  path.join(REPO, ".env.r2"),
-  path.join(BOTS, ".env.r2"),
-  path.join(REPO, ".env"),
-  path.join(BOTS, ".env"),
-]) {
+for (const f of [path.join(REPO, ".env"), path.join(BOTS, ".env")]) {
   loadEnvFile(f);
 }
 
@@ -62,7 +57,7 @@ if (!fs.existsSync(builtMedia) || fs.statSync(srcMedia).mtimeMs > fs.statSync(bu
 const cdn = require(builtMedia);
 if (!cdn.isSiteCdnConfigured()) {
   console.error(
-    "Mancano le chiavi R2. Metti in .env.r2 (o /opt/bot/.env):\n" +
+    "Mancano le chiavi R2. Metti in .env (o /opt/bot/.env):\n" +
       "  VC_R2_ACCOUNT_ID=...\n" +
       "  VC_R2_ACCESS_KEY_ID=...\n" +
       "  VC_R2_SECRET_ACCESS_KEY=...\n" +
@@ -152,7 +147,7 @@ if (WANT_VPS) {
   const pairs = [
     ["/var/www/viniliecaffe-react/images", "images"],
     ["/var/www/viniliecaffe-react/audio", "audio"],
-    ["/opt/bot/Vinyls/Photos", "Photos"],
+    ["/opt/bot/Vinili/Photos", "Photos"],
   ];
   for (const [remote, prefix] of pairs) {
     const stage = path.join(stageRoot, prefix);
@@ -172,8 +167,8 @@ if (WANT_UPLOADS) {
   const uploadPairs = [
     ["/opt/bot/Data/uploads/site-contests", "uploads/site-contests"],
     ["/opt/bot/Data/uploads/site-boards", "uploads/site-boards"],
-    ["/opt/bot/Vinyls/Data/uploads/site-contests", "uploads/site-contests"],
-    ["/opt/bot/Vinyls/Data/uploads/site-boards", "uploads/site-boards"],
+    ["/opt/bot/Vinili/Data/uploads/site-contests", "uploads/site-contests"],
+    ["/opt/bot/Vinili/Data/uploads/site-boards", "uploads/site-boards"],
   ];
   for (const [remote, prefix] of uploadPairs) {
     const stage = path.join(stageRoot, prefix.replace(/\//g, "_"));

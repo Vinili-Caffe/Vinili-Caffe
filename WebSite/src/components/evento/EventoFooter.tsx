@@ -8,7 +8,7 @@ export function EventoFooter() {
       <p className="mt-2 text-xs text-crema/40">
         Evento community ·{" "}
         <SmartLink href="/" className="text-caramel/90 underline-offset-2 hover:underline">
-          Torna a Vinili &amp; Caffè
+          Torna a Vinili
         </SmartLink>
       </p>
     </footer>

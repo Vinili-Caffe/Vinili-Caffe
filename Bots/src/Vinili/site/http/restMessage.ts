@@ -408,6 +408,11 @@ function wrapChannel(raw?, guild?, clientRef?) {
       return channel;
     },
   };
+  /* restVoiceChannel1: come discord.js — servono a live Twitch (rinomina palco) e altri servizi su bot-workers */
+  const extra: any = channel;
+  extra.isVoiceBased = () => [2, 13].includes(type);
+  extra.isStageChannel = () => type === 13;
+  extra.setName = (name?: string, reason?: string) => channel.edit({ name }, reason);
   return channel;
 }
 

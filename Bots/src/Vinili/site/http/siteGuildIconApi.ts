@@ -4,7 +4,7 @@
  */
 
 const FALLBACK_SITE_LOGO = "https://www.viniliecaffe.it/images/logo-disco.png";
-const INVITE_CODE = "viniliecaffe";
+const INVITE_CODE = "vinili";
 const CACHE_TTL_MS = 60_000;
 
 type IconCache = { at: number; size: number; forceStatic: boolean; contentType: string; buf: Buffer };

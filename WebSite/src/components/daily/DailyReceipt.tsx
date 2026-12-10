@@ -31,7 +31,7 @@ export function DailyReceipt({ me }: { me: DailyMe }) {
   const total = DAILY_GAMES.reduce((s, g) => s + (done[g.id]?.p || 0), 0);
   const lines = DAILY_GAMES.map((g) => dots(g.label, done[g.id] ? `${done[g.id]!.p} pt` : "--"));
   const text = [
-    "VINILI & CAFFÈ",
+    "VINILI",
     "giochi del giorno",
     prettyDay(day),
     "-".repeat(30),
@@ -51,7 +51,7 @@ export function DailyReceipt({ me }: { me: DailyMe }) {
   }
 
   const rows = [
-    { t: "VINILI & CAFFÈ", c: "text-center text-base font-bold tracking-[0.2em]" },
+    { t: "VINILI", c: "text-center text-base font-bold tracking-[0.2em]" },
     { t: "giochi del giorno", c: "text-center text-[0.7rem] uppercase tracking-[0.25em] opacity-70" },
     { t: prettyDay(day), c: "text-center text-[0.7rem] opacity-60" },
     { t: "-".repeat(30), c: "opacity-40" },
@@ -59,7 +59,7 @@ export function DailyReceipt({ me }: { me: DailyMe }) {
     { t: "-".repeat(30), c: "opacity-40" },
     { t: dots("TOTALE", `${total} pt`), c: "font-bold" },
     { t: dots("Serie", `${me.streak ?? 0} giorni`), c: "" },
-    { t: "grazie, torna domani ☕", c: "pt-2 text-center text-[0.7rem] italic opacity-70" },
+    { t: "grazie, torna domani 💿", c: "pt-2 text-center text-[0.7rem] italic opacity-70" },
   ];
 
   return (

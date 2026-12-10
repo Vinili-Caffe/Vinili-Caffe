@@ -69,7 +69,7 @@ async function clearTenantPartnershipGuildData(guildId?) {
 function buildLeavePartnershipDoneEmbed(lang?, guildName?) {
   const isIt = lang === "it";
   return new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle(isIt ? "Configurazione partnership rimossa" : "Partnership configuration removed")
     .setDescription(
       isIt

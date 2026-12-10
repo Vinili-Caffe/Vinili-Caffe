@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <main className="min-h-[140px] bg-transparent p-0">
-      <Suspense fallback={<div className="h-[140px] animate-pulse rounded-2xl bg-[#1a110c]/80" />}>
+      <Suspense fallback={<div className="h-[140px] animate-pulse rounded-2xl bg-[#140b28]/80" />}>
         <EmbedWidget />
       </Suspense>
     </main>

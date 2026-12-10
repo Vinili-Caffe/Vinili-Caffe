@@ -11,7 +11,7 @@ const VoteBoard = dynamic(() => import("@/components/vote/VoteBoard").then((m) =
 });
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/vote/", title: "Vota", description: "Vota Vinili & Caffè su Discadia e Top.gg: il server si fa trovare da più persone e tu ricevi EXP e il ruolo Voter." }),
+  ...pageSocialMeta({ path: "/vote/", title: "Vota", description: "Vota Vinili su Discadia e Top.gg: il server si fa trovare da più persone e tu ricevi EXP e il ruolo Voter." }),
 };
 
 export default async function VotePage() {
@@ -21,7 +21,7 @@ export default async function VotePage() {
       <DiscordComponentEmbed
         path="/vote/"
         title="Vota"
-        description="Vota Vinili & Caffè su Discadia e Top.gg: il server si fa trovare da più persone e tu ricevi EXP e il ruolo Voter."
+        description="Vota Vinili su Discadia e Top.gg: il server si fa trovare da più persone e tu ricevi EXP e il ruolo Voter."
       />
       <PageHero
         icon={<Heart />}

@@ -1,29 +1,49 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isDesktopApp } from "@/lib/desktop-app";
+import { isSearchCrawlerClient } from "@/lib/search-crawler";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 import { isChristmasSeason } from "@/lib/site-effects";
-import { cdnUrl } from "@/lib/site";
+import { useFxCap } from "@/components/effects/DeviceFxProvider";
 
-/** Atmosfera café senza testo/UI finta — da integrare con hero reale. */
-export const HERO_ATMO_POSTER = cdnUrl("/images/hero-cafe-atmosphere.jpg");
-export const HERO_ATMO_VIDEO = cdnUrl("/images/hero-cafe-atmosphere.mp4");
-export const HERO_ATMO_VIDEO_MOBILE = cdnUrl("/images/hero-cafe-atmosphere-mobile.mp4");
+/** Atmosfera Vinili: notte viola, vinili che girano ai lati, note e luci neon (al centro resta scuro per i testi).
+ *  File serviti dal sito stesso (`public/sfondi/`); il video è WebM, un giro di 8 secondi che si richiude. */
+const SFONDI_V = "20261210";
+const sf = (name: string) => `/sfondi/${name}?v=${SFONDI_V}`;
+export const HERO_ATMO_POSTER = sf("hero-vinili.jpg");
+export const HERO_ATMO_POSTER_WEBP = sf("hero-vinili.webp");
+export const HERO_ATMO_VIDEO = sf("hero-vinili.webm");
+export const HERO_ATMO_VIDEO_MOBILE = sf("hero-vinili-mobile.webm");
 /** Poster più “corto” per PageHero tagliato. */
-export const HERO_ATMO_BAND = cdnUrl("/images/hero-cafe-atmosphere-band.jpg");
+export const HERO_ATMO_BAND = sf("hero-vinili-band.jpg");
+export const HERO_ATMO_BAND_WEBP = sf("hero-vinili-band.webp");
 
-/** Varianti Natale (stessa atmosfera, periodo `isChristmasSeason`). */
-export const HERO_ATMO_POSTER_XMAS = cdnUrl("/images/hero-cafe-atmosphere-xmas.jpg");
-export const HERO_ATMO_VIDEO_XMAS = cdnUrl("/images/hero-cafe-atmosphere-xmas.mp4");
-export const HERO_ATMO_VIDEO_MOBILE_XMAS = cdnUrl("/images/hero-cafe-atmosphere-xmas-mobile.mp4");
-export const HERO_ATMO_BAND_XMAS = cdnUrl("/images/hero-cafe-atmosphere-xmas-band.jpg");
-export const HERO_ATMO_POSTER_MOBILE_XMAS = cdnUrl("/images/hero-cafe-atmosphere-xmas-mobile.jpg");
+/** Natale: stesso sfondo (neve e lucine le aggiunge già il sito sopra, con le decorazioni di stagione). */
+export const HERO_ATMO_POSTER_XMAS = sf("hero-vinili.jpg");
+export const HERO_ATMO_POSTER_XMAS_WEBP = sf("hero-vinili.webp");
+export const HERO_ATMO_VIDEO_XMAS = sf("hero-vinili.webm");
+export const HERO_ATMO_VIDEO_MOBILE_XMAS = sf("hero-vinili-mobile.webm");
+export const HERO_ATMO_BAND_XMAS = sf("hero-vinili-band.jpg");
+export const HERO_ATMO_BAND_XMAS_WEBP = sf("hero-vinili-band.webp");
+export const HERO_ATMO_POSTER_MOBILE_XMAS = sf("hero-vinili-mobile.jpg");
+export const HERO_ATMO_POSTER_MOBILE_XMAS_WEBP = sf("hero-vinili-mobile.webp");
+
+/** JPG → WebP sullo stesso path (CDN). */
+function heroWebp(src: string): string | null {
+  if (/\.webp(\?|$)/i.test(src)) return src;
+  if (!/\.jpe?g(\?|$)/i.test(src)) return null;
+  return src.replace(/\.jpe?g(\?|$)/i, ".webp$1");
+}
 
 const ATMO_SWAP = new Map<string, string>([
   [HERO_ATMO_POSTER, HERO_ATMO_POSTER_XMAS],
+  [HERO_ATMO_POSTER_WEBP, HERO_ATMO_POSTER_XMAS_WEBP],
   [HERO_ATMO_BAND, HERO_ATMO_BAND_XMAS],
+  [HERO_ATMO_BAND_WEBP, HERO_ATMO_BAND_XMAS_WEBP],
   [HERO_ATMO_VIDEO, HERO_ATMO_VIDEO_XMAS],
   [HERO_ATMO_VIDEO_MOBILE, HERO_ATMO_VIDEO_MOBILE_XMAS],
+  [HERO_ATMO_POSTER_MOBILE_XMAS, HERO_ATMO_POSTER_MOBILE_XMAS],
 ]);
 
 /** Stagione al momento della build: stesso valore sul server e al primo disegno nel browser,
@@ -66,10 +86,11 @@ export function HeroBackdrop({
   imgClassName?: string;
   priority?: boolean;
   objectPosition?: string;
-  /** Se true, in Natale usa hero-cafe-atmosphere-xmas.* al posto dei default. */
+  /** Se true, in Natale usa hero-vinili-xmas.* al posto dei default. */
   seasonal?: boolean;
 }) {
   const reduce = useReducedMotionSafe();
+  const mediaHeavy = useFxCap("mediaHeavy");
   const xmas = useChristmasAtmo();
   const swap = seasonal && xmas;
   const resolvedPoster = swap && poster ? ATMO_SWAP.get(poster) || poster : poster;
@@ -92,7 +113,9 @@ export function HeroBackdrop({
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const [src, setSrc] = useState<string | null>(null);
-  const wantVideo = Boolean(resolvedVideo) && !reduce;
+  /* App desktop / mediaHeavy off / crawler: solo poster — niente video da indicizzare in GSC. */
+  const wantVideo =
+    Boolean(resolvedVideo) && !reduce && mediaHeavy && !isDesktopApp() && !isSearchCrawlerClient();
 
   useEffect(() => {
     if (!wantVideo || !resolvedVideo) {
@@ -125,17 +148,27 @@ export function HeroBackdrop({
   }, [src]);
 
   const posStyle = { objectPosition } as const;
+  const posterWebp = resolvedPoster ? heroWebp(resolvedPoster) : null;
+  const mobileWebp = resolvedPosterMobile ? heroWebp(resolvedPosterMobile) : null;
+  const videoPoster =
+    src && resolvedVideoMobile && src === resolvedVideoMobile && resolvedPosterMobile
+      ? resolvedPosterMobile
+      : resolvedPoster || undefined;
 
   return (
     <div className="absolute inset-0 -z-20 overflow-hidden">
       <picture>
         {resolvedPosterMobile ? (
-          <source
-            media="(max-width: 640px)"
-            srcSet={resolvedPosterMobile}
-            type={/\.webp(\?|$)/i.test(resolvedPosterMobile) ? "image/webp" : undefined}
-          />
+          <>
+            {mobileWebp ? <source media="(max-width: 640px)" srcSet={mobileWebp} type="image/webp" /> : null}
+            <source
+              media="(max-width: 640px)"
+              srcSet={resolvedPosterMobile}
+              type={/\.webp(\?|$)/i.test(resolvedPosterMobile) ? "image/webp" : "image/jpeg"}
+            />
+          </>
         ) : null}
+        {posterWebp ? <source srcSet={posterWebp} type="image/webp" /> : null}
         <img
           src={resolvedPoster}
           alt=""
@@ -154,12 +187,14 @@ export function HeroBackdrop({
           className={`absolute inset-0 ${imgClassName}`}
           style={posStyle}
           src={src}
+          poster={videoPoster}
           autoPlay
           muted
           loop
           playsInline
           preload="metadata"
           aria-hidden
+          data-nosnippet
         />
       ) : null}
     </div>

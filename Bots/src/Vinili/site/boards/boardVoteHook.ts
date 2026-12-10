@@ -15,7 +15,7 @@ const { BL, BV, featureGate } = (() => {
 })();
 
 /** Nome del sito nei messaggi ({service}). */
-const SERVICE_NAME = "Vinili & Caffè";
+const SERVICE_NAME = "Vinili";
 const DEFAULT_THANKS = "{user} grazie per il voto su **{service}**! ⭐ Voti totali: {count}.";
 const ROLE_SWEEP_MS = 5 * 60_000;
 
@@ -46,7 +46,7 @@ function defaultReminderDraft(voteUrl = "", hours = 12) {
         `${thanks} **Grazie per il supporto!**`,
         `${link} Per votare, clicca sul pulsante sottostante:`,
       ].join("\n"),
-      color: "#6f4e37",
+      color: "#e255ff",
       footerText: "Promemoria voto Vetrina",
     },
     buttons: voteUrl ? [{ label: "Vota cliccando qui", url: voteUrl, emoji: heart, row: 0 }] : [],
@@ -249,7 +249,7 @@ async function getVoteHook(client?, payload: Record<string, any> = {}) {
     config,
     botInGuild: Boolean(guild),
     guild: guild ? { id: String(guild.id), name: String(guild.name || "") } : null,
-    bot: me ? { id: String(me.id), name: String(me.globalName || me.username || "Vinili & Caffè"), avatarUrl: typeof me.displayAvatarURL === "function" ? me.displayAvatarURL({ size: 128 }) : "" } : null,
+    bot: me ? { id: String(me.id), name: String(me.globalName || me.username || "Vinili"), avatarUrl: typeof me.displayAvatarURL === "function" ? me.displayAvatarURL({ size: 128 }) : "" } : null,
     pickers: {
       textChannels: Array.isArray(pickers.textChannels) ? pickers.textChannels : [],
       roles: Array.isArray(pickers.roles) ? pickers.roles : [],
@@ -282,7 +282,7 @@ async function testVoteHook(client?, payload: Record<string, any> = {}) {
   const config = normalizeHook(payload.config || doc.boardVoteHook, doc.boardVoteHook ? {} : await seedFromServer(guildId, doc), voteUrl);
   if (!config.channelId) return { ok: false, status: 400, error: "no_channel", message: "Scegli prima il canale dei ringraziamenti." };
   const guild = await resolveGuild(client, guildId);
-  if (!guild) return { ok: false, status: 400, error: "bot_not_in_guild", message: "Il bot di Vinili & Caffè non è nel server." };
+  if (!guild) return { ok: false, status: 400, error: "bot_not_in_guild", message: "Il bot di Vinili non è nel server." };
   const main = isMain(guildId);
   const expSample = main ? { exp: "150", fast: "0", streak: "1", bonus: "", level: "1" } : EMPTY_EXP;
   let draft = adaptFromTopgg(config.draft, voteUrl);

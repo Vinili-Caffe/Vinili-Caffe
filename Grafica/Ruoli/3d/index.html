@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Icone ruoli 3D</title>
+<style>
+  body { margin: 0; background: #1e1f22; color: #dbdee1; font: 13px/1.3 "Segoe UI", sans-serif; }
+  #stato { padding: 8px 12px; }
+  #griglia { display: grid; grid-template-columns: repeat(auto-fill, 150px); gap: 6px; padding: 8px; }
+  .c { background: #2b2d31; border-radius: 8px; padding: 6px; text-align: center; }
+  .c canvas { width: 96px; height: 96px; display: block; margin: 0 auto 4px; }
+  .riga { display: flex; gap: 6px; justify-content: center; align-items: center; margin-bottom: 4px; }
+  .riga img { width: 20px; height: 20px; } .riga img.m { width: 32px; height: 32px; }
+  .n { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div id="stato">preparo…</div>
+<div id="griglia"></div>
+<script src="dati.js"></script>
+<script>
+const N = 512, U = 15, OX = (N - 24 * U) / 2, OY = (N - 24 * U) / 2 - 14, D = 26;
+const W = 2.5, WCUT = 1.45;
+const COL = {
+  AUR: { top: "#ffe3ff", mid: "#e255ff", bot: "#4fd8ff", side: ["#7b2fc9", "#2d1466"], glow: "#c86bff", diag: true },
+  FUC: { top: "#ffd9ff", mid: "#e255ff", bot: "#9c1cc6", side: ["#8a22b0", "#3d0b57"], glow: "#e255ff" },
+  CIA: { top: "#e2fcff", mid: "#5fe6ff", bot: "#0b93b8", side: ["#0f78a0", "#082f4f"], glow: "#5fe6ff" },
+  VIO: { top: "#ece4ff", mid: "#9d7dff", bot: "#5a2fdc", side: ["#4a24b8", "#1e0f52"], glow: "#8f6bff" },
+  ROS: { top: "#ffe0f5", mid: "#ff5ad8", bot: "#c8208f", side: ["#a51c79", "#4d0b3a"], glow: "#ff5ad8" },
+  LIL: { top: "#ffffff", mid: "#ddd2ff", bot: "#9c88dd", side: ["#6f5cb3", "#2e2363"], glow: "#cbb8ff" },
+  RED: { top: "#ffdbe5", mid: "#ff5a8a", bot: "#c91d55", side: ["#a3184a", "#4c0a22"], glow: "#ff5a8a" },
+};
+/* colori da tinta: "H", "H/S/L", "H>H2" (sfumatura), "grigio" */
+const hsl = (h, s, l) => `hsl(${((h % 360) + 360) % 360} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
+function hslHex(h, s, l) {
+  h = ((h % 360) + 360) % 360; const a = s * Math.min(l, 1 - l);
+  const f = (n) => { const k = (n + h / 30) % 12; const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(c * 255).toString(16).padStart(2, "0"); };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+function colori(spec) {
+  if (COL[spec]) return { ...COL[spec], hex: COL[spec].mid };
+  if (spec === "grigio") return { top: "#ffffff", mid: "#b9b6c8", bot: "#6e6a80", side: ["#55516a", "#24212f"], glow: "#a9a5bb", hex: "#b9b6c8" };
+  if (spec.includes(">")) {
+    const [a, b] = spec.split(">").map(Number);
+    return { top: hsl(a, 1, 0.9), mid: hsl(a, 0.9, 0.64), bot: hsl(b, 0.9, 0.55), side: [hsl((a + b) / 2, 0.6, 0.32), hsl((a + b) / 2, 0.6, 0.13)], glow: hsl(a, 0.9, 0.62), diag: true, hex: hslHex(a, 0.9, 0.64), hex2: hslHex(b, 0.9, 0.55) };
+  }
+  const [h, s = 0.88, l = 0.62] = spec.split("/").map(Number);
+  return {
+    top: hsl(h, Math.min(1, s + 0.05), Math.min(0.93, l + 0.28)), mid: hsl(h, s, l), bot: hsl(h + 6, s, Math.max(0.28, l - 0.22)),
+    side: [hsl(h, s * 0.75, Math.max(0.2, l - 0.32)), hsl(h, s * 0.7, 0.12)], glow: hsl(h, s, l), hex: hslHex(h, s, l),
+  };
+}
+const tela = () => { const c = document.createElement("canvas"); c.width = c.height = N; return c; };
+
+function elemento(n) {
+  const [tag, a] = n; const p = new Path2D(); let chiuso = true, d = null;
+  if (tag === "path") { p.addPath(new Path2D(a.d)); d = a.d; chiuso = /z\s*$/i.test(a.d.trim()); }
+  else if (tag === "circle") { p.arc(+a.cx, +a.cy, +a.r, 0, Math.PI * 2); d = `M${+a.cx - +a.r} ${a.cy}a${a.r} ${a.r} 0 1 0 ${2 * a.r} 0a${a.r} ${a.r} 0 1 0 ${-2 * a.r} 0z`; }
+  else if (tag === "ellipse") { p.ellipse(+a.cx, +a.cy, +a.rx, +a.ry, 0, 0, Math.PI * 2); d = `M${+a.cx - +a.rx} ${a.cy}a${a.rx} ${a.ry} 0 1 0 ${2 * a.rx} 0a${a.rx} ${a.ry} 0 1 0 ${-2 * a.rx} 0z`; }
+  else if (tag === "rect") { const x = +a.x || 0, y = +a.y || 0, w = +a.width, h = +a.height, r = +(a.rx || 0); p.roundRect(x, y, w, h, r); d = `M${x} ${y}h${w}v${h}h${-w}z`; }
+  else if (tag === "line") { p.moveTo(+a.x1, +a.y1); p.lineTo(+a.x2, +a.y2); chiuso = false; d = `M${a.x1} ${a.y1}L${a.x2} ${a.y2}`; }
+  else if (tag === "polyline" || tag === "polygon") { const pt = a.points.trim().split(/[\s,]+/).map(Number); for (let i = 0; i < pt.length; i += 2) i ? p.lineTo(pt[i], pt[i + 1]) : p.moveTo(pt[i], pt[i + 1]); chiuso = tag === "polygon"; if (chiuso) p.closePath(); d = "M" + a.points + (chiuso ? "z" : ""); }
+  return { p, chiuso, d };
+}
+const svgNS = "http://www.w3.org/2000/svg"; const svg = document.createElementNS(svgNS, "svg"); document.body.appendChild(svg);
+function campioni(d, k = 9) {
+  const e = document.createElementNS(svgNS, "path"); e.setAttribute("d", d); svg.appendChild(e);
+  const L = e.getTotalLength(); const out = []; for (let i = 0; i < k; i++) { const q = e.getPointAtLength(L * (i + 0.5) / k); out.push([q.x, q.y]); }
+  e.remove(); return { pts: out, L };
+}
+function area(d) { const e = document.createElementNS(svgNS, "path"); e.setAttribute("d", d); svg.appendChild(e); const b = e.getBBox(); e.remove(); return b.width * b.height; }
+
+function maschera(r) {
+  const c = tela(), x = c.getContext("2d");
+  x.setTransform(U, 0, 0, U, OX, OY); x.lineCap = x.lineJoin = "round"; x.fillStyle = x.strokeStyle = "#fff";
+  const ip = x.isPointInPath.bind(x);
+  x.isPointInPath = (p, px, py) => ip(p, px * U + OX, py * U + OY);
+  if (r.tipo === "l") {
+    const el = r.nodi.map(elemento);
+    const chiusi = el.filter((e) => e.chiuso).map((e) => ({ ...e, a: area(e.d) })).sort((a, b) => b.a - a.a);
+    const pieni = [], buchi = [];
+    for (const e of chiusi) {
+      const s = campioni(e.d, 8).pts; const dentro = pieni.some((f) => s.filter(([px, py]) => x.isPointInPath(f.p, px, py)).length >= 6);
+      (dentro ? buchi : pieni).push(e);
+    }
+    const aperti = el.filter((e) => !e.chiuso);
+    const incisi = [], tratti = [];
+    for (const e of aperti) {
+      const { pts, L } = campioni(e.d, 9);
+      const n = pts.filter(([px, py]) => pieni.some((f) => x.isPointInPath(f.p, px, py))).length;
+      (n >= 6 ? incisi : tratti).push({ ...e, L });
+    }
+    x.lineWidth = W;
+    for (const e of pieni) { x.fill(e.p); x.stroke(e.p); }
+    for (const e of tratti) x.stroke(e.p);
+    x.globalCompositeOperation = "destination-out";
+    for (const e of buchi) { x.fill(e.p); x.lineWidth = WCUT * 0.6; x.stroke(e.p); }
+    for (const e of incisi) { x.lineWidth = e.L < 0.6 ? WCUT * 1.7 : WCUT; x.stroke(e.p); }
+    x.globalCompositeOperation = "source-over";
+    // i buchi restano con un bordo pieno attorno
+    x.lineWidth = W * 0.55; for (const e of buchi) { x.save(); x.globalCompositeOperation = "destination-over"; x.restore(); }
+  } else if (r.tipo === "p") {
+    x.lineWidth = W;
+    for (const s of r.percorsi) {
+      const p = new Path2D(s.d);
+      if (s.cut) { x.globalCompositeOperation = "destination-out"; x.lineWidth = (s.w || WCUT); if (s.fillCut) x.fill(p); x.stroke(p); x.globalCompositeOperation = "source-over"; x.lineWidth = W; }
+      else { x.fill(p); x.lineWidth = 1.2; x.stroke(p); x.lineWidth = W; }
+    }
+  } else {
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    const testo = r.valore, glifo = r.tipo === "g";
+    let fs = glifo ? 330 : 260;
+    const font = (s) => glifo ? `${s}px "Segoe UI Symbol"` : `900 ${s}px "Arial Black", "Segoe UI Black", sans-serif`;
+    x.font = font(fs); let w = x.measureText(testo).width; const max = glifo ? 330 : 400;
+    if (w > max) { fs *= max / w; x.font = font(fs); }
+    x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round";
+    const t = glifo ? testo + "︎" : testo;
+    x.lineWidth = glifo ? 16 : fs * 0.09;
+    const cy = N / 2 - 14 + (glifo ? 0 : fs * 0.04);
+    x.fillText(t, N / 2, cy); x.strokeText(t, N / 2, cy);
+  }
+  return c;
+}
+function riquadro(c) {
+  const d = c.getContext("2d").getImageData(0, 0, N, N).data; let y0 = N, y1 = 0, x0 = N, x1 = 0;
+  for (let y = 0; y < N; y++) for (let xx = 0; xx < N; xx++) if (d[(y * N + xx) * 4 + 3] > 20) { if (y < y0) y0 = y; if (y > y1) y1 = y; if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; }
+  return { x0, y0, x1, y1 };
+}
+function tinta(src, stile, filtro) {
+  const c = tela(), x = c.getContext("2d"); if (filtro) x.filter = filtro; x.drawImage(src, 0, 0); x.filter = "none";
+  x.globalCompositeOperation = "source-in"; x.fillStyle = stile; x.fillRect(0, 0, N, N); return c;
+}
+function centra(M) {
+  // rimette la forma al centro (lasciando spazio sotto per lo spessore)
+  const b = riquadro(M); const w = b.x1 - b.x0, h = b.y1 - b.y0;
+  const s = Math.min(1.5, 400 / Math.max(w, h + D));
+  const c = tela(), x = c.getContext("2d");
+  const tx = N / 2 - (b.x0 + w / 2) * s, ty = (N - D) / 2 - (b.y0 + h / 2) * s;
+  x.setTransform(s, 0, 0, s, tx, ty); x.drawImage(M, 0, 0); return c;
+}
+function disegna(r) {
+  const M = centra(maschera(r)); const C = colori(r.colore); const b = riquadro(M);
+  const out = tela(), o = out.getContext("2d");
+  // bagliore e ombra
+  o.globalAlpha = 0.42; o.drawImage(tinta(M, C.glow, "blur(20px)"), 0, D * 0.5);
+  o.globalAlpha = 0.5; o.drawImage(tinta(M, "#06020f", "blur(9px)"), 0, D + 6); o.globalAlpha = 1;
+  // spessore estruso
+  const lato = tinta(M, C.side[1]), lato2 = tinta(M, C.side[0]);
+  for (let k = D; k >= 1; k--) o.drawImage(k > D * 0.45 ? lato : lato2, 0, k);
+  // bordo luminoso del lato
+  o.globalAlpha = 0.6; o.drawImage(tinta(M, C.top), 0, 2.5); o.globalAlpha = 1;
+  // faccia
+  const g = C.diag ? o.createLinearGradient(b.x0, b.y0, b.x1, b.y1) : o.createLinearGradient(0, b.y0, 0, b.y1);
+  g.addColorStop(0, C.top); g.addColorStop(0.42, C.mid); g.addColorStop(1, C.bot);
+  o.drawImage(tinta(M, g), 0, 0);
+  // smussatura: luce in alto, ombra in basso
+  const smussa = (colore, dy, a, sfoc) => {
+    const c = tela(), x = c.getContext("2d"); x.fillStyle = colore; x.fillRect(0, 0, N, N);
+    x.globalCompositeOperation = "destination-out"; x.filter = `blur(${sfoc}px)`; x.drawImage(M, 0, dy); x.filter = "none";
+    x.globalCompositeOperation = "destination-in"; x.drawImage(M, 0, 0);
+    o.globalAlpha = a; o.drawImage(c, 0, 0); o.globalAlpha = 1;
+  };
+  smussa("#ffffff", 9, 0.75, 6); smussa(C.side[1], -9, 0.55, 7);
+  // riflesso lucido
+  const l = tela(), lx = l.getContext("2d");
+  const gh = lx.createLinearGradient(0, b.y0, 0, b.y0 + (b.y1 - b.y0) * 0.55);
+  gh.addColorStop(0, "rgba(255,255,255,.62)"); gh.addColorStop(1, "rgba(255,255,255,0)");
+  lx.fillStyle = gh; lx.beginPath();
+  lx.ellipse((b.x0 + b.x1) / 2 - (b.x1 - b.x0) * 0.08, b.y0 + (b.y1 - b.y0) * 0.12, (b.x1 - b.x0) * 0.62, (b.y1 - b.y0) * 0.42, -0.2, 0, Math.PI * 2); lx.fill();
+  lx.globalCompositeOperation = "destination-in"; lx.drawImage(M, 0, 0);
+  o.drawImage(l, 0, 0);
+  // scintilla
+  o.globalCompositeOperation = "lighter"; o.globalAlpha = 0.9;
+  const sx = b.x0 + (b.x1 - b.x0) * 0.24, sy = b.y0 + (b.y1 - b.y0) * 0.2;
+  const sp = o.createRadialGradient(sx, sy, 0, sx, sy, 34); sp.addColorStop(0, "rgba(255,255,255,.55)"); sp.addColorStop(1, "rgba(255,255,255,0)");
+  const sc = tela(), sxx = sc.getContext("2d"); sxx.fillStyle = sp; sxx.fillRect(0, 0, N, N); sxx.globalCompositeOperation = "destination-in"; sxx.drawImage(M, 0, 0);
+  o.drawImage(sc, 0, 0); o.globalCompositeOperation = "source-over"; o.globalAlpha = 1;
+  return out;
+}
+function riduci(src, s) {
+  let c = src; let size = N;
+  while (size / 2 >= s) { const n = document.createElement("canvas"); n.width = n.height = size / 2; const x = n.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, size / 2, size / 2); c = n; size /= 2; }
+  return c;
+}
+(async () => {
+  await document.fonts.load('900 100px "Arial Black"'); await document.fonts.load('100px "Segoe UI Symbol"');
+  const salva = new URLSearchParams(location.search).has("salva");
+  const solo = new URLSearchParams(location.search).get("solo");
+  const lista = solo ? RUOLI.filter((r) => solo.split(",").includes(String(r.pos))) : RUOLI;
+  const G = document.getElementById("griglia"); let fatti = 0;
+  for (const r of lista) {
+    const big = disegna(r); const c256 = riduci(big, 256);
+    const card = document.createElement("div"); card.className = "c";
+    const v = document.createElement("canvas"); v.width = v.height = 256; v.getContext("2d").drawImage(c256, 0, 0);
+    const url = c256.toDataURL("image/png");
+    card.append(v); const riga = document.createElement("div"); riga.className = "riga";
+    const i1 = new Image(); i1.src = url; const i2 = new Image(); i2.src = url; i2.className = "m"; riga.append(i1, i2); card.append(riga);
+    const n = document.createElement("div"); n.className = "n"; n.textContent = r.nome; card.append(n); G.append(card);
+    if (salva) await fetch(`/save/${r.id}.png`, { method: "POST", body: url });
+    fatti++; document.getElementById("stato").textContent = `${fatti}/${lista.length}${salva ? " salvate" : ""}`;
+    await new Promise((q) => setTimeout(q, 0));
+  }
+  if (salva && !solo) {
+    /* colori consigliati per i ruoli (uguali al colore principale dell'icona) */
+    const elenco = RUOLI.map((r) => { const c = colori(r.colore); return { id: r.id, nome: r.nome, colore: c.hex, colore2: c.hex2 || null }; });
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(elenco, null, 1))));
+    await fetch("/save/colori-ruoli.json", { method: "POST", body: "data:application/json;base64," + b64 });
+  }
+  document.getElementById("stato").textContent += " · fine";
+  window.FINITO = true;
+})();
+</script>
+</body>
+</html>

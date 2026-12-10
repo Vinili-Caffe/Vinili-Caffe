@@ -10,7 +10,7 @@ const { isViniliProtectedGuild } = require("../../../../MultiGuild/core/viniliPr
 const { E } = require("../../../../shared/emojis/emojiCatalog") as typeof import("../../../../shared/emojis/emojiCatalog");
 function embed(client?, title?, description?, color = null) {
   return new EmbedBuilder()
-    .setColor(color || client?.config?.embedModLight || "#6f4e37")
+    .setColor(color || client?.config?.embedModLight || "#e255ff")
     .setTitle(title != null ? String(title).slice(0, 256) : "")
     .setDescription(description != null ? String(description).slice(0, 4096) : "");
 }

@@ -107,9 +107,9 @@ export function InstallPrompt() {
           </button>
           <div className="flex items-start gap-3 pr-6">
             { }
-            <img src="/pwa-icon-192.png?v=20261201icon1" alt="" className="size-12 shrink-0 rounded-2xl ring-1 ring-sand/20" />
+            <img src="/pwa-icon-192.png?v=20261210vinili1" alt="" className="size-12 shrink-0 rounded-2xl ring-1 ring-sand/20" />
             <div className="min-w-0">
-              <p className="font-display text-xl font-semibold leading-tight">Vinili &amp; Caffè sul telefono</p>
+              <p className="font-display text-xl font-semibold leading-tight">Vinili sul telefono</p>
               {ios ? (
                 <p className="mt-1 text-sm leading-relaxed text-crema/65">
                   Tocca <Share className="inline size-4 -translate-y-0.5 text-caramel" aria-label="Condividi" /> e poi{" "}

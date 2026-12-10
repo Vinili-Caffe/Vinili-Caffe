@@ -1,5 +1,5 @@
 /**
- * Opzioni memoria discord.js condivise (Vinyls + Coffee).
+ * Opzioni memoria discord.js condivise (Vinili + Coffee).
  * Sweepers limitano crescita cache gateway; non usare Object.values(intents).
  */
 function buildDiscordClientMemoryOptions(discord?) {

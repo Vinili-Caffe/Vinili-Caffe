@@ -16,7 +16,7 @@ const THANKS_BASE = [
   { token: "{user}", hint: "chi ha fatto il bump" },
   { token: "{username}", hint: "il suo nome" },
   { token: "{count}", hint: "bump totali di quella persona" },
-  { token: "{service}", hint: "Vinili & Caffè" },
+  { token: "{service}", hint: "Vinili" },
   { token: "{server}", hint: "il tuo server" },
 ];
 const THANKS_EXP = [
@@ -27,7 +27,7 @@ const THANKS_EXP = [
 ];
 const REMINDER_PLACEHOLDERS = [
   { token: "{role}", hint: "il ruolo da avvisare" },
-  { token: "{service}", hint: "Vinili & Caffè" },
+  { token: "{service}", hint: "Vinili" },
   { token: "{server}", hint: "il tuo server" },
 ];
 const fmtHours = (h: number) => (h === 1 ? "1 ora" : h % 24 === 0 ? (h === 24 ? "1 giorno" : `${h / 24} giorni`) : `${h} ore`);
@@ -98,7 +98,7 @@ export function BumpHookTab({ listing, token }: { listing: BoardListing; token: 
     };
   }, [token, listing.id]);
 
-  const service = data?.serviceName || "Vinili & Caffè";
+  const service = data?.serviceName || "Vinili";
   const vars = useMemo(() => {
     const fake = { guild: { id: data?.guild?.id || listing.discordId, name: data?.guild?.name || listing.name, icon: null, banner: null, memberCount: null } } as unknown as CommunityData;
     return {
@@ -150,14 +150,14 @@ export function BumpHookTab({ listing, token }: { listing: BoardListing; token: 
         </p>
       </div>
 
-      {!data.botInGuild ? <Notice error>Il bot di Vinili &amp; Caffè non è nel server: invitalo per ringraziamenti, ruoli e promemoria.</Notice> : null}
+      {!data.botInGuild ? <Notice error>Il bot di Vinili non è nel server: invitalo per ringraziamenti, ruoli e promemoria.</Notice> : null}
 
       {/* interruttore generale */}
       <div
         className={cn("flex items-center gap-3 rounded-2xl bg-espresso/45 p-4 ring-1 transition-colors", cfg.enabled ? "ring-sand/20" : "opacity-80 ring-sand/10")}
-        style={cfg.enabled ? { boxShadow: "inset 3px 0 0 #d99a5b" } : undefined}
+        style={cfg.enabled ? { boxShadow: "inset 3px 0 0 #e255ff" } : undefined}
       >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#d99a5b] text-ink" aria-hidden>
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#e255ff] text-ink" aria-hidden>
           <Rocket className="size-5" />
         </span>
         <div className="min-w-0 flex-1">

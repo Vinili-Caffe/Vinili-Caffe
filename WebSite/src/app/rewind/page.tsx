@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   ...pageSocialMeta({
     path: "/rewind/",
     title: "Vinili Rewind",
-    description: "Il tuo disco community su Vinili & Caffè.",
+    description: "Il tuo disco community su Vinili.",
   }),
 };
 
@@ -21,7 +21,7 @@ export default function WrappedPage() {
       <DiscordComponentEmbed
         path="/rewind/"
         title="Vinili Rewind"
-        description="Il tuo disco community su Vinili & Caffè."
+        description="Il tuo disco community su Vinili."
       />
       <WrappedBoard />
     </SiteShell>

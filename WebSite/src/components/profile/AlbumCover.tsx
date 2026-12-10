@@ -29,7 +29,7 @@ function staticImageUrl(url: string, size = 256): string {
 function AlbumCoverGlow({ src }: { src: string }) {
   const blur = useFxCap("blur");
   if (!blur) {
-    return <div className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_40%_20%,rgba(212,145,80,0.18),transparent_55%)]" aria-hidden />;
+    return <div className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_40%_20%,rgba(226, 85, 255,0.18),transparent_55%)]" aria-hidden />;
   }
   return <img src={src} alt="" className="absolute inset-0 -z-20 size-full scale-125 object-cover opacity-25 blur-3xl" />;
 }
@@ -107,8 +107,8 @@ export function AlbumCover({
         className="absolute inset-0 -z-10"
         style={{
           background: [
-            "radial-gradient(ellipse 90% 45% at 50% 0%, rgba(217,154,91,0.16), transparent 55%)",
-            "linear-gradient(to bottom, rgba(14,9,6,0.5) 0%, rgba(14,9,6,0.78) 42%, rgba(14,9,6,0.94) 78%, var(--color-espresso) 100%)",
+            "radial-gradient(ellipse 90% 45% at 50% 0%, rgba(226, 85, 255,0.16), transparent 55%)",
+            "linear-gradient(to bottom, rgba(11, 6, 23,0.5) 0%, rgba(11, 6, 23,0.78) 42%, rgba(11, 6, 23,0.94) 78%, var(--color-espresso) 100%)",
           ].join(", "),
         }}
       />
@@ -150,7 +150,7 @@ export function AlbumCover({
             aria-hidden
             className="pointer-events-none absolute inset-[4%] rounded-full bg-[repeating-radial-gradient(circle,#0b0705_0_1.5px,#1e140e_1.5px_3px)] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.95)] ring-1 ring-black/60"
           >
-            <span className="absolute inset-0 rounded-full bg-[conic-gradient(from_210deg,transparent,rgba(255,240,220,0.12)_40deg,transparent_80deg,transparent_200deg,rgba(255,240,220,0.06)_230deg,transparent_260deg)]" />
+            <span className="absolute inset-0 rounded-full bg-[conic-gradient(from_210deg,transparent,rgba(245, 238, 255,0.12)_40deg,transparent_80deg,transparent_200deg,rgba(245, 238, 255,0.06)_230deg,transparent_260deg)]" />
             <span className="absolute inset-[34%] overflow-hidden rounded-full ring-1 ring-white/20">
               <Avatar userId={p.userId} src={p.avatarUrl ? staticImageUrl(p.avatarUrl) : p.avatarUrl} name={p.displayName} className="size-full text-2xl" />
             </span>
@@ -165,9 +165,9 @@ export function AlbumCover({
           >
             <motion.span aria-hidden className="pointer-events-none absolute inset-0 z-10" style={{ background: tilt.glare, opacity: tilt.glareOpacity }} />
             <Avatar userId={p.userId} src={p.avatarUrl} name={p.displayName} className="size-full rounded-none text-7xl" noPresence />
-            <span className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,240,220,0.18),transparent_35%,transparent_70%,rgba(0,0,0,0.35))]" />
+            <span className="absolute inset-0 bg-[linear-gradient(135deg,rgba(245, 238, 255,0.18),transparent_35%,transparent_70%,rgba(0,0,0,0.35))]" />
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-4 pb-3 pt-10">
-              <span className="block font-display text-sm uppercase tracking-[0.3em] text-crema/80">VINILI & CAFFÈ</span>
+              <span className="block font-display text-sm uppercase tracking-[0.3em] text-crema/80">VINILI</span>
             </span>
             {lv?.rank === 1 && (
               <span className="absolute right-3 top-3 rotate-6 rounded-full bg-ember px-2.5 py-1 text-[0.65rem] font-black uppercase tracking-wider text-ink shadow-lg">N°1 in classifica</span>

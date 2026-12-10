@@ -13,6 +13,7 @@ import { useCloseOnScroll } from "@/lib/use-close-on-scroll";
 import { readViewAs, viewAsAllowedSticky } from "@/lib/view-as";
 import { isEventoPublicWindowOpen } from "@/lib/evento-starwars";
 import { Avatar } from "@/components/Avatar";
+import { SoonLockedLabel } from "@/components/ui/Censored";
 import { useNavActivityBadges } from "@/lib/nav-activity";
 import { NavActivityBadge } from "./NavActivityBadge";
 import { pickSeasonNavTone, SeasonLiveNavDot, SeasonLiveNavTag, useNavSeasonTick } from "./SeasonLiveNav";
@@ -27,25 +28,9 @@ function canOpenDashBacheca(staff: StaffAccess | null, stickyOk: boolean) {
   return Boolean(staff?.isFounder || staff?.viewAsAllowed);
 }
 
-function SoonRow({ icon, label, soon }: { icon: ReactNode; label: string; soon: string }) {
-  return (
-    <span
-      role="menuitem"
-      aria-disabled="true"
-      title={soon}
-      className="relative flex cursor-not-allowed items-center gap-2 overflow-hidden rounded-xl px-3 py-2 text-sm text-crema/45"
-    >
-      <span className="flex min-w-0 flex-1 items-center gap-2 blur-[2.5px] select-none" aria-hidden>
-        {icon}
-        <span className="truncate">{label}</span>
-      </span>
-      <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <span className="rounded-full bg-espresso/90 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.18em] text-sand ring-1 ring-sand/30">
-          {soon}
-        </span>
-      </span>
-    </span>
-  );
+function SoonRow({ icon, label: _label, soon }: { icon: ReactNode; label: string; soon: string }) {
+  void _label;
+  return <SoonLockedLabel soon={soon} icon={icon} overlay />;
 }
 
 /** Navbar: Accedi da ospite; avatar + menu account (profilo / dashboard / bacheca / tema / esci). */

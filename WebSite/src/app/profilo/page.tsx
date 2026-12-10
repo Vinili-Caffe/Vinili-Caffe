@@ -6,7 +6,7 @@ import { MyProfileRedirect } from "@/components/profile/MyProfileRedirect";
 import { SiteShell } from "@/components/SiteShell";
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/profilo/", title: "Il mio profilo", description: "Apre il tuo profilo su Vinili & Caffè." }),
+  ...pageSocialMeta({ path: "/profilo/", title: "Il mio profilo", description: "Apre il tuo profilo su Vinili." }),
 };
 
 export default function ProfiloPage() {
@@ -15,7 +15,7 @@ export default function ProfiloPage() {
       <DiscordComponentEmbed
         path="/profilo/"
         title="Il mio profilo"
-        description="Apre il tuo profilo su Vinili & Caffè."
+        description="Apre il tuo profilo su Vinili."
       />
       <Suspense>
         <MyProfileRedirect />

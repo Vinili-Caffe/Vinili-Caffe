@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     path: "/classifiche/",
     title: "Classifiche",
     description:
-      "Le classifiche di Vinili & Caffè: livelli, messaggi, ore in vocale, partnership, bots e giochi del giorno.",
+      "Le classifiche di Vinili: livelli, messaggi, ore in vocale, partnership, bots e giochi del giorno.",
   }),
 };
 
@@ -35,7 +35,7 @@ export default async function ClassifichePage() {
       <DiscordComponentEmbed
         path="/classifiche/"
         title="Classifiche"
-        description="Le classifiche di Vinili & Caffè: livelli, messaggi, ore in vocale, partnership, bots e giochi del giorno."
+        description="Le classifiche di Vinili: livelli, messaggi, ore in vocale, partnership, bots e giochi del giorno."
       />
       <PageHero
         icon={<Trophy />}

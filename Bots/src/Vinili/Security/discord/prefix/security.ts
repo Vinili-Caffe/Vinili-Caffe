@@ -102,7 +102,7 @@ function buildSecurityStaticsPanelEmbed(guildId?, page = PAGE_ROLES) {
 
   if (page === PAGE_CHANNELS) {
     return new EmbedBuilder()
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .setTitle("Static Channels")
       .setDescription(
         [
@@ -129,7 +129,7 @@ function buildSecurityStaticsPanelEmbed(guildId?, page = PAGE_ROLES) {
 
   if (page === PAGE_USERS) {
     return new EmbedBuilder()
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .setTitle("Static Members")
       .setDescription(
         [
@@ -146,7 +146,7 @@ function buildSecurityStaticsPanelEmbed(guildId?, page = PAGE_ROLES) {
   }
 
   return new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle("Static Roles")
     .setDescription(
       [
@@ -200,7 +200,7 @@ async function buildStatusEmbeds(guild?) {
   const minAgeDays = Number(joinGate?.newAccounts?.minAgeDays || 3);
 
   const page1 = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle("Global Anti - Nuke Panel")
     .setDescription(
       [
@@ -236,7 +236,7 @@ async function buildStatusEmbeds(guild?) {
     );
 
   const page2 = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle("Join Raid")
     .setDescription(
       [
@@ -269,7 +269,7 @@ async function buildStatusEmbeds(guild?) {
     );
 
   const page3 = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle("Heat System Panel")
     .setDescription(
       [
@@ -307,7 +307,7 @@ async function buildStatusEmbeds(guild?) {
     );
 
   const page4 = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle("JoinGate Panel")
     .setDescription(
       [
@@ -353,7 +353,7 @@ async function buildPanicStatusEmbeds(guild?) {
   const whitelistRows=whitelistCategoryIds.length?whitelistCategoryIds.slice(0,3).map((id?) => `<#${id}>`).join(", ")
     : "`No record found.`";
 
-  const page1=new EmbedBuilder().setColor(panicCfg.enabled?"#6f4e37":"#57F287").setTitle("Anti - Nuke Panic Mode").setDescription(["[1] Status:",`- *${panicCfg.enabled?"Enabled":"Disabled"}*`,
+  const page1=new EmbedBuilder().setColor(panicCfg.enabled?"#e255ff":"#57F287").setTitle("Anti - Nuke Panic Mode").setDescription(["[1] Status:",`- *${panicCfg.enabled?"Enabled":"Disabled"}*`,
         "",
         "[2] Heat Algorithm:",
         `- *${panicCfg.useHeatAlgorithm?"Enabled":"Disabled"}*`,
@@ -375,7 +375,7 @@ async function buildPanicStatusEmbeds(guild?) {
         "",
         `Panic attiva ora: **${anti?.panicActive?"SI":"NO"}**${anti?.panicActive?` (fino a ${toTs(anti?.panicActiveUntil,"F")})` : ""}`,].join("\n"),);
 
-  const page2=new EmbedBuilder().setColor("#6f4e37").setTitle("Panic Runtime Overview").setDescription(["[1] AutoMod Panic:",`- Enabled: **${auto?.enabled?"ON":"OFF"}**`,
+  const page2=new EmbedBuilder().setColor("#e255ff").setTitle("Panic Runtime Overview").setDescription(["[1] AutoMod Panic:",`- Enabled: **${auto?.enabled?"ON":"OFF"}**`,
         `- Active: **${auto?.active?"ON":"OFF"}**${auto?.active?` (fino a ${toTs(auto?.activeUntil,"F")})` : ""}`,
         `- Tracked Accounts: **${Number(auto?.trackedAccounts||0)}**`,
         "",
@@ -681,7 +681,7 @@ async function buildSecurityModulesPanelPayload(guild?, ownerId?, member = null)
     return `${E.VC_Dot} **${m.label}**: ${status}${runtime}\n> ${m.hint}`;
   });
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle(`${E.VC_Lock} Moduli sicurezza`)
     .setDescription(
       [
@@ -753,7 +753,7 @@ function buildSecurityHubPayload(guild?, ownerId?, openerUser = null, member = n
   }
   lines.push("", `${E.VC_Modifica} Seleziona un'azione dal menu qui sotto.`);
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle(`Benvenuto, ${welcome}.`)
     .setDescription(lines.join("\n"));
   const iconUrl = guild?.iconURL?.({ size: 256, extension: "png" });
@@ -828,7 +828,7 @@ export = {
       await safeMessageReply(message, {
         embeds: [
           new EmbedBuilder()
-            .setColor("#6f4e37")
+            .setColor("#e255ff")
             .setTitle("Security")
             .setDescription(
               `${E.vegax} Usa solo **\`+security\`** senza argomenti. Si apre il **pannello** (menu: stato, statistiche, panic; Founder può attivare/disattivare i moduli con un click).`,

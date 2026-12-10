@@ -147,6 +147,19 @@
                 "channels.noMic"
             ]
         },
+        "radio": {
+            "roles": ["roles.Member"],
+            "channels": [
+                "channels.commands",
+                "channels.chat",
+                "channels.vocaleLounge1",
+                "channels.vocaleLounge2",
+                "channels.vocaleLounge3",
+                "channels.counting",
+                "channels.info",
+                "channels.noMic"
+            ]
+        },
         "queue": {
             "roles": ["roles.Member"],
             "channels": [
@@ -302,11 +315,26 @@
             "roles": [
                 "roles.Member"
             ]
+        },
+        "vcradio:*": {
+            "roles": [
+                "roles.Member"
+            ]
+        },
+        "vcly:*": {
+            "roles": [
+                "roles.Member"
+            ]
         }
     },
     "selectMenus": {
         "usage_guide:*": {
             "ownerSegment": 2
+        },
+        "vcradio:*": {
+            "roles": [
+                "roles.Member"
+            ]
         }
     },
     "modals": {}

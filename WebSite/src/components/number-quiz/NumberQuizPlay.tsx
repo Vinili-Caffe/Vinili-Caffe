@@ -477,7 +477,7 @@ export function Backdrop({ item }: { item: NumberQuizItem }) {
       <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/55 to-ink/25" />
     </>
   ) : (
-    <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(214,154,95,0.25),transparent_60%),linear-gradient(160deg,#2a1d16,#120c09)]" />
+    <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(226, 85, 255,0.25),transparent_60%),linear-gradient(160deg,#1d152b,#0c0912)]" />
   );
 }
 
@@ -676,7 +676,7 @@ function HigherLower({ data, onExit, onRestart }: { data: Loaded; onExit: () => 
             title={`Serie di ${streak}`}
             record={streak > bestAtStart.current && streak > 0}
             subtitle={`Record in questa categoria: ${Math.max(best, streak)}`}
-            share={`Ho fatto una serie di ${streak} a «${c.title}» nel Number Quiz di Vinili & Caffè!`}
+            share={`Ho fatto una serie di ${streak} a «${c.title}» nel Number Quiz di Vinili!`}
             onRestart={onRestart}
             onExit={onExit}
             extra={<QuizRewardNote reward={reward} />}
@@ -1014,7 +1014,7 @@ function HotCold({ data, onExit, onRestart }: { data: Loaded; onExit: () => void
             title={`${formatCount(total)} punti`}
             record={total > bestAtStart.current && total > 0}
             subtitle={`Su ${formatCount(HC_ROUNDS * 1000)} possibili · record ${formatCount(Math.max(bestAtStart.current, total))}`}
-            share={`Ho fatto ${formatCount(total)} punti a «${c.title}» (Caldo o freddo) nel Number Quiz di Vinili & Caffè!`}
+            share={`Ho fatto ${formatCount(total)} punti a «${c.title}» (Caldo o freddo) nel Number Quiz di Vinili!`}
             onRestart={onRestart}
             onExit={onExit}
             extra={<QuizRewardNote reward={reward} />}

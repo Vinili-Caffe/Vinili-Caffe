@@ -544,7 +544,7 @@ function mapWelcome(raw: unknown): WelcomeEmbed {
       })
     : [];
   return {
-    color: str(w.color, "#6f4e37") || "#6f4e37",
+    color: str(w.color, "#6b3fa0") || "#6b3fa0",
     title: str(w.title),
     titleUrl: strOrNull(w.titleUrl),
     description: str(w.description),
@@ -721,7 +721,7 @@ function mapSingle(row: unknown): TicketSingle | null {
     id,
     title: str(p.title),
     content: str(p.content),
-    color: str(p.color, "#6f4e37") || "#6f4e37",
+    color: str(p.color, "#6b3fa0") || "#6b3fa0",
     channelId: strOrNull(p.channelId),
     channelName: strOrNull(p.channelName),
     disabled: p.disabled === true,
@@ -795,7 +795,7 @@ function mapMulti(row: unknown): TicketMulti | null {
     title: str(m.title),
     titleUrl: strOrNull(m.titleUrl),
     description: str(m.description),
-    color: str(m.color, "#6f4e37") || "#6f4e37",
+    color: str(m.color, "#6b3fa0") || "#6b3fa0",
     channelId: strOrNull(m.channelId),
     channelName: strOrNull(m.channelName),
     panelIds: idList(m.panelIds),

@@ -49,7 +49,7 @@ function absoluteOpenUrl(openUrl?) {
   if (/^https?:\/\//i.test(u)) {
     try {
       const abs = new URL(u);
-      if (/^(?:www\.)?viniliecaffe\.(?:it|gg)$/i.test(abs.hostname)) {
+      if (/^(?:www\.)?(?:vinili|viniliecaffe)\.(?:it|gg)$/i.test(abs.hostname)) {
         abs.protocol = "https:";
         abs.hostname = "www.viniliecaffe.it";
         return abs.href.slice(0, 2000);
@@ -240,7 +240,7 @@ function looksLikeSiteName(s?) {
   return !t || /^(vinili\s*[&e]\s*caff[eè]?|viniliecaffe|vinili)$/i.test(t);
 }
 
-/* Testo vero o niente: una notifica "Vinili & Caffè / Nuova notifica" non dice nulla. */
+/* Testo vero o niente: una notifica "Vinili / Nuova notifica" non dice nulla. */
 function buildPushText(payload?) {
   const rawTitle = String(payload?.title || "").trim();
   const rawBody = String(payload?.body || "").trim().slice(0, 500);
@@ -474,7 +474,7 @@ async function sendWebPushTestToEndpoint(userId?, endpointRaw?) {
     uid,
     {
       title: "Notifiche attive ✓",
-      body: "Questo dispositivo riceve le notifiche di Vinili & Caffè.",
+      body: "Questo dispositivo riceve le notifiche di Vinili.",
       openUrl: "/notifications/",
       kind: "info",
       id: `test${Date.now().toString(36)}`,

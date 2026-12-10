@@ -36,9 +36,9 @@
       "bentornati/e"
     ],
     "reactions": [
-      "<a:VC_PikaWave:1331622011004260354>",
-      "<:VC_PepeWave:1331589315175907412>",
-      "<a:VC_PepeWelcome:1448671757128175626>"
+      "<a:V_PikaWave:1331622011004260354>",
+      "<:V_PepeWave:1331589315175907412>",
+      "<a:V_PepeWelcome:1448671757128175626>"
     ],
     "onlyInWelcomeContext": true,
     "expChannelIds": [

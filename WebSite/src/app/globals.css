@@ -2,16 +2,19 @@
 
 /* Solo i token del tema: tutto lo stile vive nei componenti (classi Tailwind) */
 @theme {
-  --color-espresso: #0e0906;
-  --color-roast: #1a110c;
-  --color-mocha: #2a1c14;
-  --color-crema: #f4e9d8;
-  --color-sand: #c4a07a;
-  --color-caramel: #d99a5b;
-  --color-ember: #f0b46e;
+  /* Palette Vinili «viola cosmico + neon»: i nomi dei token restano (classi Tailwind già ovunque), cambiano i colori.
+     espresso/roast/mocha = fondi viola notte · crema = testo lavanda chiaro · sand = testo secondario
+     caramel = fucsia neon (accento) · ember = ciano neon (secondo accento, bagliori) */
+  --color-espresso: #0b0617;
+  --color-roast: #140b28;
+  --color-mocha: #22133f;
+  --color-crema: #f3ecff;
+  --color-sand: #b7a3e6;
+  --color-caramel: #e255ff;
+  --color-ember: #5fe6ff;
   /* carta e inchiostro: oggetti "fisici" (biglietti, lettere, scontrini, tracklist) uguali in entrambi i temi */
-  --color-paper: #f4e9d8;
-  --color-ink: #0e0906;
+  --color-paper: #f3ecff;
+  --color-ink: #0b0617;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-cormorant), ui-serif, Georgia, serif;
@@ -68,13 +71,13 @@
 /* Isola scura: testi sopra la foto scura (testate) restano col tema scuro anche in chiaro. */
 @utility scheme-dark {
   color-scheme: dark;
-  --color-espresso: #0e0906;
-  --color-roast: #1a110c;
-  --color-mocha: #2a1c14;
-  --color-crema: #f4e9d8;
-  --color-sand: #c4a07a;
-  --color-caramel: #d99a5b;
-  --color-ember: #f0b46e;
+  --color-espresso: #0b0617;
+  --color-roast: #140b28;
+  --color-mocha: #22133f;
+  --color-crema: #f3ecff;
+  --color-sand: #b7a3e6;
+  --color-caramel: #e255ff;
+  --color-ember: #5fe6ff;
   color: var(--color-crema);
 }
 
@@ -88,6 +91,38 @@ html {
   text-underline-offset: 0.18em;
   caret-color: var(--color-caramel);
   scroll-padding-top: calc(5.25rem + env(safe-area-inset-top, 0px));
+}
+
+/*
+ * Font display/script solo sul chrome marketing (+ vetrina).
+ * Su dashboard/activity `--font-display` punta a Inter → niente download Cormorant/Great Vibes.
+ */
+html[data-vc-fonts="compact"] {
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-script: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Salta al contenuto: nascosto finché non prende focus (tastiera). */
+.vc-skip-link {
+  position: absolute;
+  left: 1rem;
+  top: 0;
+  z-index: 100;
+  transform: translateY(-120%);
+  border-radius: 0.75rem;
+  background: var(--color-caramel);
+  color: var(--color-ink);
+  padding: 0.65rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.7);
+  transition: transform 0.2s ease;
+}
+.vc-skip-link:focus,
+.vc-skip-link:focus-visible {
+  transform: translateY(0.75rem);
+  outline: 2px solid color-mix(in srgb, var(--color-caramel) 75%, #fff);
+  outline-offset: 3px;
 }
 
 ::selection {
@@ -162,7 +197,7 @@ html.vc-evento-hold::before {
   inset: 0;
   z-index: 2147483000;
   pointer-events: none;
-  background: #0e0906;
+  background: #0b0617;
 }
 html.vc-boot-hold footer,
 html.vc-route-hold footer,
@@ -175,13 +210,13 @@ html[data-vc-theme="light"].vc-route-hold::before,
 html[data-theme="light"].vc-route-hold::before,
 html[data-vc-theme="light"].vc-evento-hold::before,
 html[data-theme="light"].vc-evento-hold::before {
-  background: #efe6dc;
+  background: #efe9fb;
 }
 
 /* Sfondo semplice: niente attachment:fixed né multi-radial (costano GPU/CPU). */
 body {
-  background-color: #0e0906;
-  background-image: linear-gradient(180deg, #120c08 0%, #0e0906 45%, #120d09 100%);
+  background-color: #0b0617;
+  background-image: linear-gradient(180deg, #140a29 0%, #0b0617 45%, #110823 100%);
 }
 
 /* Aria sotto PageHero: evita contenuto attaccato / tagliato (ombre, hover, decorazioni). */
@@ -255,15 +290,15 @@ input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 textarea:-webkit-autofill {
-  -webkit-text-fill-color: var(--color-crema, #f4e9d8);
-  caret-color: var(--color-crema, #f4e9d8);
-  -webkit-box-shadow: 0 0 0 1000px var(--color-espresso, #1a120d) inset;
+  -webkit-text-fill-color: var(--color-crema, #f3ecff);
+  caret-color: var(--color-crema, #f3ecff);
+  -webkit-box-shadow: 0 0 0 1000px var(--color-espresso, #0b0617) inset;
   transition: background-color 9999s ease-out 0s;
 }
 
 /* Range custom: track + thumb brand (niente look OS). */
 .vc-range {
-  background-image: linear-gradient(to right, var(--color-caramel, #d49150) 0 var(--vc-range, 0%), rgba(244, 233, 216, 0.1) var(--vc-range, 0%) 100%);
+  background-image: linear-gradient(to right, var(--color-caramel, #e255ff) 0 var(--vc-range, 0%), rgba(243, 236, 255, 0.1) var(--vc-range, 0%) 100%);
 }
 .vc-range::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -272,8 +307,8 @@ textarea:-webkit-autofill {
   height: 1rem;
   margin-top: -0.25rem;
   border-radius: 9999px;
-  background: var(--color-caramel, #d49150);
-  box-shadow: 0 0 0 2px rgba(14, 9, 6, 0.85);
+  background: var(--color-caramel, #e255ff);
+  box-shadow: 0 0 0 2px rgba(11, 6, 23, 0.85);
   cursor: pointer;
 }
 .vc-range::-webkit-slider-runnable-track {
@@ -286,8 +321,8 @@ textarea:-webkit-autofill {
   height: 1rem;
   border: none;
   border-radius: 9999px;
-  background: var(--color-caramel, #d49150);
-  box-shadow: 0 0 0 2px rgba(14, 9, 6, 0.85);
+  background: var(--color-caramel, #e255ff);
+  box-shadow: 0 0 0 2px rgba(11, 6, 23, 0.85);
   cursor: pointer;
 }
 .vc-range::-moz-range-track {
@@ -296,10 +331,10 @@ textarea:-webkit-autofill {
   background: transparent;
 }
 
-/* Cursori custom (come sito legacy): vinile = default, caffè = click, loading = busy */
+/* Cursori custom: vinile = default, manina di sistema = click (la tazzina era del vecchio marchio), loading = busy */
 :root {
   --vc-cursor-default: url("https://cdn.viniliecaffe.it/images/musicrecordspin-cursor-static.png") 12 12, auto;
-  --vc-cursor-pointer: url("https://cdn.viniliecaffe.it/images/coffe-cursor-static.png") 9 11, pointer;
+  --vc-cursor-pointer: pointer;
   /* vc-loading-cursor.png non è sul CDN (404 a ogni attesa): cursore di attesa del sistema finché non c'è l'immagine */
   --vc-cursor-wait: progress;
 }
@@ -327,7 +362,7 @@ html.vc-site-cursor-ok :where(
 html.vc-site-cursor-ok :where(input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"]) {
   cursor: text !important;
 }
-/* Grab / scrub sul giradischi: stesso caffè dei click (niente manina di sistema). */
+/* Grab / scrub sul giradischi: stesso cursore dei click. */
 html.vc-site-cursor-ok :where(
   .cursor-grab,
   .cursor-grabbing,
@@ -356,21 +391,21 @@ html.vc-site-cursor-ok :where(.is-loading, .is-saving, .is-refreshing, [aria-bus
 html[data-vc-theme="light"],
 html[data-theme="light"] {
   color-scheme: light;
-  --color-espresso: #efe6dc;
-  --color-roast: #faf6f0;
-  --color-mocha: #f3ebe3;
-  --color-crema: #2a1c14;
-  --color-sand: #8b6346;
-  /* caramello ed ember più scuri: testi e link leggibili sul fondo chiaro (contrasto ~4) */
-  --color-caramel: #9c5f2c;
-  --color-ember: #a8692f;
+  --color-espresso: #efe9fb;
+  --color-roast: #fbf9ff;
+  --color-mocha: #f1ebfc;
+  --color-crema: #1d1135;
+  --color-sand: #685896;
+  /* fucsia e ciano più scuri: testi e link leggibili sul fondo chiaro (contrasto ~4,5) */
+  --color-caramel: #a11fc0;
+  --color-ember: #0a7f99;
 }
 
 html[data-vc-theme="light"] body,
 html[data-theme="light"] body {
   /* anche il colore di fondo: senza, oltre la fine della pagina (e nel rimbalzo dello scroll) restava nero */
-  background-color: #efe6dc;
-  background-image: linear-gradient(180deg, #f7f1ea 0%, #efe6dc 50%, #e8ddd0 100%);
+  background-color: #efe9fb;
+  background-image: linear-gradient(180deg, #f8f4ff 0%, #efe9fb 50%, #e6def7 100%);
 }
 
 /* Magic UI theme toggler — View Transitions */

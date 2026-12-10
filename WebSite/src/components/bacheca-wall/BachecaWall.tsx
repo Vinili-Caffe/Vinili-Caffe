@@ -46,7 +46,7 @@ const FILTER_ICONS: Record<BachecaFilter, React.ReactNode> = {
 
 /* sughero: grana fatta con gradienti (niente immagini da caricare) */
 const CORK =
-  "bg-[#a9784a] [background-image:radial-gradient(rgba(60,32,12,0.35)_1px,transparent_1.5px),radial-gradient(rgba(255,220,170,0.18)_1px,transparent_1.5px),radial-gradient(ellipse_at_30%_20%,rgba(255,210,150,0.25),transparent_60%),radial-gradient(ellipse_at_80%_90%,rgba(40,20,8,0.35),transparent_55%)] [background-size:7px_7px,11px_11px,100%_100%,100%_100%] [background-position:0_0,3px_5px,0_0,0_0]";
+  "bg-[#6d4aa9] [background-image:radial-gradient(rgba(30,14,58,0.35)_1px,transparent_1.5px),radial-gradient(rgba(202,172,253,0.18)_1px,transparent_1.5px),radial-gradient(ellipse_at_30%_20%,rgba(189,153,252,0.25),transparent_60%),radial-gradient(ellipse_at_80%_90%,rgba(20,10,38,0.35),transparent_55%)] [background-size:7px_7px,11px_11px,100%_100%,100%_100%] [background-position:0_0,3px_5px,0_0,0_0]";
 
 /* colonne del muro: si riempiono per righe (1° a sinistra, 2° accanto…), non dall'alto in basso */
 function subscribeResize(cb: () => void) {
@@ -304,7 +304,7 @@ export function BachecaWall() {
               onClick={() => setKind(f)}
               className={cn(
                 "inline-flex shrink-0 items-center gap-1.5 rounded-t-xl px-4 pb-2.5 pt-2 text-sm font-semibold transition-colors [&>svg]:size-4",
-                kind === f ? "bg-[#7a5230] text-paper shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.6)]" : "bg-[#5b3d24]/60 text-crema/70 hover:bg-[#5b3d24] hover:text-crema",
+                kind === f ? "bg-[#4b307a] text-paper shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.6)]" : "bg-[#38245b]/60 text-crema/70 hover:bg-[#38245b] hover:text-crema",
               )}
             >
               {FILTER_ICONS[f]}
@@ -350,7 +350,7 @@ export function BachecaWall() {
             onClick={draw}
             disabled={drawing}
             whileTap={{ scale: 0.94 }}
-            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-caramel to-ember px-4 py-1.5 text-sm font-semibold text-ink shadow-[0_10px_24px_-10px_rgba(232,160,90,0.8)]"
+            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-caramel to-ember px-4 py-1.5 text-sm font-semibold text-ink shadow-[0_10px_24px_-10px_rgba(226, 85, 255,0.8)]"
           >
             {drawing ? <Loader2 className="size-4 animate-spin" /> : <Shuffle className="size-4" />} Pesca dal muro
           </motion.button>
@@ -358,13 +358,13 @@ export function BachecaWall() {
       </div>
 
       {/* il muro: cornice di legno e sughero */}
-      <div className="rounded-2xl bg-gradient-to-b from-[#7a5230] to-[#4e331d] p-3 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)] sm:p-4">
+      <div className="rounded-2xl bg-gradient-to-b from-[#4b307a] to-[#2f1d4e] p-3 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)] sm:p-4">
         <div className={cn("min-h-[60vh] rounded-lg px-4 pb-4 pt-10 shadow-[inset_0_2px_14px_rgba(0,0,0,0.55)] sm:px-6", CORK)}>
           {loading ? (
             /* skeleton: biglietti appesi al sughero mentre arrivano quelli veri */
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-busy aria-label="Caricamento del muro">
               {Array.from({ length: 6 }, (_, i) => (
-                <div key={i} className={`animate-pulse rounded-sm bg-[#f6efe0]/70 p-4 shadow-lg`} style={{ transform: `rotate(${[-2, 1.5, -1, 2, -1.5, 1][i]}deg)` }}>
+                <div key={i} className={`animate-pulse rounded-sm bg-[#e8dff7]/70 p-4 shadow-lg`} style={{ transform: `rotate(${[-2, 1.5, -1, 2, -1.5, 1][i]}deg)` }}>
                   <div className="h-3 w-1/3 rounded bg-ink/15" />
                   <div className="mt-3 h-3 rounded bg-ink/10" />
                   <div className="mt-2 h-3 w-4/5 rounded bg-ink/10" />
@@ -373,7 +373,7 @@ export function BachecaWall() {
               ))}
             </div>
           ) : err ? (
-            <div className="mx-auto max-w-md rotate-[-1deg] bg-[#fbe68a] p-6 text-center text-ink shadow-lg">
+            <div className="mx-auto max-w-md rotate-[-1deg] bg-[#e361fa] p-6 text-center text-ink shadow-lg">
               <p className="font-display text-2xl font-bold">Il muro non si carica</p>
               <p className="mt-2 text-sm text-ink/70">{err}</p>
               <button type="button" onClick={() => load()} className="mt-4 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper">
@@ -381,7 +381,7 @@ export function BachecaWall() {
               </button>
             </div>
           ) : items.length === 0 ? (
-            <div className="mx-auto max-w-md rotate-[1deg] bg-[#fbf7ef] p-6 text-center text-ink shadow-lg">
+            <div className="mx-auto max-w-md rotate-[1deg] bg-[#f3effb] p-6 text-center text-ink shadow-lg">
               <p className="font-display text-2xl font-bold">Ancora niente qui</p>
               <p className="mt-2 text-sm text-ink/70">Usa +quote, +repost, +clip o una 💀 su Discord: i contenuti finiscono su questo muro.</p>
             </div>
@@ -486,7 +486,7 @@ function BachecaDetail({
   const images = [...mediaImages, ...parts.images];
   const title = { quote: "Quote", repost: "Repost", clip: "Clip vocale", skull: "Skullboard" }[item.kind];
   return (
-    <div className="relative rounded-2xl bg-[#fbf7ef] p-5 pt-7 text-ink shadow-2xl">
+    <div className="relative rounded-2xl bg-[#f3effb] p-5 pt-7 text-ink shadow-2xl">
       <Pin tone="yellow" className="top-3" />
       <button type="button" onClick={onClose} aria-label="Chiudi" className="absolute right-3 top-3 rounded-full p-1.5 text-ink/60 hover:bg-ink/10 hover:text-ink">
         <X className="size-5" />

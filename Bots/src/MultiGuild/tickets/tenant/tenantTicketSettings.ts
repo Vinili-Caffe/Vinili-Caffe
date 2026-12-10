@@ -5,7 +5,7 @@ const IDs = require("../../../Vinili/Config/ids") as typeof import("../../../Vin
 const { TICKETS_CATEGORY_NAME } = require("../discord/ticketCategoryUtils") as typeof import("../discord/ticketCategoryUtils");
 
 const DASHBOARD_DEFAULT_CATEGORY_NAME = "Tickets";
-const DEFAULT_EMBED_COLOR = "#6f4e37";
+const DEFAULT_EMBED_COLOR = "#e255ff";
 
 function toDashboardCategoryName(value?) {
   const raw = String(value || "").trim();

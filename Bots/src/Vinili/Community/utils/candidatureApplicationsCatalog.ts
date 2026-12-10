@@ -33,7 +33,7 @@ const HELPER_QUESTIONS = [
   { id: "definizione_caps_wall_of_text", text: "10. Definisci 'caps' e 'wall of text'.", modalLabel: "10. Definizione 'caps' e 'wall of text'", placeholder: "", kind: "paragraph" },
   { id: "definizione_flood_spam", text: "11. Definisci e scrivi la differenza sostanziale tra flood e spam.", modalLabel: "11. Definizione flood e spam", placeholder: "", kind: "paragraph" },
   { id: "compito_staffer", text: "12. Secondo te, qual è il compito di uno Staffer?", modalLabel: "12. Compito di uno Staffer", placeholder: "", kind: "paragraph" },
-  { id: "caratteristiche_vinili_caffe", text: "13. Su cosa si basa Vinili & Caffè e quali sono le sue caratteristiche principali e punti di forza?", modalLabel: "13. Caratteristiche di Vinili & Caffè", placeholder: "", kind: "paragraph" },
+  { id: "caratteristiche_vinili_caffe", text: "13. Su cosa si basa Vinili e quali sono le sue caratteristiche principali e punti di forza?", modalLabel: "13. Caratteristiche di Vinili", placeholder: "", kind: "paragraph" },
   {
     id: "valutazione_abilita_staffer",
     text: "14. Quanto valuti le tue abilità da Staffer?",

@@ -239,26 +239,31 @@ function likedIdsOf(doc?) {
   return [...new Set((Array.isArray(doc?.likedUserIds) ? doc.likedUserIds : []).map((x?) => String(x || "").trim()).filter(Boolean))];
 }
 
-function publicItem(doc?, viewerUserId?) {
+function publicItem(doc?, viewerUserId?, opts: Record<string, any> = {}) {
   const viewer = String(viewerUserId || "").trim();
-  const comments = (Array.isArray(doc?.comments) ? doc.comments : []).map((c?) => publicComment(c, viewer)).filter(Boolean);
   const ownerId = String(doc?.userId || "").trim();
   const status = normalizeConfessionStatus(doc?.status);
   const likedUserIds = likedIdsOf(doc);
+  const isMine = Boolean(ownerId && viewer && ownerId === viewer);
+  const revealDeleted = Boolean(opts?.revealDeleted);
+  const gone = status === "soft_deleted" && !revealDeleted;
+  const comments = gone
+    ? []
+    : (Array.isArray(doc?.comments) ? doc.comments : []).map((c?) => publicComment(c, viewer)).filter(Boolean);
   return {
     id: String(doc?._id || ""),
-    content: String(doc?.content || ""),
+    content: gone ? "" : String(doc?.content || ""),
     createdAt: doc?.createdAt ? new Date(doc.createdAt).toISOString() : null,
     status,
     staffReason: String(doc?.staffReason || "").trim(),
     decidedAt: doc?.decidedAt ? new Date(doc.decidedAt).toISOString() : null,
     comments,
-    commentCount: comments.length,
+    commentCount: gone ? Number(doc?.comments?.length) || comments.length : comments.length,
     likeCount: likedUserIds.length,
     likedByViewer: Boolean(viewer && likedUserIds.includes(viewer)),
     board: confessionBoardOf(doc),
     /* Never expose ownerId — only whether the viewer wrote it. */
-    isMine: Boolean(ownerId && viewer && ownerId === viewer),
+    isMine,
   };
 }
 
@@ -477,7 +482,8 @@ async function handleSiteConfessionaleGet(client?, req?, res?) {
       .select(CONFESSION_PUBLIC_SELECT)
       .lean();
 
-    const items = (docs || []).map((d?) => publicItem(d, viewerId));
+    const revealDeleted = Boolean(viewerAuth.canModerate);
+    const items = (docs || []).map((d?) => publicItem(d, viewerId, { revealDeleted }));
 
     /* pageTune1: ETag/304 sulla lista confessionale */
     const payload = {

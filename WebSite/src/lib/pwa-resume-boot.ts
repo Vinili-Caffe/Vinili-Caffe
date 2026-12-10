@@ -55,14 +55,14 @@ var dest=safePath(data&&data.p);
 if(!dest||pathOnly(dest)==="/")return;
 /* pushClickNavIos5: aspetta __vcNotifNavReady (boot notif async) prima del resume. */
 try{sessionStorage.setItem(UI_RESTORE_KEY,"1");window.__vcPwaResumePending=1;window.__vcPwaResumeCandidate=dest}catch(eF){}
-try{document.documentElement.style.background="#0e0906"}catch(eBg){}
+try{document.documentElement.style.background="#0b0617"}catch(eBg){}
 function tryResume(attempt){
   try{
     if(window.__vcPwaResumeSkip||window.__vcNotifNavDone)return;
     if(sessionStorage.getItem("vc-notif-pending-nav"))return;
   }catch(eSkip){}
-  /* max ~900ms: caches.open su iOS cold wake può essere lento */
-  if(!window.__vcNotifNavReady&&attempt<18){
+  /* max ~2.5s: boot notif ritenta lo stash (pushClickNavIos7) */
+  if(!window.__vcNotifNavReady&&attempt<50){
     setTimeout(function(){tryResume(attempt+1)},50);
     return;
   }

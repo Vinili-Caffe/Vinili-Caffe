@@ -17,7 +17,7 @@ type Field = { name?: string; value?: string; inline?: boolean };
 export function DiscordPanelPreview({
   title,
   description,
-  color = "#6F4E37",
+  color = "#6b3fa0",
   buttonText,
   buttonStyle = "Primary",
   buttonEmoji,
@@ -39,7 +39,7 @@ export function DiscordPanelPreview({
   options?: { label: string; description?: string }[];
   className?: string;
 }) {
-  const bar = /^#[0-9a-fA-F]{6}$/.test(String(color || "")) ? String(color) : "#6F4E37";
+  const bar = /^#[0-9a-fA-F]{6}$/.test(String(color || "")) ? String(color) : "#6b3fa0";
   const btnClass = STYLE_BG[buttonStyle || ""] || STYLE_BG.Primary;
   const emoji = String(buttonEmoji || "").trim();
   const emojiLooksCustom = /^<a?:\w+:\d+>$/.test(emoji);

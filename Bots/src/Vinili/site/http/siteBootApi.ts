@@ -43,7 +43,7 @@ async function handleSiteBootGet(client?, req?, res?) {
       partial: false,
     };
 
-    const mePromise = fetchDiscordOAuthMe(accessToken, { timeoutMs: 9000 }).catch((err?) => ({
+    const mePromise = fetchDiscordOAuthMe(accessToken, { timeoutMs: 9000, allowBlacklisted: true }).catch((err?) => ({
       ok: false,
       error: "me_fail",
       message: String(err?.message || err || ""),

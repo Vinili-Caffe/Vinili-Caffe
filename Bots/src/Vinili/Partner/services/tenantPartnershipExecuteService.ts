@@ -127,7 +127,7 @@ async function executeTenantPartnership(interaction?, { description: rawDescript
       await partnerInteractionReply(interaction, {
         embeds: [
           new EmbedBuilder()
-            .setColor("#6f4e37")
+            .setColor("#e255ff")
             .setDescription(
               `${E.VC_Alert} Non puoi fare partner con questo manager poiché blacklistato!`,
             ),
@@ -219,7 +219,7 @@ async function executeTenantPartnership(interaction?, { description: rawDescript
   const vanitySlugLooksLikeOurs =
     partnershipCfg?.legacy &&
     !resolvedInviteGuildId &&
-    inviteCode.toLowerCase().includes("viniliecaffe");
+    (inviteCode.toLowerCase().includes("viniliecaffe") || inviteCode.toLowerCase() === "vinili");
   if (inviteTargetsOurGuild || vanitySlugLooksLikeOurs) {
     const ownGuildActorLabel = accountUsername(interaction.member || interaction.user);
     const embed = new EmbedBuilder()

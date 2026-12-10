@@ -17,7 +17,7 @@ export function QuizHubCards({ cards }: { cards: Card[] }) {
             href={page(c.href)}
             className="group flex h-full flex-col rounded-3xl bg-roast/75 p-6 ring-1 ring-sand/12 transition hover:-translate-y-1 hover:ring-caramel/45"
           >
-            <span className="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-caramel to-ember text-ink shadow-[0_12px_30px_-14px_rgba(214,154,95,0.9)]">
+            <span className="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-caramel to-ember text-ink shadow-[0_12px_30px_-14px_rgba(226, 85, 255,0.9)]">
               {c.icon}
             </span>
             <span className="mt-5 font-display text-2xl text-crema">{c.title}</span>

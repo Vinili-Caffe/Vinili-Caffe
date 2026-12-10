@@ -213,7 +213,7 @@ async function buildAvatarPayload({ guild, targetMember, fallbackUser, requester
       name: authorLabel,
       iconURL: user.displayAvatarURL({ extension: userExt, size: 256 }),
     })
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setFooter({
       text: `Puoi disabilitare la visualizzazione del tuo avatar tramite il ${siteUserProfilePagePlainRef()}.\n${totalViews} Views 👁️`,
     });

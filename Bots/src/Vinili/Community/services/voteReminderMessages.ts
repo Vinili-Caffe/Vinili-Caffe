@@ -128,7 +128,7 @@ async function buildVoteReminderEmbed(client?, opts: Record<string, any> = {}) {
   const text = isTopgg ? getTopggVoteReminderText(client) : getVoteReminderText(client);
   const description = Array.isArray(text) ? text.join("\n") : (text ?? "");
   const embed = new EmbedBuilder()
-    .setColor(client?.config?.embedInfo || "#6f4e37")
+    .setColor(client?.config?.embedInfo || "#e255ff")
     .setDescription(description)
     .setFooter({
       text: "DM voti: [Personalizza](https://www.viniliecaffe.it/personalizza/) → Privacy (Discadia e Top.gg separati) o Notifiche DM.",

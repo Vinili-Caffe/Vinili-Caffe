@@ -75,7 +75,7 @@ function registerMuteMirrorRestoreRoleSuppress(guildId?, userId?, roleIds?, opts
   );
   const until = now + ttlMs;
   rememberQuiet(gid, uid, until, ids, suppressAll);
-  /* Cross-process (bot-workers restore → bots-vinyls annunci): quiet su Mongo. */
+  /* Cross-process (bot-workers restore → bots-vinili annunci): quiet su Mongo. */
   void persistQuietUntil(gid, uid, until);
 }
 

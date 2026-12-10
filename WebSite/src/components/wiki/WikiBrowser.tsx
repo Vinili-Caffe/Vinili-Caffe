@@ -7,7 +7,6 @@ import {
   Check,
   ChartColumn,
   ChevronDown,
-  Coffee,
   Copy,
   CornerDownRight,
   Crown,
@@ -31,7 +30,7 @@ import { Highlight, norm } from "../Highlight";
 function botIcon(id: BotId): LucideIcon {
   if (id === "prod") return Disc3;
   if (id === "groove") return AudioLines;
-  return Coffee;
+  return Gamepad2;
 }
 
 const CAT_ICONS: Record<string, LucideIcon> = {

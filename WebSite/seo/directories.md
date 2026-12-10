@@ -7,5 +7,5 @@ Testo pronto da incollare (breve):
 - DiscordItalia · https://discorditalia.it · da verificare se presente; categorie «musica», «italiano».
 - Discadia · https://discadia.com · da verificare.
 - top.gg · https://top.gg/it/discord/servers/tag/italiano · da verificare.
-- myserver.gg · https://myserver.gg/it · da verificare.
+- myserver.gg · https://myserver.gg/ · bot Server Monitoring in whitelist; bump ogni 4 ore (sistema reminder come Disboard/Discadia).
 - discordbotlist.com · già presente: https://discordbotlist.com/servers/viniliecaffe

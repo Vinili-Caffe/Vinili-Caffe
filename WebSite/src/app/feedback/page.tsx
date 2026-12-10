@@ -13,7 +13,7 @@ const SiteFeedback = dynamic(
 );
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/feedback/", title: "Feedback", description: "Idee e segnalazioni per Vinili & Caffè: proponi qualcosa di nuovo o segnala un problema, e vota le proposte degli altri membri." }),
+  ...pageSocialMeta({ path: "/feedback/", title: "Feedback", description: "Idee e segnalazioni per Vinili: proponi qualcosa di nuovo o segnala un problema, e vota le proposte degli altri membri." }),
 };
 
 export default function FeedbackPage() {
@@ -29,7 +29,7 @@ export default function FeedbackPage() {
         icon={<Lightbulb />}
         kicker="Feedback"
         title="Il tuo feedback per"
-        accent="Vinili & Caffè"
+        accent="Vinili"
         text="Hai un’idea per il server o qualcosa non funziona? Scrivilo qui, indica se è un’idea o un problema e aggiungi una foto se aiuta a capire. Gli altri membri possono votare e commentare."
       />
       <SiteFeedback />

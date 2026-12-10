@@ -1,5 +1,5 @@
 /**
- * /bump — riporta in cima alla Vetrina di Vinili & Caffè la scheda del server dove lo usi.
+ * /bump — riporta in cima alla Vetrina di Vinili la scheda del server dove lo usi.
  * Come Disboard: una volta ogni 2 ore per server, lo può fare chiunque nel server. Risposta visibile a tutti.
  */
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js") as typeof import("discord.js");
@@ -7,9 +7,10 @@ const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, Butt
 const SITE = "https://www.viniliecaffe.it";
 const VETRINA = `${SITE}/vetrina/`;
 /** Immagine grande del messaggio quando il server non ha un banner. */
-const FALLBACK_IMAGE = "https://cdn.viniliecaffe.it/images/vetrina-bump-banner.jpg";
-const COLOR = 0xd99a5b;
-const COLOR_WAIT = 0x6f4e37;
+/* ?v= così Discord non tiene in cache il banner brand vecchio (caffè) */
+const FALLBACK_IMAGE = "https://cdn.viniliecaffe.it/images/vetrina-bump-banner-vinili.jpg?v=20261210";
+const COLOR = 0xe255ff;
+const COLOR_WAIT = 0xe255ff;
 
 function isHttp(u?: string) {
   return /^https:\/\//i.test(String(u || ""));
@@ -30,10 +31,10 @@ export = {
   /* il bump si vede da tutti, come quello di Disboard */
   alwaysPublicReply: true,
   publicReply: true,
-  helpDescription: "Riporta in cima alla Vetrina di Vinili & Caffè la scheda di questo server.",
+  helpDescription: "Riporta in cima alla Vetrina di Vinili la scheda di questo server.",
   data: new SlashCommandBuilder()
     .setName("bump")
-    .setDescription("Riporta in cima alla Vetrina di Vinili & Caffè la scheda di questo server")
+    .setDescription("Riporta in cima alla Vetrina di Vinili la scheda di questo server")
     .setDMPermission(false),
 
   async execute(interaction?, client?) {
@@ -69,20 +70,27 @@ export = {
         "Ogni bump riporta il server tra i primi dell'elenco: più bump, più persone lo scoprono.",
       ];
       if (next) lines.push("", `⏰ Il prossimo bump si può fare <t:${next}:R>.`);
+      /* icona/banner live del server Discord se ci sono, così non restano quelli vecchi salvati in scheda */
+      const liveIcon =
+        typeof guild.iconURL === "function" ? guild.iconURL({ size: 256, extension: "png" }) || guild.iconURL({ size: 256 }) : null;
+      const liveBanner =
+        typeof guild.bannerURL === "function" ? guild.bannerURL({ size: 1024, extension: "png" }) || guild.bannerURL({ size: 1024 }) : null;
+      const banner = isHttp(liveBanner) ? liveBanner : isHttp(out.bannerUrl) ? out.bannerUrl : FALLBACK_IMAGE;
+      const thumb = isHttp(liveIcon) ? liveIcon : isHttp(out.iconUrl) ? out.iconUrl : null;
       const embed = new EmbedBuilder()
         .setColor(COLOR)
-        .setAuthor({ name: "Vinili & Caffè · Vetrina", iconURL: botAvatar, url: VETRINA })
+        .setAuthor({ name: "Vinili · Vetrina", iconURL: botAvatar, url: VETRINA })
         .setTitle("Bump fatto! 🚀")
         .setURL(listingUrl)
         .setDescription(lines.join("\n"))
-        .setImage(isHttp(out.bannerUrl) ? out.bannerUrl : FALLBACK_IMAGE);
-      if (isHttp(out.iconUrl)) embed.setThumbnail(out.iconUrl);
+        .setImage(banner);
+      if (thumb) embed.setThumbnail(thumb);
       return interaction
         .editReply({
           embeds: [embed],
           components: [
             linkRow([
-              { label: "Apri la scheda", url: listingUrl, emoji: "☕" },
+              { label: "Apri la scheda", url: listingUrl, emoji: "💿" },
               { label: "Vota il server", url: out?.slug ? `${SITE}/vetrina/vota/?slug=${encodeURIComponent(out.slug)}` : VETRINA, emoji: "⭐" },
             ]),
           ],
@@ -93,10 +101,10 @@ export = {
     if (out?.error === "no_listing") {
       const embed = new EmbedBuilder()
         .setColor(COLOR_WAIT)
-        .setAuthor({ name: "Vinili & Caffè · Vetrina", iconURL: botAvatar, url: VETRINA })
+        .setAuthor({ name: "Vinili · Vetrina", iconURL: botAvatar, url: VETRINA })
         .setTitle("Questo server non è ancora in vetrina")
         .setDescription(
-          ["Metti il server nella **Vetrina di Vinili & Caffè**: una scheda con descrizione, recensioni e voti.", "Quando è approvata, con `/bump` lo riporti in cima ogni 2 ore."].join("\n"),
+          ["Metti il server nella **Vetrina di Vinili**: una scheda con descrizione, recensioni e voti.", "Quando è approvata, con `/bump` lo riporti in cima ogni 2 ore."].join("\n"),
         )
         .setImage(FALLBACK_IMAGE);
       return interaction.editReply({ embeds: [embed], components: [linkRow([{ label: "Metti il server in vetrina", url: `${SITE}/vetrina/invia/`, emoji: "✨" }])] }).catch(() => null);
@@ -104,7 +112,7 @@ export = {
 
     const embed = new EmbedBuilder()
       .setColor(COLOR_WAIT)
-      .setAuthor({ name: "Vinili & Caffè · Vetrina", iconURL: botAvatar, url: VETRINA })
+      .setAuthor({ name: "Vinili · Vetrina", iconURL: botAvatar, url: VETRINA })
       .setTitle(out?.error === "bump_cooldown" ? "Ancora un attimo ⏳" : "Bump non riuscito")
       .setDescription(
         out?.error === "bump_cooldown" && next

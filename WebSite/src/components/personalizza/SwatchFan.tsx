@@ -8,9 +8,9 @@ import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 
 /** la mazzetta: i colori del sito più qualche classico */
 const SWATCHES = [
-  { hex: "#d99a5b", name: "Caramello" },
-  { hex: "#f0b46e", name: "Ambra" },
-  { hex: "#f4e9d8", name: "Crema" },
+  { hex: "#e255ff", name: "Caramello" },
+  { hex: "#5fe6ff", name: "Ambra" },
+  { hex: "#f3ecff", name: "Crema" },
   { hex: "#8b5a3c", name: "Nocciola" },
   { hex: "#c0392b", name: "Vino" },
   { hex: "#ff73fa", name: "Fucsia" },
@@ -87,7 +87,7 @@ export function SwatchFan({ value, onPick, disabled }: { value: string; onPick: 
               );
             })}
             {/* il perno della mazzetta */}
-            <span aria-hidden className="absolute bottom-[-4px] right-[3.95rem] size-2.5 rounded-full bg-[#2a1c14] ring-2 ring-sand/60" />
+            <span aria-hidden className="absolute bottom-[-4px] right-[3.95rem] size-2.5 rounded-full bg-[#22133f] ring-2 ring-sand/60" />
           </div>
         ) : null}
       </AnimatePresence>

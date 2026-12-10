@@ -23,6 +23,7 @@ import {
   Lock,
 } from "lucide-react";
 import { SiteShell } from "@/components/SiteShell";
+import { SkipToContent } from "@/components/SkipToContent";
 import { Footer } from "@/components/Footer";
 import { SmartLink } from "@/components/SmartLink";
 import { avatarUrl, displayName, useAuth } from "@/lib/auth";
@@ -694,7 +695,7 @@ function AccountMenu({ inline = false }: { guild: ShellGuild | null; guildNav?: 
               <SmartLink
                 href="/"
                 role="menuitem"
-                className="flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-caramel to-ember px-2.5 py-2 text-sm font-semibold text-ink shadow-[0_8px_20px_-12px_rgba(217,154,91,0.9)] transition hover:brightness-110"
+                className="flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-caramel to-ember px-2.5 py-2 text-sm font-semibold text-ink shadow-[0_8px_20px_-12px_rgba(226, 85, 255,0.9)] transition hover:brightness-110"
               >
                 <House className="size-4 shrink-0" aria-hidden />
                 Torna al sito
@@ -962,6 +963,7 @@ export function DashboardShell({
   return (
     <SiteShell chrome="app">
       <div className="relative min-h-dvh bg-espresso text-crema">
+        <SkipToContent />
         {/* bagliore caldo dietro al contenuto */}
         <div
           className="pointer-events-none fixed inset-0 bg-[radial-gradient(60rem_30rem_at_70%_-10%,color-mix(in_srgb,var(--color-caramel)_9%,transparent),transparent_70%)]"
@@ -1118,7 +1120,7 @@ export function DashboardShell({
 
           {/* pannello server: più largo, così editor e anteprima stanno comodi affiancati */}
           {/* alta almeno quanto lo schermo: mentre i dati arrivano il piede di pagina resta fuori vista e non salta */}
-          <main className={cn("mx-auto min-h-[calc(100dvh-3.5rem)] px-4 pb-16 pt-6 sm:px-6 sm:pt-8", guildNav ? "max-w-[100rem]" : "max-w-6xl")}>
+          <main id="vc-main" className={cn("mx-auto min-h-[calc(100dvh-3.5rem)] px-4 pb-16 pt-6 sm:px-6 sm:pt-8", guildNav ? "max-w-[100rem]" : "max-w-6xl")}>
             {!bare ? (
               <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
                 <div className="min-w-0">

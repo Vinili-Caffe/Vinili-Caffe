@@ -21,7 +21,7 @@ function tone(p: number) {
   if (p < 10) return "bg-caramel/25";
   if (p < 20) return "bg-caramel/45";
   if (p < 32) return "bg-caramel/70";
-  return "bg-ember shadow-[0_0_8px_rgba(240,180,110,0.55)]";
+  return "bg-ember shadow-[0_0_8px_rgba(95, 230, 255,0.55)]";
 }
 
 /**

@@ -430,8 +430,8 @@ function reactionIsMinigameWinEmoji(reaction?) {
   if (name === "VC_Events") return true;
   const raw = String(reaction?.emoji || "");
   if (raw.includes("1482706144953897223")) return true;
-  /* fallback unicode usata se VC_Events fallisce */
-  return name === "✔" || name === "✔️" || raw === "\u2714" || raw === "\u2714\uFE0F";
+  /* NON usare ✔: è anche la react “lettera corretta” dell’impiccato → falsi orfani. */
+  return false;
 }
 
 function messageHasStarWarsEventRewardExtras(message?) {
@@ -491,112 +491,12 @@ function resolveOrphanRecoverGameContext(cfg?, inferredType = "") {
 }
 
 /**
- * Dopo un riavvio: react di vittoria già messa ma senza annuncio/premio (SIGINT a metà).
- * Completa premio + embed per quei messaggi negli ultimi ~45 minuti.
- * Durante l'evento SW usa tipo/reward dell'evento (crediti + cassa), non un minigame generico.
+ * Heuristica ORFANI disattivata: dopo restart `.me` manca e bastava count>0 su ✔/VC_Events.
+ * Le ✔ delle lettere corrette all’impiccato diventavano “vittorie” (spesso starWarsQuiz) a ogni boot.
+ * Il recupero sicuro resta restoreActiveGames + catch-up sullo state in DB.
  */
-async function recoverOrphanedMinigameWinsAfterRestart(client?, cfg?, channel?) {
-  if (!client?.user?.id || !channel?.messages?.fetch || !cfg) return { ok: false, recovered: 0 };
-  const botId = String(client.user.id);
-  const guild = channel.guild;
-  if (!guild?.id) return { ok: false, recovered: 0 };
-  const lookbackMs = 45 * 60 * 1000;
-  const minTs = Date.now() - lookbackMs;
-  const batch = await channel.messages.fetch({ limit: 80 }).catch(() => null);
-  if (!batch?.size) return { ok: true, recovered: 0 };
-
-  const sorted = [...batch.values()].sort(
-    (a?, b?) => Number(a.createdTimestamp || 0) - Number(b.createdTimestamp || 0),
-  );
-  let recovered = 0;
-
-  for (const msg of sorted) {
-    if (!msg || msg.author?.bot || msg.system || msg.webhookId) continue;
-    const ts = Number(msg.createdTimestamp || 0);
-    if (!ts || ts < minTs) continue;
-    const reactions = msg.reactions?.cache;
-    if (!reactions?.size) continue;
-    let hasBotWinReact = false;
-    for (const r of reactions.values()) {
-      if (!reactionIsMinigameWinEmoji(r)) continue;
-      /* dopo restart `.me` a volte manca sul fetch: basta emoji vittoria + count */
-      if (r?.me || Number(r?.count || 0) > 0) {
-        hasBotWinReact = true;
-        break;
-      }
-    }
-    if (!hasBotWinReact) continue;
-
-    const uid = String(msg.author.id);
-    const alreadyAnnounced = sorted.some((w?) => {
-      if (!w || String(w.author?.id || "") !== botId) return false;
-      const wts = Number(w.createdTimestamp || 0);
-      if (wts < ts || wts > ts + 3 * 60 * 1000) return false;
-      return messageLooksLikeMinigameWinAnnounce(w, uid);
-    });
-    if (alreadyAnnounced) continue;
-
-    try {
-      const inferred = inferMinigameTypeFromNearbyPrompt(sorted, msg, botId);
-      const ctx = resolveOrphanRecoverGameContext(cfg, inferred);
-      const game = {
-        type: ctx.type,
-        rewardExp: ctx.rewardExp,
-        startedAt: Math.max(0, ts - 60_000),
-        _orphanRecover: true,
-      };
-      const award = await awardMinigameWinToUser({
-        client,
-        guild,
-        userId: uid,
-        cfg,
-        game,
-        rewardExp: ctx.rewardExp,
-        channelId: String(channel.id),
-      });
-      const winPayload = mergeStarWarsQuizRewardIntoMessage(
-        mergeHalloweenCandyDropIntoMessage(
-          {
-            embeds: [
-              buildWinEmbed(
-                uid,
-                award.effectiveExp,
-                award.nextTotal,
-                award.details,
-                await resolveWinEmbedImageUrl(cfg, uid),
-              ),
-            ],
-          },
-          award,
-          uid,
-        ),
-        award,
-        uid,
-      );
-      const draftExp = winDraftExpFromAward(award, award.effectiveExp, award.nextTotal);
-      const replyPayload = applyMinigameDraftToPayload(winPayload, {
-        type: ctx.type,
-        kind: "win",
-        vars: minigameDraftVars(channel, {
-          user: `<@${uid}>`,
-          exp: draftExp.exp,
-          total: draftExp.total,
-          streak: award.details?.newStreak ?? (award as any).newStreak ?? 1,
-        }),
-        mentionUserId: uid,
-        guild,
-      });
-      await channel.send(replyPayload).catch(() => null);
-      if (award.member) await handleExpReward(client, award.member, award.nextTotal).catch(() => null);
-      recovered += 1;
-      console.log(
-        `[MINIGAMES] premio orfano recuperato dopo riavvio: user=${uid} type=${ctx.type} exp=${award.effectiveExp} sw=${Boolean(award?.starWarsQuizReward?.ok)}`,
-      );
-    } catch (err) {
-      warnMinigame(err);
-    }
-  }
-  return { ok: true, recovered };
+async function recoverOrphanedMinigameWinsAfterRestart(_client?, _cfg?, _channel?) {
+  return { ok: true, recovered: 0, reason: "disabled_unsafe_heuristic" };
 }
 
 /**
@@ -643,20 +543,7 @@ async function repairMissingStarWarsEventRewardsAfterRestart(client?, cfg?, chan
     }
     const uid = /<@!?(\d{15,22})>/.exec(announceText)?.[1] || "";
     if (!uid) continue;
-    /* firma orphan incompleto: react di vittoria sulla risposta (anche senza .me dopo restart) */
-    const orphanAnswer = sorted.some((a?) => {
-      if (!a || String(a.author?.id || "") !== uid || a.author?.bot) return false;
-      const ats = Number(a.createdTimestamp || 0);
-      if (!ats || ats > ts || ts - ats > 8 * 60 * 1000) return false;
-      const reactions = a.reactions?.cache;
-      if (!reactions?.size) return false;
-      for (const r of reactions.values()) {
-        if (!reactionIsMinigameWinEmoji(r)) continue;
-        if (r?.me || Number(r?.count || 0) > 0) return true;
-      }
-      return false;
-    });
-    /* oppure follow-up già presente */
+    /* firma: annuncio “ha vinto” senza extras evento → ripara solo premi SW (idempotente). */
     const followUpDone = sorted.some((w?) => {
       if (!w || String(w.author?.id || "") !== botId) return false;
       const wts = Number(w.createdTimestamp || 0);
@@ -669,8 +556,8 @@ async function repairMissingStarWarsEventRewardsAfterRestart(client?, cfg?, chan
       doneIds.add(mid);
       continue;
     }
-    /* senza react ancora in cache: ripara comunque le vittorie recenti incomplete (idempotente via bot state) */
-    if (!orphanAnswer && Date.now() - ts > 3 * 60 * 60 * 1000) continue;
+    /* niente react-heuristic: solo annunci bot già presenti senza extras, lookback corto */
+    if (Date.now() - ts > 45 * 60 * 1000) continue;
 
     try {
       const sw = await grantStarWarsQuizWinRewards(client, {

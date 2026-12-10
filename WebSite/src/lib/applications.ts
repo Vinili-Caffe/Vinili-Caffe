@@ -38,7 +38,7 @@ export const ROLES: { id: RoleType; label: string; questions: Question[] }[] = [
       { id: "definizione_caps_wall_of_text", text: "Cosa si intende per «caps» e per «wall of text»?", kind: "paragraph" },
       { id: "definizione_flood_spam", text: "Che differenza c’è fra flood e spam?", kind: "paragraph" },
       { id: "compito_staffer", text: "Secondo te, che cosa fa chi è nello staff?", kind: "paragraph" },
-      { id: "caratteristiche_vinili_caffe", text: "Come descriveresti Vinili & Caffè a chi non lo conosce? Cosa lo rende diverso dagli altri server?", kind: "paragraph" },
+      { id: "caratteristiche_vinili_caffe", text: "Come descriveresti Vinili a chi non lo conosce? Cosa lo rende diverso dagli altri server?", kind: "paragraph" },
       { id: "valutazione_abilita_staffer", text: "Come valuti le tue capacità come membro dello staff?", kind: "choice", options: opts("Pessime", "Scarse", "Buone", "Eccellenti") },
       { id: "motivi_candidatura", text: "Perché dovremmo scegliere te? Dacci due motivi.", kind: "paragraph" },
       {

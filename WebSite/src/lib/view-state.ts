@@ -22,6 +22,8 @@ export type ViewState = {
 declare global {
   interface Window {
     __vcViewStateRestoring?: boolean;
+    /** Soft404 → hard reload in corso: non togliere vc-route-hold. */
+    __vc404HardNav?: boolean;
     __vcBootUnlock?: () => void;
     __vcDiscardScrollRestore?: number;
     __vcPwaResumePending?: number;

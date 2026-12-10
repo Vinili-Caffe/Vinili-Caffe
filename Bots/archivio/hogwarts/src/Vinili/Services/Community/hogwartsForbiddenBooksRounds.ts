@@ -4,21 +4,21 @@ const { resolveHogwartsEventConfig } = require("../../Utils/Web/hogwartsSortingC
 const { parseScheduleMs, resolveForbiddenBooksSchedule } = require("../../Utils/Web/hogwartsEventSchedule") as typeof import("../../Utils/Web/hogwartsEventSchedule");
 
 const FORBIDDEN_EVENT_DEDUPE = "forbidden_section_books";
-const VINYLS_FORBIDDEN_BOOKS_CONFIG_PATH = path.join(__dirname, "..", "..", "config.json");
+const VINILI_FORBIDDEN_BOOKS_CONFIG_PATH = path.join(__dirname, "..", "..", "config.json");
 
-let vinylsForbiddenBooksFallback = null;
+let viniliForbiddenBooksFallback = null;
 
-function loadVinylsForbiddenBooksFallback() {
-  if (vinylsForbiddenBooksFallback) return vinylsForbiddenBooksFallback;
+function loadViniliForbiddenBooksFallback() {
+  if (viniliForbiddenBooksFallback) return viniliForbiddenBooksFallback;
   try {
-    const raw = JSON.parse(fs.readFileSync(VINYLS_FORBIDDEN_BOOKS_CONFIG_PATH, "utf8"));
-    vinylsForbiddenBooksFallback = raw?.hogwartsForbiddenBooks && typeof raw.hogwartsForbiddenBooks === "object"
+    const raw = JSON.parse(fs.readFileSync(VINILI_FORBIDDEN_BOOKS_CONFIG_PATH, "utf8"));
+    viniliForbiddenBooksFallback = raw?.hogwartsForbiddenBooks && typeof raw.hogwartsForbiddenBooks === "object"
       ? raw.hogwartsForbiddenBooks
       : {};
   } catch {
-    vinylsForbiddenBooksFallback = {};
+    viniliForbiddenBooksFallback = {};
   }
-  return vinylsForbiddenBooksFallback;
+  return viniliForbiddenBooksFallback;
 }
 
 function forbiddenBooksConfig(client?) {
@@ -27,7 +27,7 @@ function forbiddenBooksConfig(client?) {
     : {};
   const rounds = Array.isArray(root.rounds) ? root.rounds : [];
   if (rounds.length) return root;
-  const fallback = loadVinylsForbiddenBooksFallback();
+  const fallback = loadViniliForbiddenBooksFallback();
   if (!Object.keys(root).length) return fallback;
   return { ...fallback, ...root, rounds: Array.isArray(fallback.rounds) ? fallback.rounds : [] };
 }

@@ -193,7 +193,7 @@ export function QuizTurntable({
           transition={spinning ? { repeat: Infinity, ease: "linear", duration: 2.2 } : { duration: 0.6 }}
           className="relative grid size-[80%] place-items-center rounded-full bg-[repeating-radial-gradient(circle,#0b0705_0_1.5px,#21160f_1.5px_3px)] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] ring-1 ring-sand/15"
         >
-          <span className="absolute inset-0 rounded-full bg-[conic-gradient(from_40deg,transparent_0deg,rgba(244,233,216,0.08)_40deg,transparent_80deg,transparent_180deg,rgba(244,233,216,0.06)_220deg,transparent_260deg)]" />
+          <span className="absolute inset-0 rounded-full bg-[conic-gradient(from_40deg,transparent_0deg,rgba(243, 236, 255,0.08)_40deg,transparent_80deg,transparent_180deg,rgba(243, 236, 255,0.06)_220deg,transparent_260deg)]" />
           <span className="relative size-[38%] overflow-hidden rounded-full bg-gradient-to-br from-caramel to-ember ring-4 ring-espresso">
             {cover ? (
               /* eslint-disable-next-line @next/next/no-img-element */

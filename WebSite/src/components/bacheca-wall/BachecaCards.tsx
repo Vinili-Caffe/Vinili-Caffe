@@ -27,7 +27,7 @@ function timeAgo(iso: string | null) {
 export function Pin({ tone = "red", className }: { tone?: "red" | "yellow" | "blue" | "green"; className?: string }) {
   const color = {
     red: "from-[#ff8a7a] to-[#b3261e]",
-    yellow: "from-[#ffe58a] to-[#c99a12]",
+    yellow: "from-[#e75cff] to-[#ae12c9]",
     blue: "from-[#9cc8ff] to-[#2b5fb3]",
     green: "from-[#a8e6a1] to-[#2f7d32]",
   }[tone];
@@ -57,7 +57,7 @@ export function SafeImage({ src, alt, className }: { src: string; alt: string; c
 
 /** Striscia di scotch semitrasparente. */
 function Tape({ className }: { className?: string }) {
-  return <span aria-hidden className={cn("absolute z-10 h-6 w-20 bg-[#fffbe8]/55 shadow-sm backdrop-blur-[1px]", className)} />;
+  return <span aria-hidden className={cn("absolute z-10 h-6 w-20 bg-[#f1e9fe]/55 shadow-sm backdrop-blur-[1px]", className)} />;
 }
 
 function Avatar({ src, name, className }: { src: string; name: string; className?: string }) {
@@ -188,7 +188,7 @@ function Hanging({ item, children, onOpen, fresh }: { item: BachecaItem; childre
 /** Quote: polaroid con la puntina. */
 function Polaroid({ item, onReact, onRepost }: { item: BachecaItem; onReact: (e: string) => void; onRepost?: () => void }) {
   return (
-    <div className="relative bg-[#fbf7ef] p-3 pb-4 text-ink shadow-[0_14px_26px_-10px_rgba(0,0,0,0.6)]">
+    <div className="relative bg-[#f3effb] p-3 pb-4 text-ink shadow-[0_14px_26px_-10px_rgba(0,0,0,0.6)]">
       <Pin tone="red" />
       <SafeImage src={item.imageUrl} alt={`Quote di ${item.author.name}`} className="w-full bg-ink/10 object-cover" />
       <p className="mt-3 text-center font-script text-2xl leading-none text-ink/80">{item.author.name}</p>
@@ -202,7 +202,7 @@ function Polaroid({ item, onReact, onRepost }: { item: BachecaItem; onReact: (e:
 
 /** Repost: post-it giallo con il testo, foto attaccate con lo scotch. */
 function PostIt({ item, onReact, onRepost }: { item: BachecaItem; onReact: (e: string) => void; onRepost?: () => void }) {
-  const tones = ["bg-[#fbe68a]", "bg-[#ffd0b0]", "bg-[#c9f0c4]", "bg-[#cfe3ff]"];
+  const tones = ["bg-[#e361fa]", "bg-[#cdb2fd]", "bg-[#c9f0c4]", "bg-[#cfe3ff]"];
   const tone = tones[Math.abs(Math.round(tiltFor(item.id, 100))) % tones.length];
   /* niente link grezzi: GIF e immagini si vedono, gli altri link diventano chip */
   const parts = splitBachecaText(item.text, [item.imageUrl]);
@@ -309,23 +309,23 @@ export function Cassette({ item, onReact, onRepost, big = false }: { item: Bache
   };
   const reel = (
     <motion.span
-      className="flex size-11 items-center justify-center rounded-full bg-[#1c1410] ring-4 ring-[#3a2a20]"
+      className="flex size-11 items-center justify-center rounded-full bg-[#140e1e] ring-4 ring-[#291d3d]"
       animate={playing && !reduce ? { rotate: 360 } : { rotate: 0 }}
       transition={playing ? { duration: 1.6, repeat: Infinity, ease: "linear" } : { duration: 0.3 }}
     >
-      <span className="size-3 rounded-full bg-[#d9c7a8] [box-shadow:0_0_0_3px_#1c1410,0_0_0_5px_#d9c7a8]" />
+      <span className="size-3 rounded-full bg-[#baa8d9] [box-shadow:0_0_0_3px_#140e1e,0_0_0_5px_#baa8d9]" />
     </motion.span>
   );
   return (
-    <div className="relative rounded-xl bg-gradient-to-b from-[#3b2d25] to-[#21170f] p-3 text-crema shadow-[0_16px_28px_-12px_rgba(0,0,0,0.75)] ring-1 ring-black/40">
+    <div className="relative rounded-xl bg-gradient-to-b from-[#2c1f41] to-[#160f21] p-3 text-crema shadow-[0_16px_28px_-12px_rgba(0,0,0,0.75)] ring-1 ring-black/40">
       <Pin tone="blue" />
-      <div className="rounded-md bg-[#efe3c9] px-3 pb-2 pt-2.5 text-ink">
+      <div className="rounded-md bg-[#d6c7f1] px-3 pb-2 pt-2.5 text-ink">
         <p className="truncate font-display text-lg font-bold leading-tight">🎙️ {item.author.name}</p>
         <p className={cn("mt-1 font-mono text-[0.72rem] leading-snug text-ink/75", big ? "" : "line-clamp-3")}>
           {item.text || "Clip vocale"}
         </p>
       </div>
-      <div className="mt-3 flex items-center justify-between rounded-lg bg-[#120c08] px-4 py-2.5">
+      <div className="mt-3 flex items-center justify-between rounded-lg bg-[#10091f] px-4 py-2.5">
         {reel}
         <button
           type="button"
@@ -351,7 +351,7 @@ export function Cassette({ item, onReact, onRepost, big = false }: { item: Bache
 /** 💀: cartolina con il timbro a inchiostro. */
 function SkullCard({ item, onReact }: { item: BachecaItem; onReact: (e: string) => void }) {
   return (
-    <div className="relative bg-[#f3ead8] p-3 text-ink shadow-[0_14px_26px_-10px_rgba(0,0,0,0.6)] [background-image:repeating-linear-gradient(0deg,transparent_0_26px,rgba(14,9,6,0.05)_26px_27px)]">
+    <div className="relative bg-[#e1d6f5] p-3 text-ink shadow-[0_14px_26px_-10px_rgba(0,0,0,0.6)] [background-image:repeating-linear-gradient(0deg,transparent_0_26px,rgba(11, 6, 23,0.05)_26px_27px)]">
       <Tape className="-left-4 -top-2 -rotate-[24deg]" />
       <Tape className="-right-4 -top-2 rotate-[24deg]" />
       <span

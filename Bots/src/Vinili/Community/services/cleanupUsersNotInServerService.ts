@@ -107,6 +107,14 @@ async function runCleanupUsersNotInServer(guildId?, memberIds?, { dryRun = false
         { "moderation.automodBadUser.totalTriggers": { $lte: 0 } },
         { "profile.privacy.avatar.views": { $not: { $gt: 0 } } },
         { "profile.privacy.banner.views": { $not: { $gt: 0 } } },
+        /* Non cancellare profili con mute snapshot / permanente. */
+        {
+          $or: [
+            { "profile.muteRoleSnapshot.roleIds.0": { $exists: false } },
+            { "profile.muteRoleSnapshot.roleIds": { $exists: true, $size: 0 } },
+          ],
+        },
+        { "profile.muteRoleSnapshot.permanent": { $ne: true } },
       ];
     }
     

@@ -5,6 +5,7 @@ const { addExpWithLevel, shouldIgnoreExpForMember } = require("../../Level/servi
 
 const DEFAULT_REWARD = {
   disboard: { baseExp: 80, fastGuess: { windowMs: 5 * 60 * 1000, multiplier: 1.5 }, streak: { bonusPercentPerWin: 10, maxBonusPercent: 50 } },
+  myserver: { baseExp: 100, fastGuess: { windowMs: 5 * 60 * 1000, multiplier: 1.5 }, streak: { bonusPercentPerWin: 10, maxBonusPercent: 50 } },
   discadia_bump: { baseExp: 0, fastGuess: { windowMs: 0, multiplier: 1 }, streak: { bonusPercentPerWin: 0, maxBonusPercent: 0 } },
   discadia_vote: { baseExp: 150, fastGuess: { windowMs: 15 * 60 * 1000, multiplier: 1.5 }, streak: { bonusPercentPerWin: 10, maxBonusPercent: 50 } },
 };
@@ -13,6 +14,9 @@ function getRewardConfig(client?, source?) {
   const base = DEFAULT_REWARD[source] || { baseExp: 100, fastGuess: { windowMs: 15 * 60 * 1000, multiplier: 1.5 }, streak: { bonusPercentPerWin: 10, maxBonusPercent: 50 } };
   if (source === "disboard" && client?.config?.disboard?.reward) {
     return { ...base, ...client.config.disboard.reward };
+  }
+  if (source === "myserver" && client?.config?.myserver?.reward) {
+    return { ...base, ...client.config.myserver.reward };
   }
   if (source === "discadia_bump" && client?.config?.discadia?.reward) {
     return { ...base, ...client.config.discadia.reward };

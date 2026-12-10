@@ -5,6 +5,16 @@
         "roles.PartnerManager"
       ]
     },
+    "Partner messaggio": {
+      "roles": [
+        "roles.PartnerManager"
+      ]
+    },
+    "risposta": {
+      "roles": [
+        "roles.Staff"
+      ]
+    },
     "sanziona": {
       "roles": [
         "roles.Staff"
@@ -161,6 +171,15 @@
         "channels.commands",
         "channels.staffCmds",
         "channels.news",
+        "channels.highCmds"
+      ]
+    },
+    "swspawn": {
+      "roles": [
+        "roles.HighStaff"
+      ],
+      "channels": [
+        "channels.staffCmds",
         "channels.highCmds"
       ]
     },

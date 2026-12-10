@@ -233,7 +233,7 @@ export async function listManageableGuilds(token: string): Promise<OkGuilds | Fa
 
 export function guildMeta(g: DashboardGuild): string {
   if (!g.botPresent) return "Il bot non è ancora in questo server";
-  if (g.isMainGuild) return "Gestione community Vinili & Caffè";
+  if (g.isMainGuild) return "Gestione community Vinili";
   if (g.isProtectedGuild) return "Apri impostazioni";
   return "Apri impostazioni";
 }

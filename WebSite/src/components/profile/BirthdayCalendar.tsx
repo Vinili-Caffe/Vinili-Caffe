@@ -126,7 +126,7 @@ export function BirthdayCalendar({
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
               "relative my-auto flex w-[min(96vw,38rem)] max-h-[min(90vh,44rem)] flex-col overflow-hidden rounded-[1.15rem] p-4 shadow-[0_28px_70px_rgba(0,0,0,0.55)]",
-              "bg-[linear-gradient(165deg,rgba(28,20,15,0.99),rgba(12,9,7,0.99))]",
+              "bg-[linear-gradient(165deg,rgba(19,14,29,0.99),rgba(9,6,13,0.99))]",
               "ring-1 ring-sand/35",
               loading && viewData && "pointer-events-none opacity-75",
             )}
@@ -207,9 +207,9 @@ function CalendarBody({ data, highlightUserId }: { data: BirthdaysMonth; highlig
         key={d}
         className={cn(
           "flex min-h-14 flex-col gap-0.5 rounded-lg border border-sand/15 bg-crema/[0.03] px-1 py-1",
-          isToday && "border-sand/50 shadow-[0_0_10px_rgba(212,168,136,0.16)]",
-          dayEntries.length > 0 && "border-sand/35 bg-[rgba(168,118,82,0.1)]",
-          hasMine && "border-sand/60 shadow-[0_0_12px_rgba(212,168,136,0.2)]",
+          isToday && "border-sand/50 shadow-[0_0_10px_rgba(219,108,239,0.16)]",
+          dayEntries.length > 0 && "border-sand/35 bg-[rgba(113,81,169,0.1)]",
+          hasMine && "border-sand/60 shadow-[0_0_12px_rgba(219,108,239,0.2)]",
         )}
       >
         <span className="text-[0.62rem] font-extrabold lining-nums text-crema/75">{d}</span>

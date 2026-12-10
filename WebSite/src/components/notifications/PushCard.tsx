@@ -39,7 +39,7 @@ function AndroidPushTips({ kind, compact }: { kind: AndroidKind; compact?: boole
             : kind === "xiaomi"
               ? [<><b>Impostazioni → App → Gestisci app → Chrome</b>: attiva <b>Avvio automatico</b> e in <b>Risparmio batteria</b> scegli <b>Nessuna restrizione</b>.</>]
               : [<>Se il telefono ha voci come <b>Avvio automatico</b> o <b>App in sospensione</b>, attiva o togli Chrome da lì.</>]),
-          <>Controlla che le notifiche di <b>Chrome</b> e di <b>Vinili & Caffè</b> siano attive nelle impostazioni del telefono.</>,
+          <>Controlla che le notifiche di <b>Chrome</b> e di <b>Vinili</b> siano attive nelle impostazioni del telefono.</>,
         ];
   return (
     <details className={cn("group mt-2 rounded-xl bg-crema/[0.04] ring-1 ring-sand/12", compact ? "px-2.5 py-1.5" : "px-3.5 py-2.5")}>
@@ -80,7 +80,7 @@ export function PushCard({ token, compact = false, className }: Props) {
 function DesktopNotifCard({ compact = false, className }: { compact?: boolean; className?: string }) {
   const [sent, setSent] = useState(false);
   const prova = () => {
-    desktopNotify("Vinili & Caffè", "Le notifiche dell'app funzionano.", "/notifications/");
+    desktopNotify("Vinili", "Le notifiche dell'app funzionano.", "/notifications/");
     setSent(true);
   };
   return (

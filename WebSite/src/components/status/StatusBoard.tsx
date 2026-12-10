@@ -7,7 +7,7 @@ import {
   AudioLines,
   CircleAlert,
   Clock,
-  Coffee,
+  Gamepad2,
   Database,
   Disc3,
   Globe,
@@ -44,8 +44,8 @@ const REFRESH = 60;
 
 const ICON_BY_NAME: [RegExp, LucideIcon][] = [
   [/sito/i, Globe],
-  [/bot vinili/i, Disc3],
-  [/bot caff/i, Coffee],
+  [/bot Vinili/i, Disc3],
+  [/bot (caff|console)/i, Gamepad2],
   [/database/i, Database],
   [/musica/i, Music],
   [/vot/i, Vote],
@@ -142,7 +142,7 @@ function Channel({ s, i }: { s: Service; i: number }) {
 }
 
 function ProcessCard({ p, i }: { p: ProcessLive; i: number }) {
-  const Icon = /groove/i.test(p.name) ? AudioLines : /caff/i.test(p.name) ? Coffee : Disc3;
+  const Icon = /groove/i.test(p.name) ? AudioLines : /caff|console/i.test(p.name) ? Gamepad2 : Disc3;
   const ok = p.ok;
   return (
     <motion.li
@@ -255,17 +255,17 @@ function ResponseTimeChart({ points }: { points: MetricPoint[] }) {
               const y = padY + innerH - ((v - minY) / (maxY - minY)) * innerH;
               return (
                 <g key={v}>
-                  <line x1={padX} x2={width - padX} y1={y} y2={y} stroke="rgba(244,233,216,0.08)" strokeWidth="1" />
-                  <text x={width - 4} y={y + 4} textAnchor="end" fill="rgba(244,233,216,0.35)" fontSize="11">
+                  <line x1={padX} x2={width - padX} y1={y} y2={y} stroke="rgba(243, 236, 255,0.08)" strokeWidth="1" />
+                  <text x={width - 4} y={y + 4} textAnchor="end" fill="rgba(243, 236, 255,0.35)" fontSize="11">
                     {v}
                   </text>
                 </g>
               );
             })}
-            <path d={area} fill="rgba(217,154,91,0.16)" />
-            <path d={line} fill="none" stroke="#d99a5b" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+            <path d={area} fill="rgba(226, 85, 255,0.16)" />
+            <path d={line} fill="none" stroke="#e255ff" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
             {coords.map((c) => (
-              <circle key={c.t} cx={c.x} cy={c.y} r="3" fill="#f4e9d8" stroke="#d99a5b" strokeWidth="1.5" />
+              <circle key={c.t} cx={c.x} cy={c.y} r="3" fill="#f3ecff" stroke="#e255ff" strokeWidth="1.5" />
             ))}
           </svg>
           <div className="mt-1 flex justify-between px-1 text-[0.7rem] text-crema/35">
@@ -334,13 +334,13 @@ function Countdown({ onDone, resetKey }: { onDone: () => void; resetKey: number 
   return (
     <span className="relative hidden size-12 shrink-0 items-center justify-center sm:flex" title="Prossimo aggiornamento">
       <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
-        <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(244,233,216,0.1)" strokeWidth="2.5" />
+        <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(243, 236, 255,0.1)" strokeWidth="2.5" />
         <circle
           cx="18"
           cy="18"
           r="16"
           fill="none"
-          stroke="#d99a5b"
+          stroke="#e255ff"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeDasharray={100.5}

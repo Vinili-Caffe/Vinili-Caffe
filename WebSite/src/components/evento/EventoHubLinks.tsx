@@ -5,6 +5,7 @@ import { useEventoStaffAccess } from "@/components/evento/EventoAccessGate";
 import { EventoKicker, EventoPanel } from "@/components/evento/EventoUi";
 import { eventoNavForViewer } from "@/lib/evento-starwars";
 import { cn } from "@/lib/cn";
+import { maskChars } from "@/components/ui/Censored";
 
 const ACCENTS: Record<string, string> = {
   fazione: "from-[#c9a227]/35 to-transparent",
@@ -61,10 +62,29 @@ export function EventoHubLinks() {
               <div
                 key={item.id}
                 className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-caramel/[0.08] via-roast/90 to-roast p-5 ring-1 ring-sand/10"
-                aria-label={`${item.label} non ancora disponibile`}
+                aria-label="Sezione non ancora disponibile"
+                title="In arrivo"
               >
-                <div className="pointer-events-none absolute inset-0 backdrop-blur-[6px]" aria-hidden />
-                <div className="relative opacity-55 blur-[2.5px] select-none">{body}</div>
+                <div
+                  className={cn(
+                    "pointer-events-none absolute inset-0 bg-gradient-to-br opacity-90",
+                    ACCENTS[item.id] || "from-caramel/20 to-transparent",
+                  )}
+                  aria-hidden
+                />
+                <p className="relative text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-caramel/50">
+                  Locked
+                </p>
+                <p className="relative mt-2 select-none font-display text-2xl tracking-widest text-crema/40" aria-hidden>
+                  {maskChars(10)}
+                </p>
+                <div className="relative mt-3 space-y-2" aria-hidden>
+                  <span className="block h-2.5 w-[92%] rounded-sm bg-crema/15" />
+                  <span className="block h-2.5 w-[70%] rounded-sm bg-crema/10" />
+                </div>
+                <span className="relative mt-4 inline-flex rounded-full bg-espresso/90 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.18em] text-sand ring-1 ring-sand/30">
+                  Soon
+                </span>
               </div>
             );
           }

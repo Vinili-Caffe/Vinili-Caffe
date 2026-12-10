@@ -219,6 +219,25 @@ async function submitSiteReview(client?, payload: Record<string, any> = {}) {
   const resolved = await resolveWebsiteGuildMember(client, accessToken);
   if (!resolved.ok) return resolved;
 
+  /* reviewsMembersOnly1: si ricontrolla su Discord che l'autore sia ancora nel server (niente dati in cache) */
+  {
+    const { fetchWebsiteGuildMember, isOnNegativeCache } = require("../websiteGuildMemberFetch") as typeof import("../websiteGuildMemberFetch");
+    const fresh = await fetchWebsiteGuildMember(resolved.guild, resolved.userId, {
+      force: true,
+      timeoutMs: 4000,
+      retry: false,
+      soft: true,
+    }).catch(() => null);
+    if (!fresh && isOnNegativeCache(resolved.userId)) {
+      return {
+        ok: false,
+        status: 403,
+        error: "not_in_guild",
+        message: "Per lasciare una recensione devi essere nel server Discord.",
+      };
+    }
+  }
+
   const reviewKind = String(payload.kind || "server").trim().toLowerCase();
   if (reviewKind !== "server" && reviewKind !== "staff" && reviewKind !== "bot") {
     return { ok: false, status: 400, error: "invalid_kind", message: "Tipo recensione non valido." };

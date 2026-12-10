@@ -16,7 +16,7 @@ const CTA: Record<string, string> = {
   vipplus: "Diventa VIP+",
 };
 
-/** Tre tier di supporto: ruolo + prezzo + perks, senza metafora caffè. */
+/** Tre tier di supporto: ruolo + prezzo + perks, senza metafore. */
 export function DonateBoard() {
   return (
     <div className="mx-auto max-w-6xl space-y-20 px-6 pb-20">
@@ -54,7 +54,7 @@ export function DonateBoard() {
                   className={cn(
                     "relative flex h-full flex-col overflow-hidden rounded-[2rem] p-7 ring-1",
                     star
-                      ? "bg-gradient-to-b from-caramel/15 via-roast to-roast shadow-[0_30px_80px_-30px_rgba(212,145,80,0.45)] ring-caramel/50 lg:-translate-y-4"
+                      ? "bg-gradient-to-b from-caramel/15 via-roast to-roast shadow-[0_30px_80px_-30px_rgba(226, 85, 255,0.45)] ring-caramel/50 lg:-translate-y-4"
                       : "bg-gradient-to-b from-caramel/[0.1] via-roast/85 to-roast ring-sand/15",
                   )}
                 >
@@ -92,7 +92,7 @@ export function DonateBoard() {
                     className={cn(
                       "relative mt-8 inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 font-semibold transition-[transform,filter,box-shadow] duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.97]",
                       star
-                        ? "bg-gradient-to-r from-caramel to-ember text-ink shadow-[0_12px_30px_-10px_rgba(232,160,90,0.7)] hover:brightness-110"
+                        ? "bg-gradient-to-r from-caramel to-ember text-ink shadow-[0_12px_30px_-10px_rgba(226, 85, 255,0.7)] hover:brightness-110"
                         : "bg-crema/8 text-crema ring-1 ring-sand/25 hover:bg-crema/12",
                     )}
                   >

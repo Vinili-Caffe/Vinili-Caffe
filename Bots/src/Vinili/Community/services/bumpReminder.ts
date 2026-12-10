@@ -5,7 +5,7 @@ const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 const { getClientChannelCached, getClientGuildCached } = require("../../../shared/discord/interactionEntityCache") as typeof import("../../../shared/discord/interactionEntityCache");
 const { resolveLean } = require("./voteReminderState") as typeof import("./voteReminderState");
 
-const BUMP_REMINDER_CHANNEL_BY_KEY = { disboard: IDs.channels.commands, discadia: IDs.channels.commands, };
+const BUMP_REMINDER_CHANNEL_BY_KEY = { disboard: IDs.channels.commands, discadia: IDs.channels.commands, myserver: IDs.channels.commands, };
 
 function buildBumpStateModel(kind?, stateUserId?) {
   const lastBumpAtPath = `bumpState.${kind}.lastBumpAt`;
@@ -272,7 +272,7 @@ function createBumpReminderService(options?) {
         content: mentionContent,
         embeds: [
           new EmbedBuilder()
-            .setColor(client?.config?.embedInfo || "#6f4e37")
+            .setColor(client?.config?.embedInfo || "#e255ff")
             .setTitle(title)
             .setURL(url)
             .setDescription(description),
@@ -303,7 +303,7 @@ function createBumpReminderService(options?) {
       return done;
     }
 
-    const embedColor = client?.config?.embedInfo || "#6f4e37";
+    const embedColor = client?.config?.embedInfo || "#e255ff";
     const roleIds = [...String(mentionContent || "").matchAll(/<@&(\d+)>/g)].map((m?) => m[1]);
     debugReminder(gid, `send_try:configured_channel channelId=${String(channel.id || "")}`);
     const sent = await channel.send({

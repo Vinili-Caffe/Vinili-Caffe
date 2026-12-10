@@ -166,7 +166,7 @@ export function CommandPalette() {
           aria-label="Ricerca veloce"
         >
           <motion.div
-            className="relative w-full max-w-xl overflow-hidden rounded-3xl bg-[radial-gradient(ellipse_at_15%_0%,rgba(217,154,91,0.22),transparent_55%),linear-gradient(180deg,#24160e,#140c08)] shadow-[0_30px_90px_-20px_rgba(0,0,0,0.8),0_0_60px_-20px_rgba(217,154,91,0.45)] ring-1 ring-sand/25"
+            className="relative w-full max-w-xl overflow-hidden rounded-3xl bg-[radial-gradient(ellipse_at_15%_0%,rgba(226, 85, 255,0.22),transparent_55%),linear-gradient(180deg,#160e24,#0c0814)] shadow-[0_30px_90px_-20px_rgba(0,0,0,0.8),0_0_60px_-20px_rgba(226, 85, 255,0.45)] ring-1 ring-sand/25"
             initial={{ opacity: 0, y: -14, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.98 }}
@@ -198,7 +198,7 @@ export function CommandPalette() {
                       className={cn(
                         "flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition",
                         i === sel
-                          ? "bg-gradient-to-r from-caramel/25 to-ember/10 ring-1 ring-caramel/35 shadow-[0_0_24px_-10px_rgba(217,154,91,0.7)]"
+                          ? "bg-gradient-to-r from-caramel/25 to-ember/10 ring-1 ring-caramel/35 shadow-[0_0_24px_-10px_rgba(226, 85, 255,0.7)]"
                           : "hover:bg-crema/[0.05]",
                       )}
                     >

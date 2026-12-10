@@ -186,7 +186,7 @@ function buildMovieNightEndAnnouncementMessage(title?, options: Record<string, a
           return `${n}° **${row.factionId}** — ${row.voiceMembers} utenti · media ${row.avgVoiceMinutes}m`;
         });
     lines.push(
-      `<a:VC_Winner:1482535294757507255> **Top fazioni più attive in vocale**`,
+      `<a:V_Winner:1482535294757507255> **Top fazioni più attive in vocale**`,
       ...rankingLines,
       "",
       `_Premi: crediti banca 200.000 · 100.000 · exp personali 5.000 (≥30 min) a 1° e 2°._`,

@@ -142,10 +142,11 @@ async function recordDiscadiaVote(client?, guildId?, userId?, options: Record<st
   try {
     clearVoteReminderPhoneRetries(userId, voteListing);
     const { removeSiteInAppNotificationsMatching } = require("../../site/notifications/siteInAppNotificationsService") as typeof import("../../site/notifications/siteInAppNotificationsService");
-    void removeSiteInAppNotificationsMatching({
+    /* await: altrimenti webhook finisce prima della cancellazione e la notifica resta. */
+    await removeSiteInAppNotificationsMatching({
       userId: String(userId || "").trim(),
-      prefixes: [`vote_reminder_${voteListing}_`],
-      kinds: ["vote_reminder"],
+      prefixes: [`vote_reminder_${voteListing}_`, `vote_reminder_${voteListing}:`],
+      kinds: ["vote_reminder", "vote"],
       forceDismiss: true,
     }).catch(() => null);
   } catch (_) {}
@@ -202,12 +203,30 @@ function scheduleDiscadiaVoteReminder(client?, guildId?, userId?, lastVoteAt?, v
   discadiaVoteTimers.set(key, timer);
 }
 
+/** Dopo downtime lungo: non floodare reminder scaduti — marca silenzioso e basta. */
+async function markVoteReminderSilent(guildId?, userId?, voteListing?) {
+  const gid = String(guildId || "").trim();
+  const uid = String(userId || "").trim();
+  const listing = voteListingKey(voteListing);
+  if (!gid || !uid) return;
+  const remindedAt = new Date();
+  await ActivityUserProfile.updateOne(
+    { guildId: gid, userId: uid },
+    {
+      $set: {
+        [voteLastRemindedAtPath(listing)]: remindedAt,
+        [DISCADIA_LAST_REMINDED_AT_PATH]: remindedAt,
+      },
+    },
+  ).catch(() => null);
+}
+
 async function restorePendingVoteReminders(client?) {
   const enabled = client?.config?.discadiaVoteReminder?.enabled;
   if (!enabled) return;
 
+  /* Solo reminder ancora «in orario» (≤2h di ritardo). Oltre: niente catch-up di massa al boot. */
   const SEND_IMMEDIATELY_IF_LATE_MS = 2 * 60 * 60 * 1000;
-  const SKIP_IF_TOO_OLD_MS = 24 * 60 * 60 * 1000;
   let docs = [];
   const mainGuildId = String(IDs.guilds.main || "").trim();
   if (!mainGuildId) return;
@@ -232,6 +251,8 @@ async function restorePendingVoteReminders(client?) {
     return;
   }
 
+  let scheduled = 0;
+  let silenced = 0;
   for (const doc of docs) {
     const userId = String(doc.userId);
     const guildId = String(doc.guildId);
@@ -243,6 +264,7 @@ async function restorePendingVoteReminders(client?) {
       if (!lastVoteAtRaw) continue;
       const lastVoteAt = new Date(lastVoteAtRaw);
       if (!Number.isFinite(lastVoteAt.getTime())) continue;
+      if (!shouldSendVoteReminderForListing(state, listing, getVoteCooldownMs(client, listing))) continue;
       const cooldownMs = getVoteCooldownMs(client, listing);
 
       const targetTime = lastVoteAt.getTime() + cooldownMs;
@@ -250,22 +272,24 @@ async function restorePendingVoteReminders(client?) {
 
       if (lateBy <= 0) {
         scheduleDiscadiaVoteReminder(client, guildId, userId, lastVoteAt, listing);
-        continue;
-      }
-
-      if (lateBy > SKIP_IF_TOO_OLD_MS) {
+        scheduled += 1;
         continue;
       }
 
       if (lateBy <= SEND_IMMEDIATELY_IF_LATE_MS) {
         scheduleDiscadiaVoteReminder(client, guildId, userId, lastVoteAt, listing);
+        scheduled += 1;
         continue;
       }
-      const jitter = 5 * 60 * 1000 + Math.floor(Math.random() * 10 * 60 * 1000);
-      const syntheticLastVote = new Date(Date.now() - cooldownMs + jitter);
-      scheduleDiscadiaVoteReminder(client, guildId, userId, syntheticLastVote, listing);
+
+      /* late > 2h: silenzia (prima sparava a raffica con jitter 5–15 min dopo ogni restart lungo) */
+      await markVoteReminderSilent(guildId, userId, listing);
+      silenced += 1;
     }
   }
+  /* log del ripristino tolto: era solo rumore a ogni avvio */
+  void scheduled;
+  void silenced;
 }
 
 async function sendDueDiscadiaVoteReminders(client?) {
@@ -275,6 +299,7 @@ async function sendDueDiscadiaVoteReminders(client?) {
   const guildId = String(IDs.guilds.main || "").trim();
   if (!guildId) return;
   if (!isBotPresentInGuild(client, guildId)) return;
+  const SKIP_IF_TOO_OLD_MS = 2 * 60 * 60 * 1000;
   const minCooldownMs = Math.min(getVoteCooldownMs(client, "topgg"), getVoteCooldownMs(client, "discadia"));
   const cutoff = new Date(Date.now() - minCooldownMs);
 
@@ -308,6 +333,14 @@ async function sendDueDiscadiaVoteReminders(client?) {
       if (!Number.isFinite(lastVoteAt)) continue;
       const cooldownMs = getVoteCooldownMs(client, voteListing);
       if (!shouldSendVoteReminderForListing(state, voteListing, cooldownMs)) continue;
+
+      const lateBy = Date.now() - (lastVoteAt + cooldownMs);
+      if (lateBy > SKIP_IF_TOO_OLD_MS) {
+        await markVoteReminderSilent(guildId, userId, voteListing);
+        state[voteListing === "topgg" ? "lastRemindedAtTopgg" : "lastRemindedAtDiscadia"] = new Date();
+        state.lastRemindedAt = new Date();
+        continue;
+      }
 
       /* votePushPairPhone1: non sparare Top.gg+Discadia nello stesso istante —
          su FCM/Android la seconda push collassa e sul telefono ne arriva una sola. */

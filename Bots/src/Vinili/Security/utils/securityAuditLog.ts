@@ -34,7 +34,7 @@ async function sendSecurityAuditLog(guild?, payload: Record<string, any> = {}) {
       description = `${description.slice(0, EMBED_DESCRIPTION_MAX - 3)}...`;
     }
     const title = `Security Audit • ${action}`.slice(0, EMBED_TITLE_MAX);
-    const embed = new EmbedBuilder().setColor(String(payload.color || "#6f4e37")).setTitle(title).setDescription(description).setTimestamp();
+    const embed = new EmbedBuilder().setColor(String(payload.color || "#e255ff")).setTitle(title).setDescription(description).setTimestamp();
 
     await channel.send({ embeds: [embed] }).catch(() => null);
     return { ok: true };

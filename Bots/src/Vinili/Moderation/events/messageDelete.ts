@@ -228,6 +228,12 @@ export = {
 
       void handlePartnerDescriptionMessageDelete(resolvedClient, resolved).catch(() => null);
       void handleTenantPartnerDescriptionMessageDelete(resolvedClient, resolved).catch(() => null);
+      void (async () => {
+        const { forgetMarkovMessage } = require("../../Community/services/markovMessageCollectorService") as typeof import("../../Community/services/markovMessageCollectorService");
+        await forgetMarkovMessage(resolved, resolvedClient);
+      })().catch((err?) => {
+        global.logger?.warn?.("[messageDelete] markov forget:", err?.message || err);
+      });
       if (!hasMeaningfulDeleteData(resolved)) return;
 
       await sendDeleteLog(resolved);

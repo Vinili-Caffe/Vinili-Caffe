@@ -50,11 +50,11 @@ export function BootGate() {
         c.id = "vc-boot-curtain";
         c.setAttribute("aria-hidden", "true");
         c.style.cssText =
-          "position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:#0e0906;";
+          "position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:#0b0617;";
         try {
           const light =
             root.getAttribute("data-vc-theme") === "light" || root.getAttribute("data-theme") === "light";
-          if (light) c.style.background = "#efe6dc";
+          if (light) c.style.background = "#efe9fb";
         } catch {
           /* ignore */
         }

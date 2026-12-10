@@ -25,8 +25,6 @@ import { isDiscordActivity } from "@/lib/discordActivity";
 import { markNavigation } from "@/lib/device-fx";
 import { desktopReportCrash } from "@/lib/desktop-app";
 import { reportSiteEvent } from "@/lib/site-report";
-import { CommandPalette } from "./CommandPalette";
-import { DesktopUpdateBar } from "./DesktopUpdateBar";
 import { useSitePathname } from "@/lib/locale-path";
 
 const CookieConsent = dynamic(() => import("./CookieConsent").then((m) => m.CookieConsent), { ssr: false });
@@ -42,6 +40,8 @@ const ItsTimeIntro = dynamic(() => import("./effects/ItsTimeIntro").then((m) => 
 const EventoMusic = dynamic(() => import("./evento/EventoMusic").then((m) => m.EventoMusic), { ssr: false });
 const DesktopContextMenu = dynamic(() => import("./effects/DesktopContextMenu").then((m) => m.DesktopContextMenu), { ssr: false });
 const OfflineQueueBoot = dynamic(() => import("./effects/OfflineQueueBoot").then((m) => m.OfflineQueueBoot), { ssr: false });
+const CommandPalette = dynamic(() => import("./CommandPalette").then((m) => m.CommandPalette), { ssr: false });
+const DesktopUpdateBar = dynamic(() => import("./DesktopUpdateBar").then((m) => m.DesktopUpdateBar), { ssr: false });
 
 export type SiteShellChrome = "site" | "evento" | "app" | "activity";
 

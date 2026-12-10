@@ -130,7 +130,7 @@ await fetch("${BOT_STATS_API_URL}", {
       </div>
 
       {api.own ? (
-        <Notice>Questo è il bot di Vinili &amp; Caffè: numero di server e comandi slash li leggiamo direttamente da Discord.</Notice>
+        <Notice>Questo è il bot di Vinili: numero di server e comandi slash li leggiamo direttamente da Discord.</Notice>
       ) : null}
 
       {/* chiave API */}

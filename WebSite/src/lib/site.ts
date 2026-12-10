@@ -4,14 +4,16 @@ import { isAlberoSeason, isPropositiSeason, isWrappedSeason, isWrappedSeasonLive
 
 export const SITE_ORIGIN = "https://www.viniliecaffe.it";
 /**
- * Host API stabile (nginx → site-api:3020). Path: `/webhooks/site-*`, alias `/v1/site-*`, `/health`.
+ * Host API stabile (VPS nginx → site-api:3020). Path: `/webhooks/site-*`, alias `/v1/site-*`, `/health`.
  * `USE_API_ORIGIN` + `apiUrl` / boot fetch in `@/lib/api` spostano il traffico qui.
  */
 export const API_ORIGIN = "https://api.viniliecaffe.it";
 /**
- * false = fetch same-origin `/webhooks/*` (rewrite nginx → api): niente CORS in console.
- * Cookie sessione è Domain=.viniliecaffe.it → arriva comunque al proxy.
- * Il WebSocket realtime resta su API_ORIGIN (il rewrite HTTP nginx non proxya l’upgrade WS).
+ * false = fetch same-origin `/webhooks/*`:
+ *   - Cloudflare Pages: `functions/_middleware.js` (+ `_redirects`) → api
+ *   - VPS fallback: nginx rewrite → api
+ * Cookie sessione Domain=.viniliecaffe.it → vale su www e api.
+ * WebSocket realtime resta su API_ORIGIN (upgrade WS).
  */
 export const USE_API_ORIGIN = false;
 
@@ -34,13 +36,13 @@ export function cdnUrl(path: string): string {
   return `${p}${query}`;
 }
 
-export const DISCORD_INVITE = "https://discord.gg/viniliecaffe";
+export const DISCORD_INVITE = "https://discord.gg/vinili";
 
 /** Social ufficiali (footer + promo). */
 export const SOCIAL_LINKS = [
-  { id: "instagram", label: "Instagram", href: "https://www.instagram.com/viniliecaffe/" },
+  { id: "instagram", label: "Instagram", href: "https://www.instagram.com/vinili.ds/" },
   { id: "discord", label: "Discord", href: DISCORD_INVITE },
-  { id: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@viniliecaffe" },
+  { id: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@vinili.ds" },
 ] as const;
 
 /** labelKey / hintKey → `t()` da `@/lib/i18n` (shell chrome). */
@@ -149,6 +151,7 @@ export type NavGroup = { labelKey: string; links: NavLink[] };
 export const REACT_PAGES = new Set([
   "/",
   "/chi-siamo/",
+  "/server-discord-italiano/",
   "/faq/",
   "/regole/",
   "/wiki/",
@@ -283,8 +286,8 @@ export const NAV_GROUPS: NavGroup[] = [
     links: [
       { labelKey: "nav.confessionale", href: page("/confessionale/"), hintKey: "nav.hint.confessionale" },
       { labelKey: "nav.quiz", href: page("/quiz/"), hintKey: "nav.hint.quiz", isNew: true },
-      { labelKey: "nav.albero", href: page("/albero/"), hintKey: "nav.hint.albero", gate: "albero" },
       { labelKey: "nav.wrapped", href: page("/rewind/"), hintKey: "nav.hint.wrapped", gate: "wrapped" },
+      { labelKey: "nav.albero", href: page("/albero/"), hintKey: "nav.hint.albero", gate: "albero" },
     ],
   },
   {

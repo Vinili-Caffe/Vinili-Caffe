@@ -1,13 +1,13 @@
 /**
  * Processo dedicato Markov (keeper HTTP + backfill storico + auto-send) per Vinili.
  *
- * PM2: vinyls-markov → MARKOV_WORKER=1, LOADER_BOTS=vinyls
- * Sul gateway `bots-vinyls` imposta MARKOV_EXTERNAL=1 così ready non avvia keeper/backfill/auto-send;
+ * PM2: vinili-markov → MARKOV_WORKER=1, LOADER_BOTS=vinili
+ * Sul gateway `bots-vinili` imposta MARKOV_EXTERNAL=1 così ready non avvia keeper/backfill/auto-send;
  * messageCreate resta sul bot per ingest live (+ counter auto-send / reply).
  */
 const {
   loadDotEnv,
-  loadVinylsConfig,
+  loadViniliConfig,
   resolveDiscordToken,
   installConsoleLogger,
 } = require("./workerAppBootstrap") as typeof import("./workerAppBootstrap");
@@ -23,7 +23,7 @@ process.env.MARKOV_WORKER = "1";
 installConsoleLogger();
 
 async function main() {
-  const config = loadVinylsConfig();
+  const config = loadViniliConfig();
   const token = resolveDiscordToken();
   if (!token) {
     console.error("[MARKOV-WORKER] Missing DISCORD_TOKEN / DISCORD_TOKEN_OFFICIAL");
@@ -58,4 +58,4 @@ if (require.main === module) {
   });
 }
 
-export = { startVinylsMarkovWorker: main };
+export = { startViniliMarkovWorker: main };

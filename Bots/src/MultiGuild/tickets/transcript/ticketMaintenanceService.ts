@@ -107,7 +107,7 @@ async function processTickets(client?) {
         .join(" ");
 
       const embed = new EmbedBuilder()
-        .setColor("#6f4e37")
+        .setColor("#e255ff")
         .setTitle(`${E.VC_PinkQuestionMark} Richiesta di chiusura`)
         .setDescription(`${E.VC_Alert} Il ticket è aperto da troppo tempo e non ci sono messaggi recenti. È stato risolto?`);
 
@@ -176,7 +176,7 @@ async function processStaleAlerts(client?) {
       const waitedText = waited >= 120 ? `${Math.round(waited / 60)} ore` : `${waited} minuti`;
       const label = ticket.ticketNumber ? `#${ticket.ticketNumber}` : "";
       const embed = new EmbedBuilder()
-        .setColor("#d99a5b")
+        .setColor("#e255ff")
         .setTitle(`${E.VC_Alert} Ticket ${label} in attesa di risposta`.replace("  ", " "))
         .setDescription(`<#${ticket.channelId}>: <@${ticket.userId}> aspetta una risposta da **${waitedText}**.`);
       const mention = ticket.claimedBy ? `<@${ticket.claimedBy}>` : null;

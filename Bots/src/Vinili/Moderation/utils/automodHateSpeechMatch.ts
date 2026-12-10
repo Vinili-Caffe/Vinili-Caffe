@@ -437,13 +437,24 @@ function findHateSpeechMatchForVoice(content?) {
     }
   }
 
-  /* Compact solo con needle lunghi: sottostringhe corte (fag) creano FP. */
+  /* Compact solo con needle lunghi: sottostringhe corte (fag) creano FP.
+     voiceWordStart1: il needle deve INIZIARE all'inizio di una parola detta, sennò
+     "aspirazioNE GRazie" / "staziONE GRande" / "caNE GRatta" → "negr…" = mute falsi. */
+  const wordStarts = new Set<number>();
+  {
+    let pos = 0;
+    for (const part of normalized.split(/[^\p{L}\p{N}]+/gu)) {
+      if (!part) continue;
+      wordStarts.add(pos);
+      pos += part.length;
+    }
+  }
   for (const row of VOICE_STT_NEEDLES) {
     for (const needle of row.needles) {
       const n = normalizeTerm(needle);
       if (!n || n.length < 5) continue;
-      if (compact.includes(n)) {
-        return { source: "voice_stt", term: row.term };
+      for (let at = compact.indexOf(n); at !== -1; at = compact.indexOf(n, at + 1)) {
+        if (wordStarts.has(at)) return { source: "voice_stt", term: row.term };
       }
     }
   }

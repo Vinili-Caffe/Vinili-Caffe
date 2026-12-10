@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import { enableSeasonForces, subscribeSeasonForces } from "@/lib/site-effects";
 
 /** rosso = max (in corso), arancione = medio (novità), verde = ok (attività) */
-const TONES = { live: "#e24a3b", mid: "#e59a3c", new: "#3fbf7f" } as const;
+const TONES = { live: "#e24a3b", mid: "#ce38e9", new: "#3fbf7f" } as const;
 export type SeasonNavTone = keyof typeof TONES;
 
 /**

@@ -119,7 +119,7 @@ export = {
       try {
         const stats = await runRoleAllToMembers(interaction, role);
         const embed = new EmbedBuilder()
-          .setColor("#6f4e37")
+          .setColor("#e255ff")
           .setDescription(
             [
               `${E.vegacheckmark} Assegnazione completata: ${role}`,

@@ -24,7 +24,6 @@ function loadEnvFile(file) {
   }
 }
 loadEnvFile("/opt/bot/.env");
-loadEnvFile("/opt/bot/.env.r2");
 
 const mediaPath = process.env.VC_CDN_MEDIA_JS || path.resolve(__dirname, "../src/Vinili/site/http/siteCdnMedia.js");
 const alt = path.resolve(__dirname, "../build/js/Vinili/site/http/siteCdnMedia.js");
@@ -60,11 +59,11 @@ function walk(root) {
 const trees = [
   ["/var/www/viniliecaffe-react/images", "images"],
   ["/var/www/viniliecaffe-react/audio", "audio"],
-  ["/opt/bot/Vinyls/Photos", "Photos"],
+  ["/opt/bot/Vinili/Photos", "Photos"],
   ["/opt/bot/Data/uploads/site-contests", "uploads/site-contests"],
   ["/opt/bot/Data/uploads/site-boards", "uploads/site-boards"],
-  ["/opt/bot/Vinyls/Data/uploads/site-contests", "uploads/site-contests"],
-  ["/opt/bot/Vinyls/Data/uploads/site-boards", "uploads/site-boards"],
+  ["/opt/bot/Vinili/Data/uploads/site-contests", "uploads/site-contests"],
+  ["/opt/bot/Vinili/Data/uploads/site-boards", "uploads/site-boards"],
 ];
 
 let ok = 0;

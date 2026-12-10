@@ -45,6 +45,8 @@ const ENTRANCES: Record<string, Entrance> = {
   particular: { initial: { opacity: 0, filter: "blur(18px)", scale: 1.05 }, animate: base, transition: { duration: 0.9, ease } },
   /* ruolo: si gira come la copertina di un disco */
   role: { initial: { opacity: 0, rotateY: -85 }, animate: base, transition: { duration: 0.9, ease } },
+  /* ringraziamento: dissolvenza soft sul video */
+  thanks: { initial: { opacity: 0 }, animate: base, transition: { duration: 0.55, ease } },
   /* fine: sale piano */
   share: { initial: { opacity: 0, y: 40 }, animate: base, transition: { duration: 0.6, ease } },
 };

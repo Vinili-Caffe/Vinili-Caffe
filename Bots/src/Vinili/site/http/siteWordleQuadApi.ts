@@ -404,7 +404,7 @@ async function handleSiteWordleQuadClaimPost(client?, req?, res?) {
       return res.status(403).json({
         ok: false,
         error: "not_in_guild",
-        message: "Entra nel server Vinili & Caffè per ricevere l'EXP del Quordle.",
+        message: "Entra nel server Vinili per ricevere l'EXP del Quordle.",
         reward: rewardMeta({ kind: "outsider", mode: "quad" }),
       });
     }

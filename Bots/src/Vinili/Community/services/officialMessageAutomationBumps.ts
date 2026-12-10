@@ -1,5 +1,5 @@
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
-const { recordDiscadiaBump, recordBump, awardBumpVoteExp } = require("./bumpService") as typeof import("./bumpService");
+const { recordDiscadiaBump, recordBump, recordMyServerBump, awardBumpVoteExp } = require("./bumpService") as typeof import("./bumpService");
 const { getGuildChannelCached } = require("../../../shared/discord/interactionEntityCache") as typeof import("../../../shared/discord/interactionEntityCache");
 const {
   extractUserIdFromText,
@@ -388,4 +388,122 @@ async function handleDiscadiaBump(message?, client?) {
   return true;
 }
 
-export = { handleDisboardBump, handleDiscadiaBump };
+function getMyServerAuthorIdSet(client?) {
+  const cfg = client?.config?.myserver || {};
+  return new Set(
+    [IDs.bots?.MyServer, cfg.botId, ...(Array.isArray(cfg.botIds) ? cfg.botIds : [])]
+      .filter(Boolean)
+      .map((id?) => String(id)),
+  );
+}
+
+function isMessageFromMyServerBot(message?, client?) {
+  const authorId = String(message?.author?.id || "");
+  if (!authorId) return false;
+  if (getMyServerAuthorIdSet(client).has(authorId)) return true;
+  const name = String(message.author?.username || message.author?.globalName || "").toLowerCase();
+  return Boolean(message.author?.bot && /server\s*monitoring|myserver/i.test(name));
+}
+
+async function handleMyServerBump(message?, client?) {
+  const myserver = client?.config?.myserver;
+  if (!myserver || !message.guild) return false;
+  if (!(require("../../../MultiGuild/core/moduleSwitches") as typeof import("../../../MultiGuild/core/moduleSwitches")).isModuleOn(message.guild.id, "bump")) return false;
+  if (String(message.author?.id) === String(client.user?.id)) return false;
+  if (isMessageFromDisboardBot(message, client)) return false;
+
+  const configuredPatterns = Array.isArray(myserver.bumpSuccessPatterns)
+    ? myserver.bumpSuccessPatterns.map((p?) => String(p).toLowerCase())
+    : [];
+  const defaultPatterns = ["server bumped by", "server bumped", "top discord servers"];
+  const patterns = Array.from(new Set([...configuredPatterns, ...defaultPatterns]));
+
+  const haystacks = [];
+  if (message.content) haystacks.push(message.content);
+  if (Array.isArray(message.embeds)) {
+    for (const embed of message.embeds) {
+      const flat = flattenEmbedText(embed);
+      if (flat) haystacks.push(flat);
+    }
+  }
+  const comp = componentsBumpText(message);
+  if (comp) haystacks.push(comp);
+  const joined = haystacks.map((t?) => String(t).toLowerCase().replace(/\s+/g, " ").trim()).join("\n");
+  if (!joined) {
+    logBumpSkipDebug("[MYSERVER BUMP DETECT]", message, "empty_text");
+    return false;
+  }
+  if (/already bumped|please wait|too early|cannot bump|can't bump|cooldown|devi aspettare|attendi/i.test(joined)) {
+    logBumpSkipDebug("[MYSERVER BUMP DETECT]", message, "failure_or_cooldown_text");
+    return false;
+  }
+  const hasPattern = patterns.some((p?) => joined.includes(p));
+  const hasSuccessWord = /server bumped by|server bumped|successfully bumped|bump (?:done|successful|complete)|bump effettuato/i.test(joined);
+  const isFromBot = isMessageFromMyServerBot(message, client);
+  const interactionCommandName = String(message.interaction?.commandName || message.interactionMetadata?.name || "").trim().toLowerCase();
+  const isBumpInteraction = interactionCommandName === "bump";
+  if (!isFromBot && !(isBumpInteraction && (hasPattern || hasSuccessWord))) {
+    logBumpSkipDebug("[MYSERVER BUMP DETECT]", message, "source_not_recognized");
+    return false;
+  }
+  if (!(hasPattern || hasSuccessWord)) {
+    logBumpSkipDebug("[MYSERVER BUMP DETECT]", message, "missing_success_text");
+    return false;
+  }
+
+  const dedupeKey = `myserver:${message.guild.id}:${message.id}`;
+  if (!claimBumpDedupeKey(dedupeKey)) {
+    logBumpSkipDebug("[MYSERVER BUMP DETECT]", message, "duplicate_message_dedupe");
+    return true;
+  }
+  const channel = message.channel || (message.channelId ? await getGuildChannelCached(message.guild, message.channelId) : null);
+  if (channel?.isTextBased?.() && (await hasExistingBumpThanksReply(channel, message.id, client.user?.id))) {
+    logBumpSkipDebug("[MYSERVER BUMP DETECT]", message, "already_thanked");
+    return true;
+  }
+
+  let bumpUserId =
+    message.interaction?.user?.id ||
+    message.interactionMetadata?.user?.id ||
+    extractUserIdFromText(message.content) ||
+    extractUserIdFromText(joined) ||
+    null;
+  if (!bumpUserId) {
+    /* "Server bumped by @User" — mention nell'embed */
+    const mention = joined.match(/server bumped by[^<]*<@!?(\d{5,30})>/i) || String(message.embeds?.[0]?.description || "").match(/<@!?(\d{5,30})>/);
+    if (mention?.[1]) bumpUserId = mention[1];
+  }
+  if (!bumpUserId) {
+    const resolvedUser = await resolveUserFromMessage(message);
+    if (resolvedUser && !resolvedUser.bot) bumpUserId = resolvedUser.id;
+  }
+
+  const myserverCooldownMs = (client?.config?.myserver?.cooldownMinutes ?? 240) * 60 * 1000;
+  let recordResult;
+  try {
+    const bumpAt = (() => {
+      const ts = Number(message.createdTimestamp);
+      return Number.isFinite(ts) && ts > 0 ? new Date(ts) : new Date();
+    })();
+    recordResult = await recordMyServerBump(client, message.guild.id, bumpUserId, { bumpAt });
+  } catch (err) {
+    releaseBumpDedupeKey(dedupeKey);
+    throw err;
+  }
+  if (bumpUserId && recordResult?.previousLastBumpAt !== undefined) {
+    await awardBumpVoteExp(
+      client,
+      message.guild,
+      bumpUserId,
+      "myserver",
+      recordResult.previousLastBumpAt,
+      myserverCooldownMs,
+      undefined,
+      recordResult?.previousReminderSentAt || null,
+      recordResult?.previousLastBumpUserId || null,
+    ).catch(() => null);
+  }
+  return true;
+}
+
+export = { handleDisboardBump, handleDiscadiaBump, handleMyServerBump };

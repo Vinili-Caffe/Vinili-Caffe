@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { EVENTO_NAV } from "@/lib/evento-starwars";
 import { EventoKicker, EventoPanel } from "@/components/evento/EventoUi";
+import { maskChars } from "@/components/ui/Censored";
 
 type CalItem = {
   id: string;
@@ -98,26 +99,12 @@ export function EventoMinigamesPanel({ embedded = false }: { embedded?: boolean 
           const showClear = liveOpen;
           const dayBadge = it.adventDay != null ? it.adventDay : null;
           const footer = canOpen ? "Apri" : "Bloccata";
-          const inner = (
+          const clearInner = (
             <>
               <span className="absolute left-2 top-1.5 text-[0.65rem] font-semibold tabular-nums text-crema/45">
-                {dayBadge != null ? (
-                  <span className="text-[#e4c76b]/85">A{dayBadge}</span>
-                ) : (
-                  "—"
-                )}
+                {dayBadge != null ? <span className="text-[#e4c76b]/85">A{dayBadge}</span> : "—"}
               </span>
-              {!showClear ? (
-                <Lock className="absolute right-2 top-1.5 size-3 text-crema/35" aria-hidden />
-              ) : null}
-              <span
-                className={cn(
-                  "mt-4 block font-display text-base leading-tight sm:text-sm",
-                  showClear ? "text-crema" : "text-crema/70",
-                )}
-              >
-                {it.label}
-              </span>
+              <span className="mt-4 block font-display text-base leading-tight text-crema sm:text-sm">{it.label}</span>
               <span className="mt-1 block line-clamp-2 text-[0.65rem] leading-snug text-crema/50">
                 {it.unlockNote || it.teaser || it.kind}
               </span>
@@ -134,6 +121,18 @@ export function EventoMinigamesPanel({ embedded = false }: { embedded?: boolean 
               </span>
             </>
           );
+          const lockedInner = (
+            <>
+              <span className="absolute left-2 top-1.5 text-[0.65rem] font-semibold tabular-nums text-crema/35">—</span>
+              <Lock className="absolute right-2 top-1.5 size-3 text-crema/35" aria-hidden />
+              <span className="mt-4 block select-none font-display text-base tracking-widest text-crema/40 sm:text-sm" aria-hidden>
+                {maskChars(9)}
+              </span>
+              <span className="mt-2 block h-2 w-[85%] rounded-sm bg-crema/15" aria-hidden />
+              <span className="mt-1.5 block h-2 w-[55%] rounded-sm bg-crema/10" aria-hidden />
+              <span className="mt-auto pt-2 text-[0.55rem] uppercase tracking-[0.16em] text-crema/30">{footer}</span>
+            </>
+          );
 
           return (
             <li key={it.id} className="min-h-[7.5rem] sm:min-h-[5.5rem]">
@@ -144,7 +143,7 @@ export function EventoMinigamesPanel({ embedded = false }: { embedded?: boolean 
                     "relative flex h-full flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-[#c9a227]/20 to-[#2ea8ff]/10 p-2.5 ring-1 ring-[#c9a227]/45 transition hover:ring-[#e4c76b]/70 sm:rounded-xl",
                   )}
                 >
-                  {inner}
+                  {clearInner}
                 </SmartLink>
               ) : showClear ? (
                 <div
@@ -153,17 +152,17 @@ export function EventoMinigamesPanel({ embedded = false }: { embedded?: boolean 
                   )}
                   aria-label={`${it.label} anteprima`}
                 >
-                  <div className="relative flex h-full flex-col">{inner}</div>
+                  <div className="relative flex h-full flex-col">{clearInner}</div>
                 </div>
               ) : (
                 <div
                   className={cn(
                     "relative flex h-full flex-col overflow-hidden rounded-2xl bg-black/40 p-2.5 ring-1 ring-sand/10 sm:rounded-xl",
                   )}
-                  aria-label={`${it.label} bloccata`}
+                  aria-label="Attività bloccata"
+                  title="In arrivo"
                 >
-                  <div className="pointer-events-none absolute inset-0 backdrop-blur-[6px]" aria-hidden />
-                  <div className="relative flex h-full flex-col opacity-55 blur-[2.5px] select-none">{inner}</div>
+                  <div className="relative flex h-full flex-col">{lockedInner}</div>
                 </div>
               )}
             </li>

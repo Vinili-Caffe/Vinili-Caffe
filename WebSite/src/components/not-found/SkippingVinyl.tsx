@@ -15,7 +15,7 @@ export function SkippingVinyl({ className }: { className?: string }) {
       <span className="absolute inset-[-8%] rounded-full bg-gradient-to-b from-mocha/80 to-espresso ring-1 ring-sand/20 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)]" />
       <span className="absolute inset-[18%] rounded-full bg-espresso/90 ring-1 ring-sand/10" />
       {/* perno */}
-      <span className="absolute left-1/2 top-1/2 z-10 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-caramel shadow-[0_0_0_3px_rgba(212,145,80,0.25)]" />
+      <span className="absolute left-1/2 top-1/2 z-10 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-caramel shadow-[0_0_0_3px_rgba(226, 85, 255,0.25)]" />
 
       <motion.div
         className="absolute inset-[6%]"

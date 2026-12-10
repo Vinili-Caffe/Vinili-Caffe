@@ -2017,9 +2017,15 @@ function buildNow(cat: NQCategory): Promise<Stored | null> {
         return null;
       }
       const s = { at: Date.now(), items };
+      /* numberQuizQuietLog1: si scrive nel log solo se i dati sono davvero cambiati */
+      const prevSnap = mem.get(cat.id) || readDisk(cat.id);
+      const sig = (list?: any[]) => JSON.stringify((list || []).map((x) => [x.name, x.value]));
+      const changed = !prevSnap?.items?.length || sig(prevSnap.items) !== sig(items);
       mem.set(cat.id, s);
       writeDisk(cat.id, s);
-      global.logger?.info?.(`[number-quiz] ${cat.id}: ${items.length} voci in ${Math.round((Date.now() - t) / 1000)}s`);
+      if (changed) {
+        global.logger?.info?.(`[number-quiz] ${cat.id}: ${items.length} voci in ${Math.round((Date.now() - t) / 1000)}s`);
+      }
       return s;
     } catch (err: any) {
       global.logger?.warn?.(`[number-quiz] ${cat.id}:`, err?.message || err);

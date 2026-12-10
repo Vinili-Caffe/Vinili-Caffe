@@ -2,25 +2,27 @@
  *  Card 1200×630 per pagina (`/og/{slug}.png`) + `<script id="discord:component-embed">`.
  */
 
+import { isNoindexPath } from "./noindex-paths";
+
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
 
-/** Finestra PWA / meta theme-color (roast — diverso dall’accent embed). */
-export const SITE_THEME_COLOR = "#1a110c";
-/** Accent Discord Component Embed / link preview (caffè — non confondere con la PWA). */
-export const SITE_EMBED_COLOR = "#6F4E37";
+/** Finestra PWA / meta theme-color (viola notte — diverso dall’accent embed). */
+export const SITE_THEME_COLOR = "#140b28";
+/** Accent Discord Component Embed / link preview (fucsia neon — non confondere con la PWA). */
+export const SITE_EMBED_COLOR = "#e255ff";
 /** Stesso colore in int per Component Embeds (accent_color). */
-export const SITE_EMBED_COLOR_INT = 0x6f4e37;
+export const SITE_EMBED_COLOR_INT = 0xe255ff;
 /** Accent 404 / pagina assente. */
-export const SITE_404_ACCENT_INT = 0xe07a5f;
+export const SITE_404_ACCENT_INT = 0xff5a8a;
 
-export const SITE_DISCORD_INVITE = "https://discord.gg/viniliecaffe";
+export const SITE_DISCORD_INVITE = "https://discord.gg/vinili";
 export const SITE_ORIGIN = "https://www.viniliecaffe.it";
 
 /** Screenshot reali pagina 1200×630 (`/og/{slug}.png`) — solo fallback legacy / debug. */
 const OG_CARD_VERSION = "20261026embedFix1";
-/** Thumb OG = icona live del server main (proxy API, non asset in repo). */
-const LOGO_VERSION = "20261030guildIconLive1";
+/** Thumb OG/anteprima Discord: logo Vinili fisso (non l’icona stagionale del server). */
+const LOGO_VERSION = "20261210vinili2";
 /** Limite Discord per il JSON component-embed (byte). */
 export const DISCORD_COMPONENT_EMBED_MAX_BYTES = 3000;
 
@@ -39,15 +41,16 @@ function normalizePagePath(path: string): string {
   return p;
 }
 
-/** Icona guild Discord live — thumb accessorio piccolo. */
+/** Logo Vinili (simbolo brand) — thumb anteprima link / OG / JSON-LD.
+ *  Non usiamo più l’icona Discord del server: a Natale resta quella vecchia «Vinili & Caffè». */
 export function siteLogoOgImage(version = LOGO_VERSION) {
-  const url = `${SITE_ORIGIN}/webhooks/site-guild-icon?size=512&v=${version}`;
+  const url = `${SITE_ORIGIN}/pwa-icon-512.png?v=${version}`;
   return {
     url,
     width: 512,
     height: 512,
-    alt: "Vinili & Caffè",
-    type: "image/gif" as const,
+    alt: "Vinili",
+    type: "image/png" as const,
   };
 }
 
@@ -59,7 +62,7 @@ export function ogCardForPath(path: string, version = OG_CARD_VERSION) {
     url,
     width: OG_IMAGE_WIDTH,
     height: OG_IMAGE_HEIGHT,
-    alt: "Vinili & Caffè",
+    alt: "Vinili",
     type: "image/png" as const,
   };
 }
@@ -70,13 +73,13 @@ export function ogImageForPath(path: string, version = OG_CARD_VERSION) {
 }
 
 function shortenEmbedTitle(raw: string): string {
-  const title = String(raw || "").trim() || "Vinili & Caffè";
+  const title = String(raw || "").trim() || "Vinili";
   // Brand ǀ Pagina → solo il nome pagina (non l’ultima parola del brand, es. “Gaming”)
   if (title.includes("ǀ")) {
     const tail = title.split("ǀ").pop()?.trim() || "";
     if (tail) return tail.slice(0, 80);
   }
-  if (/vinili\s*&\s*caff/i.test(title)) return "Vinili & Caffè";
+  if (/vinili\s*&\s*caff/i.test(title)) return "Vinili";
   for (const sep of ["|"]) {
     if (!title.includes(sep)) continue;
     const tail = title.split(sep).pop()?.trim() || "";
@@ -116,12 +119,12 @@ export function buildDiscordComponentEmbedPayload(opts: ComponentEmbedOpts) {
     : String(opts.pageUrl || "").trim() || `${SITE_ORIGIN}${path === "/" ? "/" : path}`;
   const title = notFound
     ? "Pagina non trovata"
-    : shortenEmbedTitle(opts.title || "Vinili & Caffè");
+    : shortenEmbedTitle(opts.title || "Vinili");
   let description = notFound
     ? "Questo link non porta a nessuna pagina del sito. Torna alla home o entra sul server Discord."
     : String(
         opts.description ||
-          "Community Discord italiana chill: vinili, caffè, musica e chiacchiere.",
+          "Community Discord italiana chill: vinili, musica, giochi e chiacchiere.",
       ).trim();
   if (description.length > 160) description = `${description.slice(0, 157)}…`;
 
@@ -192,29 +195,33 @@ export function pageSocialMeta(opts: {
   description?: string;
   version?: string;
   notFound?: boolean;
+  robots?: { index?: boolean; follow?: boolean };
 }) {
   const notFound = opts.notFound === true;
   const path = normalizePagePath(opts.path || (notFound ? "/404/" : "/"));
   const image = siteLogoOgImage(opts.version);
   const description = notFound
-    ? "Questo link non porta a nessuna pagina del sito Vinili & Caffè."
+    ? "Questo link non porta a nessuna pagina del sito Vinili."
     : opts.description ||
-      "Vinili & Caffè: community Discord italiana chill dove parlare di tutto.";
+      "Vinili: community Discord italiana chill dove parlare di tutto.";
   const title = notFound ? "Pagina non trovata" : opts.title;
   const canonicalPath = notFound ? "/" : path === "/" ? "/" : path;
+  /* thin/gated: allineato a sitemap salvo override esplicito */
+  const robots = opts.robots ?? (!notFound && isNoindexPath(path) ? { index: false, follow: true } : undefined);
   return {
     ...(title ? { title } : {}),
     description,
     alternates: { canonical: canonicalPath },
+    ...(robots ? { robots } : {}),
     other: {
-      // Accent caffè nell’unfurl classico; PWA resta su viewport.themeColor roast.
-      "theme-color": notFound ? "#e07a5f" : SITE_EMBED_COLOR,
+      // Accent fucsia nell’unfurl classico; PWA resta su viewport.themeColor roast.
+      "theme-color": notFound ? "#ff5a8a" : SITE_EMBED_COLOR,
     },
     openGraph: {
       ...(title ? { title } : {}),
       description,
       url: `${SITE_ORIGIN}${canonicalPath}`,
-      siteName: "Vinili & Caffè",
+      siteName: "Vinili",
       locale: "it_IT",
       type: "website" as const,
       images: [image],

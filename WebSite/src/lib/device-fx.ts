@@ -3,6 +3,8 @@
  * Ogni effetto chiede la propria soglia: niente profili lite/balanced/full fissi.
  */
 
+import { isDesktopApp } from "@/lib/desktop-app";
+
 /** auto = smart; respect = non sovrascrivere OS; enhance = forza bellezza se regge; off = spegni FX. */
 export type FxMotionPolicy = "auto" | "respect" | "enhance" | "off";
 
@@ -412,6 +414,27 @@ export function buildCapsFromMetrics(
       particles: Math.min(caps.particles, score >= 70 ? 6 : 4),
       dprCap: Math.min(caps.dprCap, 1.25),
       mediaHeavy: caps.mediaHeavy && score >= 60,
+    };
+  }
+
+  /* WebView2/Tauri: un processo solo — niente video/canvas/CSS loop continui (Task Manager ~15% CPU). */
+  if (isDesktopApp()) {
+    caps = {
+      ...caps,
+      continuous: false,
+      pointerFx: false,
+      orbs: false,
+      fog: false,
+      scrollChrome: false,
+      confettiRich: false,
+      canvas: false,
+      particles: 0,
+      flyer: false,
+      boo: false,
+      ping: false,
+      blur: false,
+      dprCap: 1,
+      mediaHeavy: false,
     };
   }
 
@@ -844,11 +867,23 @@ export function halloweenBudgetFromCaps(caps: FxCaps): {
 }
 
 /**
- * Natale: desktop ×3 (18–56); touch/Tauri più timido (8–14) senza fuochi (boo).
+ * Natale: browser desktop ×3 (18–56); touch più timido (8–14).
+ * App WebView2: solo CSS (niente canvas neve a 60fps — Task Manager lo vede subito).
  * Riduci-movimento resta gestito a monte da ChristmasFx (solo decor statici).
  */
 export function christmasBudgetFromCaps(caps: FxCaps): ReturnType<typeof halloweenBudgetFromCaps> {
   const base = halloweenBudgetFromCaps(caps);
+  if (isDesktopApp()) {
+    return {
+      particles: 0,
+      flyer: false,
+      boo: false,
+      dprCap: 1,
+      canvas: false,
+      cssOnly: true,
+      fog: false,
+    };
+  }
   if (!base.canvas || base.particles <= 0) {
     return { ...base, fog: true, cssOnly: true, boo: caps.motion };
   }
@@ -868,7 +903,7 @@ export function christmasBudgetFromCaps(caps: FxCaps): ReturnType<typeof hallowe
     ...base,
     particles: boosted,
     fog: true,
-    /* fuochi Capodanno: solo desktop con budget decente */
+    /* fuochi Capodanno: solo desktop browser con budget decente */
     boo: !touch && boosted >= 20,
     dprCap: touch ? Math.min(base.dprCap, 1.25) : Math.max(base.dprCap, 1.5),
   };

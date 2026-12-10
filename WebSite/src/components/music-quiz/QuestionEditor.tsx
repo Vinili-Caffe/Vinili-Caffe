@@ -317,8 +317,8 @@ function SegmentPicker({ value, onChange }: { value: number; onChange: (i: numbe
           animate={{ left: `${(value / SEGMENTS) * 100}%` }}
           transition={{ type: "spring", stiffness: 520, damping: 40 }}
         >
-          <span className="absolute -left-2 top-1/2 size-4 -translate-y-1/2 rounded-full bg-caramel shadow-[0_0_0_4px_rgba(214,154,95,0.25)]" />
-          <span className="absolute -right-2 top-1/2 size-4 -translate-y-1/2 rounded-full bg-caramel shadow-[0_0_0_4px_rgba(214,154,95,0.25)]" />
+          <span className="absolute -left-2 top-1/2 size-4 -translate-y-1/2 rounded-full bg-caramel shadow-[0_0_0_4px_rgba(226, 85, 255,0.25)]" />
+          <span className="absolute -right-2 top-1/2 size-4 -translate-y-1/2 rounded-full bg-caramel shadow-[0_0_0_4px_rgba(226, 85, 255,0.25)]" />
         </motion.span>
       </div>
     </div>

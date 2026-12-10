@@ -146,8 +146,8 @@ export function clearCookieConsent(): void {
 }
 
 /**
- * Abilita Google Analytics dopo «Accetta».
- * gtag.js sta già nel layout; qui si aggiorna il Consent Mode.
+ * Abilita Google Analytics dopo «Accetta»: carica gtag.js solo a consenso
+ * (niente script nel layout prima del banner).
  */
 export function loadGtagIfConsented(): void {
   if (typeof window === "undefined") return;
@@ -160,29 +160,40 @@ export function loadGtagIfConsented(): void {
     };
   }
 
-  try {
-    window.gtag("consent", "update", {
-      analytics_storage: "granted",
-      ad_storage: "granted",
-      ad_user_data: "granted",
-      ad_personalization: "granted",
-    });
-  } catch {
-    /* ignore */
-  }
+  const boot = () => {
+    try {
+      window.gtag?.("consent", "update", {
+        analytics_storage: "granted",
+        ad_storage: "granted",
+        ad_user_data: "granted",
+        ad_personalization: "granted",
+      });
+      window.gtag?.("js", new Date());
+      window.gtag?.("config", GA_MEASUREMENT_ID, {
+        anonymize_ip: true,
+        send_page_view: true,
+      });
+    } catch {
+      /* ignore */
+    }
+  };
 
-  if (window.__vcGtagLoaded) return;
+  if (window.__vcGtagLoaded || document.getElementById("vc-gtag")) {
+    window.__vcGtagLoaded = true;
+    boot();
+    return;
+  }
   window.__vcGtagLoaded = true;
 
-  try {
-    window.gtag("js", new Date());
-    window.gtag("config", GA_MEASUREMENT_ID, {
-      anonymize_ip: true,
-      send_page_view: true,
-    });
-  } catch {
-    /* ignore */
-  }
+  /* coda dataLayer prima che arrivi gtag.js (come lo snippet ufficiale) */
+  boot();
+  const s = document.createElement("script");
+  s.async = true;
+  s.id = "vc-gtag";
+  s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
+  const first = document.getElementsByTagName("script")[0];
+  if (first?.parentNode) first.parentNode.insertBefore(s, first);
+  else (document.head || document.documentElement).appendChild(s);
 }
 
 /** Microsoft Clarity — solo dopo consenso (heatmaps / session replay). */

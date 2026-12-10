@@ -179,7 +179,7 @@ export function Composer({
           type="button"
           onClick={save}
           disabled={!valid || busy}
-          className="ml-auto inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-caramel to-[#b9773f] px-5 py-2.5 text-sm font-semibold text-ink shadow-[0_10px_24px_-12px_rgba(217,154,91,0.9)] disabled:opacity-40"
+          className="ml-auto inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-caramel to-[#c119df] px-5 py-2.5 text-sm font-semibold text-ink shadow-[0_10px_24px_-12px_rgba(226, 85, 255,0.9)] disabled:opacity-40"
         >
           {busy && <Loader2 className="size-4 animate-spin" />}
           {existing ? "Aggiorna" : "Pubblica"}

@@ -106,7 +106,7 @@ function createPlayCommand(opts: Record<string, any> = {}) {
         ).catch(() => null);
         return;
       }
-      const embed = new EmbedBuilder().setColor(result.ok ? 0x6f4e37 : 0xe74c3c);
+      const embed = new EmbedBuilder().setColor(result.ok ? 0xe255ff : 0xe74c3c);
       if (p.coffee) {
         const embedDescRaw =
           typeof result.embedDescription === "string" && result.embedDescription.trim()
@@ -200,7 +200,7 @@ function createNowCommand(opts: Record<string, any> = {}) {
         ? `${data.progressBar}\n<t:${Math.floor(Date.now() / 1000)}:R> / ${data.lengthClock}`
         : `${data.progressBar}\n\`${data.positionClock}\` / \`${data.lengthClock}\``;
       const embed = new EmbedBuilder()
-        .setColor(0x6f4e37)
+        .setColor(0xe255ff)
         .setTitle("Now playing")
         .addFields(
           { name: "Brano", value: data.trackFieldValue, inline: false },
@@ -264,7 +264,7 @@ function createNextCommand(opts: Record<string, any> = {}) {
         return;
       }
       const embed = new EmbedBuilder()
-        .setColor(0x6f4e37)
+        .setColor(0xe255ff)
         .setTitle("Prossimo in coda 🎵")
         .addFields(
           { name: "Brano", value: data.trackFieldValue, inline: false },
@@ -314,7 +314,7 @@ function createPreviousCommand(opts: Record<string, any> = {}) {
             : `${p.spotify} ${embedDescRaw}`
           : `${p.spotify} ${result.message}`
         : null;
-      const embed = new EmbedBuilder().setColor(result.ok ? 0x6f4e37 : 0xff0000);
+      const embed = new EmbedBuilder().setColor(result.ok ? 0xe255ff : 0xff0000);
       if (result.ok && (result.embedTitle || embedDescRaw)) {
         embed.setTitle(String(result.embedTitle || "Now playing").slice(0, 256));
         embed.setDescription(okDesc);
@@ -358,7 +358,7 @@ function buildLyricsEmbed(title?, pageText?, pageIdx?, total?) {
   const footer = `\n\n**Pagina ${pageIdx + 1}/${total}**`;
   const desc = `${pageText}${footer}`.slice(0, 4096);
   return new EmbedBuilder()
-    .setColor(0x6f4e37)
+    .setColor(0xe255ff)
     .setTitle(String(title || "Testi").slice(0, 256))
     .setDescription(desc);
 }

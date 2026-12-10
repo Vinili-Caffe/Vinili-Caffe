@@ -336,7 +336,7 @@ export = (client?) => {
       const sharedMusic = [
         ...buildMusicControlCommands({ prefix: "+", coffee: false }),
         ...buildMusicViewCommands({ prefix: "+", coffee: false, buildMusicListPayload }),
-        ...buildMusicRadioCommands({ prefix: "+", coffee: false, brandColor: 0x826bc2 }),
+        ...buildMusicRadioCommands({ prefix: "+", coffee: false, brandColor: 0xe255ff }),
       ];
       for (const command of sharedMusic as any[]) {
         if (!command?.name) continue;

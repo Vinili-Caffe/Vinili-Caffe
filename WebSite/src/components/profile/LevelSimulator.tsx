@@ -351,7 +351,7 @@ export function LevelSimulator({ p, sim }: { p: ProfileData; sim: LevelsSimConfi
           className={cn(
             "inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-200 ease-out",
             usingAvg
-              ? "bg-gradient-to-r from-caramel to-ember text-ink shadow-[0_10px_24px_-12px_rgba(240,180,110,0.7)]"
+              ? "bg-gradient-to-r from-caramel to-ember text-ink shadow-[0_10px_24px_-12px_rgba(95, 230, 255,0.7)]"
               : "bg-crema/[0.06] text-crema/75 ring-1 ring-sand/15 hover:bg-crema/[0.1] hover:text-crema",
           )}
         >

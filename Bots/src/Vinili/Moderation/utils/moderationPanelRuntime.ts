@@ -358,7 +358,7 @@ async function buildModerationPanelPayload(guild?, viewerId?, targetId?, client?
   ];
 
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle("${E.VC_BanHammer} Pannello moderazione")
     .setDescription(lines.join("\n"))
     .setThumbnail(userAvatarUrlDynamic(member || targetUser, { size: 128 }) || null)

@@ -57,7 +57,7 @@ function kindTone(kind: string) {
   if (kind === "vote" || kind === "vote_reminder" || kind === "wordle_reminder" || kind === "advent_reminder" || kind === "gara_reminder" || kind === "success")
     return "text-ember bg-caramel/20 ring-caramel/30";
   if (kind === "contest") return "text-rose-200 bg-rose-500/20 ring-rose-400/30";
-  if (kind === "review") return "text-amber-200 bg-amber-500/20 ring-amber-400/30";
+  if (kind === "review") return "text-ember bg-ember/20 ring-ember/30";
   if (kind === "mod" || kind === "staff") return "text-sky-200 bg-sky-500/20 ring-sky-400/30";
   if (kind === "suggestion") return "text-violet-200 bg-violet-500/20 ring-violet-400/30";
   if (kind.startsWith("web_ticket")) return "text-teal-200 bg-teal-500/20 ring-teal-400/30";

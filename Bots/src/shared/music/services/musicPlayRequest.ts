@@ -548,7 +548,7 @@ async function playMusicRequest(ctx?, query?) {
     const upcomingLabel = beforeLen === 0 ? "Prossimo" : `Dopo ${beforeLen} brani`;
 
     const embed = new EmbedBuilder()
-      .setColor(0x6f4e37)
+      .setColor(0xe255ff)
       .setTitle("Brano aggiunto")
       .addFields(
         { name: "Traccia", value: trackFieldValue, inline: false },

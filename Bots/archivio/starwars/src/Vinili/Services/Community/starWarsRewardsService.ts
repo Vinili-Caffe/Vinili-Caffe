@@ -324,6 +324,54 @@ function resolveSiteSpecialKind(raw?) {
   return SITE_SPECIAL_REASON_ALIASES[r] || r;
 }
 
+const QUIZ_MILESTONE_EVERY = 10;
+
+/**
+ * Conta le vittorie speciali (podrace, scova, …) su quizCorrectTotal = “Minigames vinti” hub evento.
+ * Come i quiz: ogni 10 vittorie cumulative → 1 Cassa Alpha.
+ * I quiz classici già fanno $inc in grantStarWarsQuizWinRewards (reason non-special → niente doppio).
+ */
+async function recordSpecialDiscordEventWinCount(client?, guildId?, userId?) {
+  const g = normalizeId(guildId) || walletGuildId(client);
+  const u = normalizeId(userId);
+  if (!isValidGuildUserId(g, u)) return null;
+  const cfg = resolveStarWarsEventConfig(client);
+  const eventKey = cfg.eventKey || ADVENT_EVENT_KEY;
+  const nowIso = new Date().toISOString();
+  const updated = await ActivityUserProfile.findOneAndUpdate(
+    { guildId: g, userId: u },
+    {
+      $inc: { [`${ROOT}.quizCorrectTotal`]: 1 },
+      $set: {
+        [`${ROOT}.eventKey`]: eventKey,
+        [`${ROOT}.updatedAt`]: nowIso,
+      },
+      $setOnInsert: { guildId: g, userId: u },
+    },
+    { upsert: true, new: true },
+  )
+    .select(`${ROOT}.quizCorrectTotal`)
+    .lean()
+    .catch((err?) => {
+      global.logger?.warn?.("[SW MG] quizCorrectTotal special inc failed:", err?.message || err);
+      return null;
+    });
+  const total = safeInt(updated?.profile?.events?.starwars?.quizCorrectTotal);
+  if (total > 0 && total % QUIZ_MILESTONE_EVERY === 0) {
+    try {
+      await grantStarWarsReward(client, {
+        guildId: g,
+        userId: u,
+        reason: "starwars_quiz_crate",
+        grant: { crateId: "alpha", crateQty: 1 },
+      });
+    } catch (err) {
+      global.logger?.warn?.("[SW MG] special milestone crate failed:", (err as any)?.message || err);
+    }
+  }
+  return updated;
+}
+
 /**
  * I speciali Discord aggiornano anche le stats minigiochi del sito (profilo / classifica),
  * come i round classici. I quiz SW classici passano già da awardMinigameWinToUser → qui no doppio conteggio.
@@ -343,6 +391,12 @@ async function awardSpecialDiscordWinToSiteMinigames(client?, opts: Record<strin
 
   const guildId = normalizeId(opts?.guildId) || walletGuildId(client);
   if (!guildId || !client?.guilds) return null;
+
+  /* hub evento “Minigames vinti” (prima solo quiz classici) */
+  if (!opts?.skipEventWinCount) {
+    await recordSpecialDiscordEventWinCount(client, guildId, userId);
+  }
+
   const guild =
     client.guilds.cache?.get(guildId) ||
     (await client.guilds.fetch(guildId).catch(() => null));
@@ -419,6 +473,7 @@ export = {
   grantStarWarsGlobalMinigameWinBonus,
   grantStarWarsMinigameWinReward,
   awardSpecialDiscordWinToSiteMinigames,
+  recordSpecialDiscordEventWinCount,
   resolveSiteSpecialKind,
   addStarWarsVoteReward,
 };

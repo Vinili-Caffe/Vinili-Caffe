@@ -3,6 +3,8 @@ const {
   resolveDiscordOauthClientIdForSite,
   resolveDiscordOauthRedirectUriForSite,
   normalizeSiteOAuthReturnPath,
+  isAllowedOauthRedirectUri,
+  normalizeOauthRedirectUri,
 } = require("../verifyOauthPublicUrl") as typeof import("../verifyOauthPublicUrl");
 const {
   COOKIE_NAME,
@@ -31,7 +33,7 @@ function mountDiscordMeWebhookRoutes(app?, _client?, ctx: Record<string, any> = 
       if (!accessToken) {
         return res.status(401).json({ ok: false, error: "missing_token", message: "401" });
       }
-      const out = await fetchDiscordOAuthMe(accessToken, { timeoutMs: 9000 });
+      const out = await fetchDiscordOAuthMe(accessToken, { timeoutMs: 9000, allowBlacklisted: true });
       if (!out.ok || !out.me) {
         if (Number(out.status) === 401) clearSessionCookie(res);
         return res.status(Number(out.status) || 503).json({
@@ -52,7 +54,7 @@ function mountSiteAuthOauthRoutes(app?, _client?, ctx: Record<string, any> = {})
   const normalizeHeaderSecret = ctx.normalizeHeaderSecret;
   const { fetchDiscordOAuthMe } = require("../discordOauthMe") as typeof import("../discordOauthMe");
 
-  app.get("/webhooks/site-auth/oauth/meta", (_req?, res?) => {
+  app.get("/webhooks/site-auth/oauth/meta", (req?, res?) => {
     res.set("Cache-Control", "no-store");
     const pkce = oauthPkceReady();
     return res.status(200).json({
@@ -60,7 +62,7 @@ function mountSiteAuthOauthRoutes(app?, _client?, ctx: Record<string, any> = {})
       pkce,
       marker: SESSION_MARKER,
       cookie: COOKIE_NAME,
-      redirectUri: resolveDiscordOauthRedirectUriForSite(),
+      redirectUri: resolveDiscordOauthRedirectUriForSite(req),
       clientId: resolveDiscordOauthClientIdForSite(),
       hasClientSecret: Boolean(resolveOauthClientSecret()),
     });
@@ -73,7 +75,14 @@ function mountSiteAuthOauthRoutes(app?, _client?, ctx: Record<string, any> = {})
       const body = req.body && typeof req.body === "object" ? req.body : {};
       const code = String(body.code || "").trim();
       const codeVerifier = String(body.code_verifier || body.codeVerifier || "").trim();
-      const redirectUri = String(body.redirect_uri || body.redirectUri || "").trim() || resolveDiscordOauthRedirectUriForSite();
+      const requested = normalizeOauthRedirectUri(body.redirect_uri || body.redirectUri || "");
+      const redirectUri =
+        requested && isAllowedOauthRedirectUri(requested)
+          ? requested
+          : resolveDiscordOauthRedirectUriForSite(req);
+      if (requested && !isAllowedOauthRedirectUri(requested)) {
+        return res.status(400).json({ ok: false, error: "bad_redirect", message: "redirect_uri non consentito." });
+      }
       if (!code || !codeVerifier) {
         return res.status(400).json({ ok: false, error: "missing_params", message: "code e code_verifier richiesti." });
       }
@@ -86,7 +95,7 @@ function mountSiteAuthOauthRoutes(app?, _client?, ctx: Record<string, any> = {})
         });
       }
       const sess = sessionFromTokens(exchanged.accessToken, exchanged.expiresIn, exchanged.refreshToken);
-      const meOut = await fetchDiscordOAuthMe(sess.at, { timeoutMs: 9000 });
+      const meOut = await fetchDiscordOAuthMe(sess.at, { timeoutMs: 9000, allowBlacklisted: true });
       if (!meOut.ok || !meOut.me) {
         return res.status(Number(meOut.status) || 503).json({
           ok: false,
@@ -122,7 +131,7 @@ function mountSiteAuthOauthRoutes(app?, _client?, ctx: Record<string, any> = {})
         return res.status(400).json({ ok: false, error: "missing_token", message: "access_token richiesto." });
       }
       const expiresIn = Number(body.expires_in || body.expiresIn || 0);
-      const meOut = await fetchDiscordOAuthMe(accessToken, { timeoutMs: 9000 });
+      const meOut = await fetchDiscordOAuthMe(accessToken, { timeoutMs: 9000, allowBlacklisted: true });
       if (!meOut.ok || !meOut.me) {
         return res.status(Number(meOut.status) || 401).json({
           ok: false,
@@ -152,7 +161,7 @@ function mountSiteAuthOauthRoutes(app?, _client?, ctx: Record<string, any> = {})
       if (!accessToken || accessToken === SESSION_MARKER) {
         return res.status(401).json({ ok: false, error: "missing_session", marker: SESSION_MARKER });
       }
-      const meOut = await fetchDiscordOAuthMe(accessToken, { timeoutMs: 9000 });
+      const meOut = await fetchDiscordOAuthMe(accessToken, { timeoutMs: 9000, allowBlacklisted: true });
       if (!meOut.ok || !meOut.me) {
         if (Number(meOut.status) === 401) clearSessionCookie(res);
         return res.status(Number(meOut.status) || 503).json({
@@ -184,7 +193,7 @@ function mountSiteAuthOauthRoutes(app?, _client?, ctx: Record<string, any> = {})
 function mountOauthStartWebhookRoutes(app?) {
   app.get("/webhooks/site-verify/oauth-start", (req?, res?) => {
     const clientId = resolveDiscordOauthClientIdForSite();
-    const redirectUri = resolveDiscordOauthRedirectUriForSite();
+    const redirectUri = resolveDiscordOauthRedirectUriForSite(req);
     if (!clientId || !redirectUri) {
       res
         .status(503)

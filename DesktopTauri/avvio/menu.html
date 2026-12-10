@@ -2,12 +2,12 @@
 <html lang="it">
   <head>
     <meta charset="utf-8" />
-    <title>Vinili & Caffè · menu</title>
+    <title>Vinili · menu</title>
     <style>
       :root {
-        --sabbia: #d99a5b;
-        --crema: #f4e9d8;
-        --tenue: rgba(244, 233, 216, 0.58);
+        --sabbia: #d349eb;
+        --crema: #e2d7f5;
+        --tenue: rgba(226, 215, 245, 0.58);
       }
       * {
         box-sizing: border-box;
@@ -15,6 +15,7 @@
       html,
       body {
         margin: 0;
+        height: 100%;
         background: transparent;
         color: var(--crema);
         font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
@@ -24,20 +25,37 @@
       }
       body {
         padding: 6px;
+        box-sizing: border-box;
       }
       .card {
         position: relative;
-        overflow: hidden;
+        max-height: calc(100% - 0px);
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
         border-radius: 18px;
         background:
-          radial-gradient(ellipse at 12% 0%, rgba(217, 154, 91, 0.26), transparent 55%),
-          radial-gradient(ellipse at 100% 100%, rgba(140, 70, 35, 0.22), transparent 60%),
-          linear-gradient(180deg, #26170e, #140c08);
+          radial-gradient(ellipse at 12% 0%, rgba(211, 73, 235, 0.26), transparent 55%),
+          radial-gradient(ellipse at 100% 100%, rgba(136, 17, 158, 0.22), transparent 60%),
+          linear-gradient(180deg, #170e26, #0c0814);
         box-shadow:
-          0 0 0 1px rgba(217, 154, 91, 0.28),
-          0 0 34px -10px rgba(217, 154, 91, 0.55);
+          0 0 0 1px rgba(211, 73, 235, 0.28),
+          0 0 34px -10px rgba(211, 73, 235, 0.55);
         padding: 10px;
         animation: entra 0.16s ease-out;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(211, 73, 235, 0.55) transparent;
+      }
+      .card::-webkit-scrollbar {
+        width: 6px;
+      }
+      .card::-webkit-scrollbar-thumb {
+        background: rgba(211, 73, 235, 0.45);
+        border-radius: 999px;
+      }
+      /* con impostazioni aperte: ultime notifiche più compatte, così resta spazio allo scroll */
+      body.aperte .att-lista {
+        max-height: 64px;
       }
       @keyframes entra {
         from {
@@ -73,10 +91,10 @@
         padding: 10px 12px;
         border-radius: 13px;
         text-align: left;
-        background: linear-gradient(120deg, #e0a35e, #b86a32);
-        color: #1a0f08;
+        background: linear-gradient(120deg, #d552ec, #b717d3);
+        color: #0f081a;
         font-weight: 600;
-        box-shadow: 0 0 22px -4px rgba(224, 163, 94, 0.75);
+        box-shadow: 0 0 22px -4px rgba(213, 82, 236, 0.75);
         animation: pulsa 2.2s ease-in-out infinite;
       }
       .nuova small {
@@ -89,7 +107,7 @@
       }
       @keyframes pulsa {
         50% {
-          box-shadow: 0 0 30px 0 rgba(224, 163, 94, 0.95);
+          box-shadow: 0 0 30px 0 rgba(213, 82, 236, 0.95);
         }
       }
 
@@ -108,7 +126,7 @@
         border-radius: 50%;
         background: repeating-radial-gradient(circle, #151110 0 2px, #1f1816 2px 4px);
         box-shadow:
-          0 0 16px rgba(217, 154, 91, 0.4),
+          0 0 16px rgba(211, 73, 235, 0.4),
           inset 0 0 0 1px rgba(255, 255, 255, 0.07);
         animation: gira 3.2s linear infinite paused;
       }
@@ -138,7 +156,7 @@
         font-weight: 650;
         font-size: 14px;
         letter-spacing: 0.01em;
-        background: linear-gradient(90deg, #f6dcb5, var(--sabbia));
+        background: linear-gradient(90deg, #cdb5f6, var(--sabbia));
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
@@ -175,19 +193,19 @@
         height: 34px;
         flex: none;
         border-radius: 50%;
-        background: rgba(244, 233, 216, 0.07);
+        background: rgba(226, 215, 245, 0.07);
         transition: background 0.15s, box-shadow 0.15s;
       }
       .tondo:hover {
-        background: rgba(217, 154, 91, 0.25);
-        box-shadow: 0 0 14px -2px rgba(217, 154, 91, 0.6);
+        background: rgba(211, 73, 235, 0.25);
+        box-shadow: 0 0 14px -2px rgba(211, 73, 235, 0.6);
       }
       .tondo.play {
         background: var(--sabbia);
-        color: #1a0f08;
+        color: #0f081a;
       }
       .tondo.play:hover {
-        background: #e8b277;
+        background: #db6cef;
       }
 
       /* pagine */
@@ -206,18 +224,18 @@
         line-height: 1.2;
         border-radius: 12px;
         text-align: left;
-        background: rgba(244, 233, 216, 0.045);
-        box-shadow: inset 0 0 0 1px rgba(244, 233, 216, 0.06);
+        background: rgba(226, 215, 245, 0.045);
+        box-shadow: inset 0 0 0 1px rgba(226, 215, 245, 0.06);
         transition: background 0.15s, box-shadow 0.15s, transform 0.15s;
       }
       .pag svg {
         color: var(--sabbia);
       }
       .pag:hover {
-        background: rgba(217, 154, 91, 0.16);
+        background: rgba(211, 73, 235, 0.16);
         box-shadow:
-          inset 0 0 0 1px rgba(217, 154, 91, 0.35),
-          0 0 18px -6px rgba(217, 154, 91, 0.6);
+          inset 0 0 0 1px rgba(211, 73, 235, 0.35),
+          0 0 18px -6px rgba(211, 73, 235, 0.6);
         transform: translateY(-1px);
       }
       .bollino {
@@ -249,7 +267,7 @@
         transition: background 0.15s;
       }
       .riga:hover {
-        background: rgba(244, 233, 216, 0.06);
+        background: rgba(226, 215, 245, 0.06);
       }
       .riga .freccia {
         margin-left: auto;
@@ -272,7 +290,7 @@
         font-weight: 650;
         letter-spacing: 0.12em;
         text-transform: uppercase;
-        color: rgba(217, 154, 91, 0.85);
+        color: rgba(211, 73, 235, 0.85);
       }
       .interr {
         display: flex;
@@ -285,7 +303,7 @@
         text-align: left;
       }
       .interr:hover {
-        background: rgba(244, 233, 216, 0.05);
+        background: rgba(226, 215, 245, 0.05);
       }
       .lev {
         position: relative;
@@ -293,7 +311,7 @@
         height: 18px;
         flex: none;
         border-radius: 999px;
-        background: rgba(244, 233, 216, 0.16);
+        background: rgba(226, 215, 245, 0.16);
         transition: background 0.18s, box-shadow 0.18s;
       }
       .lev::after {
@@ -309,11 +327,11 @@
       }
       .on .lev {
         background: var(--sabbia);
-        box-shadow: 0 0 12px -2px rgba(217, 154, 91, 0.8);
+        box-shadow: 0 0 12px -2px rgba(211, 73, 235, 0.8);
       }
       .on .lev::after {
         transform: translateX(14px);
-        background: #1a0f08;
+        background: #0f081a;
       }
       .scelte {
         display: flex;
@@ -324,7 +342,7 @@
       .chip {
         padding: 5px 10px;
         border-radius: 999px;
-        background: rgba(244, 233, 216, 0.07);
+        background: rgba(226, 215, 245, 0.07);
         color: var(--tenue);
         font-size: 12px;
         transition: background 0.15s, color 0.15s;
@@ -333,15 +351,15 @@
         color: var(--crema);
       }
       .chip.on {
-        background: rgba(217, 154, 91, 0.9);
-        color: #1a0f08;
+        background: rgba(211, 73, 235, 0.9);
+        color: #0f081a;
         font-weight: 600;
-        box-shadow: 0 0 12px -3px rgba(217, 154, 91, 0.9);
+        box-shadow: 0 0 12px -3px rgba(211, 73, 235, 0.9);
       }
       .linea {
         height: 1px;
         margin: 8px 4px;
-        background: linear-gradient(90deg, transparent, rgba(217, 154, 91, 0.3), transparent);
+        background: linear-gradient(90deg, transparent, rgba(211, 73, 235, 0.3), transparent);
       }
       .piede {
         display: flex;
@@ -360,7 +378,7 @@
         transition: background 0.15s, color 0.15s;
       }
       .piede button:hover {
-        background: rgba(244, 233, 216, 0.06);
+        background: rgba(226, 215, 245, 0.06);
         color: var(--crema);
       }
       .piede .esci:hover {
@@ -374,6 +392,74 @@
       body.store .solo-sito {
         display: none !important;
       }
+      .att-lista {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-height: 148px;
+        overflow: auto;
+        margin: 0 0 6px;
+        padding: 0 2px;
+      }
+      .att {
+        display: block;
+        width: 100%;
+        padding: 7px 9px;
+        border-radius: 10px;
+        text-align: left;
+        background: rgba(226, 215, 245, 0.045);
+        color: var(--crema);
+      }
+      .att:hover {
+        background: rgba(211, 73, 235, 0.16);
+      }
+      .att small {
+        display: block;
+        color: var(--tenue);
+        font-size: 11px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .dl {
+        display: none;
+        margin: 0 2px 8px;
+        padding: 7px 10px;
+        border-radius: 10px;
+        background: rgba(211, 73, 235, 0.12);
+        color: var(--tenue);
+        font-size: 12px;
+      }
+      body.dl-on .dl {
+        display: block;
+      }
+      .azioni-rapide {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      .azioni-rapide button {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 36px;
+        padding: 6px 8px;
+        border-radius: 11px;
+        background: rgba(226, 215, 245, 0.045);
+        color: var(--tenue);
+        font-size: 12px;
+      }
+      .azioni-rapide button:hover {
+        background: rgba(211, 73, 235, 0.16);
+        color: var(--crema);
+      }
+      .azioni-rapide svg {
+        width: 15px;
+        height: 15px;
+        color: var(--sabbia);
+      }
     </style>
   </head>
   <body>
@@ -385,15 +471,28 @@
 
       <div class="testa">
         <div class="disco"><i id="cop"></i></div>
-        <button class="testo" data-a="apri" title="Apri Vinili & Caffè (Ctrl+Alt+V)">
-          <div class="nome">Vinili &amp; Caffè</div>
+        <button class="testo" data-a="apri" title="Apri Vinili (Ctrl+Alt+V)">
+          <div class="nome">Vinili</div>
           <div class="brano" id="brano">Apri l'app</div>
         </button>
         <button class="tondo play" data-a="musica" id="play" title="Play / pausa (Ctrl+Alt+M)"></button>
-        <button class="tondo" data-a="lettore" title="Mini lettore">
+        <button class="tondo" data-a="lettore" title="Pannello in ascolto">
           <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><rect x="12" y="12" width="6" height="4" rx="1" fill="currentColor" /></svg>
         </button>
       </div>
+
+      <div class="azioni-rapide">
+        <button data-a="discord" title="Entra nel server Discord">
+          <svg viewBox="0 0 24 24"><path d="M8 10h.01M16 10h.01M7 15c1.5 1 3.2 1.5 5 1.5s3.5-.5 5-1.5M6 7l1-2c2 .7 4 .7 6 0l1 2c2.4.6 3.8 1.7 4.5 2.5-.4 3.3-1.8 5.7-2.5 6.5-1.5.4-3 .7-4.5.7s-3-.3-4.5-.7C7.3 15.2 5.9 12.8 5.5 9.5 6.2 8.7 7.6 7.6 10 7z" /></svg>
+          Discord
+        </button>
+        <button data-a="download_cartella" title="Cartella download">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>
+          Download
+        </button>
+      </div>
+
+      <div class="dl" id="dl"></div>
 
       <div class="griglia">
         <button class="pag" data-a="pag:/quiz/">
@@ -415,6 +514,9 @@
         </button>
       </div>
 
+      <div class="titoletto" style="margin-top:8px">Ultime notifiche</div>
+      <div class="att-lista" id="attivita"></div>
+
       <div class="linea"></div>
 
       <button class="riga imp" id="apriImp">
@@ -428,8 +530,11 @@
         <button class="interr" data-a="pref:suoni" id="suoni">Suoni delle notifiche <span class="lev"></span></button>
         <div class="titoletto">Non disturbare (senza suoni)</div>
         <div class="scelte" id="orari"></div>
+        <div class="titoletto">Scorciatoie</div>
+        <div id="scorciatoie"></div>
         <div class="titoletto">Altro</div>
         <button class="interr" data-a="pref:discord" id="discord">Mostra il tuo stato su Discord <span class="lev"></span></button>
+        <button class="interr" data-a="kiosk" id="kiosk">Modalità serata (schermo intero) <span class="lev"></span></button>
         <button class="interr" data-a="avvio" id="avvio">Avvia con Windows <span class="lev"></span></button>
       </div>
 
@@ -469,7 +574,9 @@
       let timer = 0;
 
       function misura() {
-        const h = document.getElementById("card").offsetHeight + 12;
+        const card = document.getElementById("card");
+        /* altezza naturale del contenuto (anche se la card poi scrolla dentro lo schermo) */
+        const h = Math.max(card.scrollHeight, card.offsetHeight) + 12;
         inv("menu_misura", { altezza: h });
       }
 
@@ -511,6 +618,7 @@
         }
         interr($("suoni"), s.suoni);
         interr($("discord"), s.discord);
+        interr($("kiosk"), s.kiosk);
         interr($("avvio"), s.avvio);
         $("orari").innerHTML = "";
         s.orari.forEach((label, i) => {
@@ -520,20 +628,71 @@
           b.textContent = label;
           $("orari").appendChild(b);
         });
+        $("scorciatoie").innerHTML = "";
+        for (const sc of s.scorciatoie || []) {
+          const b = document.createElement("button");
+          b.className = "interr" + (sc.on ? " on" : "");
+          b.dataset.a = `sc:${sc.id}`;
+          b.innerHTML = `<span></span><span class="lev"></span>`;
+          const tasti = String(sc.sc || "")
+            .replace(/Key/g, "")
+            .replace(/ctrl/gi, "Ctrl")
+            .replace(/alt/gi, "Alt")
+            .replace(/shift/gi, "Shift");
+          b.innerHTML = `<span><small style="display:block;color:var(--tenue);font-size:10px;letter-spacing:.04em">${tasti}</small></span><span class="lev"></span>`;
+          b.firstChild.insertAdjacentText("afterbegin", sc.label + " ");
+          $("scorciatoie").appendChild(b);
+        }
+        const att = $("attivita");
+        att.innerHTML = "";
+        const voci = Array.isArray(s.attivita) ? s.attivita.slice(0, 8) : [];
+        if (!voci.length) {
+          const vuoto = document.createElement("div");
+          vuoto.className = "att";
+          vuoto.innerHTML = "<small>Nessuna notifica recente</small>";
+          att.appendChild(vuoto);
+        } else {
+          voci.forEach((v, i) => {
+            const b = document.createElement("button");
+            b.className = "att";
+            b.dataset.a = `att:${i}`;
+            const body = (v.body || "").slice(0, 80);
+            b.innerHTML = `<span></span>${body ? "<small></small>" : ""}`;
+            b.firstChild.textContent = v.title || "Notifica";
+            if (body) b.querySelector("small").textContent = body;
+            att.appendChild(b);
+          });
+        }
+        const dl = s.download || {};
+        const dlOn = Number(dl.percentuale) >= 0 && Number(dl.percentuale) < 100;
+        const dlDone = Number(dl.percentuale) === 100 && dl.messaggio;
+        document.body.classList.toggle("dl-on", dlOn || dlDone);
+        $("dl").textContent = dl.messaggio || "";
         misura();
       }
 
       document.addEventListener("click", (e) => {
         const b = e.target.closest("[data-a]");
         if (!b) return;
+        /* avvio: feedback subito, poi lo stato vero arriva dal backend */
+        if (b.dataset.a === "avvio") interr(b, !b.classList.contains("on"));
         inv("menu_azione", { id: b.dataset.a }).then(() => {
           /* la musica cambia stato un attimo dopo: si riguarda */
           if (b.dataset.a === "musica") setTimeout(aggiorna, 400);
+          if (b.dataset.a === "avvio") {
+            setTimeout(aggiorna, 400);
+            setTimeout(aggiorna, 1200);
+          }
         });
       });
       $("apriImp").addEventListener("click", () => {
         document.body.classList.toggle("aperte");
         misura();
+        if (document.body.classList.contains("aperte")) {
+          requestAnimationFrame(() => {
+            $("apriImp").scrollIntoView({ block: "nearest", behavior: "smooth" });
+          });
+        }
       });
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") inv("menu_chiudi");

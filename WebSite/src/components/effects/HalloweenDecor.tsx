@@ -42,9 +42,9 @@ function Pumpkin({ className, live, delay = 0 }: { className?: string; live: boo
 function HangingBat({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 40 60" className={className} aria-hidden stroke="rgba(255,190,120,0.55)" strokeWidth="0.9" strokeLinejoin="round">
-      <path d="M20 0 L20 8" stroke="rgba(244,233,216,0.5)" strokeWidth="1.2" />
+      <path d="M20 0 L20 8" stroke="rgba(243, 236, 255,0.5)" strokeWidth="1.2" />
       <path d="M17 8 L23 8 L26 14 C31 22 30 40 22 52 L20 56 L18 52 C10 40 9 22 14 14 Z" fill="#1d120c" />
-      <path d="M14 14 C8 22 8 36 14 44 C12 34 13 24 17 16 Z M26 14 C32 22 32 36 26 44 C28 34 27 24 23 16 Z" fill="#2c1b12" />
+      <path d="M14 14 C8 22 8 36 14 44 C12 34 13 24 17 16 Z M26 14 C32 22 32 36 26 44 C28 34 27 24 23 16 Z" fill="#24143f" />
       <path d="M16 50 L14 57 L18 54 Z M24 50 L26 57 L22 54 Z" fill="#1d120c" />
       <circle cx="17.5" cy="45" r="1.7" fill="#ffc266" stroke="none" />
       <circle cx="22.5" cy="45" r="1.7" fill="#ffc266" stroke="none" />
@@ -60,8 +60,8 @@ function Spider({ className }: { className?: string }) {
         <path d="M14 14 C8 8 4 9 2 4 M14 17 C7 15 3 17 1 14 M14 20 C8 22 4 26 2 30 M15 22 C11 27 9 31 9 33" />
         <path d="M26 14 C32 8 36 9 38 4 M26 17 C33 15 37 17 39 14 M26 20 C32 22 36 26 38 30 M25 22 C29 27 31 31 31 33" />
       </g>
-      <ellipse cx="20" cy="20" rx="7" ry="8" fill="#2c1b12" stroke="rgba(255,190,120,0.6)" strokeWidth="0.9" />
-      <circle cx="20" cy="11" r="4.5" fill="#2c1b12" stroke="rgba(255,190,120,0.6)" strokeWidth="0.9" />
+      <ellipse cx="20" cy="20" rx="7" ry="8" fill="#24143f" stroke="rgba(255,190,120,0.6)" strokeWidth="0.9" />
+      <circle cx="20" cy="11" r="4.5" fill="#24143f" stroke="rgba(255,190,120,0.6)" strokeWidth="0.9" />
       <path d="M20 15 L17 19 L20 23 L23 19 Z" fill="#c2410c" />
       <circle cx="18.4" cy="10.4" r="1" fill="#ff8c3a" />
       <circle cx="21.6" cy="10.4" r="1" fill="#ff8c3a" />

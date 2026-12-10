@@ -10,7 +10,7 @@ const T = require("../../../MultiGuild/core/tenantCommunityTools") as typeof imp
 const { resolveBoardsUser } = require("./boardBanners") as typeof import("./boardBanners");
 const { BL, featureGate } = require("./boardReviews") as typeof import("./boardReviews");
 
-const SERVICE_NAME = "Vinili & Caffè";
+const SERVICE_NAME = "Vinili";
 const BUMP_COOLDOWN_MS = 2 * 60 * 60 * 1000;
 const REMIND_SWEEP_MS = 60_000;
 const DEFAULT_THANKS = "{user} grazie per il bump su **{service}**! 💙 Hai fatto {count} bump.";
@@ -185,7 +185,7 @@ async function getBumpHook(client?, payload: Record<string, any> = {}) {
     botInGuild: Boolean(guild),
     isMain: isMain(guildId),
     guild: guild ? { id: String(guild.id), name: String(guild.name || "") } : null,
-    bot: me ? { id: String(me.id), name: String(me.globalName || me.username || "Vinili & Caffè"), avatarUrl: typeof me.displayAvatarURL === "function" ? me.displayAvatarURL({ size: 128 }) : "" } : null,
+    bot: me ? { id: String(me.id), name: String(me.globalName || me.username || "Vinili"), avatarUrl: typeof me.displayAvatarURL === "function" ? me.displayAvatarURL({ size: 128 }) : "" } : null,
     pickers: {
       textChannels: Array.isArray(pickers.textChannels) ? pickers.textChannels : [],
       roles: Array.isArray(pickers.roles) ? pickers.roles : [],
@@ -217,7 +217,7 @@ async function testBumpHook(client?, payload: Record<string, any> = {}) {
   const channelId = which === "reminder" ? config.reminderChannelId || config.channelId : config.channelId;
   if (!channelId) return { ok: false, status: 400, error: "no_channel", message: "Scegli prima un canale." };
   const guild = await resolveGuild(client, guildId);
-  if (!guild) return { ok: false, status: 400, error: "bot_not_in_guild", message: "Il bot di Vinili & Caffè non è nel server." };
+  if (!guild) return { ok: false, status: 400, error: "bot_not_in_guild", message: "Il bot di Vinili non è nel server." };
   const vars = await userVarsFor(client, guild, String(auth.userId), {
     service: SERVICE_NAME,
     count: "1",

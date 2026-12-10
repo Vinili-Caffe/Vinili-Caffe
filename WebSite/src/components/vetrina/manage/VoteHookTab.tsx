@@ -16,7 +16,7 @@ const THANKS_BASE = [
   { token: "{user}", hint: "chi ha votato" },
   { token: "{username}", hint: "il suo nome" },
   { token: "{count}", hint: "quante volte ha votato" },
-  { token: "{service}", hint: "Vinili & Caffè" },
+  { token: "{service}", hint: "Vinili" },
   { token: "{server}", hint: "il tuo server" },
   { token: "{role}", hint: "ruolo ricompensa" },
   { token: "{hours}", hint: "ore del ruolo" },
@@ -29,7 +29,7 @@ const THANKS_EXP = [
 ];
 const REMINDER_PLACEHOLDERS = [
   { token: "{server}", hint: "il tuo server" },
-  { token: "{service}", hint: "Vinili & Caffè" },
+  { token: "{service}", hint: "Vinili" },
   { token: "{link}", hint: "pagina per votare" },
   { token: "{hours}", hint: "attesa tra un voto e l'altro" },
 ];
@@ -95,7 +95,7 @@ export function VoteHookTab({ listing, token, compact = false }: { listing: Boar
     };
   }, [token, listing.id]);
 
-  const service = data?.serviceName || "Vinili & Caffè";
+  const service = data?.serviceName || "Vinili";
   const isMain = Boolean(data?.isMainGuild);
   const vars = useMemo(() => {
     const fake = { guild: { id: data?.guild?.id || listing.discordId, name: data?.guild?.name || listing.name, icon: null, banner: null, memberCount: null } } as unknown as CommunityData;
@@ -155,7 +155,7 @@ export function VoteHookTab({ listing, token, compact = false }: { listing: Boar
         </div>
       ) : null}
 
-      {!data.botInGuild ? <Notice error>Il bot di Vinili &amp; Caffè non è nel server: invitalo per ringraziamenti e ruoli.</Notice> : null}
+      {!data.botInGuild ? <Notice error>Il bot di Vinili non è nel server: invitalo per ringraziamenti e ruoli.</Notice> : null}
       {!isMain ? (
         <Notice>
           L&apos;EXP per i voti in Vetrina c&apos;è solo sul server principale. Top.gg e Discadia restano come nel modulo Voti. Qui puoi dare ruolo e messaggio.
@@ -165,9 +165,9 @@ export function VoteHookTab({ listing, token, compact = false }: { listing: Boar
       {/* interruttore generale */}
       <div
         className={cn("flex items-center gap-3 rounded-2xl bg-espresso/45 p-4 ring-1 transition-colors", cfg.enabled ? "ring-sand/20" : "opacity-80 ring-sand/10")}
-        style={cfg.enabled ? { boxShadow: "inset 3px 0 0 #d99a5b" } : undefined}
+        style={cfg.enabled ? { boxShadow: "inset 3px 0 0 #e255ff" } : undefined}
       >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#d99a5b] text-base font-bold text-ink" aria-hidden>
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#e255ff] text-base font-bold text-ink" aria-hidden>
           V
         </span>
         <div className="min-w-0 flex-1">
@@ -218,7 +218,7 @@ export function VoteHookTab({ listing, token, compact = false }: { listing: Boar
             {(
               [
                 { id: "dm", icon: MessageCircle, title: "In privato su Discord", text: "Il bot gli scrive un messaggio privato (se non può, arriva la notifica sul sito)." },
-                { id: "site", icon: Globe, title: "Notifica sul sito", text: "Arriva sul sito di Vinili & Caffè; se non può, gli manda il promemoria in privato." },
+                { id: "site", icon: Globe, title: "Notifica sul sito", text: "Arriva sul sito di Vinili; se non può, gli manda il promemoria in privato." },
               ] as const
             ).map((o) => {
               const on = cfg.reminderMode === o.id;

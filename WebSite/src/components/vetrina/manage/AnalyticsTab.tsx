@@ -25,7 +25,7 @@ const METRICS: { id: Metric; label: string; icon: typeof Eye; hint: string }[] =
 ];
 
 /* palette categoriale calda (stessa famiglia del sito), assegnata in ordine fisso */
-const CAT = ["#e0a465", "#8fb8ad", "#c9735a", "#b9a46e", "#8592c4", "#a884ad", "#77a477", "#9c8b7b"];
+const CAT = ["#e86bff", "#8fb8ad", "#c9735a", "#896eb9", "#8592c4", "#a884ad", "#77a477", "#8163b4"];
 
 const SOURCE_LABEL: Record<string, string> = {
   search: "Ricerca",
@@ -332,8 +332,8 @@ function TrendChart({ series, metric }: { series: ListingAnalytics["series"]; me
       <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="h-56 w-full touch-none" onPointerMove={onMove} onPointerLeave={() => setHover(null)} role="img" aria-label="Andamento nel periodo">
         <defs>
           <linearGradient id="vc-trend" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#e0a465" stopOpacity="0.32" />
-            <stop offset="100%" stopColor="#e0a465" stopOpacity="0" />
+            <stop offset="0%" stopColor="#e86bff" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="#e86bff" stopOpacity="0" />
           </linearGradient>
         </defs>
         {ticks.map((t) => (
@@ -345,11 +345,11 @@ function TrendChart({ series, metric }: { series: ListingAnalytics["series"]; me
           </g>
         ))}
         <motion.path key={`a-${metric}`} d={area} fill="url(#vc-trend)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} />
-        <motion.path key={`l-${metric}`} d={line} fill="none" stroke="#e0a465" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} />
+        <motion.path key={`l-${metric}`} d={line} fill="none" stroke="#e86bff" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} />
         {hover != null ? (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={P.t} y2={H - P.b} stroke="currentColor" className="text-crema/25" strokeDasharray="3 3" />
-            <circle cx={x(hover)} cy={y(values[hover])} r={5} fill="#e0a465" stroke="var(--color-roast)" strokeWidth={2} />
+            <circle cx={x(hover)} cy={y(values[hover])} r={5} fill="#e86bff" stroke="var(--color-roast)" strokeWidth={2} />
           </g>
         ) : null}
         <text x={P.l} y={H - 6} className="fill-crema/40 text-[11px]">
@@ -447,32 +447,43 @@ const COUNTRY_NAME = (() => {
 
 /** Paesi: visibili solo sopra una soglia di visite, per la privacy. */
 function Countries({ data }: { data: ListingAnalytics["countries"] }) {
-  const sample = ["IT", "US", "DE", "ES", "FR", "GB"];
-  const list = data.hidden ? sample.map((code, i) => ({ code, count: 40 - i * 6 })) : data.list;
+  const list = data.list || [];
   const shown = list.reduce((a, c) => a + c.count, 0);
   const other = Math.max(0, data.total - shown);
   return (
     <div className="relative">
-      <ul className={cn("space-y-1", data.hidden && "pointer-events-none select-none blur-[6px]")} aria-hidden={data.hidden}>
-        {list.map((c) => {
-          const flag = `https://flagcdn.com/w40/${c.code.toLowerCase()}.png`;
-          return (
-            <li key={c.code} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm">
-              { }
-              <img src={flag} alt="" width={22} height={16} className="h-4 w-[22px] rounded-[3px] object-cover shadow-[0_0_0_1px_rgba(0,0,0,0.25)]" />
-              <span className="min-w-0 flex-1 truncate text-crema/85">{COUNTRY_NAME?.of(c.code) || c.code}</span>
-              <span className="font-semibold tabular-nums text-crema">{fmt(c.count)}</span>
+      {data.hidden ? (
+        <ul className="pointer-events-none space-y-1 select-none" aria-hidden>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <li key={i} className="flex items-center gap-3 rounded-lg px-2 py-2">
+              <span className="h-4 w-[22px] rounded-[3px] bg-crema/15" />
+              <span className="h-3 flex-1 rounded-sm bg-crema/12" style={{ maxWidth: `${72 - i * 8}%` }} />
+              <span className="h-3 w-8 rounded-sm bg-crema/10" />
             </li>
-          );
-        })}
-        {!data.hidden && other > 0 ? (
-          <li className="flex items-center gap-3 px-2 py-2 text-sm">
-            <span className="min-w-0 flex-1 text-crema/60">Altri</span>
-            <span className="tabular-nums text-crema/70">{fmt(other)}</span>
-          </li>
-        ) : null}
-        {!data.hidden && !list.length ? <li className="py-10 text-center text-sm text-crema/45">Ancora nessun dato.</li> : null}
-      </ul>
+          ))}
+        </ul>
+      ) : (
+        <ul className="space-y-1">
+          {list.map((c) => {
+            const flag = `https://flagcdn.com/w40/${c.code.toLowerCase()}.png`;
+            return (
+              <li key={c.code} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm">
+                { }
+                <img src={flag} alt="" width={22} height={16} className="h-4 w-[22px] rounded-[3px] object-cover shadow-[0_0_0_1px_rgba(0,0,0,0.25)]" />
+                <span className="min-w-0 flex-1 truncate text-crema/85">{COUNTRY_NAME?.of(c.code) || c.code}</span>
+                <span className="font-semibold tabular-nums text-crema">{fmt(c.count)}</span>
+              </li>
+            );
+          })}
+          {other > 0 ? (
+            <li className="flex items-center gap-3 px-2 py-2 text-sm">
+              <span className="min-w-0 flex-1 text-crema/60">Altri</span>
+              <span className="tabular-nums text-crema/70">{fmt(other)}</span>
+            </li>
+          ) : null}
+          {!list.length ? <li className="py-10 text-center text-sm text-crema/45">Ancora nessun dato.</li> : null}
+        </ul>
+      )}
       {data.hidden ? (
         <div className="absolute inset-0 flex items-center justify-center p-6 text-center">
           <p className="max-w-xs text-sm text-crema/80">

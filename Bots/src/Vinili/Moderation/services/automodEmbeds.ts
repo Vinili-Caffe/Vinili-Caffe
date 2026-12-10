@@ -243,7 +243,7 @@ function buildAutomodChannelEmbed(message?, action?, violations?, context: Recor
     .setColor(automodEmbedColor(action))
     .setTitle(`${title} · ${who}`)
     .addFields(fields)
-    .setFooter({ text: "AutoMod · Vinili & Caffè" });
+    .setFooter({ text: "AutoMod · Vinili" });
 }
 
 function formatDurationShort(ms?) {

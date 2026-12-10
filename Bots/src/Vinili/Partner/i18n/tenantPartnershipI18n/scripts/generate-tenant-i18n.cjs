@@ -26,9 +26,9 @@ const TARGETS = [
 ];
 
 const BRANDS = [
-  "Vinili & Caffè",
   "Vinili",
-  "Caffè",
+  "Vinili",
+  "Console",
   "Discord",
   "Partner Manager",
   "High Staff",

@@ -314,7 +314,10 @@ async function runCleanup(reason) {
     const logsN = await cleanupPm2Logs();
     const z = await reapZombiesReport();
     lastCleanupAt = Date.now();
-    log("info", `cleanup done reason=${reason}`, `tmpRemoved=${tmpN} logsTrimmed=${logsN} zombies=${z}`);
+    /* solo se ha davvero pulito qualcosa (o se la pulizia non era quella programmata) */
+    if (tmpN || logsN || z || reason !== "schedule") {
+      log("info", `cleanup done reason=${reason}`, `tmpRemoved=${tmpN} logsTrimmed=${logsN} zombies=${z}`);
+    }
     try {
       fs.writeFileSync(
         path.join(STATE_DIR, "last-cleanup.json"),

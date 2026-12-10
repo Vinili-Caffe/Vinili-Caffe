@@ -53,7 +53,7 @@ function buildPanelEmbed(states?) {
   ].join("\n");
 
   return new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle(`${E.VC_Announce} Privacy contenuti`)
     .setDescription(desc)
     .setFooter({ text: `Usa ${siteUserProfilePagePlainRef()} per riaprire questo pannello.` });
@@ -121,7 +121,7 @@ async function handlePrivacyPanelInteraction(interaction?) {
       .update({
         embeds: [
           new EmbedBuilder()
-            .setColor("#6f4e37")
+            .setColor("#e255ff")
             .setTitle(`${E.success} Privacy aggiornata`)
             .setDescription(
               `${E.VC_InactiveStatus} Le impostazioni sono salvate. Usa [Personalizza](https://www.viniliecaffe.it/personalizza/) per modificarle in futuro.`,

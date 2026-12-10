@@ -44,8 +44,9 @@ export function SiteEffects() {
       if (cancelled) return;
       setFxReady(true);
     };
-    /* Dopo sipario: non competere con LCP (timeout semplice, niente narrowing ric). */
-    const timeoutHandle = window.setTimeout(arm, 700);
+    /* Dopo sipario: non competere con LCP. Natale (canvas) aspetta di più per INP. */
+    const delay = isChristmasSeason() ? 2200 : 700;
+    const timeoutHandle = window.setTimeout(arm, delay);
     const onReady = () => arm();
     if (document.documentElement.classList.contains("vc-boot-ready")) arm();
     else window.addEventListener("vc-boot-ready", onReady, { once: true });

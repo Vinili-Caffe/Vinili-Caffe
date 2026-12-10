@@ -86,16 +86,18 @@ async function persistPersonalityRoleDelta(guildId?, userId?, { added = [], remo
   scheduleFullStateAfterPersonality(gid, uid);
 }
 
-async function persistMuteRoleSnapshotToProfile(guildId?, userId?, roleIds?) {
+async function persistMuteRoleSnapshotToProfile(guildId?, userId?, roleIds?, options: Record<string, any> = {}) {
   const gid = String(guildId || "").trim();
   const uid = String(userId || "").trim();
   if (!gid || !uid) return;
   const ids = normalizeRoleIds(roleIds);
   const personality = ids.filter(isTrackedPersonalityRoleId);
-  const update = {
+  const update: Record<string, any> = {
     "profile.muteRoleSnapshot.roleIds": ids,
     "profile.muteRoleSnapshot.at": new Date(),
   };
+  if (options.permanent === true) update["profile.muteRoleSnapshot.permanent"] = true;
+  else if (options.permanent === false) update["profile.muteRoleSnapshot.permanent"] = false;
   if (personality.length) update["profile.personalityRoleIds"] = personality;
   await ActivityUserProfile.updateOne({ guildId: gid, userId: uid }, { $set: update }, { upsert: true });
   scheduleFullStateAfterPersonality(gid, uid);

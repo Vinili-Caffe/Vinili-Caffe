@@ -87,7 +87,7 @@ function formatAddedAt(value?) {
 async function buildBlacklistEntryEmbed(client?, entry?, pageIndex?, total?) {
   const display = await resolvePartnershipBlacklistEntryDisplay(client, entry);
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle(`${E.VC_Verified} ${display.guildName}`)
     .setDescription(
       display.note
@@ -161,7 +161,7 @@ async function buildBlacklistPanelPayload(client?, ownerId?, canView?, canManage
     payload = {
       embeds: [
         new EmbedBuilder()
-          .setColor("#6f4e37")
+          .setColor("#e255ff")
           .setTitle(`${E.VC_Verified} Server in blacklist partnership`)
           .setDescription(`${E.VC_Cross} Nessun server in blacklist partnership.`),
       ],
@@ -191,7 +191,7 @@ async function buildTenantBlacklistListPayload(client?, guild?, rows?, lang?) {
         {
           embeds: [
             new EmbedBuilder()
-              .setColor("#6f4e37")
+              .setColor("#e255ff")
               .setTitle(t(lang, "blacklist_listTitle"))
               .setDescription(t(lang, "blacklist_empty")),
           ],
@@ -215,7 +215,7 @@ async function buildTenantBlacklistListPayload(client?, guild?, rows?, lang?) {
       {
         embeds: [
           new EmbedBuilder()
-            .setColor("#6f4e37")
+            .setColor("#e255ff")
             .setTitle(t(lang, "blacklist_listTitle"))
             .setDescription(lines.join("\n").slice(0, 4000)),
         ],

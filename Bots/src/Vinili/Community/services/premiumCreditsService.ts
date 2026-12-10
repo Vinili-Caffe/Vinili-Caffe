@@ -273,7 +273,7 @@ async function spendCreditsForTenantPremium(userId?, guildId?, months?, opts: Re
   }
 
   const notifyClient =
-    opts.client || global.botClient || global.__vinylsDiscordClient || null;
+    opts.client || global.botClient || global.__viniliDiscordClient || null;
   if (notifyClient) {
     try {
       const { sendPremiumActivatedDm } = require("../../../MultiGuild/services/guildPremiumActivatedDmService") as typeof import("../../../MultiGuild/services/guildPremiumActivatedDmService");

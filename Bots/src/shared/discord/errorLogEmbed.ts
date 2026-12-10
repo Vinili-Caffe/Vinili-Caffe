@@ -24,7 +24,7 @@ function buildErrorLogEmbed({ contextLabel, contextValue, userTag, error, title 
   const safeTitle = truncateFieldValue(title || `${E.VC_Alert} Log errori`, EMBED_FIELD_NAME_MAX);
   const safeServer = truncateFieldValue(serverName || "—", EMBED_FIELD_VALUE_MAX - 6);
 
-  return new EmbedBuilder().setColor("#6f4e37").setTitle(safeTitle).addFields({ name: `${E.VC_Poll} ${safeLabel}`, value: `\`\`\`${safeContext}\`\`\`` }, { name: `${E.VC_Channel} Server`, value: `\`\`\`${safeServer}\`\`\`` }, { name: `${E.member_role_icon} Utente`, value: `\`\`\`${safeUserTag}\`\`\`` }, { name: `${E.VC_Alert} Errore`, value: `\`\`\`${errorInBlock}\`\`\`` }).setTimestamp();
+  return new EmbedBuilder().setColor("#e255ff").setTitle(safeTitle).addFields({ name: `${E.VC_Poll} ${safeLabel}`, value: `\`\`\`${safeContext}\`\`\`` }, { name: `${E.VC_Channel} Server`, value: `\`\`\`${safeServer}\`\`\`` }, { name: `${E.member_role_icon} Utente`, value: `\`\`\`${safeUserTag}\`\`\`` }, { name: `${E.VC_Alert} Errore`, value: `\`\`\`${errorInBlock}\`\`\`` }).setTimestamp();
 }
 
 export = { buildErrorLogEmbed };

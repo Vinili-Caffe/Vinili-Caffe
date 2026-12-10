@@ -21,7 +21,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "Gestiona tu **configuración** desde **aquí**.", settingsViewOnlyTitle: "Configuración de este usuario (solo lectura).",
     pings: "Pings", privacy: "Privacidad", language: "Idioma", pingsHint: "Desactiva las menciones de ping del bot.", privacyHint: "Haz que las respuestas solo sean visibles para ti.", languageHint: "Cambia el idioma del bot.",
     true: "verdadero", false: "falso", back: "Atrás", profileViewOnlyHint: "Modo solo lectura — no puedes editar este perfil.", profileViewOnlyBlocked: "No puedes editar el perfil de otro usuario.",
-    badgeSelected: "Insignia seleccionada.", badgeRemoved: "Insignia eliminada de la selección.", badgeLimit: "Puedes seleccionar hasta 2 insignias.", settingUpdated: "Configuración actualizada.", languageUpdated: "Idioma actualizado.", languagePickerTitle: "__Cambiar el idioma de visualización__", notYourPanel: "Este panel no es tuyo.", footerCopyright: "© 2026 Vinili & Caffè. Todos los derechos reservados.",
+    badgeSelected: "Insignia seleccionada.", badgeRemoved: "Insignia eliminada de la selección.", badgeLimit: "Puedes seleccionar hasta 2 insignias.", settingUpdated: "Configuración actualizada.", languageUpdated: "Idioma actualizado.", languagePickerTitle: "__Cambiar el idioma de visualización__", notYourPanel: "Este panel no es tuyo.", footerCopyright: "© 2026 Vinili. Todos los derechos reservados.",
   },
   fr: {
     user: "Utilisateur", id: "ID", admin: "Admin", alerts: "Alertes", awards: "Récompenses", count: "Total", daily: "Quotidien", weekly: "Hebdomadaire", badges: "Badges",
@@ -31,7 +31,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "Gérez vos **paramètres** **ici**.", settingsViewOnlyTitle: "Paramètres de cet utilisateur (lecture seule).",
     pings: "Pings", privacy: "Confidentialité", language: "Langue", pingsHint: "Désactivez les pings du bot.", privacyHint: "Rendez les réponses visibles uniquement pour vous.", languageHint: "Changez la langue du bot.",
     true: "vrai", false: "faux", back: "Retour", profileViewOnlyHint: "Mode lecture seule — vous ne pouvez pas modifier ce profil.", profileViewOnlyBlocked: "Vous ne pouvez pas modifier le profil d'un autre utilisateur.",
-    badgeSelected: "Badge sélectionné.", badgeRemoved: "Badge retiré de la sélection.", badgeLimit: "Vous pouvez sélectionner jusqu'à 2 badges.", settingUpdated: "Paramètre mis à jour.", languageUpdated: "Langue mise à jour.", languagePickerTitle: "__Changer la langue d'affichage__", notYourPanel: "Ce panneau ne vous appartient pas.", footerCopyright: "© 2026 Vinili & Caffè. Tous droits réservés.",
+    badgeSelected: "Badge sélectionné.", badgeRemoved: "Badge retiré de la sélection.", badgeLimit: "Vous pouvez sélectionner jusqu'à 2 badges.", settingUpdated: "Paramètre mis à jour.", languageUpdated: "Langue mise à jour.", languagePickerTitle: "__Changer la langue d'affichage__", notYourPanel: "Ce panneau ne vous appartient pas.", footerCopyright: "© 2026 Vinili. Tous droits réservés.",
   },
   de: {
     user: "Benutzer", id: "ID", admin: "Admin", alerts: "Benachrichtigungen", awards: "Auszeichnungen", count: "Gesamt", daily: "Täglich", weekly: "Wöchentlich", badges: "Abzeichen",
@@ -41,7 +41,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "Verwalte deine **Einstellungen** **hier**.", settingsViewOnlyTitle: "Einstellungen dieses Benutzers (nur Ansicht).",
     pings: "Pings", privacy: "Datenschutz", language: "Sprache", pingsHint: "Deaktiviere Bot-Ping-Tags.", privacyHint: "Mache Befehlsantworten nur für dich sichtbar.", languageHint: "Ändere die Bot-Sprache.",
     true: "wahr", false: "falsch", back: "Zurück", profileViewOnlyHint: "Nur-Ansicht-Modus — du kannst dieses Profil nicht bearbeiten.", profileViewOnlyBlocked: "Du kannst das Profil eines anderen Benutzers nicht bearbeiten.",
-    badgeSelected: "Abzeichen ausgewählt.", badgeRemoved: "Abzeichen aus der Auswahl entfernt.", badgeLimit: "Du kannst höchstens 2 Abzeichen auswählen.", settingUpdated: "Einstellung aktualisiert.", languageUpdated: "Sprache aktualisiert.", languagePickerTitle: "__Anzeigesprache ändern__", notYourPanel: "Dieses Panel gehört dir nicht.", footerCopyright: "© 2026 Vinili & Caffè. Alle Rechte vorbehalten.",
+    badgeSelected: "Abzeichen ausgewählt.", badgeRemoved: "Abzeichen aus der Auswahl entfernt.", badgeLimit: "Du kannst höchstens 2 Abzeichen auswählen.", settingUpdated: "Einstellung aktualisiert.", languageUpdated: "Sprache aktualisiert.", languagePickerTitle: "__Anzeigesprache ändern__", notYourPanel: "Dieses Panel gehört dir nicht.", footerCopyright: "© 2026 Vinili. Alle Rechte vorbehalten.",
   },
   pt: {
     user: "Usuário", id: "ID", admin: "Admin", alerts: "Alertas", awards: "Prêmios", count: "Total", daily: "Diário", weekly: "Semanal", badges: "Emblemas",
@@ -51,7 +51,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "Gerencie suas **configurações** **aqui**.", settingsViewOnlyTitle: "Configurações deste usuário (somente leitura).",
     pings: "Pings", privacy: "Privacidade", language: "Idioma", pingsHint: "Desative as menções de ping do bot.", privacyHint: "Torne as respostas visíveis apenas para você.", languageHint: "Altere o idioma do bot.",
     true: "verdadeiro", false: "falso", back: "Voltar", profileViewOnlyHint: "Modo somente leitura — você não pode editar este perfil.", profileViewOnlyBlocked: "Você não pode editar o perfil de outro usuário.",
-    badgeSelected: "Emblema selecionado.", badgeRemoved: "Emblema removido da seleção.", badgeLimit: "Você pode selecionar até 2 emblemas.", settingUpdated: "Configuração atualizada.", languageUpdated: "Idioma atualizado.", languagePickerTitle: "__Alterar idioma de exibição__", notYourPanel: "Este painel não é seu.", footerCopyright: "© 2026 Vinili & Caffè. Todos os direitos reservados.",
+    badgeSelected: "Emblema selecionado.", badgeRemoved: "Emblema removido da seleção.", badgeLimit: "Você pode selecionar até 2 emblemas.", settingUpdated: "Configuração atualizada.", languageUpdated: "Idioma atualizado.", languagePickerTitle: "__Alterar idioma de exibição__", notYourPanel: "Este painel não é seu.", footerCopyright: "© 2026 Vinili. Todos os direitos reservados.",
   },
   ru: {
     user: "Пользователь", id: "ID", admin: "Админ", alerts: "Уведомления", awards: "Награды", count: "Всего", daily: "За день", weekly: "За неделю", badges: "Значки",
@@ -61,7 +61,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "Управляйте **настройками** **здесь**.", settingsViewOnlyTitle: "Настройки этого пользователя (только просмотр).",
     pings: "Пинги", privacy: "Конфиденциальность", language: "Язык", pingsHint: "Отключить теги пингов бота.", privacyHint: "Сделать ответы команд видимыми только вам.", languageHint: "Изменить язык бота.",
     true: "да", false: "нет", back: "Назад", profileViewOnlyHint: "Режим только просмотра — вы не можете редактировать этот профиль.", profileViewOnlyBlocked: "Вы не можете редактировать профиль другого пользователя.",
-    badgeSelected: "Значок выбран.", badgeRemoved: "Значок убран из выбора.", badgeLimit: "Можно выбрать не более 2 значков.", settingUpdated: "Настройка обновлена.", languageUpdated: "Язык обновлён.", languagePickerTitle: "__Изменить язык отображения__", notYourPanel: "Эта панель не ваша.", footerCopyright: "© 2026 Vinili & Caffè. Все права защищены.",
+    badgeSelected: "Значок выбран.", badgeRemoved: "Значок убран из выбора.", badgeLimit: "Можно выбрать не более 2 значков.", settingUpdated: "Настройка обновлена.", languageUpdated: "Язык обновлён.", languagePickerTitle: "__Изменить язык отображения__", notYourPanel: "Эта панель не ваша.", footerCopyright: "© 2026 Vinili. Все права защищены.",
   },
   zh: {
     user: "用户", id: "ID", admin: "管理员", alerts: "提醒", awards: "成就", count: "总计", daily: "每日", weekly: "每周", badges: "徽章",
@@ -71,7 +71,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "在此管理你的**设置**。", settingsViewOnlyTitle: "此用户的**设置**（仅查看）。",
     pings: "Ping", privacy: "隐私", language: "语言", pingsHint: "禁用机器人的 ping 提及。", privacyHint: "使命令回复仅对你可见。", languageHint: "更改机器人语言。",
     true: "是", false: "否", back: "返回", profileViewOnlyHint: "仅查看模式 — 你无法编辑此资料。", profileViewOnlyBlocked: "你无法编辑其他用户的资料。",
-    badgeSelected: "已选择徽章。", badgeRemoved: "已从选择中移除徽章。", badgeLimit: "最多可选择 2 个徽章。", settingUpdated: "设置已更新。", languageUpdated: "语言已更新。", languagePickerTitle: "__更改显示语言__", notYourPanel: "此面板不属于你。", footerCopyright: "© 2026 Vinili & Caffè. 保留所有权利。",
+    badgeSelected: "已选择徽章。", badgeRemoved: "已从选择中移除徽章。", badgeLimit: "最多可选择 2 个徽章。", settingUpdated: "设置已更新。", languageUpdated: "语言已更新。", languagePickerTitle: "__更改显示语言__", notYourPanel: "此面板不属于你。", footerCopyright: "© 2026 Vinili. 保留所有权利。",
   },
   ja: {
     user: "ユーザー", id: "ID", admin: "管理者", alerts: "通知", awards: "実績", count: "合計", daily: "日次", weekly: "週次", badges: "バッジ",
@@ -81,7 +81,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "ここで**設定**を管理します。", settingsViewOnlyTitle: "このユーザーの**設定**（閲覧のみ）。",
     pings: "Ping", privacy: "プライバシー", language: "言語", pingsHint: "ボットの ping タグを無効にします。", privacyHint: "コマンドの返信を自分だけに表示します。", languageHint: "ボットの言語を変更します。",
     true: "はい", false: "いいえ", back: "戻る", profileViewOnlyHint: "閲覧専用 — このプロフィールは編集できません。", profileViewOnlyBlocked: "他のユーザーのプロフィールは編集できません。",
-    badgeSelected: "バッジを選択しました。", badgeRemoved: "選択からバッジを外しました。", badgeLimit: "バッジは最大 2 つまで選択できます。", settingUpdated: "設定を更新しました。", languageUpdated: "言語を更新しました。", languagePickerTitle: "__表示言語を変更__", notYourPanel: "このパネルはあなたのものではありません。", footerCopyright: "© 2026 Vinili & Caffè. All rights reserved.",
+    badgeSelected: "バッジを選択しました。", badgeRemoved: "選択からバッジを外しました。", badgeLimit: "バッジは最大 2 つまで選択できます。", settingUpdated: "設定を更新しました。", languageUpdated: "言語を更新しました。", languagePickerTitle: "__表示言語を変更__", notYourPanel: "このパネルはあなたのものではありません。", footerCopyright: "© 2026 Vinili. All rights reserved.",
   },
   ko: {
     user: "사용자", id: "ID", admin: "관리자", alerts: "알림", awards: "업적", count: "합계", daily: "일간", weekly: "주간", badges: "배지",
@@ -91,7 +91,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "여기에서 **설정**을 관리하세요.", settingsViewOnlyTitle: "이 사용자의 **설정** (보기 전용).",
     pings: "Ping", privacy: "개인정보", language: "언어", pingsHint: "봇 ping 태그를 비활성화합니다.", privacyHint: "명령 응답을 나에게만 표시합니다.", languageHint: "봇 언어를 변경합니다.",
     true: "참", false: "거짓", back: "뒤로", profileViewOnlyHint: "보기 전용 — 이 프로필을 편집할 수 없습니다.", profileViewOnlyBlocked: "다른 사용자의 프로필은 편집할 수 없습니다.",
-    badgeSelected: "배지가 선택되었습니다.", badgeRemoved: "선택에서 배지가 제거되었습니다.", badgeLimit: "배지는 최대 2개까지 선택할 수 있습니다.", settingUpdated: "설정이 업데이트되었습니다.", languageUpdated: "언어가 업데이트되었습니다.", languagePickerTitle: "__표시 언어 변경__", notYourPanel: "이 패널은 당신의 것이 아닙니다.", footerCopyright: "© 2026 Vinili & Caffè. All rights reserved.",
+    badgeSelected: "배지가 선택되었습니다.", badgeRemoved: "선택에서 배지가 제거되었습니다.", badgeLimit: "배지는 최대 2개까지 선택할 수 있습니다.", settingUpdated: "설정이 업데이트되었습니다.", languageUpdated: "언어가 업데이트되었습니다.", languagePickerTitle: "__표시 언어 변경__", notYourPanel: "이 패널은 당신의 것이 아닙니다.", footerCopyright: "© 2026 Vinili. All rights reserved.",
   },
   ar: {
     user: "المستخدم", id: "المعرّف", admin: "المشرف", alerts: "التنبيهات", awards: "الجوائز", count: "الإجمالي", daily: "يومي", weekly: "أسبوعي", badges: "الشارات",
@@ -101,7 +101,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "أدر **إعداداتك** من **هنا**.", settingsViewOnlyTitle: "**إعدادات** هذا المستخدم (عرض فقط).",
     pings: "المنشن", privacy: "الخصوصية", language: "اللغة", pingsHint: "تعطيل وسوم ping للبوت.", privacyHint: "اجعل ردود الأوامر مرئية لك فقط.", languageHint: "غيّر لغة البوت.",
     true: "نعم", false: "لا", back: "رجوع", profileViewOnlyHint: "وضع العرض فقط — لا يمكنك تعديل هذا الملف.", profileViewOnlyBlocked: "لا يمكنك تعديل ملف مستخدم آخر.",
-    badgeSelected: "تم اختيار الشارة.", badgeRemoved: "تمت إزالة الشارة من الاختيار.", badgeLimit: "يمكنك اختيار شارتين كحد أقصى.", settingUpdated: "تم تحديث الإعداد.", languageUpdated: "تم تحديث اللغة.", languagePickerTitle: "__تغيير لغة العرض__", notYourPanel: "هذه اللوحة ليست لك.", footerCopyright: "© 2026 Vinili & Caffè. جميع الحقوق محفوظة.",
+    badgeSelected: "تم اختيار الشارة.", badgeRemoved: "تمت إزالة الشارة من الاختيار.", badgeLimit: "يمكنك اختيار شارتين كحد أقصى.", settingUpdated: "تم تحديث الإعداد.", languageUpdated: "تم تحديث اللغة.", languagePickerTitle: "__تغيير لغة العرض__", notYourPanel: "هذه اللوحة ليست لك.", footerCopyright: "© 2026 Vinili. جميع الحقوق محفوظة.",
   },
   nl: {
     user: "Gebruiker", id: "ID", admin: "Admin", alerts: "Meldingen", awards: "Prestaties", count: "Totaal", daily: "Dagelijks", weekly: "Wekelijks", badges: "Badges",
@@ -111,7 +111,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "Beheer je **instellingen** **hier**.", settingsViewOnlyTitle: "Instellingen van deze gebruiker (alleen bekijken).",
     pings: "Pings", privacy: "Privacy", language: "Taal", pingsHint: "Schakel ping-tags van de bot uit.", privacyHint: "Maak commandoreacties alleen voor jou zichtbaar.", languageHint: "Wijzig de bot-taal.",
     true: "waar", false: "onwaar", back: "Terug", profileViewOnlyHint: "Alleen-bekijken — je kunt dit profiel niet bewerken.", profileViewOnlyBlocked: "Je kunt het profiel van een andere gebruiker niet bewerken.",
-    badgeSelected: "Badge geselecteerd.", badgeRemoved: "Badge uit selectie verwijderd.", badgeLimit: "Je kunt maximaal 2 badges selecteren.", settingUpdated: "Instelling bijgewerkt.", languageUpdated: "Taal bijgewerkt.", languagePickerTitle: "__Weergavetaal wijzigen__", notYourPanel: "Dit paneel is niet van jou.", footerCopyright: "© 2026 Vinili & Caffè. Alle rechten voorbehouden.",
+    badgeSelected: "Badge geselecteerd.", badgeRemoved: "Badge uit selectie verwijderd.", badgeLimit: "Je kunt maximaal 2 badges selecteren.", settingUpdated: "Instelling bijgewerkt.", languageUpdated: "Taal bijgewerkt.", languagePickerTitle: "__Weergavetaal wijzigen__", notYourPanel: "Dit paneel is niet van jou.", footerCopyright: "© 2026 Vinili. Alle rechten voorbehouden.",
   },
   pl: {
     user: "Użytkownik", id: "ID", admin: "Admin", alerts: "Powiadomienia", awards: "Osiągnięcia", count: "Łącznie", daily: "Dziennie", weekly: "Tygodniowo", badges: "Odznaki",
@@ -121,7 +121,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "Zarządzaj **ustawieniami** **tutaj**.", settingsViewOnlyTitle: "Ustawienia tego użytkownika (tylko podgląd).",
     pings: "Pingi", privacy: "Prywatność", language: "Język", pingsHint: "Wyłącz tagi ping bota.", privacyHint: "Spraw, by odpowiedzi były widoczne tylko dla ciebie.", languageHint: "Zmień język bota.",
     true: "prawda", false: "fałsz", back: "Wstecz", profileViewOnlyHint: "Tryb tylko podglądu — nie możesz edytować tego profilu.", profileViewOnlyBlocked: "Nie możesz edytować profilu innego użytkownika.",
-    badgeSelected: "Odznaka wybrana.", badgeRemoved: "Odznaka usunięta z wyboru.", badgeLimit: "Możesz wybrać maksymalnie 2 odznaki.", settingUpdated: "Ustawienie zaktualizowane.", languageUpdated: "Język zaktualizowany.", languagePickerTitle: "__Zmień język wyświetlania__", notYourPanel: "Ten panel nie należy do ciebie.", footerCopyright: "© 2026 Vinili & Caffè. Wszelkie prawa zastrzeżone.",
+    badgeSelected: "Odznaka wybrana.", badgeRemoved: "Odznaka usunięta z wyboru.", badgeLimit: "Możesz wybrać maksymalnie 2 odznaki.", settingUpdated: "Ustawienie zaktualizowane.", languageUpdated: "Język zaktualizowany.", languagePickerTitle: "__Zmień język wyświetlania__", notYourPanel: "Ten panel nie należy do ciebie.", footerCopyright: "© 2026 Vinili. Wszelkie prawa zastrzeżone.",
   },
   tr: {
     user: "Kullanıcı", id: "ID", admin: "Admin", alerts: "Bildirimler", awards: "Başarılar", count: "Toplam", daily: "Günlük", weekly: "Haftalık", badges: "Rozetler",
@@ -131,7 +131,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "**Ayarlarını** **buradan** yönet.", settingsViewOnlyTitle: "Bu kullanıcının **ayarları** (salt görüntüleme).",
     pings: "Pingler", privacy: "Gizlilik", language: "Dil", pingsHint: "Bot ping etiketlerini kapat.", privacyHint: "Komut yanıtlarını yalnızca sana görünür yap.", languageHint: "Bot dilini değiştir.",
     true: "doğru", false: "yanlış", back: "Geri", profileViewOnlyHint: "Salt görüntüleme — bu profili düzenleyemezsin.", profileViewOnlyBlocked: "Başka bir kullanıcının profilini düzenleyemezsin.",
-    badgeSelected: "Rozet seçildi.", badgeRemoved: "Rozet seçimden kaldırıldı.", badgeLimit: "En fazla 2 rozet seçebilirsin.", settingUpdated: "Ayar güncellendi.", languageUpdated: "Dil güncellendi.", languagePickerTitle: "__Görüntüleme dilini değiştir__", notYourPanel: "Bu panel sana ait değil.", footerCopyright: "© 2026 Vinili & Caffè. Tüm hakları saklıdır.",
+    badgeSelected: "Rozet seçildi.", badgeRemoved: "Rozet seçimden kaldırıldı.", badgeLimit: "En fazla 2 rozet seçebilirsin.", settingUpdated: "Ayar güncellendi.", languageUpdated: "Dil güncellendi.", languagePickerTitle: "__Görüntüleme dilini değiştir__", notYourPanel: "Bu panel sana ait değil.", footerCopyright: "© 2026 Vinili. Tüm hakları saklıdır.",
   },
   hi: {
     user: "उपयोगकर्ता", id: "ID", admin: "एडमिन", alerts: "अलर्ट", awards: "पुरस्कार", count: "कुल", daily: "दैनिक", weekly: "साप्ताहिक", badges: "बैज",
@@ -141,7 +141,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "अपनी **सेटिंग्स** **यहाँ** प्रबंधित करें।", settingsViewOnlyTitle: "इस उपयोगकर्ता की **सेटिंग्स** (केवल देखें)।",
     pings: "पिंग", privacy: "गोपनीयता", language: "भाषा", pingsHint: "बॉट ping टैग बंद करें।", privacyHint: "कमांड जवाब केवल आपको दिखें।", languageHint: "बॉट की भाषा बदलें।",
     true: "सही", false: "गलत", back: "वापस", profileViewOnlyHint: "केवल देखें — आप इस प्रोफ़ाइल को संपादित नहीं कर सकते।", profileViewOnlyBlocked: "आप किसी अन्य उपयोगकर्ता की प्रोफ़ाइल संपादित नहीं कर सकते।",
-    badgeSelected: "बैज चुना गया।", badgeRemoved: "बैज चयन से हटाया गया।", badgeLimit: "आप अधिकतम 2 बैज चुन सकते हैं।", settingUpdated: "सेटिंग अपडेट की गई।", languageUpdated: "भाषा अपडेट की गई।", languagePickerTitle: "__प्रदर्शन भाषा बदलें__", notYourPanel: "यह पैनल आपका नहीं है।", footerCopyright: "© 2026 Vinili & Caffè. सर्वाधिकार सुरक्षित।",
+    badgeSelected: "बैज चुना गया।", badgeRemoved: "बैज चयन से हटाया गया।", badgeLimit: "आप अधिकतम 2 बैज चुन सकते हैं।", settingUpdated: "सेटिंग अपडेट की गई।", languageUpdated: "भाषा अपडेट की गई।", languagePickerTitle: "__प्रदर्शन भाषा बदलें__", notYourPanel: "यह पैनल आपका नहीं है।", footerCopyright: "© 2026 Vinili. सर्वाधिकार सुरक्षित।",
   },
   id: {
     user: "Pengguna", id: "ID", admin: "Admin", alerts: "Peringatan", awards: "Penghargaan", count: "Total", daily: "Harian", weekly: "Mingguan", badges: "Lencana",
@@ -151,7 +151,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "Kelola **pengaturan**mu **di sini**.", settingsViewOnlyTitle: "**Pengaturan** pengguna ini (hanya lihat).",
     pings: "Ping", privacy: "Privasi", language: "Bahasa", pingsHint: "Nonaktifkan tag ping bot.", privacyHint: "Buat balasan perintah hanya terlihat untukmu.", languageHint: "Ubah bahasa bot.",
     true: "benar", false: "salah", back: "Kembali", profileViewOnlyHint: "Mode hanya lihat — kamu tidak bisa mengedit profil ini.", profileViewOnlyBlocked: "Kamu tidak bisa mengedit profil pengguna lain.",
-    badgeSelected: "Lencana dipilih.", badgeRemoved: "Lencana dihapus dari pilihan.", badgeLimit: "Kamu bisa memilih maksimal 2 lencana.", settingUpdated: "Pengaturan diperbarui.", languageUpdated: "Bahasa diperbarui.", languagePickerTitle: "__Ubah bahasa tampilan__", notYourPanel: "Panel ini bukan milikmu.", footerCopyright: "© 2026 Vinili & Caffè. Hak cipta dilindungi.",
+    badgeSelected: "Lencana dipilih.", badgeRemoved: "Lencana dihapus dari pilihan.", badgeLimit: "Kamu bisa memilih maksimal 2 lencana.", settingUpdated: "Pengaturan diperbarui.", languageUpdated: "Bahasa diperbarui.", languagePickerTitle: "__Ubah bahasa tampilan__", notYourPanel: "Panel ini bukan milikmu.", footerCopyright: "© 2026 Vinili. Hak cipta dilindungi.",
   },
   uk: {
     user: "Користувач", id: "ID", admin: "Адмін", alerts: "Сповіщення", awards: "Нагороди", count: "Всього", daily: "Щоденно", weekly: "Щотижня", badges: "Значки",
@@ -161,7 +161,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "Керуйте **налаштуваннями** **тут**.", settingsViewOnlyTitle: "**Налаштування** цього користувача (лише перегляд).",
     pings: "Пінги", privacy: "Конфіденційність", language: "Мова", pingsHint: "Вимкнути ping-теги бота.", privacyHint: "Зробити відповіді команд видимими лише вам.", languageHint: "Змінити мову бота.",
     true: "так", false: "ні", back: "Назад", profileViewOnlyHint: "Лише перегляд — ви не можете редагувати цей профіль.", profileViewOnlyBlocked: "Ви не можете редагувати профіль іншого користувача.",
-    badgeSelected: "Значок обрано.", badgeRemoved: "Значок прибрано з вибору.", badgeLimit: "Можна обрати не більше 2 значків.", settingUpdated: "Налаштування оновлено.", languageUpdated: "Мову оновлено.", languagePickerTitle: "__Змінити мову відображення__", notYourPanel: "Ця панель не ваша.", footerCopyright: "© 2026 Vinili & Caffè. Усі права захищено.",
+    badgeSelected: "Значок обрано.", badgeRemoved: "Значок прибрано з вибору.", badgeLimit: "Можна обрати не більше 2 значків.", settingUpdated: "Налаштування оновлено.", languageUpdated: "Мову оновлено.", languagePickerTitle: "__Змінити мову відображення__", notYourPanel: "Ця панель не ваша.", footerCopyright: "© 2026 Vinili. Усі права захищено.",
   },
   vi: {
     user: "Người dùng", id: "ID", admin: "Admin", alerts: "Thông báo", awards: "Thành tích", count: "Tổng", daily: "Hàng ngày", weekly: "Hàng tuần", badges: "Huy hiệu",
@@ -171,7 +171,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "Quản lý **cài đặt** của bạn **tại đây**.", settingsViewOnlyTitle: "**Cài đặt** của người dùng này (chỉ xem).",
     pings: "Ping", privacy: "Quyền riêng tư", language: "Ngôn ngữ", pingsHint: "Tắt thẻ ping của bot.", privacyHint: "Chỉ hiển thị phản hồi lệnh cho bạn.", languageHint: "Đổi ngôn ngữ bot.",
     true: "đúng", false: "sai", back: "Quay lại", profileViewOnlyHint: "Chế độ chỉ xem — bạn không thể chỉnh sửa hồ sơ này.", profileViewOnlyBlocked: "Bạn không thể chỉnh sửa hồ sơ người khác.",
-    badgeSelected: "Đã chọn huy hiệu.", badgeRemoved: "Đã bỏ huy hiệu khỏi lựa chọn.", badgeLimit: "Bạn có thể chọn tối đa 2 huy hiệu.", settingUpdated: "Đã cập nhật cài đặt.", languageUpdated: "Đã cập nhật ngôn ngữ.", languagePickerTitle: "__Đổi ngôn ngữ hiển thị__", notYourPanel: "Bảng này không thuộc về bạn.", footerCopyright: "© 2026 Vinili & Caffè. Bảo lưu mọi quyền.",
+    badgeSelected: "Đã chọn huy hiệu.", badgeRemoved: "Đã bỏ huy hiệu khỏi lựa chọn.", badgeLimit: "Bạn có thể chọn tối đa 2 huy hiệu.", settingUpdated: "Đã cập nhật cài đặt.", languageUpdated: "Đã cập nhật ngôn ngữ.", languagePickerTitle: "__Đổi ngôn ngữ hiển thị__", notYourPanel: "Bảng này không thuộc về bạn.", footerCopyright: "© 2026 Vinili. Bảo lưu mọi quyền.",
   },
   ro: {
     user: "Utilizator", id: "ID", admin: "Admin", alerts: "Alerte", awards: "Premii", count: "Total", daily: "Zilnic", weekly: "Săptămânal", badges: "Insigne",
@@ -181,7 +181,7 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "Gestionează **setările** **aici**.", settingsViewOnlyTitle: "**Setările** acestui utilizator (doar vizualizare).",
     pings: "Pinguri", privacy: "Confidențialitate", language: "Limbă", pingsHint: "Dezactivează tag-urile ping ale botului.", privacyHint: "Fă răspunsurile vizibile doar pentru tine.", languageHint: "Schimbă limba botului.",
     true: "adevărat", false: "fals", back: "Înapoi", profileViewOnlyHint: "Mod doar vizualizare — nu poți edita acest profil.", profileViewOnlyBlocked: "Nu poți edita profilul altui utilizator.",
-    badgeSelected: "Insignă selectată.", badgeRemoved: "Insignă eliminată din selecție.", badgeLimit: "Poți selecta maximum 2 insigne.", settingUpdated: "Setare actualizată.", languageUpdated: "Limba a fost actualizată.", languagePickerTitle: "__Schimbă limba de afișare__", notYourPanel: "Acest panou nu este al tău.", footerCopyright: "© 2026 Vinili & Caffè. Toate drepturile rezervate.",
+    badgeSelected: "Insignă selectată.", badgeRemoved: "Insignă eliminată din selecție.", badgeLimit: "Poți selecta maximum 2 insigne.", settingUpdated: "Setare actualizată.", languageUpdated: "Limba a fost actualizată.", languagePickerTitle: "__Schimbă limba de afișare__", notYourPanel: "Acest panou nu este al tău.", footerCopyright: "© 2026 Vinili. Toate drepturile rezervate.",
   },
   sv: {
     user: "Användare", id: "ID", admin: "Admin", alerts: "Aviseringar", awards: "Utmärkelser", count: "Totalt", daily: "Daglig", weekly: "Veckovis", badges: "Märken",
@@ -191,13 +191,13 @@ const PROFILE_UI_LOCALES = {
     settingsTitle: "Hantera dina **inställningar** **här**.", settingsViewOnlyTitle: "Denna användares **inställningar** (endast visning).",
     pings: "Ping", privacy: "Integritet", language: "Språk", pingsHint: "Inaktivera botens ping-taggar.", privacyHint: "Gör kommandosvar synliga endast för dig.", languageHint: "Byt bottens språk.",
     true: "sant", false: "falskt", back: "Tillbaka", profileViewOnlyHint: "Endast visningsläge — du kan inte redigera denna profil.", profileViewOnlyBlocked: "Du kan inte redigera en annan användares profil.",
-    badgeSelected: "Märke valt.", badgeRemoved: "Märke borttaget från valet.", badgeLimit: "Du kan välja högst 2 märken.", settingUpdated: "Inställning uppdaterad.", languageUpdated: "Språk uppdaterat.", languagePickerTitle: "__Byt visningsspråk__", notYourPanel: "Denna panel tillhör inte dig.", footerCopyright: "© 2026 Vinili & Caffè. Alla rättigheter förbehållna.",
+    badgeSelected: "Märke valt.", badgeRemoved: "Märke borttaget från valet.", badgeLimit: "Du kan välja högst 2 märken.", settingUpdated: "Inställning uppdaterad.", languageUpdated: "Språk uppdaterat.", languagePickerTitle: "__Byt visningsspråk__", notYourPanel: "Denna panel tillhör inte dig.", footerCopyright: "© 2026 Vinili. Alla rättigheter förbehållna.",
   },
 };
 
 function applyProfileUiPacks(uiPacks?) {
-  uiPacks.en = { ...uiPacks.en, footerCopyright: "© 2026 Vinili & Caffè. All rights reserved." };
-  uiPacks.it = { ...uiPacks.it, footerCopyright: "© 2026 Vinili & Caffè. Tutti i diritti riservati." };
+  uiPacks.en = { ...uiPacks.en, footerCopyright: "© 2026 Vinili. All rights reserved." };
+  uiPacks.it = { ...uiPacks.it, footerCopyright: "© 2026 Vinili. Tutti i diritti riservati." };
   for (const [code, patch] of Object.entries(PROFILE_UI_LOCALES)) {
     if (!uiPacks[code]) continue;
     uiPacks[code] = { ...uiPacks[code], ...patch };

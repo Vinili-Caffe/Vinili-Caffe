@@ -12,7 +12,7 @@ function readSnapshotFile() {
   return readSnapshotWithMeta({
     filePath: SNAPSHOT_PATH,
     walPath: `${SNAPSHOT_PATH}.wal`,
-    key: "vinyls_ticket_reopen_sessions",
+    key: "vinili_ticket_reopen_sessions",
     version: 1,
     fallback: {},
   });
@@ -22,7 +22,7 @@ function writeSnapshotFile(rows?) {
   writeSnapshotWithMeta({
     filePath: SNAPSHOT_PATH,
     walPath: `${SNAPSHOT_PATH}.wal`,
-    key: "vinyls_ticket_reopen_sessions",
+    key: "vinili_ticket_reopen_sessions",
     version: 1,
     payload: rows || {},
   });
@@ -56,7 +56,7 @@ function ensureLoaded(client?) {
   }
   if (client && !client._ticketReopenOutsideSnapshotFlushRegistered) {
     client._ticketReopenOutsideSnapshotFlushRegistered = true;
-    registerShutdownFlush("vinyls_ticket_reopen_sessions", () => persistBucket(client));
+    registerShutdownFlush("vinili_ticket_reopen_sessions", () => persistBucket(client));
   }
 }
 

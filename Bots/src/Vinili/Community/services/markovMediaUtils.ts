@@ -86,8 +86,8 @@ function pickRandomItem(items?) {
 }
 
 function resolveMarkovOutputLimits(limits: Record<string, any> = {}) {
-  const maxSymbols = Math.min(500, Math.max(40, Number(limits.maxSymbols) || 180));
-  const maxWords = Math.min(80, Math.max(4, Number(limits.maxWords) || 22));
+  const maxSymbols = Math.min(500, Math.max(40, Number(limits.maxSymbols) || 280));
+  const maxWords = Math.min(80, Math.max(4, Number(limits.maxWords) || 48));
   return { maxSymbols, maxWords };
 }
 

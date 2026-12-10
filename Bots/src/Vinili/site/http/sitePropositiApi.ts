@@ -326,22 +326,27 @@ function likedIdsOf(doc?) {
   return [...new Set((Array.isArray(doc?.likedUserIds) ? doc.likedUserIds : []).map((x?) => String(x || "").trim()).filter(Boolean))];
 }
 
-function publicItem(doc?, viewerUserId?) {
+function publicItem(doc?, viewerUserId?, opts: Record<string, any> = {}) {
   const viewer = String(viewerUserId || "").trim();
-  const comments = (Array.isArray(doc?.comments) ? doc.comments : []).map((c?) => publicComment(c, viewer)).filter(Boolean);
   const ownerId = String(doc?.userId || "").trim();
   const status = normalizePropositoStatus(doc?.status);
   const likedUserIds = likedIdsOf(doc);
   const anonymous = doc?.anonymous !== false;
+  const isMine = Boolean(ownerId && viewer && ownerId === viewer);
+  const revealDeleted = Boolean(opts?.revealDeleted);
+  const gone = status === "soft_deleted" && !revealDeleted;
+  const comments = gone
+    ? []
+    : (Array.isArray(doc?.comments) ? doc.comments : []).map((c?) => publicComment(c, viewer)).filter(Boolean);
   return {
     id: String(doc?._id || ""),
-    content: String(doc?.content || ""),
+    content: gone ? "" : String(doc?.content || ""),
     createdAt: doc?.createdAt ? new Date(doc.createdAt).toISOString() : null,
     status,
     staffReason: String(doc?.staffReason || "").trim(),
     decidedAt: doc?.decidedAt ? new Date(doc.decidedAt).toISOString() : null,
     comments,
-    commentCount: comments.length,
+    commentCount: gone ? Number(doc?.comments?.length) || comments.length : comments.length,
     likeCount: likedUserIds.length,
     likedByViewer: Boolean(viewer && likedUserIds.includes(viewer)),
     board: confessionBoardOf(doc),
@@ -350,7 +355,7 @@ function publicItem(doc?, viewerUserId?) {
     authorAvatarUrl: anonymous ? "" : String(doc?.authorAvatarUrl || "").trim(),
     burnedAt: doc?.burnedAt ? new Date(doc.burnedAt).toISOString() : null,
     /* Never expose ownerId — only whether the viewer wrote it. */
-    isMine: Boolean(ownerId && viewer && ownerId === viewer),
+    isMine,
   };
 }
 
@@ -560,7 +565,8 @@ async function handleSitePropositiGet(client?, req?, res?) {
       .select(PROPOSITI_PUBLIC_SELECT)
       .lean();
 
-    const items = (docs || []).map((d?) => publicItem(d, viewerId));
+    const revealDeleted = Boolean(viewerAuth.canModerate);
+    const items = (docs || []).map((d?) => publicItem(d, viewerId, { revealDeleted }));
 
     /* Cerimonia first-visit: solo se calendario chiuso (anche con force env i live restano in items). */
     let burnedItems = [];
@@ -573,7 +579,8 @@ async function handleSitePropositiGet(client?, req?, res?) {
         .limit(LIST_LIMIT)
         .select(PROPOSITI_PUBLIC_SELECT)
         .lean();
-      burnedItems = (burnedDocs || []).map((d?) => publicItem(d, viewerId));
+      /* Cerimonia: serve il testo per l’animazione di bruciatura. */
+      burnedItems = (burnedDocs || []).map((d?) => publicItem(d, viewerId, { revealDeleted: true }));
     }
 
     const payload = {

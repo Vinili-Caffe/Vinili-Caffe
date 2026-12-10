@@ -225,7 +225,7 @@ export function SetupWizard({
           className="pointer-events-none absolute inset-0 opacity-90"
           style={{
             background:
-              "radial-gradient(ellipse 70% 120% at 0% 0%, rgba(217,154,91,0.18), transparent 55%), radial-gradient(ellipse 50% 80% at 100% 0%, rgba(235,69,158,0.08), transparent 50%)",
+              "radial-gradient(ellipse 70% 120% at 0% 0%, rgba(226, 85, 255,0.18), transparent 55%), radial-gradient(ellipse 50% 80% at 100% 0%, rgba(235,69,158,0.08), transparent 50%)",
           }}
           aria-hidden
         />
@@ -278,7 +278,7 @@ export function SetupWizard({
                       done && !on
                         ? "bg-[#5f9a6a]/25 text-[#9fd0a8] light:text-[#2f6b3f]"
                         : on
-                          ? "bg-caramel text-espresso shadow-[0_8px_18px_-10px_rgba(217,154,91,0.9)]"
+                          ? "bg-caramel text-espresso shadow-[0_8px_18px_-10px_rgba(226, 85, 255,0.9)]"
                           : "bg-crema/[0.07] text-crema/65",
                     )}
                   >
@@ -476,7 +476,7 @@ export function SetupWizard({
                             "Hai bisogno di aiuto? Premi il pulsante qui sotto: si apre un canale privato dove lo staff ti risponde.",
                           buttonText: ticketButton.trim() || "Apri un ticket",
                           buttonStyle: "primary",
-                          color: "#d99a5b",
+                          color: "#e255ff",
                           publish: true,
                         });
                         return r.ok ? { ok: true } : { ok: false, message: r.message };

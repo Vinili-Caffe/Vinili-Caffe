@@ -194,7 +194,7 @@ async function buildBannerPayload({ guild, targetMember, fallbackUser, requester
   const embed = new EmbedBuilder()
     .setTitle(activeMode === "user" ? "User Banner" : "Server Banner")
     .setAuthor({ name: authorLabel, iconURL: userAvatarUrlDynamic(user) || undefined })
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setFooter({
       text: `Puoi disabilitare la visualizzazione del tuo banner tramite il ${siteUserProfilePagePlainRef()}.\n${totalViews} Views 👁️`,
     });

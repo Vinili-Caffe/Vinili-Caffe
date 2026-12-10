@@ -3,11 +3,14 @@ import nextDynamic from "next/dynamic";
 import { DiscordComponentEmbed } from "@/components/DiscordComponentEmbed";
 import { pageSocialMeta } from "@/lib/og";
 import { VetrinaGate, VetrinaShell } from "@/components/vetrina/VetrinaChrome";
+import { VetrinaSeoHeading } from "@/components/vetrina/VetrinaSeoHeading";
 
 const ListingPage = nextDynamic(() => import("@/components/vetrina/ListingPage").then((m) => m.ListingPage), { loading: () => null });
 
+const DESC = "La scheda di un server o di un bot nella Vetrina di Vinili.";
+
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/vetrina/scheda/", title: "Vetrina · Scheda", description: "La scheda di un server o di un bot nella Vetrina di Vinili & Caffè." }),
+  ...pageSocialMeta({ path: "/vetrina/scheda/", title: "Vetrina · Scheda", description: DESC }),
 };
 
 /**
@@ -18,11 +21,8 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <VetrinaShell>
-      <DiscordComponentEmbed
-        path="/vetrina/scheda/"
-        title="Vetrina · Scheda"
-        description="La scheda di un server o di un bot nella Vetrina di Vinili & Caffè."
-      />
+      <DiscordComponentEmbed path="/vetrina/scheda/" title="Vetrina · Scheda" description={DESC} />
+      <VetrinaSeoHeading title="Vetrina · Scheda" text={DESC} />
       <VetrinaGate allowLoggedInPreview>
         <ListingPage />
       </VetrinaGate>

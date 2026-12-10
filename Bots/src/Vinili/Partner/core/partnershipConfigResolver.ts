@@ -333,7 +333,7 @@ function buildPartnershipCompletedReplyEmbed({ client, guildId, managerId, pingR
   const iconURL = userAvatarUrlDynamic(botUser, { size: 64 }) || undefined;
 
   return new EmbedBuilder()
-    .setColor(0x6f4e37)
+    .setColor(0xe255ff)
     .setDescription(
       [
         `${E.VC_Verified} **Partnership** completata con **successo**!`,

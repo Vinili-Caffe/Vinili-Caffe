@@ -11,7 +11,7 @@ const SubmitListing = dynamic(
 );
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/vetrina/invia/", title: "Vetrina · Invia", description: "Proponi il tuo server o il tuo bot Discord per la Vetrina di Vinili & Caffè." }),
+  ...pageSocialMeta({ path: "/vetrina/invia/", title: "Vetrina · Invia", description: "Proponi il tuo server o il tuo bot Discord per la Vetrina di Vinili." }),
 };
 
 export default function Page() {
@@ -20,7 +20,7 @@ export default function Page() {
       <DiscordComponentEmbed
         path="/vetrina/invia/"
         title="Vetrina · Invia"
-        description="Proponi il tuo server o il tuo bot Discord per la Vetrina di Vinili & Caffè."
+        description="Proponi il tuo server o il tuo bot Discord per la Vetrina di Vinili."
       />
       <VetrinaGate>
         <VetrinaHeader icon={<PlusCircle />} kicker="Vetrina" title="Metti in" accent="vetrina" text="Presenta il tuo server o il tuo bot: compila la scheda e, dopo il controllo dello staff, compare nella Vetrina." />

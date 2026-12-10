@@ -36,13 +36,13 @@ export function ClickSpark() {
         const xmas = isChristmasSeason();
         const stroke = xmas
           ? i % 3 === 0
-            ? "#c41e3a"
+            ? "#ffffff"
             : i % 3 === 1
-              ? "#d4af37"
-              : "#3ecf6e"
+              ? "#5fe6ff"
+              : "#e255ff"
           : i % 2
-            ? "#f0b46e"
-            : "#d99a5b";
+            ? "#5fe6ff"
+            : "#e255ff";
         line.setAttribute("stroke", stroke);
         line.setAttribute("stroke-width", "2");
         line.setAttribute("stroke-linecap", "round");

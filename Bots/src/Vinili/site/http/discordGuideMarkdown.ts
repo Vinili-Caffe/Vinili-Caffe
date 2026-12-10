@@ -68,7 +68,7 @@ function shortGuideLinkLabel(url?) {
       if (/\/staff\/?/i.test(path)) return "Area staff";
       if (/\/personalizza|\/rank/i.test(path)) return "Personalizza rank";
       if (/\/notifications/i.test(path)) return "Notifiche";
-      if (path === "/" || path === "") return "Vinili & Caffè";
+      if (path === "/" || path === "") return "Vinili";
       const seg = path
         .split("/")
         .filter(Boolean)

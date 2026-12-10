@@ -10,7 +10,8 @@ const { resolveTtsMessageVoiceChannel, authorIsInVoiceChannel, purgeTtsVoicePers
 
 const MAX_TTS_QUEUE = 10000;
 const TTS_CATCHUP_FETCH_LIMIT = 100;
-const TTS_CATCHUP_DEFAULT_LOOKBACK_MS = 30 * 1000;
+/* senza progresso salvato: 2 min (prima 30 s, troppo poco per un riavvio normale) */
+const TTS_CATCHUP_DEFAULT_LOOKBACK_MS = 2 * 60 * 1000;
 
 function shouldHandleMessage(message?, botVoiceChannelId?) {
   const messageVoiceChannel = resolveTtsMessageVoiceChannel(message);
@@ -195,23 +196,22 @@ async function restoreTtsConnections(client?) {
           await joinTtsChannel(channel).catch((e?) =>
             global.logger?.warn?.("[TTS] restore join skipped:", e?.message || e),
           );
-          /* prima lo snapshot coda (pending non ancora letti); poi catchup solo di messaggi più nuovi */
+          /* prima lo snapshot coda (messaggi già messi in coda ma non letti); poi SEMPRE il catchup dei messaggi
+             più nuovi dell'ultimo messo in coda (ttsCatchupAlways1: prima, con una coda salvata, i messaggi scritti
+             mentre il bot era spento venivano saltati). Niente doppioni: il catchup parte da lastTtsMessageId. */
           restoreTtsQueueForChannel(channel);
           const state = getState(channel);
           const restoredPending = Array.isArray(state?.queue) ? state.queue.length : 0;
           if (restoredPending > 0) {
-            global.logger?.info?.(
-              `[TTS RESTORE] guild=${gid} snapshot queue=${restoredPending} (skip catchup history)`,
-            );
-          } else {
-            await catchupTtsMessagesForChannel(
-              client,
-              channel,
-              entry?.lastTtsProcessedAt,
-              entry?.lastTtsMessageId,
-              prefix,
-            );
+            global.logger?.info?.(`[TTS RESTORE] guild=${gid} snapshot queue=${restoredPending} + catchup`);
           }
+          await catchupTtsMessagesForChannel(
+            client,
+            channel,
+            entry?.lastTtsProcessedAt,
+            entry?.lastTtsMessageId,
+            prefix,
+          );
         }),
       );
       if (policy.restoreGapMs > 0 && i + concurrency < states.length) {

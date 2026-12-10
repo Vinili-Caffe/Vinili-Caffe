@@ -1,5 +1,5 @@
 /*!
- * Copyright (c) 2024–2026 Vinili & Caffè. Tutti i diritti riservati.
+ * Copyright (c) 2024–2026 Vinili. Tutti i diritti riservati.
  * Uso, copia, modifica e distribuzione vietati senza autorizzazione scritta.
  * SPDX-License-Identifier: LicenseRef-Proprietary-ViniliCaffe — vedi LICENSE.
  */
@@ -31,7 +31,7 @@ const ALL_BOTS=[
   {key:'coffee',label:'Caffè',folderSuffix:'Caffè',startupDelayMs:0},
   {key:'groove',label:'Groove',folderSuffix:'Groove',startupDelayMs:0},
 ];
-/** perfP0: LOADER_BOTS=vinyls|coffee|groove|all — permette PM2 split heap. */
+/** perfP0: LOADER_BOTS=vinili|coffee|groove|all — permette PM2 split heap. */
 function resolveBotsToStart() {
     const raw = String(process.env.LOADER_BOTS || process.env.BOTS_ONLY || 'all').trim().toLowerCase();
     if (!raw || raw === 'all' || raw === '*') return ALL_BOTS;
@@ -81,8 +81,8 @@ function resolveBotWorkingDir(bot?) {
     }
     /* UTF-8 corretto + ASCII senza accento (cartelle legacy / FS strani). */
     const exactCandidates = [
-      `Vinili & Caffè ${bot.folderSuffix}`,
-      `Vinili & Caffe ${bot.folderSuffix}`,
+      `Vinili ${bot.folderSuffix}`,
+      `Vinili ${bot.folderSuffix}`,
     ];
 
     for (const folderName of exactCandidates) {
@@ -93,7 +93,7 @@ function resolveBotWorkingDir(bot?) {
     }
 
     const entries=fs.readdirSync(baseDir,{withFileTypes:true}).filter((entry?)=>entry.isDirectory()).map((entry?)=>entry.name);
-    const match=entries.find((name?)=>{const normalized=normalizeComparableName(name);return normalized===suffixNorm||(normalized.includes('vinili')&&normalized.includes('caff')&&normalized.includes(suffixNorm));});
+    const match=entries.find((name?)=>{const normalized=normalizeComparableName(name);return normalized===suffixNorm||(normalized.includes('vinyls')&&normalized.includes('caff')&&normalized.includes(suffixNorm));});
     if (!match) {
         throw new Error(`Bot directory not found for ${bot.label} (expected folder like "${suffix}")`);
     }

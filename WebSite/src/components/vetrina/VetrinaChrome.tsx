@@ -12,6 +12,7 @@ import { setClientIndexable } from "@/lib/clientSeo";
 import { cn } from "@/lib/cn";
 import { AccessHomeRedirect } from "@/components/AccessHomeRedirect";
 import { SiteShell } from "@/components/SiteShell";
+import { SkipToContent } from "@/components/SkipToContent";
 import { Footer } from "@/components/Footer";
 import { SmartLink } from "@/components/SmartLink";
 import { NavNotifBell } from "@/components/NavNotifBell";
@@ -75,8 +76,9 @@ export function VetrinaShell({ children }: { children: ReactNode }) {
           aria-hidden
           className="pointer-events-none fixed inset-0 bg-[radial-gradient(60rem_30rem_at_50%_-10%,color-mix(in_srgb,var(--color-caramel)_10%,transparent),transparent_70%)]"
         />
+        <SkipToContent />
         <VetrinaTopBar />
-        <main className="relative min-h-dvh">{children}</main>
+        <main id="vc-main" className="relative min-h-dvh">{children}</main>
         <Footer />
       </div>
     </SiteShell>
@@ -125,7 +127,7 @@ function VetrinaTopBar() {
             <BotLogo />
             <span className="hidden leading-none sm:block">
               <span className="block font-display text-lg font-semibold uppercase tracking-[0.14em] text-crema transition-colors group-hover:text-ember">Vetrina</span>
-              <span className="block text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-crema/40">Vinili &amp; Caffè</span>
+              <span className="block text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-crema/40">Vinili</span>
             </span>
           </SmartLink>
           <span className="hidden sm:block">
@@ -177,8 +179,8 @@ export function VetrinaHeroBg() {
         className="absolute inset-0 -z-10"
         style={{
           background: [
-            "radial-gradient(ellipse 90% 45% at 50% 0%, rgba(217,154,91,0.16), transparent 55%)",
-            "linear-gradient(to bottom, rgba(14,9,6,0.5) 0%, rgba(14,9,6,0.78) 42%, rgba(14,9,6,0.94) 78%, var(--color-espresso) 100%)",
+            "radial-gradient(ellipse 90% 45% at 50% 0%, rgba(226, 85, 255,0.16), transparent 55%)",
+            "linear-gradient(to bottom, rgba(11, 6, 23,0.5) 0%, rgba(11, 6, 23,0.78) 42%, rgba(11, 6, 23,0.94) 78%, var(--color-espresso) 100%)",
           ].join(", "),
         }}
       />
@@ -294,7 +296,7 @@ function VetrinaAccountMenu() {
               <SmartLink
                 href="/"
                 role="menuitem"
-                className="flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-caramel to-ember px-2.5 py-2 text-sm font-semibold text-ink shadow-[0_8px_20px_-12px_rgba(217,154,91,0.9)] transition hover:brightness-110"
+                className="flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-caramel to-ember px-2.5 py-2 text-sm font-semibold text-ink shadow-[0_8px_20px_-12px_rgba(226, 85, 255,0.9)] transition hover:brightness-110"
               >
                 <House className="size-4 shrink-0" /> Torna al sito
               </SmartLink>
@@ -380,7 +382,7 @@ export function VetrinaGate({ children, allowLoggedInPreview = false }: { childr
     return (
       <div className="mx-auto min-h-[80dvh] max-w-3xl px-6 py-24 text-center" aria-busy="true">
         <h1 className="font-display text-4xl font-semibold text-crema/90">Vetrina</h1>
-        <p className="mt-3 text-crema/55">Server e bot Discord presentati dalla community di Vinili &amp; Caffè.</p>
+        <p className="mt-3 text-crema/55">Server e bot Discord presentati dalla community di Vinili.</p>
       </div>
     );
   }

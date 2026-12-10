@@ -594,7 +594,7 @@ async function listClaimableServers(client?, payload: Record<string, any> = {}) 
     guilds,
     botInviteUrl: viniliBotInviteUrl(client, null),
     inviteBotHint:
-      "Puoi pubblicare solo server di cui sei proprietario Discord. Serve anche il bot Vinili & Caffè nel server.",
+      "Puoi pubblicare solo server di cui sei proprietario Discord. Serve anche il bot Vinili nel server.",
   };
 }
 
@@ -628,7 +628,7 @@ async function submitListing(client?, payload: Record<string, any> = {}) {
         ok: false,
         status: 403,
         error: "bot_not_in_guild",
-        message: "Il bot Vinili & Caffè deve essere presente nel server prima dell’invio.",
+        message: "Il bot Vinili deve essere presente nel server prima dell’invio.",
       };
     }
   }

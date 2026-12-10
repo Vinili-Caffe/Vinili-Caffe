@@ -717,7 +717,7 @@ function importMinigameSpawnFromBotConfig(): MinigameSpawn {
 function defaultMinigameGameOptions(): MinigameGameOptions {
   return {
     guessNumber: { min: 1, max: 100 },
-    hangman: { maxMisses: 10 },
+    hangman: { maxMisses: 5 },
     memoryEmoji: { displayMs: 5_000 },
     drivingQuiz: { userAnswerCooldownMs: 5_000 },
     guessPlayer: { onlyFamous: true },
@@ -790,7 +790,14 @@ function normalizeMinigameGameOptions(raw: unknown): MinigameGameOptions {
   const maxN = Math.floor(clampNum(gn.max, minN, 1_000_000, Math.max(minN, d.guessNumber.max)));
   return {
     guessNumber: { min: minN, max: maxN },
-    hangman: { maxMisses: Math.floor(clampNum(hm.maxMisses, 3, 20, d.hangman.maxMisses)) },
+    hangman: {
+      maxMisses: (() => {
+        let mm = Math.floor(clampNum(hm.maxMisses, 3, 20, d.hangman.maxMisses));
+        /* Migrazione: vecchio default globale 10 → vite personali 5. */
+        if (mm === 10) mm = 5;
+        return mm;
+      })(),
+    },
     memoryEmoji: { displayMs: Math.floor(clampNum(me.displayMs, 2_000, 60_000, d.memoryEmoji.displayMs)) },
     drivingQuiz: {
       userAnswerCooldownMs: Math.floor(clampNum(dq.userAnswerCooldownMs, 0, 60_000, d.drivingQuiz.userAnswerCooldownMs)),
@@ -1093,7 +1100,7 @@ function defaultMinigameRewardDraft() {
       enabled: true,
       title: "",
       description: [
-        "<a:VC_Events:1482706144953897223> Premio ricevuto",
+        "<a:V_Events:1482706144953897223> Premio ricevuto",
         "",
         "**{user}** hai ottenuto il ruolo {role} per aver raggiunto **{exp}** exp ai Minigiochi",
         "",

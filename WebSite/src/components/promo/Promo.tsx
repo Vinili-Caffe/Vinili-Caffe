@@ -57,7 +57,7 @@ export function PromoSticker({ className }: { className?: string }) {
       whileHover={{ rotate: [-12, -4, -16, -12], transition: { duration: 0.5 } }}
       transition={{ type: "spring", stiffness: 420, damping: 18, delay: 0.25 }}
       className={cn(
-        "pointer-events-auto flex size-[4.75rem] items-center justify-center rounded-full bg-[#0a0807] ring-4 ring-roast",
+        "pointer-events-auto flex size-[4.75rem] items-center justify-center rounded-full bg-[#0b0617] ring-4 ring-roast",
         className,
       )}
       style={{ boxShadow: `0 10px 30px -8px ${promo.accent}99` }}
@@ -167,7 +167,7 @@ export function PromoBanner() {
 
   return (
     <div
-      className="relative overflow-hidden rounded-3xl bg-[#0a0807] text-white ring-1"
+      className="relative overflow-hidden rounded-3xl bg-[#0b0617] text-white ring-1"
       style={{ ["--tw-ring-color" as string]: `${promo.accent}55`, boxShadow: `0 30px 70px -35px ${promo.accent}88` }}
     >
       {/* fondo: righe diagonali e bagliore del colore della promo */}
@@ -179,7 +179,7 @@ export function PromoBanner() {
       <div aria-hidden className="absolute -left-20 top-1/2 size-72 -translate-y-1/2 rounded-full blur-3xl" style={{ background: `${promo.accent}2a` }} />
 
       {/* nastro che scorre */}
-      <div className="relative overflow-hidden py-1.5 text-[#0a0807]" style={{ background: promo.accent }}>
+      <div className="relative overflow-hidden py-1.5 text-[#0b0617]" style={{ background: promo.accent }}>
         <motion.div className="flex w-max" animate={still ? undefined : { x: ["0%", "-50%"] }} transition={{ duration: 22, ease: "linear", repeat: Infinity }} aria-hidden>
           {[0, 1].map((k) => (
             <span key={k} className="flex shrink-0">

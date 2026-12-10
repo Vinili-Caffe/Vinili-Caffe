@@ -11,7 +11,7 @@
   ],
   "status": "idle",
   "presence": {
-    "activityName": "viniliecaffe.it | discord.gg/viniliecaffe",
+    "activityName": "viniliecaffe.it | discord.gg/vinili",
     "streamUrl": ""
   },
   "logLevel": "info",
@@ -61,6 +61,27 @@
       "+1 boost earned"
     ]
   },
+  "myserver": {
+    "botIds": ["315926021457051650"],
+    "cooldownMinutes": 240,
+    "listingUrl": "https://myserver.gg/",
+    "bumpSuccessPatterns": [
+      "server bumped by",
+      "server bumped",
+      "top discord servers"
+    ],
+    "reward": {
+      "baseExp": 100,
+      "fastGuess": {
+        "windowMs": 300000,
+        "multiplier": 1.5
+      },
+      "streak": {
+        "bonusPercentPerWin": 10,
+        "maxBonusPercent": 50
+      }
+    }
+  },
   "topgg": {
     "httpVoteWebhookEnabled": true,
     "voteReminderCooldownHours": 12,
@@ -104,7 +125,7 @@
     "voteUrl": "https://www.viniliecaffe.it/vote",
     "message": [
       "<:discadia:1498023529055260682> Hey! Sono passate 24 ore: puoi votare di nuovo su Discadia.",
-      "<a:VC_ThankYou:1330186319673950401> **Grazie per il supporto!**",
+      "<a:V_ThankYou:1330186319673950401> **Grazie per il supporto!**",
       "<:link:1470064815899803668> Per votare su Discadia, clicca sul pulsante sottostante:"
     ],
     "reward": {
@@ -139,7 +160,7 @@
     "enabled": true,
     "maxDurationSec": 120,
     "language": "it",
-    "invite": ".gg/viniliecaffe",
+    "invite": ".gg/vinili",
     "provider": "auto",
     "restoreOnRestart": true,
     "restoreLookbackMs": 7200000,
@@ -155,13 +176,13 @@
     "excludedCategoryIds": [],
     "keeperHttpHost": "127.0.0.1",
     "keeperHttpPort": 3015,
-    "generatorServiceUrl": "http://127.0.0.1:3013",
-    "generatorTimeoutMs": 8000,
+    "generatorServiceUrl": "",
+    "generatorTimeoutMs": 2500,
     "fallbackLocalOnRemoteError": true,
     "backfillOnStartup": true,
     "backfillSkipIfGuildLinesAtLeast": 30,
     "backfillMessagesPerChannel": 100,
-    "defaultMaxSymbols": 180,
+    "defaultMaxSymbols": 280,
     "defaultKeySize": 2,
     "filterLinks": true,
     "allowUserMentions": true,
@@ -175,7 +196,7 @@
     "stickersPath": "Data/markov/stickers",
     "maxStickersPerChannel": 200,
     "stickerChance": 0.25,
-    "collectPrefixMessages": true,
+    "collectPrefixMessages": false,
     "commandStyleEnabled": false,
     "commandStyleChance": 0,
     "vinylsStylePrefix": "+",
@@ -193,8 +214,8 @@
       "stickerChance": 0.25,
       "mediaChance": 0.15,
       "mediaImageShare": 0.7,
-      "maxSymbols": 160,
-      "maxWords": 22,
+      "maxSymbols": 280,
+      "maxWords": 48,
       "allowImageOnly": false,
       "allowStickerOnly": false,
       "preventBackToBackImages": true,
@@ -361,7 +382,7 @@
     "hangman": {
       "durationMs": 240000,
       "rewardExp": 200,
-      "maxMisses": 10
+      "maxMisses": 5
     },
     "italianGK": {
       "durationMs": 180000,

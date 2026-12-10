@@ -12,7 +12,7 @@ const { BL, featureGate } = (() => {
   return { BL: r.BL, featureGate: r.featureGate };
 })();
 
-const SERVICE_NAME = "Vinili & Caffè";
+const SERVICE_NAME = "Vinili";
 const EMBED_COLOR = "#826bc2";
 
 type ReviewHook = {
@@ -203,7 +203,7 @@ async function getReviewHook(client?, payload: Record<string, any> = {}) {
     config,
     botInGuild: Boolean(guild),
     guild: guild ? { id: String(guild.id), name: String(guild.name || "") } : null,
-    bot: me ? { id: String(me.id), name: String(me.globalName || me.username || "Vinili & Caffè"), avatarUrl: typeof me.displayAvatarURL === "function" ? me.displayAvatarURL({ size: 128 }) : "" } : null,
+    bot: me ? { id: String(me.id), name: String(me.globalName || me.username || "Vinili"), avatarUrl: typeof me.displayAvatarURL === "function" ? me.displayAvatarURL({ size: 128 }) : "" } : null,
     pickers: {
       textChannels: Array.isArray(pickers.textChannels) ? pickers.textChannels : [],
       roles: Array.isArray(pickers.roles) ? pickers.roles : [],
@@ -234,7 +234,7 @@ async function testReviewHook(client?, payload: Record<string, any> = {}) {
   const config = normalizeHook(payload.config || doc.boardReviewHook, seed, guildId, link);
   if (!config.channelId) return { ok: false, status: 400, error: "no_channel", message: "Scegli prima il canale." };
   const guild = await resolveGuild(client, guildId);
-  if (!guild) return { ok: false, status: 400, error: "bot_not_in_guild", message: "Il bot di Vinili & Caffè non è nel server." };
+  if (!guild) return { ok: false, status: 400, error: "bot_not_in_guild", message: "Il bot di Vinili non è nel server." };
   const levelsPreview = isMain(guildId) && config.rewardLevels > 0 ? config.rewardLevels : 0;
   const vars = await userVarsFor(client, guild, String(auth.userId), {
     service: SERVICE_NAME,

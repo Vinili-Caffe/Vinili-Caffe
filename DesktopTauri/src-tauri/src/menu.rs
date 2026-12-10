@@ -12,7 +12,7 @@ use tauri::{
 };
 
 pub const ETICHETTA: &str = "menu";
-const LARGHEZZA: f64 = 304.0;
+const LARGHEZZA: f64 = 320.0;
 
 /// Punto in cui hai cliccato (l'icona): il menu ci si appoggia sopra.
 static ANCORA: Mutex<(f64, f64)> = Mutex::new((0.0, 0.0));
@@ -75,7 +75,7 @@ pub fn prepara(app: &AppHandle) {
 fn crea(app: &AppHandle) {
     /* resta nascosta finché la pagina non ha misurato la sua altezza (menu_misura) */
     let b = WebviewWindowBuilder::new(app, ETICHETTA, WebviewUrl::App("menu.html".into()))
-        .title("Vinili & Caffè · menu")
+        .title("Vinili · menu")
         .inner_size(LARGHEZZA, 420.0)
         .resizable(false)
         .decorations(false)
@@ -89,13 +89,42 @@ fn crea(app: &AppHandle) {
     let _ = b.build();
 }
 
+/// Altezza massima del menu: area utile del monitor dell'icona (meno un margine), così non esce dallo schermo.
+fn altezza_max(w: &WebviewWindow) -> f64 {
+    let (x, y) = *ANCORA.lock().unwrap();
+    let monitor = w
+        .available_monitors()
+        .ok()
+        .and_then(|ms| {
+            ms.into_iter().find(|m| {
+                let (p, s) = (m.position(), m.size());
+                x >= p.x as f64
+                    && y >= p.y as f64
+                    && x < (p.x + s.width as i32) as f64
+                    && y < (p.y + s.height as i32) as f64
+            })
+        })
+        .or_else(|| w.monitor_from_point(x, y).ok().flatten())
+        .or_else(|| w.primary_monitor().ok().flatten());
+    let Some(m) = monitor else {
+        return 720.0;
+    };
+    let scale = m.scale_factor();
+    let h_phys = m.work_area().size.height as f64;
+    /* logical px (come inner_size) */
+    ((h_phys / scale) - 24.0).clamp(280.0, 900.0)
+}
+
 /// La pagina dice quanto è alta: si adatta la finestra e la si rimette vicino all'icona.
+/// Se il contenuto supera lo schermo, la finestra si ferma all'area utile e la card scrolla dentro.
 pub fn misura(app: &AppHandle, altezza: f64) {
     let Some(w) = app.get_webview_window(ETICHETTA) else {
         return;
     };
     let visibile = w.is_visible().unwrap_or(false);
-    let _ = w.set_size(LogicalSize::new(LARGHEZZA, altezza.clamp(120.0, 900.0)));
+    let max_h = altezza_max(&w);
+    let h = altezza.clamp(120.0, max_h);
+    let _ = w.set_size(LogicalSize::new(LARGHEZZA, h));
     /* chiuso e non in apertura: prende solo la misura giusta (mai riaprirlo da solo) */
     if !visibile && !APRENDO.swap(false, Ordering::Relaxed) {
         return;

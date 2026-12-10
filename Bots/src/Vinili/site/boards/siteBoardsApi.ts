@@ -225,7 +225,7 @@ function warmSiteBoardsListingsCache(client?) {
   });
 }
 
-/** Schede bot: server di supporto collegato e dati del bot di Vinili & Caffè. */
+/** Schede bot: server di supporto collegato e dati del bot di Vinili. */
 async function enrichBot(client?, listing?) {
   try {
     const { enrichBotListing } = require("./boardBotApi") as typeof import("./boardBotApi");

@@ -257,13 +257,13 @@ function estrai() {
 
 /* ───────────────────────── traduzione ───────────────────────── */
 
-const SYSTEM = (langName) => `You translate the user interface of "Vinili & Caffè", an Italian community that exists only on Discord, with its own website and Discord bots (Vinili, Caffè, Groove). You translate from Italian into ${langName}.
+const SYSTEM = (langName) => `You translate the user interface of "Vinili", an Italian community that exists only on Discord, with its own website and Discord bots (Vinili, Console, Groove). You translate from Italian into ${langName}.
 
 You receive a JSON array of {"id", "text"} items: buttons, labels, short messages, bot replies, help texts and page copy. Return every id exactly once with its translation.
 
 Rules:
 - Keep these exactly as they are, same characters and same count: placeholders like {0}, {1}, {name}, {user}; Discord mentions and emoji like <@{0}>, <#{0}>, <@&{0}>, <:name:123>, <a:name:123>, <t:{0}:R>; text inside backticks; URLs; "\\n" line breaks; Markdown markers (**, __, *, ~~, >, #, -, ||).
-- Never translate brand and product names: Vinili & Caffè, Vinili, Caffè, Groove, Discord, Discadia, Top.gg, Disboard, Twitch, YouTube, Kick, TikTok, Instagram, PayPal, Nitro, Premium, EXP, XP, High Staff, Partner Manager, Helper, Wordle, Wrapped, Rewind. Command names (+rank, /bump, +help…) stay as they are.
+- Never translate brand and product names: Vinili, Vinili, Console, Groove, Discord, Discadia, Top.gg, Disboard, Twitch, YouTube, Kick, TikTok, Instagram, PayPal, Nitro, Premium, EXP, XP, High Staff, Partner Manager, Helper, Wordle, Wrapped, Rewind. Command names (+rank, /bump, +help…) stay as they are.
 - Write like a friendly community website: natural, informal (address the reader informally where the language allows it), never stiff or word-for-word. Keep about the same length; buttons and labels stay short.
 - Italian words that are role, channel or genre names written in a decorated style (e.g. with ༄ or special Unicode letters) stay unchanged.
 - If an item is not Italian, is a proper name, or should not be translated, return it unchanged.`;
@@ -495,7 +495,7 @@ async function scarica() {
 
 /* codici di Google per le nostre lingue */
 const GT = { zh: "zh-CN", pt: "pt" };
-const BRANDS = ["Vinili & Caffè", "Vinili &amp; Caffè", "Partner Manager", "High Staff", "Top.gg", "Discadia", "Disboard", "Discord", "Premium", "Wrapped", "Rewind", "Wordle", "Groove", "Vinili", "Caffè", "Nitro", "PayPal", "Twitch", "YouTube", "TikTok", "Instagram", "Kick", "EXP", "XP"];
+const BRANDS = ["Vinili", "Vinili", "Partner Manager", "High Staff", "Top.gg", "Discadia", "Disboard", "Discord", "Premium", "Wrapped", "Rewind", "Wordle", "Groove", "Vinili", "Console", "Nitro", "PayPal", "Twitch", "YouTube", "TikTok", "Instagram", "Kick", "EXP", "XP"];
 const PROTECT = new RegExp(
   [
     ...BRANDS.map((b) => b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),

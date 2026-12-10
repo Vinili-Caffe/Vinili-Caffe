@@ -334,7 +334,7 @@ function armHouseChannelSchedulerPersist(client?) {
   if (shutdownPersistArmed) return;
   shutdownPersistArmed = true;
   armShutdownCheckpoint();
-  registerShutdownFlush("vinyls_hogwarts_house_channel_scheduler", async () => {
+  registerShutdownFlush("vinili_hogwarts_house_channel_scheduler", async () => {
     const ref = persistClientRef;
     const state = ref ? schedulersByClient.get(ref) : null;
     if (ref && state) await persistHouseChannelScheduler(ref, state);

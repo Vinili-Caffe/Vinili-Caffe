@@ -329,7 +329,7 @@ const ids: Record<string, any> = {
     HogwartsEventParticipant: "1507000390493798511",
     /** Partecipante evento Star Wars (post smistamento). */
     StarWarsEventParticipant: "1572319166638194779",
-    /** Completamento Vinili Wrapped (10 dic 12:00 → 7 gen 12:00 Rome). */
+    /** Completamento Vinili Wrapped (10 dic 14:00 → 7 gen 12:00 Rome). */
     WrappedViewer: "1572319349501595728",
     /** Pallina sull’albero community (15–25 dic Rome). */
     AlberoOrnament: "1572318958277894336",
@@ -409,6 +409,7 @@ const ids: Record<string, any> = {
     VoteManager: "959699003010871307",
     Wick: "548410451818708993",
     DISBOARD: "302050872383242240",
+    MyServer: "315926021457051650",
     ActivityRank: "534589798267224065",
   },
   emojis: {

@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#1a110c" />
-    <title>Sei offline · Vinili &amp; Caffè</title>
+    <meta name="theme-color" content="#110c1a" />
+    <title>Sei offline · Vinili</title>
     <!-- tutto inline: offline non deve richiedere rete (niente favicon/css esterni) -->
     <link
       rel="icon"
@@ -16,47 +16,47 @@
       body {
         margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px;
         background:
-          radial-gradient(ellipse 80% 50% at 50% 0%, rgba(217,154,91,0.18), transparent 55%),
-          radial-gradient(ellipse at top, #2a1c14, #0e0906 70%);
-        color: #f4e9d8;
+          radial-gradient(ellipse 80% 50% at 50% 0%, rgba(211,73,235,0.18), transparent 55%),
+          radial-gradient(ellipse at top, #1c142a, #09060e 70%);
+        color: #e2d7f5;
         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center;
       }
       .brand {
         font-family: Georgia, "Times New Roman", serif; font-size: 0.75rem; font-weight: 600;
-        letter-spacing: 0.28em; text-transform: uppercase; color: #c4a07a; margin: 0 0 18px;
+        letter-spacing: 0.28em; text-transform: uppercase; color: #957ac4; margin: 0 0 18px;
       }
       .disc {
         width: 150px; height: 150px; margin: 0 auto 28px; border-radius: 50%; position: relative;
-        background: repeating-radial-gradient(circle, #0b0705 0 1.5px, #1e140e 1.5px 3px);
-        box-shadow: 0 20px 50px -20px #000, inset 0 0 0 1px rgba(196,160,122,.2);
+        background: repeating-radial-gradient(circle, #07050b 0 1.5px, #140e1e 1.5px 3px);
+        box-shadow: 0 20px 50px -20px #000, inset 0 0 0 1px rgba(149,122,196,.2);
       }
       .disc::after {
-        content: "☕"; position: absolute; inset: 34%; border-radius: 50%; display: grid; place-items: center;
-        background: radial-gradient(circle at 40% 35%, #f6e6c8, #c9a46e); font-size: 22px;
+        content: "💿"; position: absolute; inset: 34%; border-radius: 50%; display: grid; place-items: center;
+        background: radial-gradient(circle at 40% 35%, #d9c8f6, #d34ceb); font-size: 22px;
       }
       h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: 2.2rem; margin: 0; }
-      p { color: rgba(244,233,216,.65); max-width: 26rem; margin: 10px auto 8px; }
+      p { color: rgba(226,215,245,.65); max-width: 26rem; margin: 10px auto 8px; }
       .path {
         display: none; max-width: 26rem; margin: 0 auto 22px; padding: 8px 12px; border-radius: 999px;
-        background: rgba(244,233,216,0.06); color: rgba(244,233,216,0.55); font-size: 0.8rem;
+        background: rgba(226,215,245,0.06); color: rgba(226,215,245,0.55); font-size: 0.8rem;
         word-break: break-all;
       }
       .path.on { display: inline-block; }
       .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
       button, a.cta {
         display: inline-block; padding: 12px 26px; border-radius: 999px; font-weight: 600; border: 0; cursor: pointer;
-        color: #0e0906; background: linear-gradient(90deg, #d99a5b, #f0b46e); font: inherit; text-decoration: none;
+        color: #09060e; background: linear-gradient(90deg, #d349eb, #dc6bf0); font: inherit; text-decoration: none;
       }
       a.ghost {
         display: inline-block; padding: 12px 20px; border-radius: 999px; font-weight: 600; font: inherit;
-        color: #f4e9d8; text-decoration: none; background: rgba(244,233,216,0.08); box-shadow: inset 0 0 0 1px rgba(196,160,122,0.28);
+        color: #e2d7f5; text-decoration: none; background: rgba(226,215,245,0.08); box-shadow: inset 0 0 0 1px rgba(149,122,196,0.28);
       }
       button:disabled { opacity: 0.6; cursor: wait; }
     </style>
   </head>
   <body>
     <main>
-      <p class="brand">Vinili &amp; Caffè</p>
+      <p class="brand">Vinili</p>
       <div class="disc" aria-hidden="true"></div>
       <h1>Il disco si è fermato</h1>
       <p>Sei senza connessione. Appena torna la rete, rimettiamo su il vinile.</p>

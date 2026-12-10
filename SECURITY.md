@@ -9,7 +9,7 @@ Se trovi una vulnerabilità di sicurezza in questo repository, nel sito [vinilie
 ### Come segnalare
 
 1. **Preferito:** [GitHub Security Advisories](https://github.com/ignLoree/Vinili-Caffe/security/advisories/new) → *Report a vulnerability* (se abilitato sul repo).
-2. **In alternativa:** ticket sul sito o messaggio allo **High Staff** su Discord ([discord.gg/viniliecaffe](https://discord.gg/viniliecaffe)), indicando chiaramente che è una segnalazione di sicurezza.
+2. **In alternativa:** ticket sul sito o messaggio allo **High Staff** su Discord ([discord.gg/vinili](https://discord.gg/vinili)), indicando chiaramente che è una segnalazione di sicurezza.
 
 Includi, se possibile:
 
@@ -64,4 +64,4 @@ Se ritieni di aver trovato o esposto un secret (token bot, chiavi R2, webhook, e
 
 Chiediamo di attendere la correzione (o una finestra ragionevole dopo la nostra risposta) prima di qualsiasi disclosure pubblica.
 
-Grazie per aiutare a tenere al sicuro la community di Vinili & Caffè.
+Grazie per aiutare a tenere al sicuro la community di Vinili.

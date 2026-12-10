@@ -223,8 +223,13 @@ function topFromMap(mapLike?, limit = 3) {
 /** Un giorno civile / un'ora wall-clock: tetti anti-overcount (flush duplicati). */
 const MAX_VOICE_SECONDS_PER_DAY = 24 * 60 * 60;
 const MAX_VOICE_SECONDS_PER_HOUR = 60 * 60;
-/** Oltre questa soglia, senza breakdown orario affidabile, non fidiamoci del «record vocale». */
-const PLAUSIBLE_VOICE_DAY_SEC = 16 * 60 * 60;
+/**
+ * Oltre ~14h in un giorno civile è sospetto per Rewind (mute conta, mute+deaf no;
+ * ma flush duplicati riempivano fasce a 1h → «21 ore» fantasma).
+ */
+const PLAUSIBLE_VOICE_DAY_SEC = 14 * 60 * 60;
+/** Quante fasce orarie «piene» (≈1h) bastano a dire overcount. */
+const SUSPECT_FULL_HOUR_BUCKETS = 12;
 
 function pad2(n?) {
   return String(Math.max(0, Math.floor(Number(n) || 0))).padStart(2, "0");
@@ -235,23 +240,33 @@ function resolveDayVoiceSeconds(dateKey?, dailyRow?, hourly?) {
   const dk = String(dateKey || "");
   const rawDaily = Math.min(nInt(dailyRow?.voiceSeconds), MAX_VOICE_SECONDS_PER_DAY);
   const bag = hourly && typeof hourly === "object" ? hourly : null;
-  if (!bag || !/^\d{4}-\d{2}-\d{2}$/.test(dk)) return rawDaily;
+  if (!bag || !/^\d{4}-\d{2}-\d{2}$/.test(dk)) {
+    return rawDaily >= PLAUSIBLE_VOICE_DAY_SEC ? 0 : rawDaily;
+  }
 
   let fromHours = 0;
   let hoursHit = 0;
+  let hoursAtCap = 0;
   for (let h = 0; h < 24; h += 1) {
     const row = bag[`${dk}T${pad2(h)}`];
     const v = nInt(row?.voiceSeconds);
     if (v <= 0) continue;
-    fromHours += Math.min(v, MAX_VOICE_SECONDS_PER_HOUR);
+    const capped = Math.min(v, MAX_VOICE_SECONDS_PER_HOUR);
+    fromHours += capped;
     hoursHit += 1;
+    if (v >= MAX_VOICE_SECONDS_PER_HOUR) hoursAtCap += 1;
   }
   if (hoursHit <= 0) {
     /* daily senza ore: se è un «pieno 24h» sospetto (overcount storico), non usarlo come record */
     return rawDaily >= PLAUSIBLE_VOICE_DAY_SEC ? 0 : rawDaily;
   }
   /* tra daily e somma ore capped, prendi il minore: i minuti doppi spariscono fascia per fascia */
-  return Math.min(rawDaily > 0 ? rawDaily : fromHours, fromHours, MAX_VOICE_SECONDS_PER_DAY);
+  let resolved = Math.min(rawDaily > 0 ? rawDaily : fromHours, fromHours, MAX_VOICE_SECONDS_PER_DAY);
+  /* troppe fasce al tetto 1h = firma classica di overcount → non mostrare 18–21h da Rewind */
+  if (hoursAtCap >= SUSPECT_FULL_HOUR_BUCKETS || resolved > PLAUSIBLE_VOICE_DAY_SEC) {
+    resolved = Math.min(resolved, PLAUSIBLE_VOICE_DAY_SEC);
+  }
+  return resolved;
 }
 
 function summarizeRecentDaily(daily?, fromKey?, toKey?, hourly?) {
@@ -497,7 +512,7 @@ function pickArchetype({ messagesTotal, voiceSeconds, minigameExp, owlVibe }) {
   if (msgScore === max) {
     return {
       id: "chat",
-      label: "Testa da bancone",
+      label: "Testa da consolle",
       blurb: "Messaggi a raffica: sei il rumore di fondo del server.",
       palette: "caramel",
     };
@@ -551,11 +566,11 @@ async function countActivePool(guildId?) {
   return value;
 }
 
-/** Finestra pubblica Wrapped annuale (Rome): 10 dic 12:00 → 7 gen 12:00. */
+/** Finestra pubblica Wrapped annuale (Rome): 10 dic 14:00 → 7 gen 12:00. */
 function isWrappedSeasonRome(now = new Date()) {
   const { y, m, d, h } = romeParts(now);
   if (!y || !m || !d) return false;
-  if (m === 12 && (d > 10 || (d === 10 && h >= 12))) return true;
+  if (m === 12 && (d > 10 || (d === 10 && h >= 14))) return true;
   if (m === 1 && (d < 7 || (d === 7 && h < 12))) return true;
   return false;
 }
@@ -564,7 +579,7 @@ function isWrappedPublicEnabled(now = new Date()) {
   const env = String(process.env.WEBSITE_WRAPPED_HTTP || "").trim().toLowerCase();
   if (env === "0" || env === "false" || env === "off" || env === "no") return false;
   if (env === "1" || env === "true" || env === "yes" || env === "on") return true;
-  /* Solo stagione annuale (10 dic 12:00 → 7 gen 12:00). Mensile = periodo, non unlock anticipato. */
+  /* Solo stagione annuale (10 dic 14:00 → 7 gen 12:00). Mensile = periodo, non unlock anticipato. */
   return isWrappedSeasonRome(now);
 }
 

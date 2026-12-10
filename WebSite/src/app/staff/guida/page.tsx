@@ -13,7 +13,7 @@ const GuideBrowser = dynamic(
   { loading: () => null },
 );
 
-const DESC = "Manuale del barista: procedure, ruoli e regole del server.";
+const DESC = "Manuale dello staff: procedure, ruoli e regole del server.";
 
 export const metadata: Metadata = {
   ...pageSocialMeta({ path: "/staff/guida/", title: "Guida · Staff", description: DESC }),

@@ -1,8 +1,26 @@
 const IDs = require("../../../Config/ids") as typeof import("../../../Config/ids");
 
 const PENDING_COMMANDS_LOOKBACK_MS = 10 * 60 * 1000;
-const PENDING_COMMANDS_FETCH_LIMIT = 40;
+const PENDING_COMMANDS_FETCH_LIMIT = 100;
+/* pendingSinceDown1: si guardano solo i messaggi arrivati mentre il bot era spento
+   (da "ultimo battito" − margine), fino a 30 min; senza battito si torna ai 10 min di prima. */
 const PENDING_ORPHAN_LOOKBACK_MS = 10 * 60 * 1000;
+const PENDING_DOWN_MARGIN_MS = 20 * 1000;
+const PENDING_DOWN_MAX_MS = 30 * 60 * 1000;
+const PENDING_FETCH_PAGES = 4;
+const DISCORD_EPOCH_MS = 1420070400000;
+
+function snowflakeFromMs(ms: number) {
+  const rel = Math.max(0, Math.floor(ms) - DISCORD_EPOCH_MS);
+  return String(BigInt(rel) * BigInt(4194304)); /* << 22 */
+}
+
+function resolveOrphanCutoffMs(now: number) {
+  const { readPreviousAliveAt } = require("../../../../shared/recovery/aliveHeartbeat") as typeof import("../../../../shared/recovery/aliveHeartbeat");
+  const aliveAt = readPreviousAliveAt();
+  if (!aliveAt) return now - PENDING_ORPHAN_LOOKBACK_MS;
+  return Math.max(now - PENDING_DOWN_MAX_MS, aliveAt - PENDING_DOWN_MARGIN_MS);
+}
 const PENDING_REPLY_WINDOW_MS = 2 * 60 * 1000;
 const PENDING_SCAN_CONCURRENCY = 4;
 const PENDING_EXEC_GAP_MS = 250;
@@ -158,6 +176,9 @@ async function collectPendingPrefixScanChannels(guild?, { deep = false } = {}) {
 }
 
 async function processPendingPrefixCommands(client?) {
+  /* il battito parte comunque: la lettura del valore precedente avviene prima di riscriverlo */
+  const { startAliveHeartbeat } = require("../../../../shared/recovery/aliveHeartbeat") as typeof import("../../../../shared/recovery/aliveHeartbeat");
+  startAliveHeartbeat();
   const envValue = String(process.env.PROCESS_PENDING_COMMANDS_ON_STARTUP || "").trim().toLowerCase();
   const enabled = envValue
     ? ["1", "true", "yes", "on"].includes(envValue)
@@ -183,17 +204,33 @@ async function processPendingPrefixCommands(client?) {
   const collected = [];
   const seenIds = new Set();
   const scanStartedAt = Date.now();
+  /* un solo log a fine giro (prima due righe per la stessa cosa) */
+  const recovered = { loading: 0, orphan: 0, skipped: 0 };
+  const cutoffOrphan = resolveOrphanCutoffMs(scanStartedAt);
+  const cutoffLoading = Math.min(scanStartedAt - PENDING_COMMANDS_LOOKBACK_MS, cutoffOrphan);
+
+  /* tutti i messaggi dal punto di partenza in poi, a pagine (prima: solo gli ultimi 40 → comandi persi nei canali attivi) */
+  const fetchSince = async (channel?: any, sinceMs?: number) => {
+    const out = [];
+    let after = snowflakeFromMs(sinceMs);
+    for (let page = 0; page < PENDING_FETCH_PAGES; page += 1) {
+      const batch = await channel.messages.fetch({ limit: PENDING_COMMANDS_FETCH_LIMIT, after }).catch(() => null);
+      if (!batch?.size) break;
+      const list = [...batch.values()];
+      out.push(...list);
+      if (batch.size < PENDING_COMMANDS_FETCH_LIMIT) break;
+      after = list.reduce((max?: string, m?: any) => (BigInt(m.id) > BigInt(max) ? String(m.id) : max), after);
+    }
+    return out;
+  };
 
   const scanChannel = async (channel?, guildPrefix?, me?) => {
     const perms = me ? channel.permissionsFor(me) : null;
     if (!perms?.has(PermissionFlagsBits.ViewChannel) || !perms?.has(PermissionFlagsBits.ReadMessageHistory)) return;
     try {
-      const messages = await channel.messages.fetch({ limit: PENDING_COMMANDS_FETCH_LIMIT }).catch(() => null);
-      if (!messages) return;
-      const now = Date.now();
-      const cutoffLoading = now - PENDING_COMMANDS_LOOKBACK_MS;
-      const cutoffOrphan = now - PENDING_ORPHAN_LOOKBACK_MS;
-      for (const msg of messages.values()) {
+      const messages = await fetchSince(channel, cutoffLoading);
+      if (!messages.length) return;
+      for (const msg of messages) {
         if (msg.author?.bot || !msg.content?.trim().startsWith(guildPrefix)) continue;
         const msgId = String(msg.id || "");
         if (!msgId || seenIds.has(msgId)) continue;
@@ -220,13 +257,14 @@ async function processPendingPrefixCommands(client?) {
   const executeCollected = async (rows?, label?) => {
     rows.sort((a?, b?) => a.ts - b.ts);
     if (!rows.length) return;
-    const loadingN = rows.filter((row?) => row.reason === "loading").length;
-    global.logger?.info?.(
-      `[READY] ${label}: recupero ${rows.length} prefix (loading=${loadingN}, orphan=${rows.length - loadingN}).`,
-    );
-    for (const { message, prefix: msgPrefix } of rows) {
+    void label;
+    for (const { message, prefix: msgPrefix, reason } of rows) {
       try {
-        if (await botAlreadyRepliedToPrefixMessage(message, client)) continue;
+        if (await botAlreadyRepliedToPrefixMessage(message, client)) {
+          recovered.skipped += 1;
+          continue;
+        }
+        recovered[reason === "loading" ? "loading" : "orphan"] += 1;
         try {
           const loadingEmojiId = IDs.emojis?.loadingAnimatedId;
           const fallbackEmojiId = IDs.emojis?.loadingFallbackId;
@@ -289,9 +327,14 @@ async function processPendingPrefixCommands(client?) {
     client.__pendingPrefixRecoveryActive = false;
   }
 
-  if (collected.length) {
+  const runN = recovered.loading + recovered.orphan;
+  if (runN) {
+    const parts = [
+      recovered.loading ? `${recovered.loading} interrotti` : "",
+      recovered.orphan ? `${recovered.orphan} mai letti` : "",
+    ].filter(Boolean).join(", ");
     global.logger?.info?.(
-      `[READY] Scan prefix completato (total=${collected.length}, scanMs=${Date.now() - scanStartedAt}).`,
+      `[READY] Comandi prefix recuperati: ${runN} (${parts}) in ${Math.round((Date.now() - scanStartedAt) / 1000)} s.`,
     );
   }
 }

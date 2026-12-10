@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
-import { Coffee } from "lucide-react";
+import { Orbit } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { SiteShell } from "@/components/SiteShell";
 import { loadBuildWordle } from "@/lib/wordle";
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     path: "/wordle/",
     title: "Wordle",
     description:
-      "Il Wordle di Vinili & Caffè: una parola nuova ogni giorno. Accedi e entra nel server per ricevere EXP in base ai tentativi.",
+      "Il Wordle di Vinili: una parola nuova ogni giorno. Accedi e entra nel server per ricevere EXP in base ai tentativi.",
   }),
 };
 
@@ -26,11 +26,11 @@ export default async function WordlePage() {
       <DiscordComponentEmbed
         path="/wordle/"
         title="Wordle"
-        description="Il Wordle di Vinili & Caffè: una parola nuova ogni giorno. Accedi e entra nel server per ricevere EXP."
+        description="Il Wordle di Vinili: una parola nuova ogni giorno. Accedi e entra nel server per ricevere EXP."
       />
       <PageHero
         compact
-        icon={<Coffee />}
+        icon={<Orbit />}
         kicker="Minigioco"
         title="Wordle del"
         accent="server"

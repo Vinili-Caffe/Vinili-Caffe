@@ -65,13 +65,13 @@ function Countdown({ now, target }: { now: number | null; target: number }) {
 /** Regole del biglietto nelle serate dell'evento: chi entra, entro quando, cosa succede se non ti presenti. */
 function TicketRules() {
   return (
-    <div className="relative mx-auto mt-8 max-w-xl overflow-hidden rounded-2xl bg-gradient-to-br from-espresso/80 via-roast/70 to-espresso/80 p-5 text-left ring-1 ring-caramel/25 shadow-[0_18px_50px_-20px_rgba(212,145,80,0.45)]">
+    <div className="relative mx-auto mt-8 max-w-xl overflow-hidden rounded-2xl bg-gradient-to-br from-espresso/80 via-roast/70 to-espresso/80 p-5 text-left ring-1 ring-caramel/25 shadow-[0_18px_50px_-20px_rgba(226, 85, 255,0.45)]">
       <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-32 rounded-full bg-caramel/20 blur-3xl" />
       <span aria-hidden className="pointer-events-none absolute -bottom-12 -left-8 size-28 rounded-full bg-sand/10 blur-3xl" />
       <p className="relative text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-caramel">Come funziona il biglietto</p>
       <ul className="relative mt-3 space-y-2.5 text-sm leading-relaxed text-crema/80">
         <li className="flex gap-3">
-          <Scissors className="mt-0.5 size-4 shrink-0 text-sand drop-shadow-[0_0_8px_rgba(212,145,80,0.55)]" />
+          <Scissors className="mt-0.5 size-4 shrink-0 text-sand drop-shadow-[0_0_8px_rgba(226, 85, 255,0.55)]" />
           <span>
             Chi ha il ruolo dell’evento su Discord può entrare qui e <strong className="text-sand">staccare la matrice</strong> per
             segnare la propria presenza, entro le <strong className="text-sand">20:45</strong> di sabato.
@@ -606,9 +606,9 @@ export function SerataBoard() {
       <motion.div
         initial={false}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-[2rem] bg-gradient-to-b from-caramel/15 to-roast p-6 ring-1 ring-sand/15 shadow-[0_30px_80px_-30px_rgba(212,145,80,0.4)] sm:p-10"
+        className="relative overflow-hidden rounded-[2rem] bg-gradient-to-b from-caramel/15 to-roast p-6 ring-1 ring-sand/15 shadow-[0_30px_80px_-30px_rgba(226, 85, 255,0.4)] sm:p-10"
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(ellipse_at_top,rgba(212,145,80,0.25),transparent_70%)]" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(ellipse_at_top,rgba(226, 85, 255,0.25),transparent_70%)]" />
         <div className="relative text-center">
           <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.28em] text-caramel">
             <Clapperboard className="size-3.5" /> Serata film
@@ -717,7 +717,7 @@ export function SerataBoard() {
                   aria-live="assertive"
                   onClick={enterCinema}
                 >
-                  <p className="font-display text-[min(40vw,12rem)] font-semibold leading-none text-sand tabular-nums drop-shadow-[0_0_40px_rgba(212,145,80,0.45)]">
+                  <p className="font-display text-[min(40vw,12rem)] font-semibold leading-none text-sand tabular-nums drop-shadow-[0_0_40px_rgba(226, 85, 255,0.45)]">
                     {finalSec}
                   </p>
                 </div>

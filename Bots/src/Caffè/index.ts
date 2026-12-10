@@ -1,5 +1,5 @@
 /*!
- * Copyright (c) 2024–2026 Vinili & Caffè. Tutti i diritti riservati.
+ * Copyright (c) 2024–2026 Vinili. Tutti i diritti riservati.
  * Uso, copia, modifica e distribuzione vietati senza autorizzazione scritta.
  * SPDX-License-Identifier: LicenseRef-Proprietary-ViniliCaffe — vedi LICENSE.
  */
@@ -64,7 +64,7 @@ try {
     setEmbedBrandDefaultColor,
   } = require("../shared/embeds/defaultFooter") as typeof import("../shared/embeds/defaultFooter");
   // Caffè keeps the shared copyright footer, but uses coffee brown — not tenant purple.
-  setEmbedBrandDefaultColor("#6f4e37");
+  setEmbedBrandDefaultColor("#5fe6ff");
   installEmbedFooterPatch();
   installOutgoingMessageEmbedPatch(discord);
 } catch (_) {}

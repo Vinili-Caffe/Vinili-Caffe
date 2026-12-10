@@ -8,9 +8,15 @@ import { HeaderNameMarquee } from "./effects/HeaderNameMarquee";
 
 /* versione piccola (80 px, WebP) servita dal sito: il logo si vede a 40 px, il PNG originale pesava 33 KB */
 const FALLBACK = "/logo-disco-80.webp";
-const FALLBACK_NAME = "📀 VINILI & CAFFÈ ☕";
-const NAME_CLS = "min-w-0 font-sans text-sm font-medium uppercase leading-none tracking-[0.04em] text-crema [font-variant-ligatures:none]";
-const TAG_CLS = "mt-0.5 min-w-0 font-sans text-[0.62rem] font-medium uppercase leading-none tracking-[0.12em] text-crema/50 [font-variant-ligatures:none]";
+/* stesso simbolo animato: 80 px, ~170 KB, una volta sola in cache */
+const ANIMATED = "/logo-animato-80.webp";
+/* stesso nome del server Discord («🛸 V I N I L I 🪐 • …»): finché non arriva quello vero */
+const FALLBACK_NAME = "🛸 V I N I L I 🪐";
+/* Ombra scura: le lucine di Natale dietro l’header trasparente non “mangiano” il bianco. */
+const NAME_CLS =
+  "min-w-0 font-sans text-sm font-medium uppercase leading-none tracking-[0.04em] text-crema [font-variant-ligatures:none] [text-shadow:0_1px_2px_rgba(8,4,18,0.95),0_0_14px_rgba(8,4,18,0.75)]";
+const TAG_CLS =
+  "mt-0.5 min-w-0 font-sans text-[0.62rem] font-medium uppercase leading-none tracking-[0.12em] text-crema/50 [font-variant-ligatures:none] [text-shadow:0_1px_2px_rgba(8,4,18,0.9)]";
 /**
  * Dingbat Unicode (U+26xx/27xx): senza VS16 (U+FE0F) il browser li disegna come testo
  * monocolore (es. ❄ bianco invece di ❄️ emoji). Santa 🎅 non serve VS16.
@@ -23,8 +29,8 @@ function withEmojiPresentation(ch: string): string {
 
 /**
  * Discord usa lettere “decorative” (es. ɑ al posto di a) che con `uppercase`
- * diventano glifi fuori dal subset Inter → tofu/quadratino su “CAFFÈ”.
- * Tiene tutte le emoji del nome (📀☕, 🛸🪐 dell'evento, quelle di Natale…): cambiano con la stagione.
+ * diventano glifi fuori dal subset Inter → tofu/quadratino.
+ * Tiene tutte le emoji del nome (🛸🪐, quelle di Natale…): cambiano con la stagione.
  */
 function scrubDiscordText(raw: string): string {
   return String(raw || "")
@@ -39,20 +45,29 @@ function scrubDiscordText(raw: string): string {
     .trim();
 }
 
+/** Pezzi della riga sotto (dopo •) da non mostrare nel brand del sito. */
+function scrubBrandTagline(raw: string): string {
+  return String(raw || "")
+    .replace(/\p{Extended_Pictographic}️?/gu, "")
+    .split(/\s*[•·|]\s*/)
+    .map((p) => p.trim())
+    .filter((p) => p && !/^evento\s+star\s*wars$/i.test(p) && !/^star\s*wars$/i.test(p))
+    .join(" • ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function splitGuildBrand(raw: string): { main: string; tagline: string } {
   const cleaned = scrubDiscordText(raw);
   const cut = cleaned.indexOf("•");
   const left = (cut > 0 ? cleaned.slice(0, cut) : cleaned).trim();
-  /* riga sotto: solo parole (le emoji stanno nel nome) */
-  const right = (cut > 0 ? cleaned.slice(cut + 1) : "")
-    .replace(/\p{Extended_Pictographic}️?/gu, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (/vinili\s*&\s*caff/i.test(left)) {
+  /* riga sotto: solo parole (le emoji stanno nel nome); niente «Evento Star Wars» */
+  const right = scrubBrandTagline(cut > 0 ? cleaned.slice(cut + 1) : "");
+  if (/vinili\s*&\s*caff|vinyls|v\s*i\s*n\s*y\s*l\s*s/i.test(left)) {
     /* \uFE0F opzionale: emoji dingbat (❄️) altrimenti il match sul suffix fallisce. */
     const prefix = (left.match(/^(?:\p{Extended_Pictographic}\uFE0F?\s*)+/u) || [""])[0];
     const suffix = (left.match(/(?:\s*\p{Extended_Pictographic}\uFE0F?)+$/u) || [""])[0];
-    const main = `${prefix}VINILI & CAFFÈ${suffix}`.replace(/\s+/g, " ").trim();
+    const main = `${prefix}VINILI${suffix}`.replace(/\s+/g, " ").trim();
     return {
       main: main || FALLBACK_NAME,
       tagline: right,
@@ -68,7 +83,7 @@ function splitGuildBrand(raw: string): { main: string; tagline: string } {
  */
 export function BrandMark({ className, navUnderline }: { className?: string; navUnderline?: boolean }) {
   const pathname = useSitePathname() || "/";
-  const [icon, setIcon] = useState(FALLBACK);
+  const [icon, setIcon] = useState(ANIMATED);
   const [main, setMain] = useState(FALLBACK_NAME);
   const [tagline, setTagline] = useState("");
   const isHome = pathname === "/" || pathname === "";
@@ -119,18 +134,14 @@ export function BrandMark({ className, navUnderline }: { className?: string; nav
       .then((j) => {
         if (!alive || !j) return;
         const guild = j.guild || j;
-        const id = String(guild?.id || "").trim();
-        const hash = String(guild?.icon || "").trim();
         const gName = String(guild?.name || "").trim();
         if (gName) {
           const parts = splitGuildBrand(gName);
           setMain(parts.main);
           setTagline(parts.tagline);
         }
-        if (!id || !hash) return;
-        /* hash `a_…` = icona animata: WebP animato a 80px (la GIF a 128px pesava ~400 KB in ogni pagina per un logo da 40px) */
-        const animated = hash.startsWith("a_") ? "&animated=true" : "";
-        setIcon(`https://cdn.discordapp.com/icons/${id}/${hash}.webp?size=80${animated}`);
+        /* il logo del sito è il simbolo senza sfondo (quello con la scena del periodo resta solo su Discord):
+           dall'invito prendiamo soltanto il nome del server */
       })
       .catch(() => {});
     return () => {
@@ -147,13 +158,15 @@ export function BrandMark({ className, navUnderline }: { className?: string; nav
       aria-current={isHome ? "page" : undefined}
     >
       { }
+      {/* simbolo animato (i solchi girano), sempre: è piccolo e lento, come l'icona animata del server.
+          Fermo solo se l'animato non carica. */}
       <img
         key={icon}
         src={icon}
         alt=""
         width={40}
         height={40}
-        className="size-10 shrink-0 rounded-full bg-crema/10 object-cover ring-1 ring-crema/15"
+        className="size-10 shrink-0 object-contain drop-shadow-[0_0_10px_rgba(226,85,255,0.35)]"
         onError={() => setIcon(FALLBACK)}
       />
       {/* nome e, sotto, le parole del server (anche da telefono): se non ci stanno scorrono */}

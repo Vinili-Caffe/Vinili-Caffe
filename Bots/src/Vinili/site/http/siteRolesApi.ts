@@ -29,7 +29,7 @@ function resolveGuildId(client?) {
 function inviteFallbackUrl() {
   const u = String(IDs.links?.invite || "").trim();
   if (/^https?:\/\//i.test(u)) return u;
-  return "https://discord.gg/viniliecaffe";
+  return "https://discord.gg/vinili";
 }
 
 function normalizeHexColor(role?) {

@@ -30,11 +30,11 @@ function wait(ms?) {
 
 function buildDmPayload(unbanUrl?) {
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle("Richiesta unban disponibile")
     .setDescription(
       [
-        "Ciao, ti scriviamo da **Vinili & Caffe**.",
+        "Ciao, ti scriviamo da **Vinili**.",
         "",
         "Se vuoi richiedere la revisione del tuo ban, puoi compilare il modulo unban sul nostro sito.",
         "Lo staff valutera la richiesta e riceverai aggiornamenti appena possibile.",

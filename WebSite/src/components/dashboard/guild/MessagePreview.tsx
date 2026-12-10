@@ -15,14 +15,14 @@ export function MessagePreview({
   roles = [],
   channels = [],
   samples = {},
-  color = "#d49150",
+  color = "#e255ff",
   className,
 }: {
   title?: string | null;
   text?: string | null;
   roles?: Named[];
   channels?: Named[];
-  /** valori d'esempio per i segnaposto, es. { guild: "Vinili & Caffè", points: "12" } */
+  /** valori d'esempio per i segnaposto, es. { guild: "Vinili", points: "12" } */
   samples?: Record<string, string>;
   color?: string;
   className?: string;

@@ -108,7 +108,7 @@ async function buildLevelMilestoneSupportersEmbed(member?, level?, roleId?) {
     "\n" +
     perkBlock +
     "\n" +
-    `${E.flyingnitroboost} **Grazie** per essere attivo/a su **Vinili & Caffè**!\n` +
+    `${E.flyingnitroboost} **Grazie** per essere attivo/a su **Vinili**!\n` +
     "\n" +
     `${E.VC_Link} Dettaglio completo: [viniliecaffe.it/perks](<${PERKS_PAGE_URL}>)`;
   return new EmbedBuilder()

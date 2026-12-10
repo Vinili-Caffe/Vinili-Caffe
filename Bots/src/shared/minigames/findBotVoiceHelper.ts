@@ -3,7 +3,7 @@
  * vocale per server): si nasconde Caffè o Groove al suo posto.
  *
  * Vinili scrive la richiesta su Mongo (BotState `findBotVoiceHelper`, una sola): server, quale bot, quale vocale, fino a
- * quando. Caffè e Groove la controllano ogni 2 secondi: quello scelto entra (muto, senza audio) e esce quando la
+ * quando. Console e Groove la controllano ogni 2 secondi: quello scelto entra (muto, senza audio) e esce quando la
  * richiesta sparisce o scade. Ognuno scrive anche il proprio ID (`findBotVoiceHelperBots`), così Vinili sa chi
  * è libero guardando chi è in vocale.
  */

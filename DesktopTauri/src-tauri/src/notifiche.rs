@@ -16,6 +16,7 @@ pub fn mostra(app: &AppHandle, title: &str, body: &str, path: &str, kind: &str, 
     }
     let title: String = title.chars().take(120).collect();
     let body: String = body.chars().take(300).collect();
+    crate::attivita::registra(app, &title, &body, path, kind);
 
     /* modalità gioco: gioco a schermo intero, presentazione o «occupato» → niente finestrella né suono
        (la notifica resta nella campanella del sito e la ritrovi dopo) */

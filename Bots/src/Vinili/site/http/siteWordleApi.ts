@@ -362,7 +362,7 @@ async function handleSiteWordleClaimPost(client?, req?, res?) {
       return res.status(403).json({
         ok: false,
         error: "not_in_guild",
-        message: "Entra nel server Vinili & Caffè per ricevere l'EXP del Wordle.",
+        message: "Entra nel server Vinili per ricevere l'EXP del Wordle.",
         reward: rewardMeta({ kind: "outsider", mode: "classic" }),
       });
     }
@@ -438,7 +438,7 @@ async function handleSiteWordleRemindPost(client?, req?, res?) {
       return res.status(403).json({
         ok: false,
         error: "not_in_guild",
-        message: "Entra nel server Vinili & Caffè per i promemoria Wordle.",
+        message: "Entra nel server Vinili per i promemoria Wordle.",
       });
     }
     const body = req.body && typeof req.body === "object" ? req.body : {};

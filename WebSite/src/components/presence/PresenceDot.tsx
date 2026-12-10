@@ -74,7 +74,7 @@ export function PresenceDot({
         <span
           className={cn(
             "pointer-events-none absolute right-[-2px] bottom-[-2px] z-[8] box-border size-[0.72rem] rounded-full border-2 border-espresso shadow-[0_0_0_1px_rgba(0,0,0,0.25)]",
-            "light:border-[#f3ebe3]",
+            "light:border-[#f1ebfc]",
             status === "online" ? "bg-[#23a559]" : "bg-[#f0b232]",
           )}
           data-status={status}

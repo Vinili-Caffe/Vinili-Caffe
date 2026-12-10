@@ -5,7 +5,7 @@
  */
 
 const PAIR_MAP: Record<string, string> = {
-  /* Canadian Aboriginal / “Canada” aesthetic (A/F tipici di Vinili & Caffè) */
+  /* Canadian Aboriginal / “Canada” aesthetic (A/F tipici di Vinili) */
   "\u15E9": "A", // ᗩ
   "\u1591": "A", // ᗑ
   "\u15C5": "A", // ᗅ

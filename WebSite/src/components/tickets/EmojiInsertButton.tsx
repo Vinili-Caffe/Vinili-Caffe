@@ -58,7 +58,7 @@ export function insertAtCaret(value: string, insert: string, el: HTMLTextAreaEle
 
 /**
  * Pulsante emoji per i campi di testo: apre il selettore del sito con le due schede
- * "Emoji" (normali) e "Server" (emoji custom di Discord del server Vinili & Caffè).
+ * "Emoji" (normali) e "Server" (emoji custom di Discord del server Vinili).
  */
 export function EmojiInsertButton({
   token,

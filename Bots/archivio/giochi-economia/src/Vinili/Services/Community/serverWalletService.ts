@@ -13,7 +13,7 @@ const CURRENCY_ALIASES = Object.freeze({
   vinili: CURRENCY_VINILI,
   vinilo: CURRENCY_VINILI,
   vinyl: CURRENCY_VINILI,
-  vinyls: CURRENCY_VINILI,
+  vinili: CURRENCY_VINILI,
   caffe: CURRENCY_CAFFE,
   caffè: CURRENCY_CAFFE,
   coffee: CURRENCY_CAFFE,

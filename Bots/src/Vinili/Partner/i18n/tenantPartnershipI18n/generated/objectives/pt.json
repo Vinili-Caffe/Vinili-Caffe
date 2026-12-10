@@ -15,7 +15,7 @@
     "desc": "Set your server description."
   },
   "thank_you_embed": {
-    "emoji": "<a:VC_ThankYou:1330186319673950401>",
+    "emoji": "<a:V_ThankYou:1330186319673950401>",
     "title": "Gratitude Note",
     "desc": "Customize the thank-you embed."
   },

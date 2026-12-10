@@ -38,6 +38,7 @@ import {
 } from "@/lib/tickets";
 import { cn } from "@/lib/cn";
 import { onComposerEnterSend } from "@/lib/composer-keys";
+import { getChatGroupFlags, type ChatGroupFlags } from "@/lib/chatMessageGrouping";
 import { TicketActions } from "./TicketActions";
 import { EmojiText } from "@/components/discord/EmojiText";
 import { ComposerSuggest } from "./ComposerSuggest";
@@ -212,6 +213,7 @@ function Stars({ value, set, label }: { value: number; set: (n: number) => void;
 function Bubble({
   m,
   mine,
+  group,
   canReact,
   canEdit,
   canDelete,
@@ -226,6 +228,7 @@ function Bubble({
 }: {
   m: Message;
   mine: boolean;
+  group: ChatGroupFlags;
   canReact: boolean;
   canEdit: boolean;
   canDelete: boolean;
@@ -250,9 +253,42 @@ function Bubble({
     );
   const staff = m.authorKind === "staff";
   const showTools = !m.pending && (canReact || canEdit || canDelete || canCopy);
+  const bubbleRadius = mine
+    ? cn(
+        "rounded-2xl bg-crema text-espresso",
+        group.isFirstInGroup && group.isLastInGroup && "rounded-tr-md",
+        group.isFirstInGroup && !group.isLastInGroup && "rounded-tr-md rounded-br-md",
+        !group.isFirstInGroup && group.isLastInGroup && "rounded-tr-md rounded-br-2xl",
+        !group.isFirstInGroup && !group.isLastInGroup && "rounded-r-md",
+      )
+    : staff
+      ? cn(
+          "bg-gradient-to-br from-[#2d1c4a] to-mocha text-crema ring-1 ring-caramel/25",
+          group.isFirstInGroup && group.isLastInGroup && "rounded-2xl rounded-tl-md",
+          group.isFirstInGroup && !group.isLastInGroup && "rounded-2xl rounded-tl-md rounded-bl-md",
+          !group.isFirstInGroup && group.isLastInGroup && "rounded-2xl rounded-tl-md",
+          !group.isFirstInGroup && !group.isLastInGroup && "rounded-2xl rounded-l-md",
+        )
+      : cn(
+          "bg-roast text-crema ring-1 ring-sand/12",
+          group.isFirstInGroup && group.isLastInGroup && "rounded-2xl rounded-tl-md",
+          group.isFirstInGroup && !group.isLastInGroup && "rounded-2xl rounded-tl-md rounded-bl-md",
+          !group.isFirstInGroup && group.isLastInGroup && "rounded-2xl rounded-tl-md",
+          !group.isFirstInGroup && !group.isLastInGroup && "rounded-2xl rounded-l-md",
+        );
   return (
-    <li className={cn("group flex min-w-0 gap-2.5", mine && "flex-row-reverse")}>
-      <Avatar userId={m.authorId} src={m.authorAvatarUrl} name={m.authorName} className="mt-5 size-8 shrink-0 text-xs" />
+    <li
+      className={cn(
+        "group flex min-w-0 gap-2.5",
+        mine && "flex-row-reverse",
+        group.stacked ? "mt-0.5" : "mt-3.5 first:mt-0",
+      )}
+    >
+      {group.showHeader ? (
+        <Avatar userId={m.authorId} src={m.authorAvatarUrl} name={m.authorName} className="mt-5 size-8 shrink-0 text-xs" />
+      ) : (
+        <span className="size-8 shrink-0" aria-hidden />
+      )}
       {/* width esplicita: senza, il flex allarga la colonna al testo e non va a capo */}
       <div
         className={cn(
@@ -260,20 +296,22 @@ function Bubble({
           mine && "items-end",
         )}
       >
-        <p className={cn("mb-1 flex min-w-0 max-w-full flex-wrap items-center gap-x-2 px-1 text-xs", mine && "justify-end")}>
-          <span className="min-w-0 break-words font-semibold text-crema/85 [overflow-wrap:anywhere]">{m.authorName}</span>
-          {m.authorRoleName && <span className={cn("rounded px-1.5 py-px text-[0.65rem] font-bold uppercase tracking-wider", staff ? "bg-caramel/20 text-ember" : "bg-crema/8 text-crema/55")}>{m.authorRoleName}</span>}
-          {m.authorAvgRating != null && (
-            <span className="inline-flex items-center gap-0.5 text-crema/45">
-              <Star className="size-3 fill-current" /> {m.authorAvgRating.toString().replace(".", ",")}
-            </span>
-          )}
-          <span className="text-crema/35">{ticketTime(m.createdAt)}</span>
-        </p>
+        {group.showHeader ? (
+          <p className={cn("mb-1 flex min-w-0 max-w-full flex-wrap items-center gap-x-2 px-1 text-xs", mine && "justify-end")}>
+            <span className="min-w-0 break-words font-semibold text-crema/85 [overflow-wrap:anywhere]">{m.authorName}</span>
+            {m.authorRoleName && <span className={cn("rounded px-1.5 py-px text-[0.65rem] font-bold uppercase tracking-wider", staff ? "bg-caramel/20 text-ember" : "bg-crema/8 text-crema/55")}>{m.authorRoleName}</span>}
+            {m.authorAvgRating != null && (
+              <span className="inline-flex items-center gap-0.5 text-crema/45">
+                <Star className="size-3 fill-current" /> {m.authorAvgRating.toString().replace(".", ",")}
+              </span>
+            )}
+            <span className="text-crema/35">{ticketTime(m.createdAt)}</span>
+          </p>
+        ) : null}
         <div
           className={cn(
-            "relative min-w-0 max-w-full overflow-hidden rounded-2xl px-4 py-2.5 text-[0.95rem] leading-relaxed shadow-sm",
-            mine ? "rounded-tr-md bg-crema text-espresso" : staff ? "rounded-tl-md bg-gradient-to-br from-[#4a2e1c] to-mocha text-crema ring-1 ring-caramel/25" : "rounded-tl-md bg-roast text-crema ring-1 ring-sand/12",
+            "relative min-w-0 max-w-full overflow-hidden px-4 py-2.5 text-[0.95rem] leading-relaxed shadow-sm",
+            bubbleRadius,
             m.pending && "opacity-60",
           )}
         >
@@ -696,15 +734,17 @@ export function TicketChat({
 
       {/* messaggi */}
       <div ref={listRef} data-lenis-prevent className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-5 sm:px-6">
-        <ul className="min-w-0 space-y-4">
-          {messages.map((m) => {
+        <ul className="min-w-0 space-y-0">
+          {messages.map((m, i) => {
             const mine = m.authorId === me;
+            const group = getChatGroupFlags(messages, i);
             const canDelete = !closed && m.authorKind !== "system" && (mine || !!p?.isHighStaff);
             return (
               <Bubble
                 key={m.id}
                 m={m}
                 mine={mine}
+                group={group}
                 names={names}
                 roleNames={roleNames}
                 channelNames={channelNames}

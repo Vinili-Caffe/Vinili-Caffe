@@ -147,7 +147,7 @@ export function MusicQuizPartyLobby({
       {/* intestazione a strisce */}
       <header
         className="flex items-center gap-3 rounded-3xl px-4 py-3.5 text-ink shadow-[0_18px_40px_-22px_rgba(0,0,0,0.9)] sm:px-5"
-        style={{ backgroundImage: "repeating-linear-gradient(135deg, #d69a5f 0 18px, #c98b50 18px 36px)" }}
+        style={{ backgroundImage: "repeating-linear-gradient(135deg, #d34aeb 0 18px, #cd31e8 18px 36px)" }}
       >
         <span className="hidden size-11 shrink-0 place-items-center rounded-2xl bg-ink/15 sm:grid">
           <Disc3 className="size-6" aria-hidden />
@@ -605,7 +605,7 @@ export function MusicQuizPartyLobby({
                 type="button"
                 disabled={busy || !canStart}
                 onClick={() => void onAct("start")}
-                className="flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-caramel to-ember text-base font-bold uppercase tracking-wide text-ink shadow-[0_12px_30px_-12px_rgba(214,154,95,0.8)] transition hover:brightness-105 disabled:from-crema/25 disabled:to-crema/25 disabled:text-crema/60 disabled:shadow-none"
+                className="flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-caramel to-ember text-base font-bold uppercase tracking-wide text-ink shadow-[0_12px_30px_-12px_rgba(226, 85, 255,0.8)] transition hover:brightness-105 disabled:from-crema/25 disabled:to-crema/25 disabled:text-crema/60 disabled:shadow-none"
               >
                 <Play className="size-5 fill-current" aria-hidden /> Inizia la partita
               </button>

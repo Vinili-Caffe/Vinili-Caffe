@@ -915,7 +915,7 @@ async function listDashboardGuildsUncached(client?, accessToken?) {
     const isMain = mainId === id;
     items.push({
       id,
-      name: String(cached?.name || (isMain ? "Vinili & Caffè" : "Server")).trim() || "Server",
+      name: String(cached?.name || (isMain ? "Vinili" : "Server")).trim() || "Server",
       iconUrl: guildIconUrlFromPartial(cached || { id }),
       owner: String(cached?.ownerId || "") === user.userId,
       botPresent: true,

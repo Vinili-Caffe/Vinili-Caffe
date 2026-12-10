@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 export function GlareHover({
   children,
   className,
-  glareColor = "rgba(244,233,216,0.35)",
+  glareColor = "rgba(243, 236, 255,0.35)",
   borderRadius,
 }: {
   children: ReactNode;

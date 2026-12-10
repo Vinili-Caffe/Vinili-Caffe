@@ -29,11 +29,10 @@ async function updateHangmanBoardMessage(message?, game?, shownWord?) {
     ? await channel.messages.fetch(game.gameMessageId).catch(() => null)
     : null;
   if (!gameMsg) return;
-  const hmMax = Number(game.maxMisses || 10);
-  const hmErr = Math.min(hmMax, Number(game.misses || 0));
+  const hmMax = Math.max(3, Number(game.maxMisses || 5));
   const hangmanSolvedAttachment = await buildHangmanBoardAttachment(
     game,
-    [shownWord, `Errori: ${hmErr}/${hmMax}`],
+    [shownWord, `Max ${hmMax} errori a testa`],
     message.client,
     "",
   );

@@ -306,7 +306,7 @@ export function buildShareText(opts: {
       .join(" "),
   );
   const url = opts.playUrl || `${SITE_ORIGIN}/wordle/`;
-  return [`Vinili & Caffè Wordle ${flag} ${score}`, opts.day, "", ...lines, "", url].join("\n");
+  return [`Vinili Wordle ${flag} ${score}`, opts.day, "", ...lines, "", url].join("\n");
 }
 
 export async function loadToday(opts: {

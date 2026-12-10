@@ -125,15 +125,7 @@ export const EVENTO_NAV: EventoNavItem[] = [
     teaser: "Ologrammi di tutte le classifiche disponibili dell’evento.",
     publicFromOpen: true,
   },
-  {
-    id: "accademia",
-    href: page("/evento/accademia/"),
-    label: "Accademia militare",
-    teaser: "Prova a tempo per allenare mira e reazione in campo. Puoi fare un addestramento ogni 4 ore.",
-    publicFromOpen: true,
-    featureGated: true,
-    eventiMenu: true,
-  },
+  /* Eventi in ordine di sblocco (FEATURE_WINDOWS.start). */
   {
     id: "gara",
     href: page("/evento/gara/"),
@@ -148,6 +140,15 @@ export const EVENTO_NAV: EventoNavItem[] = [
     href: page("/evento/miniera/"),
     label: "Estrazione Kyber",
     teaser: "Scava nei geodi di Ilum alla ricerca di cristalli Kyber.",
+    publicFromOpen: true,
+    featureGated: true,
+    eventiMenu: true,
+  },
+  {
+    id: "accademia",
+    href: page("/evento/accademia/"),
+    label: "Accademia militare",
+    teaser: "Prova a tempo per allenare mira e reazione in campo. Puoi fare un addestramento ogni 4 ore.",
     publicFromOpen: true,
     featureGated: true,
     eventiMenu: true,

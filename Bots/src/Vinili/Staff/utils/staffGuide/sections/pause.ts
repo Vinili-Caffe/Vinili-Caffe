@@ -2,7 +2,7 @@ const IDs = require("../../../../Config/ids") as typeof import("../../../../Conf
 
 const { E } = require("../../../../../shared/emojis/emojiCatalog") as typeof import("../../../../../shared/emojis/emojiCatalog");
 const build_pause = () =>
-    `${E.Clock} Vinili & Caffè presenta un **sistema** di **\`pause\`** _sofisticato_, infatti è tutto __organizzato__ per **garantire** al meglio l'__attività__ del server.\n\n` +
+    `${E.Clock} Vinili presenta un **sistema** di **\`pause\`** _sofisticato_, infatti è tutto __organizzato__ per **garantire** al meglio l'__attività__ del server.\n\n` +
     `${E.VC_Arrow} **__LIMITI ANNUALI E CONCORRENZA__**\n` +
     `${E.loading} In un anno si possono chiedere __massimo__ **\`60 giorni\`** di pausa che si possono usufruire in __tutti__ i **12 mesi** dell'anno.\n\n` +
     "> Nei giorni **festivi** avrete anche dei giorni in più **ulteriori** al __normale mese__:\n" +

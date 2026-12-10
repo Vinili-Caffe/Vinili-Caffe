@@ -44,9 +44,24 @@ function isStartedBucket(bucket?, day?) {
 }
 
 function alreadyPlayedToday(profile?, day?) {
-  return (
-    isStartedBucket(profile?.siteWordleDaily, day) || isStartedBucket(profile?.siteWordleQuadDaily, day)
-  );
+  /* non mandare solo se hai CHIUSO tutti e 5 i giochi del giorno */
+  try {
+    const daily = require("./dailyGamesService") as typeof import("./dailyGamesService");
+    const map = { ...(profile?.dailyGames || {}) };
+    for (const g of Object.values(profile?.siteWordleDaily || {}) as any[]) {
+      if (String(g?.day || "") === String(day) && g?.done) {
+        map[day] = { ...(map[day] || {}), wordle: map[day]?.wordle || { p: 0, s: Boolean(g.won), a: 0 } };
+      }
+    }
+    for (const g of Object.values(profile?.siteWordleQuadDaily || {}) as any[]) {
+      if (String(g?.day || "") === String(day) && g?.done) {
+        map[day] = { ...(map[day] || {}), quad: map[day]?.quad || { p: 0, s: Boolean(g.won), a: 0 } };
+      }
+    }
+    return daily.DAILY_GAMES.every((k) => Boolean(map?.[day]?.[k]));
+  } catch {
+    return false;
+  }
 }
 
 async function claimRemindDay(guildId?, userId?, day?) {
@@ -98,7 +113,7 @@ function buildSiteOpts(guildId?, userId?, day?) {
 
 function buildDmPayload() {
   const embed = new EmbedBuilder()
-    .setColor(0xd99a5b)
+    .setColor(0xe255ff)
     .setTitle("Giochi del giorno")
     .setDescription("Nuovi Wordle, Quordle e Angle, e la canzone e la copertina del giorno. Falli tutti per allungare la serie e salire nella classifica della settimana.")
     .setURL(DAILY_URL);
@@ -183,7 +198,7 @@ async function runWordleRemindTick(client?) {
       guildId: gid,
       "profile.siteWordleRemind.enabled": true,
     })
-      .select("userId profile.siteWordleDaily profile.siteWordleQuadDaily profile.siteWordleRemind")
+      .select("userId profile.siteWordleDaily profile.siteWordleQuadDaily profile.siteWordleRemind profile.dailyGames")
       .lean()
       .cursor();
 
@@ -193,6 +208,13 @@ async function runWordleRemindTick(client?) {
       if (!uid) continue;
       if (alreadyPlayedToday(doc.profile, day)) {
         skippedPlayed += 1;
+        /* se la push di mezzanotte era già partita, toglila ora che ha finito tutto */
+        try {
+          const daily = require("./dailyGamesService") as typeof import("./dailyGamesService");
+          void daily.dismissDailyReminderIfComplete(uid, day).catch(() => false);
+        } catch {
+          /* ignore */
+        }
         continue;
       }
       const out = await dispatchWordleDailyReminder(client, { guildId: gid, userId: uid, day });

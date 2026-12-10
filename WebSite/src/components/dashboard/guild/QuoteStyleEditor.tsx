@@ -372,7 +372,7 @@ export function QuoteStyleEditor({
           maxLength={80}
           onChange={(e) => patch({ footer: e.target.value })}
           className={fieldClass}
-          placeholder="discord.gg/viniliecaffe"
+          placeholder="discord.gg/vinili"
         />
       </Field>
 

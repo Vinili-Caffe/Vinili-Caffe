@@ -119,7 +119,7 @@ function canManageRole(interaction?, role?) {
 function refreshEmbedRoleLine(sourceEmbed?, role?) {
   const embed = sourceEmbed
     ? EmbedBuilder.from(sourceEmbed)
-    : new EmbedBuilder().setColor("#6f4e37");
+    : new EmbedBuilder().setColor("#e255ff");
   const oldDesc = String(embed.data?.description || "");
   let nextDesc = oldDesc;
   if (/\*\*Ruolo:\*\*/.test(oldDesc)) {

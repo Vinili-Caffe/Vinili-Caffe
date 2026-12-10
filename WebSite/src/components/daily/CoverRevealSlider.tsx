@@ -54,7 +54,7 @@ export function CoverRevealSlider({ before, after }: { before: string; after: st
           Dopo
         </span>
         {/* la linea con la maniglia */}
-        <div className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-crema shadow-[0_0_12px_rgba(244,233,216,0.7)]" style={{ left: `${pct}%` }}>
+        <div className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-crema shadow-[0_0_12px_rgba(243, 236, 255,0.7)]" style={{ left: `${pct}%` }}>
           <motion.span
             className="absolute left-1/2 top-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-crema text-ink shadow-[0_6px_18px_rgba(0,0,0,0.6)]"
             animate={{ scale: dragging ? 1.12 : 1 }}

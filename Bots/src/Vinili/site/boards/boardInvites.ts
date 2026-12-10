@@ -312,7 +312,7 @@ async function assertCanClaimServer(client?, accessToken?, discordId?) {
       status: 403,
       error: "bot_not_in_guild",
       message:
-        "Il bot Vinili & Caffè deve essere presente nel server. Invitalo e riprova.",
+        "Il bot Vinili deve essere presente nel server. Invitalo e riprova.",
     };
   }
   return {
@@ -399,7 +399,7 @@ async function generateInvite(client?, payload: Record<string, any> = {}) {
       ok: false,
       status: 403,
       error: "bot_not_in_guild",
-      message: "Il bot non è nel server: invita Vinili & Caffè e riprova.",
+      message: "Il bot non è nel server: invita Vinili e riprova.",
       inviteBotUrl: viniliBotInviteUrl(client, guildId),
     };
   }

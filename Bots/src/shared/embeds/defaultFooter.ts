@@ -19,7 +19,7 @@ const {
   embedHasMeaningfulContent,
 } = require("./embedMediaFallback") as typeof import("./embedMediaFallback");
 const { sanitizeEmbedFooterText } = require("../discord/embedFooterText") as typeof import("../discord/embedFooterText");
-const DEFAULT_FOOTER_TEXT = "© 2026 Vinili & Caffè. Tutti i diritti riservati.";
+const DEFAULT_FOOTER_TEXT = "© 2026 Vinili. Tutti i diritti riservati.";
 /** Branding ufficiale Vinili: viola. */
 const DEFAULT_COLOR = TENANT_EMBED_COLOR;
 let embedBrandDefaultColor = TENANT_EMBED_COLOR;

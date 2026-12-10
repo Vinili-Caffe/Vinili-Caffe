@@ -98,8 +98,8 @@ type Bundle = { kind: BoardKind; form: Form };
 type Check = { state: "idle" | "busy" | "ok" | "bad"; label?: string };
 
 const DRAFT_KEY = "vc_bacheca_draft_v1";
-const DEFAULT_ACCENT = "#d99a5b";
-const ACCENTS = [DEFAULT_ACCENT, "#f0b46e", "#c0503c", "#e879a6", "#a855f7", "#5865f2", "#38bdf8", "#3fae7a"];
+const DEFAULT_ACCENT = "#e255ff";
+const ACCENTS = [DEFAULT_ACCENT, "#5fe6ff", "#c0503c", "#e879a6", "#a855f7", "#5865f2", "#38bdf8", "#3fae7a"];
 const SOCIAL_KEYS: SocialKey[] = ["instagram", "tiktok", "youtube", "twitch", "x", "github"];
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -639,7 +639,7 @@ export function SubmitListing({ editId: forcedEditId }: { editId?: string } = {}
                   {botMissing && (
                     <div className="mt-4 rounded-2xl bg-ember/10 p-4 ring-1 ring-ember/30">
                       <p className="flex items-center gap-2 font-semibold text-ember">
-                        <CircleAlert className="size-4" /> Prima aggiungi il bot di Vinili &amp; Caffè al server
+                        <CircleAlert className="size-4" /> Prima aggiungi il bot di Vinili al server
                       </p>
                       <p className="mt-1 text-sm text-crema/65">Serve per leggere nome, icona e membri e per creare l’invito. Aggiungilo, poi ricontrolla.</p>
                       <div className="mt-3 flex flex-wrap gap-2">
@@ -904,7 +904,7 @@ export function SubmitListing({ editId: forcedEditId }: { editId?: string } = {}
                 <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-crema/45">Banner (facoltativo)</p>
                 <div
                   className="relative flex h-40 items-end overflow-hidden rounded-2xl ring-1 ring-sand/15"
-                  style={{ background: form.bannerUrl ? undefined : `radial-gradient(120% 140% at 15% 0%, ${form.accent}aa, transparent 55%), #1a110c` }}
+                  style={{ background: form.bannerUrl ? undefined : `radial-gradient(120% 140% at 15% 0%, ${form.accent}aa, transparent 55%), #140b28` }}
                 >
                   {form.bannerUrl ? (
                      

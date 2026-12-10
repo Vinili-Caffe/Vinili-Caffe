@@ -19,18 +19,18 @@ export function Seal({ status, className }: { status: PropStatus; className?: st
       title={STATUS[status]}
       className={cn(
         "flex size-12 shrink-0 items-center justify-center rounded-full font-display text-sm font-bold text-paper/90 shadow-[inset_0_-3px_6px_rgba(0,0,0,0.35),0_4px_10px_-4px_rgba(0,0,0,0.7)]",
-        status === "active" && "bg-[radial-gradient(circle_at_35%_30%,#c0503c,#7a2418)]",
+        status === "active" && "bg-[radial-gradient(circle_at_35%_30%,#d63cf0,#5b1a86)]",
         status === "resolved" && "bg-[radial-gradient(circle_at_35%_30%,#5f9a6a,#2c5634)]",
         status === "soft_deleted" && "bg-[radial-gradient(circle_at_35%_30%,#8a817a,#4a443f)]",
         className,
       )}
     >
-      V&C
+      V
     </span>
   );
 }
 
-/** Una carta proposito sul bancone. */
+/** Una carta proposito sulla bacheca. */
 export function Letter({
   c,
   i,
@@ -102,7 +102,7 @@ export function Letter({
         onClick={onOpen}
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen())}
         className={cn(
-          "vc-prop-burn__sheet group relative cursor-pointer overflow-hidden rounded-sm bg-[#ece0c8] bg-[linear-gradient(180deg,rgba(255,250,240,0.5),transparent_30%,transparent_80%,rgba(120,80,40,0.12))] p-6 text-ink shadow-[0_24px_40px_-24px_rgba(0,0,0,1)] transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-ember",
+          "vc-prop-burn__sheet group relative cursor-pointer overflow-hidden rounded-sm bg-[#ece4ff] bg-[linear-gradient(180deg,rgba(246,240,255,0.5),transparent_30%,transparent_80%,rgba(69,40,120,0.12))] p-6 text-ink shadow-[0_24px_40px_-24px_rgba(0,0,0,1)] transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-ember",
           gone && !burning && "opacity-80",
         )}
       >
@@ -114,20 +114,21 @@ export function Letter({
           </span>
         )}
 
-        <div
-          className={cn(
-            "relative z-[1]",
-            gone && !burning && "select-none blur-[3.5px] saturate-50",
-          )}
-        >
+        <div className="relative z-[1]">
         <div className="flex items-start justify-between gap-4">
           <span className="text-xs text-ink/50">{c.createdAt ? timeAgo(c.createdAt) : ""}</span>
           <Seal status={c.status} className="-mr-2 -mt-2 rotate-[-8deg]" />
         </div>
-        <DiscordContent
-          text={c.content}
-          className="mt-1 line-clamp-[8] font-display text-xl leading-relaxed"
-        />
+        {gone && !burning ? (
+          <p className="mt-1 select-none font-display text-xl leading-relaxed tracking-widest text-ink/35" aria-hidden>
+            ••••••••••••••••••••
+          </p>
+        ) : (
+          <DiscordContent
+            text={c.content}
+            className="mt-1 line-clamp-[8] font-display text-xl leading-relaxed"
+          />
+        )}
         <div className="mt-5 flex items-end justify-between gap-3">
           <span className="inline-flex items-center gap-3 text-sm text-ink/55 lining-nums">
             <span className="inline-flex items-center gap-1.5">
@@ -153,7 +154,7 @@ export function Letter({
             )}
           </span>
           {anon ? (
-            <span className="font-script text-2xl text-ink/60">— Anonimo ☕</span>
+            <span className="font-script text-2xl text-ink/60">— Anonimo 💿</span>
           ) : (
             <span className="inline-flex max-w-[50%] items-center gap-2 font-script text-xl text-ink/70">
               {c.authorAvatarUrl ? (

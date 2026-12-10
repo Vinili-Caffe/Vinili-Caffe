@@ -16,7 +16,7 @@ const cache = new Map<string, HTMLCanvasElement>();
 
 function paint(ctx: CanvasRenderingContext2D, kind: HwKind) {
   if (kind === "bat") {
-    ctx.fillStyle = "#1a0f0b";
+    ctx.fillStyle = "#130a26";
     ctx.fill(new Path2D(BAT));
     // occhietti
     ctx.fillStyle = "#ffb14a";
@@ -37,7 +37,7 @@ function paint(ctx: CanvasRenderingContext2D, kind: HwKind) {
     ctx.strokeStyle = "rgba(60,36,22,0.35)";
     ctx.lineWidth = 2;
     ctx.stroke(p);
-    ctx.fillStyle = "#2a1a12";
+    ctx.fillStyle = "#22133f";
     ctx.beginPath();
     ctx.ellipse(40, 44, 5, 7, 0, 0, Math.PI * 2);
     ctx.ellipse(60, 44, 5, 7, 0, 0, Math.PI * 2);
@@ -88,7 +88,7 @@ function paint(ctx: CanvasRenderingContext2D, kind: HwKind) {
     return;
   }
   if (kind === "spider") {
-    ctx.strokeStyle = "#1a0f0b";
+    ctx.strokeStyle = "#130a26";
     ctx.lineCap = "round";
     ctx.lineWidth = 3.2;
     for (const side of [-1, 1]) {
@@ -100,7 +100,7 @@ function paint(ctx: CanvasRenderingContext2D, kind: HwKind) {
         ctx.stroke();
       }
     }
-    ctx.fillStyle = "#1a0f0b";
+    ctx.fillStyle = "#130a26";
     ctx.beginPath();
     ctx.ellipse(50, 58, 13, 15, 0, 0, Math.PI * 2);
     ctx.fill();

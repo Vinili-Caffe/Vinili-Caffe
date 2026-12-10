@@ -28,7 +28,7 @@ export const PROMOS: Promo[] = [
     name: "Pre Black Friday",
     title: "Pre Black Friday",
     text: "-25% su tutti i pacchetti di donazioni e sponsor.",
-    accent: "#f0b46e",
+    accent: "#5fe6ff",
     start: "2026-11-16T12:00:00+01:00",
     ends: "2026-11-27T00:00:00+01:00",
     next: "Poi arriva il Black Friday: -50%.",

@@ -1,16 +1,16 @@
 "use client";
 
-import { Coffee, Disc3, Globe } from "lucide-react";
+import { Orbit, Disc3, Globe } from "lucide-react";
 import { Reveal } from "./Reveal";
 import { SplitRevealText } from "@/components/ui/SplitRevealText";
 
 const BLOCKS = [
   {
-    icon: Coffee,
+    icon: Orbit,
     kicker: "La community",
     title: "Un server Discord italiano",
     paragraphs: [
-      "Vinili & Caffè è un server Discord per chi cerca un posto tranquillo dove parlare di musica, giochi, serie o di com’è andata la giornata. Non c’è un argomento obbligato e nessuno ti chiede di essere sempre attivo.",
+      "Vinili è un server Discord per chi cerca un posto tranquillo dove parlare di musica, giochi, serie o di com’è andata la giornata. Non c’è un argomento obbligato e nessuno ti chiede di essere sempre attivo.",
       "Molti entrano per un evento o per una partita e restano perché, dopo qualche settimana, in chat riconoscono i nomi. Se non sei ancora dentro, il pulsante Discord in alto ti porta al server.",
     ],
   },
@@ -43,7 +43,7 @@ export function HomeEditorial() {
           La community
         </p>
         <h2 className="mt-3 font-display text-3xl font-semibold leading-tight text-balance sm:text-4xl">
-          <SplitRevealText text="Com’è fatto Vinili & Caffè" />
+          <SplitRevealText text="Com’è fatto Vinili" />
         </h2>
         <p className="mt-4 text-lg leading-relaxed text-crema/65">
           Tre cose da sapere se è la prima volta che passi di qui.

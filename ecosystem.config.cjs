@@ -91,7 +91,7 @@ const tsxImportArgs = "--disable-warning=ExperimentalWarning --import tsx";
 
 function resolveBotScript(relJs) {
   if (!botsUseSrc || !/\.(js)$/.test(relJs)) return { script: relJs, useTs: false };
-  if (!/^(Vinili|Caffè|Groove|Vinyls|Coffee|shared)\//.test(relJs)) return { script: relJs, useTs: false };
+  if (!/^(Vinili|Caffè|Groove|Vinili|Coffee|shared)\//.test(relJs)) return { script: relJs, useTs: false };
   const tsRel = relJs.replace(/\.js$/, ".ts");
   if (fs.existsSync(path.join(botsSrcDir, tsRel))) return { script: path.join(botsTsRootName, "src", tsRel), useTs: true };
   if (fs.existsSync(path.join(botsSrcDir, relJs))) return { script: path.join(botsTsRootName, "src", relJs), useTs: false };
@@ -127,7 +127,7 @@ function makeBotsApp(name, loaderBots, memRestart, nodeHeapMb) {
       COMMUNITY_POLL_EXTERNAL: "1",
       /* Sweep Fan/presence su bot-workers; gateway solo eventi filtrati */
       PRESENCE_SUPPORTER_SWEEP_ON_GATEWAY: "0",
-      /* Keeper HTTP + backfill + auto-send Markov su vinyls-markov */
+      /* Keeper HTTP + backfill + auto-send Markov su vinili-markov */
       MARKOV_EXTERNAL: "1",
       /* Slot timer minigame su bot-workers; gateway = restore/expire/spawn-consumer */
       MINIGAMES_EXTERNAL: "1",
@@ -272,13 +272,13 @@ module.exports = {
       "--max-old-space-size=560",
     ),
     ensurePm2App(
-      "vinyls-markov",
-      "Vinili/site/workers/vinylsMarkovWorkerApp.js",
+      "vinili-markov",
+      "Vinili/site/workers/viniliMarkovWorkerApp.js",
       "320M",
       {
         MARKOV_WORKER: "1",
         MARKOV_EXTERNAL: "1",
-        LOADER_BOTS: "vinyls",
+        LOADER_BOTS: "vinili",
       },
       "--max-old-space-size=256",
     ),
@@ -332,7 +332,7 @@ module.exports = {
         max_memory_restart: "110M",
       },
     ),
-    makeBotsApp("bots-vinyls", "vinyls", "720M", 580),
+    makeBotsApp("bots-vinili", "vinili", "720M", 580),
     makeBotsApp("bots-coffee", "coffee", "420M", 320),
     makeBotsApp("bots-groove", "groove", "420M", 320),
   ],

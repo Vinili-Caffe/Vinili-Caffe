@@ -392,7 +392,7 @@ function createVoicesCommand(opts: Record<string, any> = {}) {
       }
 
       const embed = new EmbedBuilder()
-        .setColor("#6f4e37")
+        .setColor("#e255ff")
         .setAuthor({
           name: message.author?.username || "Utente",
           iconURL: userAvatarUrlDynamic(message.author) || undefined,

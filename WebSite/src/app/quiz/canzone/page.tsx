@@ -13,14 +13,14 @@ const DailyPastShelf = dynamic(() => import("@/components/daily/DailyPastShelf")
 const DESCRIPTION = "Indovina la canzone del giorno: la senti per un secondo, poi sempre di più. Sei tentativi, uguale per tutti.";
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/quiz/canzone/", title: "Canzone del giorno", description: DESCRIPTION }),
+  ...pageSocialMeta({ path: "/quiz/canzone/", title: "Indovina la canzone del giorno", description: DESCRIPTION }),
 };
 
 export default function DailySongPage() {
   return (
     <SiteShell>
-      <DiscordComponentEmbed path="/quiz/canzone/" title="Canzone del giorno" description={DESCRIPTION} />
-      <PageHero compact icon={<Disc3 />} kicker="Quiz" title="La canzone" accent="del giorno" text={DESCRIPTION} />
+      <DiscordComponentEmbed path="/quiz/canzone/" title="Indovina la canzone del giorno" description={DESCRIPTION} />
+      <PageHero compact icon={<Disc3 />} kicker="Quiz" title="Indovina la canzone" accent="del giorno" text={DESCRIPTION} />
       <DailyMusicGame kind="song" />
       <DailyPastShelf kind="song" />
     </SiteShell>

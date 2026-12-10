@@ -2,7 +2,7 @@
 // sul sito attuale "ᵖˡᵘˢ", "ʟᴜɴᴀ"… apparivano come "áµ–Ë¡áµ˜Ë¢" per un problema di codifica).
 // Markup nei testi: **grassetto**, [[etichetta|/percorso/]] = link, <<༄ Ruolo>> = menzione di ruolo.
 
-export type Perk = { text: string; isNew?: boolean };
+export type Perk = { text: string; isNew?: boolean; /** Voce censurata «SOON» (placeholder, niente testo reale). */ soon?: boolean };
 export type Tier = { level: number; genre: string; role: string; isNew?: boolean; perks: Perk[] };
 export type Badge = { role: string; how: string; desc?: string; isNew?: boolean; perks: Perk[] };
 
@@ -193,28 +193,28 @@ export const BADGES: Badge[] = [
     role: "༄ Supporter",
     how: "Bio del profilo",
     isNew: true,
-    desc: `Metti ".gg/viniliecaffe", "discord.gg/viniliecaffe" o "viniliecaffe.it" nella bio del tuo profilo Discord, poi riscattalo da ${T} PERKS.`,
+    desc: `Metti ".gg/vinili", "discord.gg/vinili" o "viniliecaffe.it" nella bio del tuo profilo Discord, poi riscattalo da ${T} PERKS.`,
     perks: LINK_NICK,
   },
   {
     role: "༄ Fan",
     how: "Status del profilo",
     isNew: true,
-    desc: `Metti ".gg/viniliecaffe", "discord.gg/viniliecaffe" o "viniliecaffe.it" nello status del tuo profilo Discord.`,
+    desc: `Metti ".gg/vinili", "discord.gg/vinili" o "viniliecaffe.it" nello status del tuo profilo Discord.`,
     perks: LINK_NICK,
   },
   {
     role: "༄ Follower",
     how: "Social del server",
     isNew: true,
-    desc: `Segui il server su [[Instagram|https://instagram.com/viniliecaffe]] e [[TikTok|https://tiktok.com/@viniliecaffe]], poi riscattalo da ${T} PERKS.`,
+    desc: `Segui il server su [[Instagram|https://instagram.com/vinili.ds]] e [[TikTok|https://tiktok.com/@vinili.ds]], poi riscattalo da ${T} PERKS.`,
     perks: LINK_NICK,
   },
   {
     role: "༄ Guilded",
     how: "Guild tag",
     isNew: true,
-    desc: "Mostri il tag del server **V&C** sul tuo profilo Discord.",
+    desc: "Mostri il tag del server **LP** sul tuo profilo Discord.",
     perks: LINK_NICK,
   },
   {

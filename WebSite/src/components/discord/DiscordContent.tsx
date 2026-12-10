@@ -1,8 +1,9 @@
 "use client";
 
-import { Fragment, useMemo, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { useGuildMentions } from "@/components/GuildMentionsProvider";
+import { maskChars } from "@/components/ui/Censored";
 import { EmojiText } from "./EmojiText";
 
 // Markdown di Discord reso con elementi React (niente HTML grezzo): **grassetto**, *corsivo*, __sottolineato__,
@@ -128,21 +129,35 @@ function formatTs(unix: string, style?: string): string {
   return `${date} ${time}`;
 }
 
+/** Spoiler: fino al click il contenuto non è nel DOM (solo placeholder). */
 function Spoiler({ children, light }: { children: ReactNode; light?: boolean }) {
+  const [open, setOpen] = useState(false);
+  if (open) {
+    return (
+      <span className={cn("rounded px-0.5", light ? "bg-espresso/10" : "bg-crema/10")}>{children}</span>
+    );
+  }
   return (
-    <span
-      tabIndex={0}
-      role="button"
-      onClick={(e) => e.currentTarget.classList.add("revealed")}
-      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.classList.add("revealed")}
-      className={cn(
-        "cursor-pointer rounded px-0.5 text-transparent transition-colors [&.revealed]:text-inherit",
-        light ? "bg-espresso/30 [&.revealed]:bg-espresso/10" : "bg-crema/25 [&.revealed]:bg-crema/10",
-      )}
+    <button
+      type="button"
       title="Clicca per rivelare"
+      aria-label="Spoiler nascosto, clicca per rivelare"
+      onClick={() => setOpen(true)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setOpen(true);
+        }
+      }}
+      className={cn(
+        "inline cursor-pointer rounded border-0 px-1.5 py-0 align-baseline font-inherit leading-inherit",
+        light ? "bg-espresso/35 hover:bg-espresso/45" : "bg-crema/30 hover:bg-crema/40",
+      )}
     >
-      {children}
-    </span>
+      <span aria-hidden className="inline-block min-w-[2.5em] select-none tracking-[0.14em] text-transparent">
+        {maskChars(6)}
+      </span>
+    </button>
   );
 }
 

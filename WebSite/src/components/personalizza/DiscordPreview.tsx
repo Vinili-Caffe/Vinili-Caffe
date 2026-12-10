@@ -71,7 +71,7 @@ export function RolePreview({ name, mode, color, color2, icon }: { name: string;
             <RoleIconGlyph value={icon} className="size-[1.15rem] text-base" />
             <span className="text-[0.7rem] text-[#949ba4]">Oggi alle 21:30</span>
           </p>
-          <p className="mt-0.5 text-[0.94rem]">Nuovo ruolo, che ne dite? ☕</p>
+          <p className="mt-0.5 text-[0.94rem]">Nuovo ruolo, che ne dite? 💿</p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-black/20 px-4 py-3">

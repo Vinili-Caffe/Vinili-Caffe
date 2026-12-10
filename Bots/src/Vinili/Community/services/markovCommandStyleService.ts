@@ -3,9 +3,15 @@ const {
   isCoffeePrefixCommandToken,
 } = require("../../../shared/discord/coffeePrefixCommandTokens") as typeof import("../../../shared/discord/coffeePrefixCommandTokens");
 const {
-  VINYLS_PREFIX_COMMAND_NAMES,
-  isVinylsPrefixCommandToken,
+  VINILI_PREFIX_COMMAND_NAMES,
+  isViniliPrefixCommandToken,
 } = require("../../../shared/discord/vinylsPrefixCommandTokens") as typeof import("../../../shared/discord/vinylsPrefixCommandTokens");
+const {
+  COMMAND_LINE_RE,
+  looksLikeWrittenCommand,
+  isCommandLikeCollectLine,
+  filterCommandLikeLines,
+} = require("../../../shared/moderation/markovCommandNoiseFilter") as typeof import("../../../shared/moderation/markovCommandNoiseFilter");
 
 const COFFEE_ARG_COMMANDS = new Set([
   "play",
@@ -17,7 +23,7 @@ const COFFEE_ARG_COMMANDS = new Set([
   "requested",
 ]);
 
-const VINYLS_ARG_COMMANDS = new Set([
+const VINILI_ARG_COMMANDS = new Set([
   "quote",
   "profile",
   "avatar",
@@ -27,13 +33,11 @@ const VINYLS_ARG_COMMANDS = new Set([
   "settings",
 ]);
 
-const COMMAND_LINE_RE = /^([+,./])([a-zA-Z0-9_-]+)(?:\s+(.*))?$/;
-
 function getPrefixConfig(client?) {
   const markov = client?.config?.markov || {};
   return {
     coffeePrefix: String(markov.coffeeStylePrefix || ",").trim() || ",",
-    vinylsPrefix: String(markov.vinylsStylePrefix || client?.config?.prefix || "+").trim() || "+",
+    viniliPrefix: String(markov.viniliStylePrefix || client?.config?.prefix || "+").trim() || "+",
   };
 }
 
@@ -47,10 +51,6 @@ function getCommandStyleConfig(client?) {
     chance: Number.isFinite(chanceRaw) ? Math.min(1, Math.max(0, chanceRaw)) : 0,
     ...prefixes,
   };
-}
-
-function looksLikeWrittenCommand(text?) {
-  return COMMAND_LINE_RE.test(String(text || "").trim());
 }
 
 function parseCommandLine(text?) {
@@ -67,7 +67,7 @@ function isKnownPrefixCommand(prefix?, command?, cfg: Record<string, any> = {}) 
   const cmd = String(command || "").toLowerCase();
   if (!cmd) return false;
   if (prefix === cfg.coffeePrefix) return isCoffeePrefixCommandToken(cmd);
-  if (prefix === cfg.vinylsPrefix) return isVinylsPrefixCommandToken(cmd);
+  if (prefix === cfg.viniliPrefix) return isViniliPrefixCommandToken(cmd);
   return false;
 }
 
@@ -93,7 +93,7 @@ function pickRandom(items?) {
 function commandAcceptsArgs(prefix?, command?, cfg?) {
   const cmd = String(command || "").toLowerCase();
   if (prefix === cfg.coffeePrefix) return COFFEE_ARG_COMMANDS.has(cmd);
-  if (prefix === cfg.vinylsPrefix) return VINYLS_ARG_COMMANDS.has(cmd);
+  if (prefix === cfg.viniliPrefix) return VINILI_ARG_COMMANDS.has(cmd);
   return false;
 }
 
@@ -105,14 +105,14 @@ function pickCommandName(prefix?, cfg?, corpusExamples?) {
   if (prefix === cfg.coffeePrefix) {
     return pickRandom([...COFFEE_PREFIX_COMMAND_NAMES]);
   }
-  if (prefix === cfg.vinylsPrefix) {
-    return pickRandom([...VINYLS_PREFIX_COMMAND_NAMES]);
+  if (prefix === cfg.viniliPrefix) {
+    return pickRandom([...VINILI_PREFIX_COMMAND_NAMES]);
   }
   return null;
 }
 
 function pickCommandPrefix(cfg?) {
-  return Math.random() < 0.5 ? cfg.coffeePrefix : cfg.vinylsPrefix;
+  return Math.random() < 0.5 ? cfg.coffeePrefix : cfg.viniliPrefix;
 }
 
 function stripCommandPrefixFromArgs(text?) {
@@ -132,21 +132,16 @@ function buildFakeCommandLine(prefix?, command?, args?) {
 function sanitizeCommandLikeText(client?, text?) {
   const trimmed = String(text || "").trim();
   if (!trimmed) return "";
-  const parsed = parseCommandLine(trimmed);
-  if (!parsed) return trimmed;
-  const cfg = getPrefixConfig(client);
-  if (isKnownPrefixCommand(parsed.prefix, parsed.command, cfg)) return trimmed;
-  return parsed.args || "";
+  if (isCommandLikeCollectLine(trimmed)) return "";
+  return trimmed;
 }
 
-function sanitizeMarkovCollectLine(client?, content?) {
+/** Drop command lines entirely from collect (including other bots). */
+function sanitizeMarkovCollectLine(_client?, content?) {
   const trimmed = String(content || "").trim();
   if (!trimmed) return "";
-  const parsed = parseCommandLine(trimmed);
-  if (!parsed) return trimmed;
-  const cfg = getPrefixConfig(client);
-  if (isKnownPrefixCommand(parsed.prefix, parsed.command, cfg)) return trimmed;
-  return parsed.args || "";
+  if (isCommandLikeCollectLine(trimmed)) return "";
+  return trimmed;
 }
 
 function maybeApplyCommandStyle(client?, text?, corpus = []) {
@@ -167,7 +162,9 @@ function maybeApplyCommandStyle(client?, text?, corpus = []) {
 
 export = {
   looksLikeWrittenCommand,
+  isCommandLikeCollectLine,
   sanitizeCommandLikeText,
   sanitizeMarkovCollectLine,
   maybeApplyCommandStyle,
+  filterCommandLikeLines,
 };

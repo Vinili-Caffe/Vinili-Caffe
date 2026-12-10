@@ -26,14 +26,14 @@ import { cormorant, greatVibes, inter } from "@/lib/fonts";
 import "./globals.css";
 
 // Indexing: HTML indexable for www. La beta resta noindex via header nginx X-Robots-Tag.
-// Title/OG: `Pagina ǀ Vinili & Caffè` (prima la pagina, per Google); home: marchio + cosa offre
+// Title/OG: `Pagina ǀ Vinili` (prima la pagina, per Google); home: marchio + cosa offre
 export const metadata: Metadata = {
   title: {
     default: SITE_TITLE_HOME,
     template: SITE_TITLE_TEMPLATE,
   },
   description:
-    "Vinili & Caffè: Community Discord Italiana chill dove parlare di tutto. Ruoli, eventi, giveaway, bot esclusivi.",
+    "Vinili: Community Discord Italiana chill dove parlare di tutto. Ruoli, eventi, giveaway, bot esclusivi.",
   metadataBase: new URL("https://www.viniliecaffe.it"),
   // default home; le sottopagine override via pageSocialMeta.alternates.canonical
   alternates: { canonical: "/" },
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     // niente title qui: eredita il <title> risolto (pagina ǀ marchio)
     description: "Community Discord Italiana chill dove parlare di tutto. Ruoli, eventi, giveaway, bot esclusivi.",
     url: "https://www.viniliecaffe.it/",
-    siteName: "Vinili & Caffè",
+    siteName: "Vinili",
     locale: "it_IT",
     type: "website",
     images: [siteLogoOgImage()],
@@ -52,24 +52,25 @@ export const metadata: Metadata = {
     images: [siteLogoOgImage().url],
   },
   other: {
-    // Unfurl Discord classico: accent caffè (PWA chrome = viewport.themeColor).
+    // Unfurl Discord classico: accent fucsia neon (PWA chrome = viewport.themeColor).
     "theme-color": SITE_EMBED_COLOR,
   },
   robots: { index: true, follow: true },
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/favicon-32.png", type: "image/png", sizes: "32x32" },
+      /* ?v=… evita la scheda browser con la favicon vecchia (disco caffè) ancora in cache */
+      { url: "/favicon.ico?v=20261210vinili", sizes: "any" },
+      { url: "/favicon-32.png?v=20261210vinili", type: "image/png", sizes: "32x32" },
     ],
-    shortcut: "/favicon.ico",
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+    shortcut: "/favicon.ico?v=20261210vinili",
+    apple: [{ url: "/apple-touch-icon.png?v=20261210vinili", sizes: "180x180" }],
   },
 };
 
 export const viewport: Viewport = {
   themeColor: [
     { color: SITE_THEME_COLOR },
-    { media: "(prefers-color-scheme: light)", color: "#efe6dc" },
+    { media: "(prefers-color-scheme: light)", color: "#efe9fb" },
     { media: "(prefers-color-scheme: dark)", color: SITE_THEME_COLOR },
   ],
 };
@@ -96,11 +97,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://cdn.viniliecaffe.it" />
         {/* WS realtime + eventuali media API: preconnect anche con fetch same-origin */}
         <link rel="preconnect" href="https://api.viniliecaffe.it" crossOrigin="" />
-        {/* BGM giradischi: API + iframe + CDN thumb YouTube (primo play senza cold DNS/TLS) */}
-        <link rel="preconnect" href="https://www.youtube.com" />
-        <link rel="preconnect" href="https://www.youtube-nocookie.com" />
-        <link rel="dns-prefetch" href="https://s.ytimg.com" />
-        <link rel="dns-prefetch" href="https://i.ytimg.com" />
+        {/* YouTube: preconnect solo quando parte il giradischi (VinylMusicRoot) */}
         {/* AdSense: claim account (lo script adsbygoogle parte dopo consenso cookie) */}
         <meta name="google-adsense-account" content={ADSENSE_CLIENT_ID} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />

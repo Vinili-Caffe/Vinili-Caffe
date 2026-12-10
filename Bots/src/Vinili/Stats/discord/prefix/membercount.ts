@@ -18,7 +18,7 @@ export = {
     const totalMembers = guild.memberCount;
 
     const embed = new EmbedBuilder()
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .addFields({
         name: `**${E.member_role_icon} Members**`,
         value: `${totalMembers}`,

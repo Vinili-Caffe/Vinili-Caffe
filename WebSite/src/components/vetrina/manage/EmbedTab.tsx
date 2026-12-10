@@ -134,7 +134,7 @@ export function EmbedTab({ listing }: { listing: BoardListing }) {
           text="Oltre all’embed: attiva la tab Bump e ricorda `/bump` in un canale #info o #bump del support server."
         >
           <ol className="list-decimal space-y-2 pl-5 text-sm text-crema/70">
-            <li>Invita Vinili &amp; Caffè nel server (o nel support) e apri Gestisci → Bump.</li>
+            <li>Invita Vinili nel server (o nel support) e apri Gestisci → Bump.</li>
             <li>Accendi ringraziamento + promemoria; usa un preset «/bump».</li>
             <li>Incolla il widget sopra sul sito del support, oppure un messaggio sticky con il link scheda.</li>
             <li>

@@ -195,8 +195,8 @@ async function loadDuelAvatarFrames(tmpDir?, url?, prefix?, ffmpegBin?) {
 }
 
 function hogwartsDeployRoots() {
-  const vinylsRoot = path.resolve(path.join(__dirname, "..", ".."));
-  const roots = [path.resolve(path.join(__dirname, "..", "..", "..")), vinylsRoot];
+  const viniliRoot = path.resolve(path.join(__dirname, "..", ".."));
+  const roots = [path.resolve(path.join(__dirname, "..", "..", "..")), viniliRoot];
   const cwd = path.resolve(process.cwd());
   if (!roots.includes(cwd)) roots.push(cwd);
   const parent = path.resolve(cwd, "..");
@@ -208,12 +208,12 @@ function hogwartsImageDirs() {
   const dirs = [];
   const envDir = String(process.env.VC_HOGWARTS_IMG_DIR || "").trim();
   if (envDir) dirs.push(path.resolve(envDir));
-  const vinylsRoot = path.resolve(path.join(__dirname, "..", ".."));
-  dirs.push(path.join(vinylsRoot, "Assets", "evento-hogwarts"));
-  dirs.push(path.join(vinylsRoot, "assets", "evento-hogwarts"));
+  const viniliRoot = path.resolve(path.join(__dirname, "..", ".."));
+  dirs.push(path.join(viniliRoot, "Assets", "evento-hogwarts"));
+  dirs.push(path.join(viniliRoot, "assets", "evento-hogwarts"));
   dirs.push(path.resolve(HOGWARTS_IMG));
   for (const root of hogwartsDeployRoots()) {
-    if (root === vinylsRoot) continue;
+    if (root === viniliRoot) continue;
     dirs.push(path.join(root, "Vinili", "Assets", "evento-hogwarts"));
     dirs.push(path.join(root, "Vinili", "assets", "evento-hogwarts"));
   }

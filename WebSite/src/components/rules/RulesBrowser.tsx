@@ -220,7 +220,7 @@ export function RulesBrowser({ initial }: { initial: RulesData }) {
               initial={{ x: 28, rotate: -28, opacity: 0 }}
               animate={{ x: 0, rotate: 0, opacity: 1 }}
               transition={{ type: "spring", stiffness: 90, damping: 15 }}
-              className="pointer-events-none absolute -right-6 -top-6 size-32 rounded-full bg-[repeating-radial-gradient(circle,#0b0705_0_1.5px,#2a1c14_1.5px_3px)] shadow-[0_10px_30px_rgba(0,0,0,0.55)] ring-1 ring-sand/15"
+              className="pointer-events-none absolute -right-6 -top-6 size-32 rounded-full bg-[repeating-radial-gradient(circle,#0b0705_0_1.5px,#22133f_1.5px_3px)] shadow-[0_10px_30px_rgba(0,0,0,0.55)] ring-1 ring-sand/15"
               aria-hidden
             >
               <div className="absolute inset-[34%] flex items-center justify-center rounded-full bg-gradient-to-br from-caramel to-sand/80 font-display text-xl font-bold text-ink">

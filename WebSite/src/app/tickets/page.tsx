@@ -11,7 +11,7 @@ const TicketsApp = dynamic(() => import("@/components/tickets/TicketsApp").then(
 });
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/tickets/", title: "Tickets", description: "Assistenza dello staff di Vinili & Caffè: apri un ticket e scrivi direttamente con chi può aiutarti." }),
+  ...pageSocialMeta({ path: "/tickets/", title: "Tickets", description: "Assistenza dello staff di Vinili: apri un ticket e scrivi direttamente con chi può aiutarti." }),
   robots: { index: false },
 };
 
@@ -21,7 +21,7 @@ export default function TicketsPage() {
       <DiscordComponentEmbed
         path="/tickets/"
         title="Tickets"
-        description="Assistenza dello staff di Vinili & Caffè: apri un ticket e scrivi direttamente con chi può aiutarti."
+        description="Assistenza dello staff di Vinili: apri un ticket e scrivi direttamente con chi può aiutarti."
       />
       <PageHero
         kicker="Assistenza"

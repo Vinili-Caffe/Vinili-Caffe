@@ -19,7 +19,7 @@ const INVITE_MILESTONE_EMBED_COLOR = 0x9b59b6;
 
 function shortInviteLinkForFooter() {
   const raw = String(IDs.links?.invite || "").trim();
-  if (!raw) return "Vinili & Caffè";
+  if (!raw) return "Vinili";
   try {
     const u = raw.startsWith("http") ? raw : `https://${raw}`;
     const host = new URL(u).host.replace(/^www\./, "");
@@ -301,7 +301,7 @@ async function announceInviteInfo(member?, channel?, info?) {
     await channel
       .send({
         content:
-          `${E.VC_Reply} L'utente ha usato il link vanity **.gg/viniliecaffe**`,
+          `${E.VC_Reply} L'utente ha usato il link vanity **.gg/vinili**`,
       })
       .catch(() => { });
     return;
@@ -380,7 +380,7 @@ async function maybeSendInviteNearRewardReminder(member?, info?) {
   const payload = {
     embeds: [
       new EmbedBuilder()
-        .setColor("#6f4e37")
+        .setColor("#e255ff")
         .setTitle("Ci sei quasi con gli inviti!")
         .setDescription(
           [

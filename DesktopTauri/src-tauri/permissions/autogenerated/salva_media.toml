@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-salva-media"
+description = "Enables the salva_media command without any pre-configured scope."
+commands.allow = ["salva_media"]
+
+[[permission]]
+identifier = "deny-salva-media"
+description = "Denies the salva_media command without any pre-configured scope."
+commands.deny = ["salva_media"]

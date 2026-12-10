@@ -1,11 +1,9 @@
-/** Minigiochi: risposte e sconfitta dell'impiccato. */
+/** Minigiochi: risposte all'impiccato (errori personali per utente). */
 const { normalizeCountryName, buildHangmanBoardAttachment } = require("./minigameImages") as typeof import("./minigameImages");
-const { buildHangmanEmbed, buildHangmanLossEmbed } = require("./minigameEmbeds") as typeof import("./minigameEmbeds");
-const { getChannelCached } = require("./minigameUtils") as typeof import("./minigameUtils");
+const { buildHangmanEmbed } = require("./minigameEmbeds") as typeof import("./minigameEmbeds");
 const { normalizeCharForGuess, maskHangmanWord } = require("./minigameText") as typeof import("./minigameText");
-const { blockMinigameRehydrate } = require("./minigameState") as typeof import("./minigameState");
 const { MINIGAME_CORRECT_FALLBACK_EMOJI, reactMinigameWrongEmoji, editMinigameRoundImage } = require("./minigameDiscord") as typeof import("./minigameDiscord");
-const { saveActiveGame, shouldRevealHangmanSolutionOnBoard, updateHangmanBoardMessage, sendMinigameTimeoutAndClose, handleMinigameWin } = require("./minigameRound") as typeof import("./minigameRound");
+const { saveActiveGame, shouldRevealHangmanSolutionOnBoard, updateHangmanBoardMessage, handleMinigameWin } = require("./minigameRound") as typeof import("./minigameRound");
 const { isNearTextGuess, isHangmanFullWordMatch } = require("./minigameGuessMatchers") as typeof import("./minigameGuessMatchers");
 const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
 
@@ -16,42 +14,12 @@ function hangmanRemainingMs(game?) {
   return Math.max(1_000, ends - Date.now());
 }
 
-async function finalizeHangmanLoss(message?, client?, cfg?, game?) {
-  if (!game || game._lossFinalized) return;
-  game._lossFinalized = true;
-  game._claiming = true;
-
-  const channelId = String(cfg?.channelId || message?.channel?.id || "").trim();
-  const channel = message?.channel || (await getChannelCached(client, channelId));
-  const hmMax = Number(game.maxMisses || 10);
-  const word = String(game.word || "");
-  const fullWordShown = word.split("").join(" ");
-
-  if (channel?.messages?.fetch && game.gameMessageId) {
-    const gameMsg = await channel.messages.fetch(game.gameMessageId).catch(() => null);
-    if (gameMsg?.edit) {
-      /* nome stabile hangman.png (come allo start): Discord riaggancia meglio attachment:// */
-      const attachment = await buildHangmanBoardAttachment(
-        game,
-        [fullWordShown, `Errori: ${hmMax}/${hmMax}`],
-        client,
-        "",
-      );
-      const embed = buildHangmanEmbed(game.rewardExp, hangmanRemainingMs(game));
-      embed.setColor("#ED4245");
-      if (attachment) embed.setImage(`attachment://${attachment.name}`);
-      await editMinigameRoundImage(gameMsg, { attachment, embed });
-    }
-  }
-
-  blockMinigameRehydrate(channelId);
-  await sendMinigameTimeoutAndClose(client, cfg, channelId, channel, game, buildHangmanLossEmbed(word));
-}
-
 async function handleHangmanMessage(message?, client?, cfg?, game?, content?, contentForGuess?) {
   if (game.type === "hangman") {
     if (game._claiming) return true;
-    const maxMisses = Number(game.maxMisses || 10);
+    let maxMisses = Math.max(3, Number(game.maxMisses || 5));
+    if (maxMisses === 10) maxMisses = 5;
+    game.maxMisses = maxMisses;
     const normalized = normalizeCountryName(contentForGuess);
     if (!normalized) return false;
     const guessParts = normalized.split(" ").filter(Boolean);
@@ -69,8 +37,6 @@ async function handleHangmanMessage(message?, client?, cfg?, game?, content?, co
       await handleMinigameWin(message, game, cfg);
       return true;
     }
-
-    if (game._lossFinalized) return true;
 
     const userMisses = game.userMisses && typeof game.userMisses === "object" ? game.userMisses : {};
     game.userMisses = userMisses;
@@ -109,7 +75,7 @@ async function handleHangmanMessage(message?, client?, cfg?, game?, content?, co
       game.guessedLetters = Array.from(guessed.values());
       const isCorrectLetter = wordNorm && wordNorm.includes(letter);
       if (!isCorrectLetter) {
-        /* Vite personali + disegno condiviso (solo lettere sbagliate). */
+        /* Solo vite personali: la lettera sbagliata aggiorna anche il disegno condiviso. */
         userMisses[userId] = currentUserMisses + 1;
         game.misses = Number(game.misses || 0) + 1;
         await reactMinigameWrongEmoji(message, game);
@@ -117,7 +83,7 @@ async function handleHangmanMessage(message?, client?, cfg?, game?, content?, co
         await message.react(MINIGAME_CORRECT_FALLBACK_EMOJI).catch(() => { });
       }
     } else if (guessText.length > 1) {
-      /* Parola sbagliata: brucia solo le vite di questo utente, non chiude il round. */
+      /* Parola sbagliata: brucia solo le vite di questo utente. */
       guessHandled = true;
       userMisses[userId] = currentUserMisses + 1;
       await reactMinigameWrongEmoji(message, game);
@@ -134,11 +100,7 @@ async function handleHangmanMessage(message?, client?, cfg?, game?, content?, co
       return true;
     }
 
-    /* Game over solo quando il disegno condiviso è completo — non dalle vite personali. */
-    if (Number(game.misses || 0) >= maxMisses) {
-      await finalizeHangmanLoss(message, client, cfg, game);
-      return true;
-    }
+    /* Niente sconfitta globale: chi esaurisce i propri errori resta fuori, gli altri continuano. */
 
     await saveActiveGame(client, cfg, {
       type: "hangman",
@@ -146,7 +108,7 @@ async function handleHangmanMessage(message?, client?, cfg?, game?, content?, co
         word: game.word,
         guessedLetters: game.guessedLetters,
         misses: Number(game.misses || 0),
-        maxMisses: Number(game.maxMisses || 10),
+        maxMisses: Number(game.maxMisses || 5),
         userMisses: game.userMisses && typeof game.userMisses === "object" ? game.userMisses : {},
       }),
       rewardExp: Number(game.rewardExp || 0),
@@ -156,11 +118,9 @@ async function handleHangmanMessage(message?, client?, cfg?, game?, content?, co
     });
 
     const maskedWord = maskHangmanWord(game.word, guessed);
-    const hmMaxU = Number(game.maxMisses || 10);
-    const hmErrU = Math.min(hmMaxU, Number(game.misses || 0));
     const hangmanUpdateAttachment = await buildHangmanBoardAttachment(
       game,
-      [maskedWord, `Errori: ${hmErrU}/${hmMaxU}`],
+      [maskedWord, `Max ${Math.max(3, Number(game.maxMisses || 5))} errori a testa`],
       client,
       "",
     );

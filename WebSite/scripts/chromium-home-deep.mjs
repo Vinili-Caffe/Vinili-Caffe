@@ -6,7 +6,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on("console", (m) => {
   if (m.type() === "error") console.error("CON:", m.text().slice(0, 200));
 });
-await page.goto("https://www.viniliecaffe.it/it/", { waitUntil: "load", timeout: 90_000 });
+await page.goto("https://www.vinili.it/it/", { waitUntil: "load", timeout: 90_000 });
 await page.waitForFunction(() => document.documentElement.classList.contains("vc-boot-ready"), { timeout: 60_000 });
 /* dismiss overlays */
 await page.evaluate(() => {

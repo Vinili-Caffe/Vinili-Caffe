@@ -1,4 +1,4 @@
-const { restorePendingVoteReminders, restorePendingDiscadiaReminders, restorePendingReminders, startBumpDueReminderSweepLoop, startDiscadiaVoteReminderLoop, } = require("../../../Community/services/bumpService") as typeof import("../../../Community/services/bumpService");
+const { restorePendingVoteReminders, restorePendingDiscadiaReminders, restorePendingMyServerReminders, restorePendingReminders, startBumpDueReminderSweepLoop, startDiscadiaVoteReminderLoop, } = require("../../../Community/services/bumpService") as typeof import("../../../Community/services/bumpService");
 const { bootstrapSupporter, } = require("../../../Community/events/presenceUpdate") as typeof import("../../../Community/events/presenceUpdate");
 const { restoreTtsConnections } = require("../../../../shared/tts/services/ttsService") as typeof import("../../../../shared/tts/services/ttsService");
 const { restoreTempBans } = require("../../../Moderation/services/joinRaidService") as typeof import("../../../Moderation/services/joinRaidService");
@@ -36,12 +36,19 @@ async function primeInviteCacheForGuild(guild?) {
 }
 
 async function restoreBumpReminders(client?) {
-  const [reminders, discadia, voteReminders] = await Promise.allSettled([restorePendingReminders(client), restorePendingDiscadiaReminders(client), restorePendingVoteReminders(client),]);
+  const [reminders, discadia, myserver, voteReminders] = await Promise.allSettled([
+    restorePendingReminders(client),
+    restorePendingDiscadiaReminders(client),
+    restorePendingMyServerReminders(client),
+    restorePendingVoteReminders(client),
+  ]);
 
   if (reminders.status === "rejected")
     global.logger?.error?.("[DISBOARD REMINDER ERROR]", reminders.reason);
   if (discadia.status === "rejected")
     global.logger?.error?.("[DISCADIA REMINDER ERROR]", discadia.reason);
+  if (myserver.status === "rejected")
+    global.logger?.error?.("[MYSERVER REMINDER ERROR]", myserver.reason);
   if (voteReminders.status === "rejected")
     global.logger?.error?.("[DISCADIA VOTE REMINDER ERROR]", voteReminders.reason);
 

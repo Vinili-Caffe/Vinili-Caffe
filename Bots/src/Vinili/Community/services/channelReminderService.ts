@@ -5,6 +5,8 @@ const MAX_PENDING_PER_USER = 10;
 const MAX_REASON_LENGTH = 500;
 const SHORT_ID_BYTES = 3;
 const DUE_BATCH_LIMIT = 100;
+/** Dopo downtime: reminder scaduti da troppo non vanno dumpati tutti insieme. */
+const STALE_DUE_EXPIRE_MS = 36 * 60 * 60 * 1000;
 
 function makeShortId() {
   return crypto.randomBytes(SHORT_ID_BYTES).toString("hex");
@@ -154,10 +156,18 @@ async function runDueChannelReminders(client?) {
   const due = await loadDueChannelReminders(now, DUE_BATCH_LIMIT);
   if (!due || !due.length) return;
 
+  let expiredStale = 0;
   for (const row of due) {
     /* Claim solo dopo send ok: altrimenti canale mancante / REST fail brucia il reminder. */
     let claimed = null;
     try {
+      const sendAtMs = row?.sendAt ? new Date(row.sendAt).getTime() : NaN;
+      if (Number.isFinite(sendAtMs) && now.getTime() - sendAtMs > STALE_DUE_EXPIRE_MS) {
+        claimed = await claimChannelReminder(row, now);
+        if (claimed) expiredStale += 1;
+        continue;
+      }
+
       const channel =
         client.channels?.cache?.get?.(String(row.channelId)) ||
         (await client.channels?.fetch?.(String(row.channelId)).catch(() => null));
@@ -217,6 +227,9 @@ async function runDueChannelReminders(client?) {
       );
       if (claimed) await unclaimChannelReminder(row).catch(() => false);
     }
+  }
+  if (expiredStale > 0) {
+    global.logger?.info?.(`[CHANNEL-REMINDER] expired stale backlog without send: ${expiredStale}`);
   }
 }
 

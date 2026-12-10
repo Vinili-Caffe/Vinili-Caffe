@@ -1,7 +1,7 @@
 const mongoose = require("mongoose") as typeof import("mongoose");
 const {
   loadDotEnv,
-  loadVinylsConfig,
+  loadViniliConfig,
   resolveMongoUrl,
   resolveDiscordToken,
   installConsoleLogger,
@@ -27,7 +27,7 @@ async function main(shared?: { client?: any } | null) {
     process.exit(1);
   }
 
-  const config = loadVinylsConfig();
+  const config = loadViniliConfig();
   if (mongoose.connection.readyState === 0) await mongoose.connect(mongo, {
     maxPoolSize: 4,
     serverSelectionTimeoutMS: 12_000,

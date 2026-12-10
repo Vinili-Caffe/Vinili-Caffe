@@ -42,6 +42,7 @@ import { PageHero } from "@/components/PageHero";
 import { UploadRightsHint } from "@/components/UploadRightsHint";
 import { Disclosure, confirmDialog, showToast } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { maskChars } from "@/components/ui/Censored";
 
 type Tab = "submit" | "vote" | "board";
 
@@ -97,15 +98,18 @@ function CategoryPills({
 
 function BlurName({ name, blurred }: { name?: string | null; blurred?: boolean }) {
   const label = name || "Partecipante";
-  return (
-    <span
-      className={cn("inline-block max-w-full truncate align-middle", blurred && "select-none blur-[6px]")}
-      title={blurred ? "Nome in chiaro a fine evento" : undefined}
-      aria-label={blurred ? "Nome nascosto" : label}
-    >
-      {label}
-    </span>
-  );
+  if (blurred) {
+    return (
+      <span
+        className="inline-block max-w-full truncate align-middle select-none tracking-widest text-crema/55"
+        title="Nome in chiaro a fine evento"
+        aria-label="Nome nascosto"
+      >
+        {maskChars(Math.min(14, Math.max(8, label.length || 10)))}
+      </span>
+    );
+  }
+  return <span className="inline-block max-w-full truncate align-middle">{label}</span>;
 }
 
 function Podium({ podium, cat }: { podium: ContestSubmission[]; cat: string }) {

@@ -90,7 +90,7 @@ async function sendPatronRoleAnnounce(member?, channel?) {
     guild?.roles?.cache?.get(id) ? `<@&${id}>` : "un prerequisito",
   ).join(", ");
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setAuthor({
       name: memberDisplayName(member),
       iconURL: guildMemberDisplayAvatarUrlDynamic(member, { size: 256 }) || undefined,

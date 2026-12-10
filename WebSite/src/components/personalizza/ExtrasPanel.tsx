@@ -447,7 +447,7 @@ export function ExtrasPanel({
                 {(
                   [
                     ["all", "In tutti i miei server", "Dove c'è il bot e i compleanni sono attivi"],
-                    ["main", "Solo nel principale", "Vinili & Caffè"],
+                    ["main", "Solo nel principale", "Vinili"],
                     ["none", "Da nessuna parte", "Niente annunci"],
                   ] as const
                 ).map(([k, label, hint]) => {
@@ -584,7 +584,7 @@ export function ExtrasPanel({
                   className={cn(
                     "group flex h-full w-full items-start gap-3 rounded-2xl p-4 text-left ring-1 transition-[transform,background-color,box-shadow,opacity] duration-200 ease-out disabled:opacity-60",
                     k.blocked
-                      ? "bg-caramel/12 ring-caramel/40 shadow-[0_18px_40px_-28px_rgba(217,154,91,0.9)]"
+                      ? "bg-caramel/12 ring-caramel/40 shadow-[0_18px_40px_-28px_rgba(226, 85, 255,0.9)]"
                       : "bg-espresso/40 ring-sand/12 hover:-translate-y-0.5 hover:ring-sand/30",
                   )}
                 >

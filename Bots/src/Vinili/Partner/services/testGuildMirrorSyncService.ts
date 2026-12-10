@@ -192,13 +192,19 @@ async function reorderTestRolesLikeMain(main?, test?, me?, roleMap?, client?) {
     return { ok: false, moved: 0, error: "duplicate_positions_bug", editable: editable.length };
   }
 
+  /* mirrorRealChange1: ruoli già al posto giusto → niente richiesta e niente "rolePos=212/212" nel log */
+  const editableRoleById = new Map(editable.map((r?) => [String(r.id), r]));
+  const wrong = positions.filter((p?) => rolePositionOf(editableRoleById.get(String(p.role))) !== Number(p.position)).length;
+  if (!wrong) {
+    return { ok: true, moved: 0, skipped: "already_ordered", editable: editable.length, botPos, count, mirrored: desiredAsc.length, extras: extras.length };
+  }
   const body = positions.map((row?) => ({ id: String(row.role), position: Number(row.position) }));
   const rest = resolveGuildRest(test, client);
   try {
     if (rest) {
       await rest.patch(Routes.guildRoles(test.id), { body });
     } else if (typeof test.roles?.setPositions === "function") {
-      await test.roles.setPositions(positions);
+  await test.roles.setPositions(positions);
     } else {
       throw new Error("no_rest_client");
     }
@@ -216,7 +222,7 @@ async function reorderTestRolesLikeMain(main?, test?, me?, roleMap?, client?) {
   }
   return {
     ok: true,
-    moved: positions.length,
+    moved: wrong,
     editable: editable.length,
     botPos,
     count,
@@ -435,25 +441,25 @@ async function reorderTestChannelsLikeMain(main?, test?, channelMap?, client?) {
     }
     throw new Error("no_rest_client");
   } catch (e) {
-    let moved = 0;
+  let moved = 0;
     for (const row of payload) {
-      try {
+    try {
         const dest = await resolveEditableChannel(test, test.channels.cache.get(row.channel));
         if (!dest || typeof dest.setPosition !== "function") continue;
         await dest.setPosition(row.position, { reason: "testGuildMirrorSync: position like main" });
-        moved += 1;
+      moved += 1;
         await sleep(80);
-      } catch (_) {
-        /* ignore single */
-      }
+    } catch (_) {
+      /* ignore single */
     }
+  }
     if (moved > 0) return { ok: true, moved, fallback: true, error: String(e?.message || e) };
-    return {
+  return {
       ok: false,
       moved: 0,
-      fallback: true,
+    fallback: true,
       error: String(e?.message || e),
-    };
+  };
   }
 }
 
@@ -816,6 +822,20 @@ async function syncMirroredRoleAppearance(src?, dest?, testGuild?) {
   }
 
   if (!Object.keys(patch).length) return { changed: false };
+  /* mirrorRealChange1: si conta come modificato solo se il ruolo è davvero diverso dopo la modifica
+     (sul server test senza boost Discord ignora sfumature/icone → prima risultava "~36" a ogni giro) */
+  const looks = (r?: any) =>
+    JSON.stringify([
+      String(r?.name || ""),
+      Boolean(r?.hoist),
+      Boolean(r?.mentionable),
+      rolePrimaryColorOf(r),
+      Number(r?.colors?.secondaryColor ?? r?.colors?.secondary ?? 0) || 0,
+      roleUnicodeEmojiOf(r) || "",
+      roleIconHashOf(r) || "",
+    ]);
+  const before = looks(dest);
+  const reallyChanged = (after?: any) => (after && typeof after === "object" ? looks(after) !== before : true);
   if (typeof dest.edit !== "function") {
     /* rename-only fallback */
     if (patch.name) {
@@ -825,15 +845,15 @@ async function syncMirroredRoleAppearance(src?, dest?, testGuild?) {
     return { changed: false, error: "no_edit" };
   }
   try {
-    await dest.edit(patch, "testGuildMirrorSync: appearance like main");
-    return { changed: true };
+    const after = await dest.edit(patch, "testGuildMirrorSync: appearance like main");
+    return { changed: reallyChanged(after) };
   } catch (e) {
     /* Test senza boost / ROLE_ICONS / ENHANCED: colori e flag sì, icon/emoji/gradient no. */
     if (!isBoostOrFeatureRoleEditError(e)) throw e;
     const soft = stripBoostLockedRoleFields(patch);
     if (!Object.keys(soft).length) return { changed: false, softSkip: true };
-    await dest.edit(soft, "testGuildMirrorSync: appearance like main (soft)");
-    return { changed: true, soft: true };
+    const after = await dest.edit(soft, "testGuildMirrorSync: appearance like main (soft)");
+    return { changed: reallyChanged(after), soft: true };
   }
 }
 
@@ -1132,13 +1152,13 @@ async function runTestGuildMirrorSync(client?, opts: Record<string, any> = {}) {
         } catch (e1) {
           /* Fallback: boost / ENHANCED / ROLE_ICONS mancanti sul test. */
           if (!isBoostOrFeatureRoleEditError(e1)) throw e1;
-          const solid = mirrorRoleColorsPayload(
-            { color: src.color, colors: { primaryColor: src.colors?.primaryColor ?? src.colors?.primary ?? src.color } },
-            { features: [] },
-          );
+            const solid = mirrorRoleColorsPayload(
+              { color: src.color, colors: { primaryColor: src.colors?.primaryColor ?? src.colors?.primary ?? src.color } },
+              { features: [] },
+            );
           const softCreate = stripBoostLockedRoleFields({ ...createOpts, colors: solid });
           dest = await test.roles.create(softCreate);
-        }
+          }
         usedTestRoleIds.add(String(dest.id));
         roleMap.set(src.id, dest.id);
         stats.rolesCreated += 1;

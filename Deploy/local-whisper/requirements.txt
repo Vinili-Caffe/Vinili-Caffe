@@ -1,0 +1,4 @@
+faster-whisper==1.2.0
+requests>=2.31.0
+# PyAV 19 rimuove metadata_errors; faster-whisper 1.2.x ancora lo passa.
+av>=11,<19

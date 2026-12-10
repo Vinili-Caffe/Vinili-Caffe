@@ -425,9 +425,9 @@ export function ChristmasFx() {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[40] overflow-hidden [contain:strict]" aria-hidden>
-      <Atmosphere strong={!budget.cssOnly} />
+      <Atmosphere strong={!budget.cssOnly && caps.continuous} />
 
-      <ChristmasDecor live={caps.continuous} newYear={newYear} befana={befana} />
+      <ChristmasDecor live={caps.continuous && !budget.cssOnly} newYear={newYear} befana={befana} />
       {befana ? <BefanaSky /> : null}
       {/* senza fuochi animati (dispositivo leggero) restano gli scoppi fermi */}
       {newYear && !(budget.canvas && budget.particles > 0) ? <NewYearSky /> : null}

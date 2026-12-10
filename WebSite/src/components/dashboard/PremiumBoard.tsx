@@ -427,7 +427,7 @@ export function HowToGetCredits() {
       <ul className="space-y-2.5 text-sm text-crema/75">
         <li className="flex gap-2.5">
           <span className="mt-2 size-1.5 shrink-0 rounded-full bg-caramel" aria-hidden />
-          Li assegna lo staff di Vinili & Caffè: chiedili aprendo un ticket qui sul sito.
+          Li assegna lo staff di Vinili: chiedili aprendo un ticket qui sul sito.
         </li>
         <li className="flex gap-2.5">
           <span className="mt-2 size-1.5 shrink-0 rounded-full bg-caramel" aria-hidden />

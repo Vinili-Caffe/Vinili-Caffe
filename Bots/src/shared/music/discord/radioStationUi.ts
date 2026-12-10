@@ -73,7 +73,7 @@ function currentStationLabel(guildId?) {
   return "nessuna";
 }
 
-function buildRadioMenuEmbed(guildId?, page = 0, brandColor = 0x6f4e37) {
+function buildRadioMenuEmbed(guildId?, page = 0, brandColor = 0xe255ff) {
   const all = stationCatalog();
   const pages = totalPages(all.length);
   const pageIdx = clampPage(page, pages);
@@ -89,7 +89,7 @@ function buildRadioMenuEmbed(guildId?, page = 0, brandColor = 0x6f4e37) {
   ].join("\n");
 
   return new EmbedBuilder()
-    .setColor(Number(brandColor) || 0x6f4e37)
+    .setColor(Number(brandColor) || 0xe255ff)
     .setTitle("Radio")
     .setDescription(desc.slice(0, 4096));
 }
@@ -132,7 +132,7 @@ function buildRadioMenuComponents(authorId?, page = 0) {
   return rows;
 }
 
-function buildRadioMenuPayload(guildId?, authorId?, page = 0, brandColor = 0x6f4e37) {
+function buildRadioMenuPayload(guildId?, authorId?, page = 0, brandColor = 0xe255ff) {
   return {
     embeds: [buildRadioMenuEmbed(guildId, page, brandColor)],
     components: buildRadioMenuComponents(authorId, page),

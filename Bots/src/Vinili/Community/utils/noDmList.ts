@@ -168,7 +168,7 @@ const DM_CATEGORY_ALL = "all";
 const DM_CATEGORY_LABELS = Object.freeze({
   bump: "Promemoria voto Discadia",
   vote_topgg: "Promemoria voto Top.gg",
-  wordle: "Promemoria Wordle",
+  wordle: "Promemoria giochi del giorno",
   advent: "Calendario Avvento",
   broadcast: "Avvisi dallo staff",
   invites: "Inviti",

@@ -300,7 +300,7 @@ export function ViewAsProvider({ children }: { children: ReactNode }) {
           aria-live="polite"
           className={cn(
             "fixed inset-x-0 top-0 z-[80] border-b pt-[env(safe-area-inset-top)] shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
-            active ? "border-caramel/40 bg-gradient-to-r from-[#3a2412] via-roast to-[#3a2412]" : "border-sand/15 bg-roast/95",
+            active ? "border-caramel/40 bg-gradient-to-r from-[#21123a] via-roast to-[#21123a]" : "border-sand/15 bg-roast/95",
           )}
         >
           <div className="mx-auto flex min-h-12 max-w-6xl flex-wrap items-center justify-center gap-2 px-3 py-1.5">

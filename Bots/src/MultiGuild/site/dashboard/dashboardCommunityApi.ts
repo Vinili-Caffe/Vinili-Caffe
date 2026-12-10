@@ -120,7 +120,7 @@ async function importMainCounter(client?, gid?: string) {
     if (!rows.some((r: any) => r.channelId === channelId) && rows.length < T.LIMITS.counters) {
       const ch: any = await restOf(client)?.get(Routes.channel(channelId)).catch(() => null);
       if (ch && String(ch.guild_id || "") === String(gid)) {
-        const row = { ...T.normalizeCounter({ type: "members", template: "༄☕︲Members: {count}", channelId }), lastName: String(ch.name || "") || null };
+        const row = { ...T.normalizeCounter({ type: "members", template: "༄💿︲Members: {count}", channelId }), lastName: String(ch.name || "") || null };
         await T.writeRows("counters", gid, [row, ...rows]);
       }
     }

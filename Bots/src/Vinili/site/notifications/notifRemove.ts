@@ -1,6 +1,6 @@
 /** Notifiche del sito: sostituzione e rimozione (per chiave, per filtro, per ticket). */
 const { SiteDocument } = require("../../Community/schemas/communitySchemas") as typeof import("../../Community/schemas/communitySchemas");
-const { normalizeUserId, resolveNotifChannel } = require("./notifKinds") as typeof import("./notifKinds");
+const { normalizeUserId, normalizeKind, resolveNotifChannel } = require("./notifKinds") as typeof import("./notifKinds");
 const { normalizeTicketId, ticketIdFromOpenUrl, inboxItemMatchesTicket, mergeNotifFromNames, buildCollapsedTicketChatCopy, buildCollapsedDigestCopy } = require("./notifCopy") as typeof import("./notifCopy");
 const { NOTIF, inboxQuery, migrateLegacyInAppNotificationsForUser } = require("./notifStore") as typeof import("./notifStore");
 const { invalidateUnreadCountCache, fireNotifDismissPush, broadcastInboxChanged } = require("./notifPush") as typeof import("./notifPush");
@@ -158,11 +158,22 @@ function escapeRegexLiteral(s?) {
   return String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function effectiveNotifKind(it?) {
+  let kind = normalizeKind(it?.notifKind || it?.kind);
+  const key = String(it?.dedupeKey || "").trim();
+  const hay = `${it?.title || ""} ${it?.body || ""}`;
+  /* vecchi reminder voto salvati come kind=vote → altrimenti kinds:["vote_reminder"] non li tocca */
+  if (kind === "vote" && (/^vote_reminder_/i.test(key) || /promemoria/i.test(hay) || /puoi votare di nuovo/i.test(hay))) {
+    kind = "vote_reminder";
+  }
+  return kind;
+}
+
 function inboxItemMatchesDedupeSpec(it?, { exactKeys = [], prefixes = [], openUrls = [], kinds = [] } = {}) {
   if (!it) return false;
   const key = String(it.dedupeKey || "").trim();
   const open = String(it.openUrl || "").trim();
-  const kind = String(it.notifKind || it.kind || "").trim().toLowerCase();
+  const kind = effectiveNotifKind(it);
   if (kinds.length && !kinds.includes(kind)) return false;
   if (exactKeys.length || prefixes.length || openUrls.length) {
     if (key && exactKeys.includes(key)) return true;
@@ -210,6 +221,10 @@ async function removeSiteInAppNotificationsMatching(opts: Record<string, any> = 
   const onlyUserId = normalizeUserId(opts.userId);
   if (!exactKeys.length && !prefixes.length && !openUrls.length && !(onlyUserId && kinds.length)) {
     return { users: 0, removed: 0 };
+  }
+
+  if (onlyUserId) {
+    await migrateLegacyInAppNotificationsForUser(onlyUserId).catch(() => null);
   }
 
   const matchSpec = { exactKeys, prefixes, openUrls, kinds };
@@ -296,6 +311,7 @@ async function removeSiteInAppNotificationsMatching(opts: Record<string, any> = 
       if (kept.length === doc.inAppNotifItems.length) return;
       doc.inAppNotifItems = kept;
       try {
+        doc.markModified?.("inAppNotifItems");
         await doc.save();
       } catch (_) {
         return;

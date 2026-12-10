@@ -1,6 +1,6 @@
 const { EmbedBuilder } = require("discord.js") as typeof import("discord.js");
 const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
-const TICKET_UX_COLOR = "#6f4e37";
+const TICKET_UX_COLOR = "#e255ff";
 const TICKET_ALERT = E.VC_Alert;
 const TICKET_X = E.vegax;
 const TICKET_ATTENTION = E.VC_Attention;

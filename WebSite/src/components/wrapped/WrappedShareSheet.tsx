@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Download, Loader2, Share2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -157,14 +158,20 @@ export function WrappedShareSheet({ open, data, onClose, slide }: Props) {
     }
   }
 
-  return (
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const sheet = (
     <AnimatePresence>
       {open ? (
         <motion.div
-          className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center"
+          /* portale su body + z alto: fuori dallo stacking del Rewind, così in app i clic arrivano ai pulsanti */
+          className="fixed inset-0 z-[200] flex items-end justify-center sm:items-center"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
         >
           <button type="button" className="absolute inset-0 bg-black/70 backdrop-blur-sm" aria-label="Chiudi" onClick={onClose} />
           <motion.div
@@ -175,19 +182,21 @@ export function WrappedShareSheet({ open, data, onClose, slide }: Props) {
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 24, opacity: 0, scale: 0.98 }}
             transition={{ type: "spring", stiffness: 320, damping: 28 }}
-            className="relative z-10 max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[1.75rem] bg-[#16100c] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 shadow-2xl ring-1 ring-[#c4a07a]/25 sm:rounded-[1.75rem]"
+            className="relative z-10 max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[1.75rem] bg-[#0f0b17] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 shadow-2xl ring-1 ring-[#b7a3e6]/25 sm:rounded-[1.75rem]"
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-[#e8c49a]/70">
+                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-[#d9c8ff]/70">
                   {slide ? `Schermata ${slide.index + 1} · ${slide.card.kicker}` : "Pronte da condividere"}
                 </p>
-                <h2 className="font-display text-2xl font-semibold text-[#f4e9d8]">{slide ? "Questa schermata" : "Le tue card"}</h2>
+                <h2 className="font-display text-2xl font-semibold text-[#f3ecff]">{slide ? "Questa schermata" : "Le tue card"}</h2>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex size-10 items-center justify-center rounded-full bg-[#f4e9d8]/8 text-[#f4e9d8] ring-1 ring-[#f4e9d8]/12"
+                className="inline-flex size-10 items-center justify-center rounded-full bg-[#f3ecff]/8 text-[#f3ecff] ring-1 ring-[#f3ecff]/12"
                 aria-label="Chiudi"
               >
                 <X className="size-4" />
@@ -195,8 +204,8 @@ export function WrappedShareSheet({ open, data, onClose, slide }: Props) {
             </div>
 
             {busy && !cards ? (
-              <div className="flex flex-col items-center gap-3 py-16 text-[#f4e9d8]/70">
-                <Loader2 className="size-7 animate-spin text-[#e8c49a]" />
+              <div className="flex flex-col items-center gap-3 py-16 text-[#f3ecff]/70">
+                <Loader2 className="size-7 animate-spin text-[#d9c8ff]" />
                 <p className="text-sm">Preparazione…</p>
               </div>
             ) : error && !cards ? (
@@ -212,39 +221,39 @@ export function WrappedShareSheet({ open, data, onClose, slide }: Props) {
                       className={cn(
                         "flex-1 rounded-full px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] ring-1 transition",
                         i === picked
-                          ? "bg-[#d99a5b]/25 text-[#f4e9d8] ring-[#d99a5b]/50"
-                          : "bg-[#f4e9d8]/5 text-[#f4e9d8]/55 ring-[#f4e9d8]/10",
+                          ? "bg-[#e255ff]/25 text-[#f3ecff] ring-[#e255ff]/50"
+                          : "bg-[#f3ecff]/5 text-[#f3ecff]/55 ring-[#f3ecff]/10",
                       )}
                     >
                       {c.label}
                     </button>
                   ))}
                   {stillBuilding ? (
-                    <span className="inline-flex items-center gap-1.5 px-2 text-[0.65rem] uppercase tracking-[0.14em] text-[#e8c49a]/60">
+                    <span className="inline-flex items-center gap-1.5 px-2 text-[0.65rem] uppercase tracking-[0.14em] text-[#d9c8ff]/60">
                       <Loader2 className="size-3 animate-spin" /> +1
                     </span>
                   ) : null}
                 </div>
 
                 {card && previewUrl ? (
-                  <div className="mt-4 overflow-hidden rounded-2xl bg-black/40 ring-1 ring-[#c4a07a]/20">
+                  <div className="mt-4 overflow-hidden rounded-2xl bg-black/40 ring-1 ring-[#b7a3e6]/20">
                     { }
                     <img src={previewUrl} alt={card.label} className="mx-auto max-h-[48dvh] w-full object-contain" />
                   </div>
                 ) : card ? (
-                  <div className="mt-4 flex items-center justify-center rounded-2xl bg-black/40 py-16 ring-1 ring-[#c4a07a]/20">
-                    <Loader2 className="size-6 animate-spin text-[#e8c49a]" />
+                  <div className="mt-4 flex items-center justify-center rounded-2xl bg-black/40 py-16 ring-1 ring-[#b7a3e6]/20">
+                    <Loader2 className="size-6 animate-spin text-[#d9c8ff]" />
                   </div>
                 ) : null}
                 {card && previewUrl && touchDevice ? (
-                  <p className="mt-2 text-center text-[0.7rem] text-[#f4e9d8]/50">Se non si salva, tieni premuto sull&apos;immagine e scegli «Salva immagine».</p>
+                  <p className="mt-2 text-center text-[0.7rem] text-[#f3ecff]/50">Se non si salva, tieni premuto sull&apos;immagine e scegli «Salva immagine».</p>
                 ) : null}
 
                 <div className="mt-4 grid gap-2">
                   <button
                     type="button"
                     onClick={() => void onShare()}
-                    className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#d99a5b] font-semibold text-[#1a100c]"
+                    className="relative z-10 inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#e255ff] font-semibold text-[#140b28]"
                   >
                     {hint === "Condivisa" || hint === "Salvata" || hint === "Copiata negli appunti" ? <Check className="size-4" /> : <Share2 className="size-4" />}
                     {hint || "Condividi immagine"}
@@ -252,15 +261,15 @@ export function WrappedShareSheet({ open, data, onClose, slide }: Props) {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={onDownload}
-                      className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-[#f4e9d8]/8 text-sm font-semibold text-[#f4e9d8] ring-1 ring-[#f4e9d8]/12"
+                      onClick={() => void onDownload()}
+                      className="relative z-10 inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-[#f3ecff]/8 text-sm font-semibold text-[#f3ecff] ring-1 ring-[#f3ecff]/12"
                     >
                       <Download className="size-4" /> Salva
                     </button>
                     <button
                       type="button"
                       onClick={() => void onCopyText()}
-                      className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-[#f4e9d8]/8 text-sm font-semibold text-[#f4e9d8] ring-1 ring-[#f4e9d8]/12"
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-[#f3ecff]/8 text-sm font-semibold text-[#f3ecff] ring-1 ring-[#f3ecff]/12"
                     >
                       Copia testo
                     </button>
@@ -273,4 +282,7 @@ export function WrappedShareSheet({ open, data, onClose, slide }: Props) {
       ) : null}
     </AnimatePresence>
   );
+
+  if (!mounted) return null;
+  return createPortal(sheet, document.body);
 }

@@ -50,7 +50,7 @@ const { envFlagOn } = require("../../../../shared/runtime/externalWorkerGate") a
 function buildDeferredStartupTasks(client?, primaryScheduler?, engagementTick?, runContext = "gateway") {
   const isWorkerCtx = runContext === "worker";
   const botSchedulerSplit = envFlagOn("BOT_SCHEDULER_EXTERNAL");
-  /** Gateway-only tasks stay on bots-vinyls; offloaded tasks run on bot-scheduler when BOT_SCHEDULER_EXTERNAL=1. */
+  /** Gateway-only tasks stay on bots-vinili; offloaded tasks run on bot-scheduler when BOT_SCHEDULER_EXTERNAL=1. */
   const startupEnabled = (base?, offload = false) => {
     if (!base) return false;
     if (isWorkerCtx) return Boolean(offload && botSchedulerSplit);
@@ -175,7 +175,7 @@ function buildDeferredStartupTasks(client?, primaryScheduler?, engagementTick?, 
       weight: 28,
       enabled: startupEnabled(primaryScheduler && (fullSync || shouldRunMediumStartup("discord-automod", STARTUP_MEDIUM_TTL_MS)), true),
       run: async () => {
-        global.__vinylsDiscordClient = client;
+        global.__viniliDiscordClient = client;
         const {
           syncDiscordAutomodRulesForClient,
           shouldSyncOnStartup,
@@ -514,7 +514,7 @@ function buildDeferredStartupTasks(client?, primaryScheduler?, engagementTick?, 
     {
       label: "minigame dashboard previews",
       weight: 90,
-      /* nel processo del bot (bots-vinyls): è lì che c'è canvas e girano i minigiochi veri */
+      /* nel processo del bot (bots-vinili): è lì che c'è canvas e girano i minigiochi veri */
       enabled: startupEnabled(primaryScheduler),
       run: () => {
         const MP = require("../../../Minigames/services/minigamePreview") as typeof import("../../../Minigames/services/minigamePreview");
@@ -550,6 +550,8 @@ function buildDeferredStartupTasks(client?, primaryScheduler?, engagementTick?, 
       enabled: startupEnabled(primaryScheduler && fullSync, true),
       run: () => syncAllMembersClanTags(client),
     },
+    /* rebrand (contenuti dashboard + icone ruoli) e pulizia utente bloccato: lavori una tantum già fatti, tolti dall'avvio.
+       I file restano (MultiGuild/services/rebrandMigration, roleIconsVinili, sitePurgeUser) se serve rilanciarli. */
   ];
 }
 

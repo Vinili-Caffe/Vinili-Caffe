@@ -14,12 +14,12 @@ import { ChannelField, DiscordMessagePreview, DraftEditor, roleOptions, useCommu
 
 const BUMP_PLACEHOLDERS = [
   { token: "{user}", hint: "chi ha bumpato" },
-  { token: "{service}", hint: "Disboard o Discadia" },
+  { token: "{service}", hint: "Disboard, Discadia o MyServer" },
   { token: "{count}", hint: "bump totali di quella persona" },
 ];
 const REMINDER_PLACEHOLDERS = [
   { token: "{role}", hint: "il ruolo da avvisare" },
-  { token: "{service}", hint: "Disboard o Discadia" },
+  { token: "{service}", hint: "Disboard, Discadia o MyServer" },
 ];
 const EXP_PLACEHOLDERS = [
   { token: "{exp}", hint: "EXP guadagnati" },
@@ -34,11 +34,12 @@ const VOTE_PLACEHOLDERS = [
 ];
 const VOTE_DM_PLACEHOLDERS = [{ token: "{service}", hint: "Top.gg o Discadia" }];
 
-const BUMP_EXP_KEYS: BumpExpKey[] = ["disboard", "discadia"];
+const BUMP_EXP_KEYS: BumpExpKey[] = ["disboard", "discadia", "myserver"];
 const VOTE_EXP_KEYS: BumpExpKey[] = ["topgg", "discadiaVote"];
 const EXP_LABEL: Record<BumpExpKey, string> = {
   disboard: "Bump su Disboard",
   discadia: "Bump su Discadia",
+  myserver: "Bump su MyServer",
   topgg: "Voto su Top.gg",
   discadiaVote: "Voto su Discadia",
 };
@@ -47,9 +48,10 @@ const EXP_LABEL: Record<BumpExpKey, string> = {
 const BRAND = {
   disboard: { label: "Disboard", color: "#7289ff", initial: "D" },
   discadia: { label: "Discadia", color: "#a78bfa", initial: "D" },
+  myserver: { label: "MyServer", color: "#34d399", initial: "M" },
   topgg: { label: "Top.gg", color: "#ff3366", initial: "T" },
 } as const;
-const SERVICE_LABEL = { disboard: "Disboard", discadia: "Discadia" } as const;
+const SERVICE_LABEL = { disboard: "Disboard", discadia: "Discadia", myserver: "MyServer" } as const;
 const VOTE_LABEL = { topgg: "Top.gg", discadia: "Discadia" } as const;
 
 const fmtEvery = (minutes: number) => {
@@ -312,7 +314,7 @@ export function BumpPanel({ guildId, token, onToast }: PanelProps) {
 
       <div className={cn("space-y-5 transition-opacity", !cfg.enabled && "pointer-events-none opacity-45")} aria-disabled={!cfg.enabled}>
         <div className="grid gap-3 md:grid-cols-2">
-          {(["disboard", "discadia"] as const).map((s) => (
+          {(["disboard", "discadia", "myserver"] as const).map((s) => (
             <ServiceCard key={s} brand={BRAND[s]} on={cfg.services[s].enabled} onToggle={(enabled) => setService(s, { enabled })} subtitle={`Si bumpa ${fmtEvery(cfg.services[s].cooldownMinutes)}`}>
               <Field label="Minuti tra un bump e l'altro" hint={`Il promemoria parte ${fmtEvery(cfg.services[s].cooldownMinutes)}.`}>
                 <NumberField value={cfg.services[s].cooldownMinutes} min={5} max={10080} onChange={(v) => setService(s, { cooldownMinutes: Number(v) || 5 })} aria-label="Minuti" />
@@ -348,7 +350,7 @@ export function BumpPanel({ guildId, token, onToast }: PanelProps) {
               ariaLabel="Servizio"
               value={svc}
               onChange={setSvc}
-              options={(["disboard", "discadia"] as const).map((s) => ({ id: s, label: SERVICE_LABEL[s], dot: BRAND[s].color }))}
+              options={(["disboard", "discadia", "myserver"] as const).map((s) => ({ id: s, label: SERVICE_LABEL[s], dot: BRAND[s].color }))}
             />
           </div>
 

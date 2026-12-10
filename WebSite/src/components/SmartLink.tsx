@@ -124,6 +124,34 @@ export function SmartLink({ href: rawHref, onClick, onPointerDown, ...rest }: Pr
       return;
     }
 
+    /*
+     * Soft-nav Next (export statico) a volte monta NotFound su pagine vere.
+     * Home sempre hard; dopo un fake-404 in sessione, hard anche il resto.
+     */
+    let preferHard = destSoft === "/";
+    try {
+      preferHard = preferHard || sessionStorage.getItem("vc-prefer-hard-nav") === "1";
+    } catch {
+      /* ignore */
+    }
+    if (!inActivity && preferHard) {
+      e.preventDefault();
+      try {
+        sessionStorage.setItem("vc-pwa-inapp-nav", String(Date.now()));
+      } catch {
+        /* ignore */
+      }
+      markNavigation();
+      try {
+        document.documentElement.classList.add("vc-route-hold");
+        document.documentElement.classList.add("vc-boot-hold");
+      } catch {
+        /* ignore */
+      }
+      location.assign(destHard);
+      return;
+    }
+
     markNavigation();
     startNavProbe(fromKey, destSoft, pathKey);
     const clickedAt = performance.now();
@@ -141,7 +169,39 @@ export function SmartLink({ href: rawHref, onClick, onPointerDown, ...rest }: Pr
 
     softTickTimer = window.setInterval(() => {
       const now = pathKey(`${location.pathname}${location.search}${location.hash}`);
-      if (now !== fromKey) return clearSoftFallback();
+      /* soft-nav arrivata ma ha montato NotFound (URL ok, schermata 404) → hard load */
+      if (now !== fromKey) {
+        if (now === destKey && document.getElementById("vc-404-title")) {
+          try {
+            sessionStorage.setItem("vc-prefer-hard-nav", "1");
+          } catch {
+            /* ignore */
+          }
+          reportSiteEvent("nav-reload", `soft-nav → 404 finta, ricarico ${destHard}`, {
+            from: fromKey,
+            online: navigator.onLine,
+            ...(navProbeSnapshot() || {}),
+          });
+          clearSoftFallback();
+          try {
+            document.documentElement.classList.add("vc-route-hold");
+            document.documentElement.classList.add("vc-boot-hold");
+          } catch {
+            /* ignore */
+          }
+          try {
+            location.assign(destHard);
+          } catch {
+            /* ignore */
+          }
+          return;
+        }
+        /* URL mosso e non è 404: ok */
+        if (!document.getElementById("vc-404-title")) return clearSoftFallback();
+        /* URL mosso ma 404 ancora in paint: aspetta un attimo */
+        if (performance.now() - clickedAt > 1_200) return clearSoftFallback();
+        return;
+      }
       /* dati della pagina mai arrivati: si carica subito la pagina invece di aspettare 12 s */
       if (performance.now() - clickedAt > NO_DATA_FALLBACK_MS && !pageDataArrived(destSoft, clickedAt)) {
         reportSiteEvent("nav-reload", `dati della pagina mai arrivati dopo ${NO_DATA_FALLBACK_MS / 1000}s, carico ${destHard}`, {

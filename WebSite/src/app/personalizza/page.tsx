@@ -8,7 +8,7 @@ import { PageHero } from "@/components/PageHero";
 import { SiteShell } from "@/components/SiteShell";
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/personalizza/", title: "Personalizza", description: "Modifica dal sito il tuo profilo su Vinili & Caffè: rank card, ruoli personalizzati, stanza vocale privata, colori e reazioni." }),
+  ...pageSocialMeta({ path: "/personalizza/", title: "Personalizza", description: "Modifica dal sito il tuo profilo su Vinili: rank card, ruoli personalizzati, stanza vocale privata, colori e reazioni." }),
 };
 
 export default function PersonalizzaPage() {
@@ -17,7 +17,7 @@ export default function PersonalizzaPage() {
       <DiscordComponentEmbed
         path="/personalizza/"
         title="Personalizza"
-        description="Modifica dal sito il tuo profilo su Vinili & Caffè: rank card, ruoli personalizzati, stanza vocale privata, colori e reazioni."
+        description="Modifica dal sito il tuo profilo su Vinili: rank card, ruoli personalizzati, stanza vocale privata, colori e reazioni."
       />
       <PageHero
         icon={<Disc3 />}

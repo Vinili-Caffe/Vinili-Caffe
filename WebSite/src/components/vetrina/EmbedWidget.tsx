@@ -16,7 +16,7 @@ type ViewProps = {
 
 /** Card widget (anteprima Gestisci o contenuto iframe). */
 export function EmbedWidgetView({ listing: l, width = 360, className }: ViewProps) {
-  const accent = /^#[0-9a-f]{6}$/i.test(l.accent || "") ? l.accent : "#d99a5b";
+  const accent = /^#[0-9a-f]{6}$/i.test(l.accent || "") ? l.accent : "#e255ff";
   const KindIcon = l.kind === "bot" ? Bot : Server;
   const isServer = l.kind !== "bot";
   const scheda = `${SITE_ORIGIN}${page(`/vetrina/scheda/?slug=${encodeURIComponent(l.slug || l.id)}`)}`;
@@ -26,12 +26,12 @@ export function EmbedWidgetView({ listing: l, width = 360, className }: ViewProp
   return (
     <div
       className={cn(
-        "box-border flex h-[140px] overflow-hidden rounded-2xl bg-[#1a110c] text-[#f4e9d8] ring-1 ring-[#f4e9d8]/15",
+        "box-border flex h-[140px] overflow-hidden rounded-2xl bg-[#140b28] text-[#f3ecff] ring-1 ring-[#f3ecff]/15",
         className,
       )}
       style={{ fontFamily: "system-ui, sans-serif", width, maxWidth: "100%" }}
     >
-      <div className="relative w-[88px] shrink-0 overflow-hidden" style={{ background: `radial-gradient(circle at 30% 20%, ${accent}99, #1a110c 70%)` }}>
+      <div className="relative w-[88px] shrink-0 overflow-hidden" style={{ background: `radial-gradient(circle at 30% 20%, ${accent}99, #140b28 70%)` }}>
         {l.iconUrl ? (
            
           <img src={l.iconUrl} alt="" className="size-full object-cover" />
@@ -41,16 +41,16 @@ export function EmbedWidgetView({ listing: l, width = 360, className }: ViewProp
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between p-3.5">
         <div className="min-w-0">
-          <p className="truncate text-[0.65rem] font-bold uppercase tracking-[0.18em] text-[#e0a465]">
-            {kindLabel(l.kind)} · Vinili & Caffè
+          <p className="truncate text-[0.65rem] font-bold uppercase tracking-[0.18em] text-[#e86bff]">
+            {kindLabel(l.kind)} · Vinili
           </p>
           <p className="mt-0.5 truncate text-lg font-semibold leading-tight">{l.name}</p>
           {l.reviewsCount > 0 ? (
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-[#f4e9d8]/70">
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-[#f3ecff]/70">
               <Stars value={l.ratingAvg} className="text-[0.75rem]" /> {l.ratingAvg.toFixed(1)}
             </p>
           ) : (
-            <p className="mt-1 truncate text-xs text-[#f4e9d8]/45">{l.tagline || "In vetrina"}</p>
+            <p className="mt-1 truncate text-xs text-[#f3ecff]/45">{l.tagline || "In vetrina"}</p>
           )}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -58,7 +58,7 @@ export function EmbedWidgetView({ listing: l, width = 360, className }: ViewProp
             href={vota}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#d99a5b] to-[#c9735a] px-3 py-1.5 text-xs font-bold text-[#1a110c]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#e255ff] to-[#c9735a] px-3 py-1.5 text-xs font-bold text-[#140b28]"
           >
             <ThumbsUp className="size-3.5" /> Vota
           </a>
@@ -67,7 +67,7 @@ export function EmbedWidgetView({ listing: l, width = 360, className }: ViewProp
               href={bump}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-full bg-[#f4e9d8]/10 px-3 py-1.5 text-xs font-semibold ring-1 ring-[#f4e9d8]/20"
+              className="inline-flex items-center gap-1 rounded-full bg-[#f3ecff]/10 px-3 py-1.5 text-xs font-semibold ring-1 ring-[#f3ecff]/20"
             >
               <Rocket className="size-3.5" /> Bump
             </a>
@@ -76,7 +76,7 @@ export function EmbedWidgetView({ listing: l, width = 360, className }: ViewProp
               href={scheda}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-full bg-[#f4e9d8]/10 px-3 py-1.5 text-xs font-semibold ring-1 ring-[#f4e9d8]/20"
+              className="inline-flex items-center gap-1 rounded-full bg-[#f3ecff]/10 px-3 py-1.5 text-xs font-semibold ring-1 ring-[#f3ecff]/20"
             >
               Scheda <ArrowUpRight className="size-3.5" />
             </a>

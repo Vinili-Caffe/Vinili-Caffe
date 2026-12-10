@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   ...pageSocialMeta({
     path: "/faq/",
     title: "FAQ",
-    description: "Domande su livelli, musica, giochi, eventi, staff, sito e Vetrina di Vinili & Caffè.",
+    description: "Domande su livelli, musica, giochi, eventi, staff, sito e Vetrina di Vinili.",
   }),
 };
 

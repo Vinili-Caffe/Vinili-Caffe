@@ -245,10 +245,14 @@ async function ensureStaffCmdsThread(client?, guild?, parent?, spec?, savedId?) 
     return ensureStaffCmdsThreadName(existing, spec);
   }
 
-  const thread = await createStaffCmdsThread(parent, guild, spec);
-  if (!thread) return null;
-  await setStaffCmdsThreadId(spec.key, thread.id);
-  return thread;
+  /* Non ricreare thread cancellati a mano: al boot bastava un id morto in BotState per rifarli. */
+  if (savedId) {
+    await setStaffCmdsThreadId(spec.key, null);
+    global.logger?.warn?.(
+      `${logTag} thread assente (key=${spec.key} saved=${savedId}) — NON ricreato, id pulito.`,
+    );
+  }
+  return null;
 }
 
 async function retireStaffCmdsHubMessage(parent?) {

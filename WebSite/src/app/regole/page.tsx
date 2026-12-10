@@ -10,7 +10,7 @@ import { SmartLink } from "@/components/SmartLink";
 import { page } from "@/lib/site";
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/regole/", title: "Regole", description: "Il regolamento di Vinili & Caffè: regole generali, chat testuali e vocali, sanzioni." }),
+  ...pageSocialMeta({ path: "/regole/", title: "Regole", description: "Il regolamento di Vinili: regole generali, chat testuali e vocali, sanzioni." }),
 };
 
 export default async function RegolePage() {
@@ -20,7 +20,7 @@ export default async function RegolePage() {
       <DiscordComponentEmbed
         path="/regole/"
         title="Regole"
-        description="Il regolamento di Vinili & Caffè: regole generali, chat testuali e vocali, sanzioni."
+        description="Il regolamento di Vinili: regole generali, chat testuali e vocali, sanzioni."
       />
       <PageHero
         icon={<ScrollText />}

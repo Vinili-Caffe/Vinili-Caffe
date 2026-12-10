@@ -378,7 +378,7 @@ function updateAutoModConfig(pathExpr?, value?) {
       const {
         scheduleDiscordAutomodRulesResync,
       } = require("./discordAutomodRulesService") as typeof import("./discordAutomodRulesService");
-      const client = global.__vinylsDiscordClient || null;
+      const client = global.__viniliDiscordClient || null;
       if (client) scheduleDiscordAutomodRulesResync(client);
     }
   } catch (_) {}

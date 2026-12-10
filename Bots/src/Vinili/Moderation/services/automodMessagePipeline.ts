@@ -161,6 +161,12 @@ async function runAutoModMessage(message?) {
   const state = getState(message);
   decayHeat(state);
   const rawViolations = await detectViolations(message, state, profile);
+  /* asciiArtBinary1: ASCII art o testo in binario → solo cancellazione, senza heat né timeout */
+  const asciiArt = (Array.isArray(rawViolations) ? rawViolations : []).find((v?) => String(v?.key || "") === "ascii_art");
+  if (asciiArt) {
+    const deleted = await deleteMessage(message, state, [{ ...asciiArt, heat: 0 }]);
+    return { blocked: Boolean(deleted), action: deleted ? "delete" : "enforcement_failed", heat: state.heat };
+  }
   const legitConversation = looksLikeLegitConversation(stripQuotedAndCodeText(String(message.content || "")) || String(message.content || ""),);
   const violations = normalizeViolationsForHeat(rawViolations, { legitConversation, profile });
   if (!violations.length) return { blocked: false };

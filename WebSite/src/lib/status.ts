@@ -93,8 +93,8 @@ export async function loadLiveProcesses(): Promise<ProcessLive[]> {
   const groove = (health.grooveDetail as Record<string, unknown> | null) || null;
   const checks = (health.checks as Record<string, boolean> | null) || null;
 
-  const vinyls: ProcessLive = {
-    id: "vinyls",
+  const vinili: ProcessLive = {
+    id: "vinili",
     name: "Bot Vinili",
     ok: Boolean(health.ok) && Boolean(checks?.bot !== false),
     status: String(health.status || (health.ok ? "online" : "degraded")),
@@ -110,7 +110,7 @@ export async function loadLiveProcesses(): Promise<ProcessLive[]> {
 
   const caffe: ProcessLive = {
     id: "coffee",
-    name: "Bot Caffè",
+    name: "Bot Console",
     ok: Boolean(coffee?.ok ?? checks?.coffee),
     status: String(coffee?.status || (checks?.coffee ? "online" : "offline")),
     bot: coffee?.bot != null ? String(coffee.bot) : health.coffee != null ? String(health.coffee) : null,
@@ -138,7 +138,7 @@ export async function loadLiveProcesses(): Promise<ProcessLive[]> {
     checks: null,
   };
 
-  return [vinyls, caffe, grooveBot];
+  return [vinili, caffe, grooveBot];
 }
 
 function numOrNull(v: unknown): number | null {

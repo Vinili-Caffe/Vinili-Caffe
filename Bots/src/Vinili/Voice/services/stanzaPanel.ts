@@ -132,7 +132,7 @@ function buildStanzaHomePanelEmbed(ownerMember?, voiceChannel?, startedAt?, meta
   const m = Math.floor(elapsedSec / 60);
   const s = elapsedSec % 60;
   return new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle("🏠 · Pannello Gestione Stanza")
     .setDescription(
       `👋Benvenuto nella stanza, <@${ownerId}>!\n` +
@@ -156,7 +156,7 @@ function buildStanzaManageSettingsEmbed(voiceChannel?, meta = null) {
   const viceId = normalizeStanzaDiscordUserId(meta?.viceUserId);
   const viceVal = viceId ? `<@${viceId}>` : "Nessuno";
   return new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle("🎛️ · Impostazioni Stanza")
     .setDescription("🔍 Visualizza e modifica le impostazioni principali della tua stanza.")
     .addFields(
@@ -237,7 +237,7 @@ function buildStanzaManageRows(voiceChannel?) {
 function buildStanzaUsersManageEmbed(voiceChannel?) {
   const chLabel = voiceChannel?.id ? `<#${voiceChannel.id}>` : "—";
   return new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle("👥 · Gestione Membri Stanza")
     .setDescription(
       `🔍 Scegli un'azione per gestire chi può entrare o parlare.\n\n🎤 **Canale:** ${chLabel}`,
@@ -419,7 +419,7 @@ function buildStanzaPermissionsListEmbed(voiceChannel?, meta?) {
   if (viceId) staffLines.push(`⭐ <@${viceId}>`);
   const staffBlock = `🛡️ ${staffLines.join("\n")}`;
   return new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle("📜 · Lista Permessi")
     .setDescription(staffBlock)
     .addFields(

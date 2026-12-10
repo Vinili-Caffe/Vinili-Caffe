@@ -7,7 +7,7 @@ import { chromium, firefox } from "playwright";
 import fs from "fs";
 import path from "path";
 
-const BASE = process.env.VC_GECKO_BASE || "https://www.viniliecaffe.it";
+const BASE = process.env.VC_GECKO_BASE || "https://www.vinili.it";
 const OUT = process.env.VC_GECKO_OUT || path.join(process.cwd(), "scripts", "_gecko-probe-out.json");
 
 const PAGES = [

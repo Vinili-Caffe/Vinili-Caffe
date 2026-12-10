@@ -37,10 +37,10 @@ const cap = (t: string) => (t ? t[0]!.toUpperCase() + t.slice(1) : t);
 
 /** soprannome e fascia per l'ora in cui sei più attivo */
 const OWL_STYLE: Record<string, { title: string; band: string; line: string }> = {
-  mattina: { title: "Caffè delle sette", band: "di mattina", line: "Arrivi quando la moka è ancora calda." },
-  pomeriggio: { title: "Pausa caffè perenne", band: "di pomeriggio", line: "Il tuo momento è dopo pranzo, quando il lavoro può aspettare." },
+  mattina: { title: "Primo disco del giorno", band: "di mattina", line: "Arrivi quando il giradischi si sta ancora scaldando." },
+  pomeriggio: { title: "Lato B del pomeriggio", band: "di pomeriggio", line: "Il tuo momento è dopo pranzo, quando il lavoro può aspettare." },
   sera: { title: "Aperitivo lungo", band: "di sera", line: "Ti fai vivo quando la giornata è finita e si chiacchiera meglio." },
-  notte: { title: "Nottambulo", band: "di notte", line: "Quando gli altri dormono, tu sei ancora al bancone." },
+  notte: { title: "Nottambulo", band: "di notte", line: "Quando gli altri dormono, il tuo giradischi gira ancora." },
 };
 
 export type StoryCard = {
@@ -77,7 +77,7 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
       kicker: `Vinili Rewind · ${label}`,
       title: `Ciao, ${name}`,
       body: monthly
-        ? `Il tuo mese su Vinili & Caffè: ${label}.`
+        ? `Il tuo mese su Vinili: ${label}.`
         : "Rivivi l'anno passato con noi.",
     },
   ];
@@ -110,7 +110,7 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
       kicker: "Messaggi",
       title: "Copymaster",
       body: monthly
-        ? `Che mese di chat: ${fmt(msg)} messaggi. Il bancone ti ha sentito.`
+        ? `Che mese di chat: ${fmt(msg)} messaggi. Il server ti ha sentito.`
         : `Le parole non ti mancano. Hai scritto in totale ${fmt(msg)} messaggi. Praticamente potresti scriverci una tesi!`,
       footnote: pctLine(a.messagesBetterThanPct),
       stat: `${fmt(msg)} messaggi`,
@@ -121,7 +121,8 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
   const peak = a.peakDay;
   const peakV = a.peakVoiceDay;
   const peakMsgOk = Boolean(peak && peak.messages >= (monthly ? PEAK_MIN_MONTH : PEAK_MIN));
-  const peakVoiceSec = Math.min(Math.max(0, Number(peakV?.voiceSeconds) || 0), 24 * 60 * 60);
+  /* allineato al tetto plausibile API (~14h): niente «21 ore su 24» da overcount */
+  const peakVoiceSec = Math.min(Math.max(0, Number(peakV?.voiceSeconds) || 0), 14 * 60 * 60);
   const peakVoiceOk = Boolean(peakV && peakVoiceSec >= (monthly ? PEAK_VOICE_MIN_H_MONTH : PEAK_VOICE_MIN_H) * 3600);
   const maxOf = monthly ? "più che in qualsiasi altro giorno del mese" : "il tuo massimo dell'anno";
   const voicePeakStat =
@@ -264,7 +265,7 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
       title: "PR di fiducia",
       stat: `${fmt(votes)} voti`,
       body: monthly
-        ? `Questo mese hai votato ${fmt(votes)} volte. Il marketing ti deve un caffè.`
+        ? `Questo mese hai votato ${fmt(votes)} volte. Il marketing ti deve un vinile.`
         : `Sei il nostro PR di fiducia! Hai votato il server ben ${fmt(votes)} volte. Il nostro reparto marketing dovrebbe seriamente pagarti lo stipendio.`,
     });
   } else {
@@ -289,7 +290,7 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
       body:
         boosts > 0
           ? `Il vero mecenate del server sei tu. Hai effettuato un totale di ${fmt(boosts)} boost. Senza di te saremmo solo dei pixel poveri. Grazie!`
-          : "Il vero mecenate del server sei tu. Stai boostando Vinili & Caffè. Senza di te saremmo solo dei pixel poveri. Grazie!",
+          : "Il vero mecenate del server sei tu. Stai boostando Vinili. Senza di te saremmo solo dei pixel poveri. Grazie!",
     });
   }
 
@@ -392,7 +393,7 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
       card: {
         key: "particular",
         kicker: "Ti rende particolare",
-        title: "VIP del bancone",
+        title: "VIP della pista",
         stat: `${fmt(mentionsRecv)} menzioni`,
         body: `Sei proprio al centro dell'attenzione, un vero VIP. Sei stato menzionato ${fmt(mentionsRecv)} volte. Inizia a servirti una scorta!`,
       },
@@ -459,6 +460,14 @@ export function buildStoryCards(data: WrappedPayload): StoryCard[] {
     title: data.archetype.label,
     body: data.archetype.blurb,
     celebrate: true,
+  });
+
+  /* video di ringraziamento: subito prima del resoconto finale */
+  cards.push({
+    key: "thanks",
+    kicker: "Un momento",
+    title: "Grazie",
+    body: "Un piccolo video prima del tuo resoconto.",
   });
 
   cards.push({

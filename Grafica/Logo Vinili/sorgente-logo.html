@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<title>Logo Vinili v2</title>
+<style>
+  body { margin: 0; background: #111014; color: #ddd; font: 13px system-ui; display: flex; flex-wrap: wrap; gap: 18px; padding: 18px; }
+  figure { margin: 0; text-align: center; }
+  @font-face { font-family: "I7"; src: url("inter700.woff2") format("woff2"); font-weight: 700; }
+  @font-face { font-family: "I6"; src: url("inter600.woff2") format("woff2"); font-weight: 600; }
+  canvas { width: 300px; height: 300px; border-radius: 22px; display: block; margin-bottom: 6px; }
+  .tr canvas { background: repeating-conic-gradient(#2a2a30 0 25%, #222227 0 50%) 0 0 / 20px 20px; }
+</style>
+</head>
+<body>
+<script>
+const S = 1024, C = S / 2;
+
+/* animazione: ANIM.t va da 0 a 1 in un giro completo (a 0 è identico al logo fermo) */
+const ANIM = { on: false, t: 0 };
+const TAU = Math.PI * 2;
+
+/* ───────── simbolo: solchi + etichetta col foro + braccio del giradischi ───────── */
+let SYMBOL = "vinili";
+function symbolLayer(size = S) {
+  if (SYMBOL === "console") return consoleLayer(size);
+  if (SYMBOL === "groove") return grooveLayer(size);
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const x = c.getContext("2d");
+  const k = size / S;
+  x.scale(k, k);
+  x.fillStyle = x.strokeStyle = "#fff";
+  x.lineCap = "round"; x.lineJoin = "round";
+
+  // geometria pulita: tre solchi concentrici con tagli netti (radiali) e spessori a ritmo 60/48/36.
+  // I tagli stanno dove passa il braccio, così niente si sovrappone. (versione scelta dall'utente)
+  const D = Math.PI / 180;
+  x.lineCap = "butt";
+  const ring = (r, w, gaps, off = 0) => { // gaps: [centro°, mezza ampiezza°]; off: rotazione in gradi
+    const g = gaps.map(([c, h]) => [(c + off - h) * D, (c + off + h) * D]).sort((a, b) => a[0] - b[0]);
+    x.lineWidth = w;
+    for (let i = 0; i < g.length; i++) {
+      const from = g[i][1], to = i + 1 < g.length ? g[i + 1][0] : g[0][0] + Math.PI * 2;
+      x.beginPath(); x.arc(C, C, r, from, to); x.stroke();
+    }
+  };
+  // in animazione i solchi girano in senso orario a velocità diverse (il giro si chiude perfetto:
+  // l'esterno fa un giro intero, gli altri mezzo giro perché hanno due tagli opposti)
+  const t = ANIM.on ? ANIM.t : 0;
+  ring(372, 60, [[-39.7, 12]], t * 360);
+  ring(268, 48, [[-30.7, 13], [149.3, 13]], t * 180);
+  ring(180, 36, [[-13.3, 20], [166.7, 20]], t * 540);
+  // etichetta
+  x.beginPath(); x.arc(C, C, 104, 0, Math.PI * 2); x.fill();
+
+  // braccio dritto: perno fuori dal disco, testina che appoggia nel taglio del solco interno
+  const pivot = [858, 166], head = [690, 470];
+  const ang = Math.atan2(head[1] - pivot[1], head[0] - pivot[0]);
+  const armShape = (pad) => {
+    x.lineCap = "round";
+    x.lineWidth = 30 + pad * 2;
+    x.beginPath(); x.moveTo(...pivot); x.lineTo(...head); x.stroke();
+    // contrappeso dietro al perno
+    x.save(); x.translate(...pivot); x.rotate(ang);
+    x.beginPath(); x.roundRect(-92 - pad, -24 - pad, 40 + pad * 2, 48 + pad * 2, 8 + pad); x.fill(); x.restore();
+    // perno
+    x.beginPath(); x.arc(...pivot, 46 + pad, 0, Math.PI * 2); x.fill();
+    // testina
+    x.save(); x.translate(...head); x.rotate(ang + 0.5);
+    x.beginPath(); x.roundRect(-10 - pad, -27 - pad, 64 + pad * 2, 54 + pad * 2, 9 + pad); x.fill(); x.restore();
+  };
+  // quando i solchi girano passano sotto il braccio: un taglio netto attorno al braccio lo tiene staccato
+  if (ANIM.on) {
+    x.globalCompositeOperation = "destination-out";
+    armShape(14);
+    x.globalCompositeOperation = "source-over";
+  }
+  armShape(0);
+
+  // fori: etichetta e perno del braccio
+  x.globalCompositeOperation = "destination-out";
+  x.beginPath(); x.arc(C, C, 22, 0, Math.PI * 2); x.fill();
+  x.beginPath(); x.arc(...pivot, 16, 0, Math.PI * 2); x.fill();
+  x.globalCompositeOperation = "source-over";
+  return c;
+}
+
+function tinted(layer, color) {
+  const c = document.createElement("canvas");
+  c.width = layer.width; c.height = layer.height;
+  const x = c.getContext("2d");
+  x.drawImage(layer, 0, 0);
+  x.globalCompositeOperation = "source-in";
+  x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
+/* simbolo sulla scena: bagliore del tema + ombra netta da «adesivo» + bianco con lieve sfumatura */
+function drawSymbol(ctx, theme, scale = 0.8, rot = 0) {
+  const L = symbolLayer();
+  const glow = tinted(L, theme.glow);
+  const shadow = tinted(L, theme.shadow);
+  const grad = document.createElement("canvas"); grad.width = grad.height = S;
+  const g = grad.getContext("2d");
+  g.drawImage(L, 0, 0);
+  g.globalCompositeOperation = "source-in";
+  const lg = g.createLinearGradient(0, 0, S, S);
+  lg.addColorStop(0, "#ffffff"); lg.addColorStop(1, theme.tint || "#f1ebff");
+  g.fillStyle = lg; g.fillRect(0, 0, S, S);
+
+  ctx.save();
+  ctx.translate(C, C); ctx.scale(scale, scale); ctx.rotate(rot); ctx.translate(-C, -C);
+  ctx.save(); ctx.filter = `blur(${theme.glowBlur || 38}px)`; ctx.globalAlpha = theme.glowAlpha ?? 0.9;
+  ctx.drawImage(glow, 0, 0); ctx.drawImage(glow, 0, 0); ctx.restore();
+  ctx.drawImage(shadow, 12, 16);
+  ctx.drawImage(grad, 0, 0);
+  ctx.restore();
+}
+
+function rand(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function stars(x, n, seed, maxY = S, col = "#fff") {
+  const r = rand(seed);
+  for (let i = 0; i < n; i++) {
+    const X = r() * S, Y = r() * maxY, z = r();
+    const tw = ANIM.on ? 0.55 + 0.45 * Math.sin(TAU * (ANIM.t * (1 + (i % 3)) + z * 7)) : 1; // brillio
+    x.globalAlpha = (0.3 + z * 0.7) * tw; x.fillStyle = col;
+    x.beginPath(); x.arc(X, Y, 0.8 + z * 2.2, 0, Math.PI * 2); x.fill();
+    if (z > 0.93) { // stellina a croce
+      x.strokeStyle = col; x.lineWidth = 1.6; x.beginPath();
+      x.moveTo(X - 9, Y); x.lineTo(X + 9, Y); x.moveTo(X, Y - 9); x.lineTo(X, Y + 9); x.stroke();
+    }
+  }
+  x.globalAlpha = 1;
+}
+
+/* ───────── Console: mixer da DJ (fader che salgono e scendono, manopole che girano) ───────── */
+function consoleLayer(size = S) {
+  const c = document.createElement("canvas"); c.width = c.height = size;
+  const x = c.getContext("2d"); x.scale(size / S, size / S);
+  x.fillStyle = x.strokeStyle = "#fff"; x.lineCap = "round"; x.lineJoin = "round";
+  const t = ANIM.on ? ANIM.t : 0;
+  // corpo del mixer
+  x.lineWidth = 58;
+  x.beginPath(); x.roundRect(170, 214, 684, 596, 112); x.stroke();
+  // tre manopole in alto (tacca che gira)
+  const kx = [352, 512, 672], ky = 352;
+  kx.forEach((cx, i) => {
+    x.beginPath(); x.arc(cx, ky, 50, 0, TAU); x.fill();
+    const a = -2.2 + 1.6 * (0.5 + 0.5 * Math.sin(TAU * (t + i * 0.27))) + (ANIM.on ? 0 : i * 0.9);
+    x.save(); x.globalCompositeOperation = "destination-out";
+    x.lineWidth = 15; x.beginPath(); x.moveTo(cx, ky); x.lineTo(cx + Math.cos(a) * 36, ky + Math.sin(a) * 36); x.stroke();
+    x.beginPath(); x.arc(cx, ky, 11, 0, TAU); x.fill();
+    x.restore();
+  });
+  // tre fader: binario + cursore con taglio netto attorno
+  const top = 456, bot = 704;
+  const phase = [0, 0.33, 0.66], rest = [0.35, 0.75, 0.5];
+  kx.forEach((cx, i) => {
+    x.lineWidth = 20; x.beginPath(); x.moveTo(cx, top); x.lineTo(cx, bot); x.stroke();
+    const p = ANIM.on ? 0.5 + 0.42 * Math.sin(TAU * (t * (i === 1 ? 2 : 1) + phase[i])) : rest[i];
+    const y = bot - (bot - top) * p;
+    x.save(); x.globalCompositeOperation = "destination-out";
+    x.beginPath(); x.roundRect(cx - 62, y - 36, 124, 72, 20); x.fill(); x.restore();
+    x.beginPath(); x.roundRect(cx - 48, y - 22, 96, 44, 12); x.fill();
+  });
+  return c;
+}
+
+/* ───────── Groove: equalizzatore che pulsa dentro l'anello del disco ───────── */
+function grooveLayer(size = S) {
+  const c = document.createElement("canvas"); c.width = c.height = size;
+  const x = c.getContext("2d"); x.scale(size / S, size / S);
+  x.fillStyle = x.strokeStyle = "#fff";
+  const t = ANIM.on ? ANIM.t : 0;
+  const D = Math.PI / 180;
+  // anello esterno con due tagli (come i solchi del logo), gira piano
+  x.lineCap = "butt"; x.lineWidth = 60;
+  const off = t * 180;
+  for (const [a0, a1] of [[18, 162], [198, 342]]) { x.beginPath(); x.arc(C, C, 372, (a0 + off) * D, (a1 + off) * D); x.stroke(); }
+  // barre dell'equalizzatore, simmetriche sopra/sotto il centro
+  x.lineCap = "round";
+  const n = 7, bw = 46, gap = 26, total = n * bw + (n - 1) * gap;
+  const base = [0.35, 0.6, 0.85, 1, 0.8, 0.55, 0.3];
+  for (let i = 0; i < n; i++) {
+    const cx = C - total / 2 + bw / 2 + i * (bw + gap);
+    const k = [1, 2, 1, 2, 1, 2, 1][i];
+    const pul = ANIM.on ? 0.55 + 0.45 * Math.abs(Math.sin(TAU * (t * k / 2 + i * 0.19))) : 0.8;
+    const h = 40 + 190 * base[i] * pul;
+    x.lineWidth = bw;
+    x.beginPath(); x.moveTo(cx, C - h); x.lineTo(cx, C + h); x.stroke();
+  }
+  return c;
+}
+
+/* scene: quelle fatte per misure libere (W,H) si disegnano direttamente; le altre si allargano a coprire */
+function drawScene(x, scene, W, H) {
+  const fn = SCENES[scene];
+  /* scene che sanno disegnarsi a qualsiasi misura */
+  if (["natale", "studio", "onde"].includes(scene) || (W === S && H === S)) { fn(x, W, H); return; }
+  const tmp = document.createElement("canvas"); tmp.width = tmp.height = S;
+  fn(tmp.getContext("2d"));
+  const k = Math.max(W, H) / S;
+  x.drawImage(tmp, (W - S * k) / 2, (H - S * k) / 2, S * k, S * k);
+}
+
+/* neve lenta che si richiude sul giro: i fiocchi stanno in una fascia alta H/4 ripetuta 4 volte;
+   in un giro i lontani scendono di una fascia, i vicini (più grandi) di due → 4–8 volte più lenta di prima */
+function snowfall(x, W, H, n, u, r) {
+  const P = H / 4, per = Math.round(n / 4), t = ANIM.on ? ANIM.t : 0;
+  for (let i = 0; i < per; i++) {
+    const X0 = r() * W, Y0 = r() * P, z = r();
+    const sp = z > 0.6 ? 2 : 1;
+    const dy = (Y0 + t * P * sp) % P;
+    const X = X0 + (ANIM.on ? Math.sin(TAU * (t + z * 3)) * 8 * u : 0);
+    x.globalAlpha = 0.35 + z * 0.6; x.fillStyle = "#fff";
+    for (let k = -1; k < 4; k++) {
+      x.beginPath(); x.arc(X, dy + k * P, (1.2 + z * 3.4) * u, 0, TAU); x.fill();
+    }
+  }
+  x.globalAlpha = 1;
+}
+
+/* ───────── sfondi per periodo ───────── */
+const SCENES = {
+  // tutto l'anno: tramonto synthwave viola/fucsia (si lega alla palette del sito)
+  neon(x) {
+    const sky = x.createLinearGradient(0, 0, 0, S * 0.66);
+    sky.addColorStop(0, "#0d0630"); sky.addColorStop(0.45, "#3a0f6e"); sky.addColorStop(0.8, "#b0207a"); sky.addColorStop(1, "#ff4f7b");
+    x.fillStyle = sky; x.fillRect(0, 0, S, S);
+    stars(x, 110, 3, S * 0.5);
+    // sole a fette
+    x.save();
+    const sun = x.createLinearGradient(0, S * 0.2, 0, S * 0.66);
+    sun.addColorStop(0, "#ffd36e"); sun.addColorStop(0.55, "#ff5fa2"); sun.addColorStop(1, "#c13cff");
+    x.shadowColor = "#ff4fb0"; x.shadowBlur = 90;
+    x.beginPath(); x.arc(C, S * 0.5, S * 0.3, Math.PI, 0); x.lineTo(C + S * 0.3, S * 0.66); x.lineTo(C - S * 0.3, S * 0.66); x.closePath();
+    x.fillStyle = sun; x.fill(); x.restore();
+    x.save(); x.globalCompositeOperation = "destination-out";
+    for (let i = 0; i < 7; i++) { const y = S * 0.44 + i * 30; x.fillRect(0, y, S, 4 + i * 2.6); }
+    x.restore();
+    // ridipinge il cielo dietro le fette
+    x.save(); x.globalCompositeOperation = "destination-over"; x.fillStyle = sky; x.fillRect(0, 0, S, S); x.restore();
+    // montagne low-poly
+    const mount = (pts, c1, c2) => { const g = x.createLinearGradient(0, S * 0.45, 0, S * 0.68); g.addColorStop(0, c1); g.addColorStop(1, c2);
+      x.fillStyle = g; x.beginPath(); x.moveTo(0, S * 0.68); for (const [a, b] of pts) x.lineTo(a * S, b * S); x.lineTo(S, S * 0.68); x.closePath(); x.fill(); };
+    mount([[0, 0.6], [0.12, 0.5], [0.22, 0.58], [0.33, 0.49], [0.45, 0.62], [0.55, 0.6], [0.68, 0.5], [0.8, 0.57], [0.9, 0.47], [1, 0.56]], "#5a2a8f", "#1d0b3d");
+    mount([[0, 0.66], [0.1, 0.6], [0.2, 0.65], [0.3, 0.58], [0.42, 0.66], [0.6, 0.64], [0.72, 0.58], [0.84, 0.65], [1, 0.6]], "#2c1259", "#120626");
+    // pavimento a griglia
+    const fl = x.createLinearGradient(0, S * 0.66, 0, S);
+    fl.addColorStop(0, "#1a0838"); fl.addColorStop(1, "#06020f");
+    x.fillStyle = fl; x.fillRect(0, S * 0.66, S, S * 0.34);
+    x.save(); x.strokeStyle = "#ff3fd2"; x.shadowColor = "#ff3fd2"; x.shadowBlur = 12; x.lineWidth = 2.4;
+    for (let i = -14; i <= 14; i++) { x.beginPath(); x.moveTo(C + i * 14, S * 0.66); x.lineTo(C + i * 120, S); x.stroke(); }
+    const gt = ANIM.on ? ANIM.t * 2 % 1 : 0; /* la griglia scorre verso chi guarda */ for (let i = 0; i < 9; i++) { const q = Math.min(1, (i + gt) / 8); const y = S * 0.66 + Math.pow(q, 2.1) * S * 0.34; x.globalAlpha = (0.35 + q * 0.56) * Math.min(1, (i + gt) * 1.2); x.beginPath(); x.moveTo(0, y); x.lineTo(S, y); x.stroke(); }
+    x.restore();
+    // foschia all'orizzonte
+    const hz = x.createLinearGradient(0, S * 0.6, 0, S * 0.72);
+    hz.addColorStop(0, "rgba(255,80,180,0)"); hz.addColorStop(0.5, "rgba(255,80,180,0.35)"); hz.addColorStop(1, "rgba(255,80,180,0)");
+    x.fillStyle = hz; x.fillRect(0, S * 0.6, S, S * 0.12);
+  },
+
+  // dicembre/gennaio: notte di neve con luci sfocate e abeti
+  inverno(x) {
+    const sky = x.createLinearGradient(0, 0, 0, S);
+    sky.addColorStop(0, "#071433"); sky.addColorStop(0.6, "#12306b"); sky.addColorStop(1, "#1d3f7a");
+    x.fillStyle = sky; x.fillRect(0, 0, S, S);
+    const r = rand(11);
+    // luci calde sfocate (bokeh)
+    for (let i = 0; i < 46; i++) {
+      const X = r() * S, Y = S * 0.25 + r() * S * 0.7, R = 14 + r() * 38;
+      const warm = r() > 0.25;
+      if (ANIM.on) x.globalAlpha = 0.6 + 0.4 * Math.sin(TAU * (ANIM.t + i * 0.13)); /* luci che pulsano */
+      const g = x.createRadialGradient(X, Y, 0, X, Y, R);
+      g.addColorStop(0, warm ? "rgba(255,214,140,0.85)" : "rgba(160,220,255,0.75)");
+      g.addColorStop(0.6, warm ? "rgba(255,180,90,0.35)" : "rgba(120,190,255,0.3)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = g; x.beginPath(); x.arc(X, Y, R, 0, Math.PI * 2); x.fill();
+    }
+    x.globalAlpha = 1;
+    // abeti
+    const tree = (cx, base, h, w, col) => {
+      x.fillStyle = col;
+      for (let i = 0; i < 4; i++) {
+        const y = base - h * (i / 4), ww = w * (1 - i * 0.2);
+        x.beginPath(); x.moveTo(cx - ww / 2, y); x.lineTo(cx, y - h * 0.42); x.lineTo(cx + ww / 2, y); x.closePath(); x.fill();
+      }
+    };
+    tree(90, S * 0.98, 420, 260, "#0b1f3f"); tree(930, S * 1.0, 480, 290, "#0b1f3f");
+    tree(200, S * 0.99, 300, 190, "#102a52"); tree(820, S * 0.98, 330, 200, "#102a52");
+    // lucine sugli abeti
+    for (let i = 0; i < 40; i++) {
+      const side = i % 2 ? 1 : 0, X = side ? 820 + r() * 200 : r() * 220, Y = S * 0.55 + r() * S * 0.4;
+      x.fillStyle = ["#ffd36e", "#ff6b8a", "#7fe3ff", "#c7a0ff"][i % 4];
+      x.shadowColor = x.fillStyle; x.shadowBlur = 12;
+      x.beginPath(); x.arc(X, Y, 4.5, 0, Math.PI * 2); x.fill();
+    }
+    x.shadowBlur = 0;
+    // neve a terra
+    const snow = x.createLinearGradient(0, S * 0.84, 0, S);
+    snow.addColorStop(0, "rgba(220,235,255,0)"); snow.addColorStop(0.4, "rgba(220,235,255,0.75)"); snow.addColorStop(1, "#eef5ff");
+    x.fillStyle = snow;
+    x.beginPath(); x.moveTo(0, S * 0.9); x.quadraticCurveTo(S * 0.3, S * 0.84, S * 0.55, S * 0.9); x.quadraticCurveTo(S * 0.8, S * 0.95, S, S * 0.88); x.lineTo(S, S); x.lineTo(0, S); x.fill();
+    // fiocchi
+    snowfall(x, S, S, 170, 1, r);
+    x.globalAlpha = 1;
+  },
+
+  // alternativa: spazio profondo / nebulosa
+  spazio(x) {
+    x.fillStyle = "#05030d"; x.fillRect(0, 0, S, S);
+    for (const [X, Y, R, c] of [[0.25, 0.3, 0.6, "rgba(226,85,255,0.45)"], [0.8, 0.75, 0.6, "rgba(60,200,255,0.35)"], [0.75, 0.2, 0.4, "rgba(123,60,255,0.45)"], [0.2, 0.85, 0.4, "rgba(255,90,160,0.25)"]]) {
+      const g = x.createRadialGradient(X * S, Y * S, 0, X * S, Y * S, R * S);
+      g.addColorStop(0, c); g.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = g; x.fillRect(0, 0, S, S);
+    }
+    stars(x, 260, 5);
+    // anello di luce dietro (come un disco di accrescimento)
+    x.save(); x.translate(C, C); x.rotate(-0.4); x.scale(1, 0.32);
+    const ring = x.createRadialGradient(0, 0, S * 0.3, 0, 0, S * 0.62);
+    ring.addColorStop(0, "rgba(0,0,0,0)"); ring.addColorStop(0.55, "rgba(255,120,230,0.5)"); ring.addColorStop(0.7, "rgba(120,230,255,0.35)"); ring.addColorStop(1, "rgba(0,0,0,0)");
+    if (ANIM.on) x.globalAlpha = 0.7 + 0.3 * Math.sin(TAU * ANIM.t); /* l'anello di luce respira */
+    x.fillStyle = ring; x.beginPath(); x.arc(0, 0, S * 0.62, 0, Math.PI * 2); x.fill(); x.restore();
+  },
+
+  // Console: palco da club, fasci di luce ciano/viola che si incrociano, pavimento a LED
+  studio(x, W = S, H = S) {
+    const m = Math.min(W, H), u = m / S, t = ANIM.on ? ANIM.t : 0;
+    const bg = x.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#050a1c"); bg.addColorStop(0.6, "#0c1238"); bg.addColorStop(1, "#05040d");
+    x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    // fasci di luce dall'alto che oscillano
+    const beams = Math.max(4, Math.round(W / (S * 0.22)));
+    for (let i = 0; i < beams; i++) {
+      const sx = (i + 0.5) * W / beams;
+      const sw = 0.35 * Math.sin(TAU * (t + i * 0.23)) + (i % 2 ? 0.25 : -0.25);
+      const col = i % 3 === 0 ? "95,230,255" : i % 3 === 1 ? "226,85,255" : "123,60,255";
+      x.save(); x.translate(sx, -20 * u); x.rotate(sw);
+      const g = x.createLinearGradient(0, 0, 0, H * 1.1);
+      g.addColorStop(0, `rgba(${col},0.55)`); g.addColorStop(1, `rgba(${col},0)`);
+      x.fillStyle = g; x.globalCompositeOperation = "lighter";
+      x.beginPath(); x.moveTo(-6 * u, 0); x.lineTo(6 * u, 0); x.lineTo(110 * u, H * 1.1); x.lineTo(-110 * u, H * 1.1); x.closePath(); x.fill();
+      x.restore();
+    }
+    // pavimento a LED (quadratini che si accendono a onda)
+    const cell = 34 * u, rows = Math.ceil(H * 0.26 / cell), cols = Math.ceil(W / cell);
+    for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+      const y = H - (r + 1) * cell;
+      const on = 0.5 + 0.5 * Math.sin(TAU * (t * 2 + q * 0.11 - r * 0.2));
+      x.fillStyle = `rgba(${(q + r) % 2 ? "95,230,255" : "226,85,255"},${(0.08 + on * 0.35) * (1 - r / rows)})`;
+      x.fillRect(q * cell + 2 * u, y + 2 * u, cell - 4 * u, cell - 4 * u);
+    }
+    // foschia del palco
+    const hz = x.createRadialGradient(W / 2, H * 0.55, 0, W / 2, H * 0.55, Math.max(W, H) * 0.6);
+    hz.addColorStop(0, "rgba(120,90,255,0.28)"); hz.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = hz; x.fillRect(0, 0, W, H);
+    stars(x, Math.round(60 * W / S), 9, H * 0.5);
+  },
+
+  // Groove: onde synth fucsia/viola che scorrono
+  onde(x, W = S, H = S) {
+    const u = Math.min(W, H) / S, t = ANIM.on ? ANIM.t : 0;
+    const bg = x.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, "#1a0533"); bg.addColorStop(0.5, "#3b0a52"); bg.addColorStop(1, "#0c0218");
+    x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    const glow = x.createRadialGradient(W * 0.5, H * 0.5, 0, W * 0.5, H * 0.5, Math.max(W, H) * 0.6);
+    glow.addColorStop(0, "rgba(255,80,200,0.3)"); glow.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = glow; x.fillRect(0, 0, W, H);
+    // tante onde sottili che scorrono (si richiudono sul giro: una lunghezza d'onda per giro)
+    const lines = 14;
+    for (let i = 0; i < lines; i++) {
+      const yb = H * (0.12 + 0.76 * i / (lines - 1));
+      const amp = (18 + 26 * Math.sin(i * 1.3) ** 2) * u;
+      const wl = W / (1 + (i % 3));
+      const col = i % 2 ? "255,90,220" : "123,90,255";
+      x.strokeStyle = `rgba(${col},${0.18 + 0.25 * Math.abs(Math.sin(i))})`;
+      x.lineWidth = (2 + (i % 3)) * u;
+      x.shadowColor = `rgba(${col},0.8)`; x.shadowBlur = 10 * u;
+      x.beginPath();
+      for (let X = -10; X <= W + 10; X += 8) {
+        const Y = yb + Math.sin(TAU * (X / wl - t * (i % 2 ? 1 : -1)) + i) * amp;
+        X < 0 ? x.moveTo(X, Y) : x.lineTo(X, Y);
+      }
+      x.stroke();
+    }
+    x.shadowBlur = 0;
+    stars(x, Math.round(70 * W / S), 13);
+  },
+
+  // Natale: notte bordeaux, luci calde sfocate, fila di lucine in alto, palline che dondolano, neve.
+  // W/H: la stessa scena va bene anche larga (banner).
+  natale(x, W = S, H = S) {
+    const m = Math.min(W, H), u = m / S; // unità: 1 = 1 px dell'icona 1024
+    const t = ANIM.on ? ANIM.t : 0;
+    const bg = x.createRadialGradient(W / 2, H * 0.45, m * 0.05, W / 2, H * 0.5, Math.max(W, H) * 0.75);
+    bg.addColorStop(0, "#6a0d28"); bg.addColorStop(0.45, "#2e0514"); bg.addColorStop(1, "#0e0206");
+    x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    const r = rand(23);
+    // luci sfocate (bokeh) oro, rosse e qualche verde
+    const nb = Math.round(48 * (W * H) / (S * S));
+    for (let i = 0; i < nb; i++) {
+      const X = r() * W, Y = H * 0.15 + r() * H * 0.8, R = (16 + r() * 42) * u, k = r();
+      const col = k < 0.6 ? [255, 200, 110] : k < 0.85 ? [255, 70, 90] : [120, 220, 150];
+      x.globalAlpha = ANIM.on ? 0.55 + 0.45 * Math.sin(TAU * (t + i * 0.17)) : 0.85;
+      const g = x.createRadialGradient(X, Y, 0, X, Y, R);
+      g.addColorStop(0, `rgba(${col},0.8)`); g.addColorStop(0.6, `rgba(${col},0.28)`); g.addColorStop(1, `rgba(${col},0)`);
+      x.fillStyle = g; x.beginPath(); x.arc(X, Y, R, 0, TAU); x.fill();
+    }
+    x.globalAlpha = 1;
+
+    // rametti di abete negli angoli in basso, con neve sulle punte
+    const sprig = (bx, by, dir, len, ang) => {
+      x.save(); x.translate(bx, by); x.rotate(ang); x.scale(dir, 1);
+      x.strokeStyle = "#0f3a22"; x.lineCap = "round";
+      x.lineWidth = 7 * u; x.beginPath(); x.moveTo(0, 0); x.lineTo(len, 0); x.stroke();
+      for (let s = 10 * u; s < len; s += 11 * u) {
+        const nl = (34 - 20 * (s / len)) * u;
+        x.strokeStyle = s % 2 ? "#14502e" : "#0f3a22"; x.lineWidth = 4.5 * u;
+        x.beginPath(); x.moveTo(s, 0); x.lineTo(s + nl * 0.55, -nl); x.moveTo(s, 0); x.lineTo(s + nl * 0.55, nl); x.stroke();
+        if (s % 3 < 1) { x.fillStyle = "rgba(255,255,255,0.85)"; x.beginPath(); x.arc(s + nl * 0.55, -nl, 3.2 * u, 0, TAU); x.fill(); }
+      }
+      x.restore();
+    };
+    sprig(-20 * u, H + 10 * u, 1, 330 * u, -0.55); sprig(-30 * u, H - 90 * u, 1, 260 * u, -0.2);
+    sprig(W + 20 * u, H + 10 * u, -1, 330 * u, 0.55); sprig(W + 30 * u, H - 90 * u, -1, 260 * u, 0.2);
+
+    // neve a terra
+    const snow = x.createLinearGradient(0, H * 0.86, 0, H);
+    snow.addColorStop(0, "rgba(255,240,235,0)"); snow.addColorStop(0.5, "rgba(255,240,235,0.6)"); snow.addColorStop(1, "#fff6f2");
+    x.fillStyle = snow;
+    x.beginPath(); x.moveTo(0, H * 0.93); x.quadraticCurveTo(W * 0.3, H * 0.87, W * 0.55, H * 0.92); x.quadraticCurveTo(W * 0.8, H * 0.96, W, H * 0.9); x.lineTo(W, H); x.lineTo(0, H); x.fill();
+
+    // fila di lucine: festoni che pendono dall'alto
+    const swags = Math.max(2, Math.round(W / (S * 0.5)));
+    const span = W / swags, sag = H * 0.085, top = H * 0.03;
+    const cols = ["#ff3b4f", "#ffd25e", "#3ee08a", "#7fd4ff", "#ff8a3d"];
+    let bi = 0;
+    const hooks = [];
+    for (let s = 0; s < swags; s++) {
+      const x0 = s * span, x1 = x0 + span;
+      const yAt = (q) => top + 4 * sag * q * (1 - q);
+      x.strokeStyle = "#1b3a1f"; x.lineWidth = 3.5 * u;
+      x.beginPath(); for (let q = 0; q <= 1.0001; q += 0.02) { const X = x0 + q * span, Y = yAt(q); q ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke();
+      const nbulb = Math.max(5, Math.round(span / (52 * u)));
+      for (let j = 1; j < nbulb; j++) {
+        const q = j / nbulb, X = x0 + q * span, Y = yAt(q);
+        const col = cols[bi++ % cols.length];
+        const on = ANIM.on ? 0.55 + 0.45 * Math.sin(TAU * (t * 2 + bi * 0.37)) : 1;
+        x.save(); x.translate(X, Y);
+        x.globalAlpha = on; x.shadowColor = col; x.shadowBlur = 22 * u;
+        x.fillStyle = col; x.beginPath(); x.ellipse(0, 13 * u, 7.5 * u, 12 * u, 0, 0, TAU); x.fill();
+        x.shadowBlur = 0; x.globalAlpha = 1;
+        x.fillStyle = "#2b2b2b"; x.fillRect(-4.5 * u, -2 * u, 9 * u, 7 * u);
+        x.fillStyle = "rgba(255,255,255,0.55)"; x.beginPath(); x.ellipse(-2.5 * u, 9 * u, 2.2 * u, 4 * u, 0, 0, TAU); x.fill();
+        x.restore();
+      }
+      hooks.push(x0 + span * 0.5);
+    }
+
+    // palline che dondolano appese al festone (rosse e oro)
+    const bauble = (hx, len, R, kind, phase) => {
+      const sw = ANIM.on ? 0.09 * Math.sin(TAU * (t + phase)) : 0.04;
+      x.save(); x.translate(hx, 0); x.rotate(sw);
+      x.strokeStyle = "rgba(255,220,150,0.8)"; x.lineWidth = 2 * u;
+      x.beginPath(); x.moveTo(0, 0); x.lineTo(0, len); x.stroke();
+      x.translate(0, len + R);
+      const pal = kind === "rossa" ? ["#ff8a95", "#d1102e", "#4a0010"] : ["#fff0b8", "#e0a72e", "#5c3d05"];
+      const g = x.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.1, 0, 0, R * 1.05);
+      g.addColorStop(0, pal[0]); g.addColorStop(0.45, pal[1]); g.addColorStop(1, pal[2]);
+      x.shadowColor = kind === "rossa" ? "rgba(255,60,80,0.6)" : "rgba(255,200,90,0.6)"; x.shadowBlur = 26 * u;
+      x.fillStyle = g; x.beginPath(); x.arc(0, 0, R, 0, TAU); x.fill();
+      x.shadowBlur = 0;
+      // fascia decorativa
+      x.save(); x.beginPath(); x.arc(0, 0, R, 0, TAU); x.clip();
+      x.strokeStyle = kind === "rossa" ? "rgba(255,215,130,0.85)" : "rgba(160,20,40,0.75)"; x.lineWidth = R * 0.12;
+      x.beginPath(); x.ellipse(0, R * 0.05, R * 1.1, R * 0.32, 0, 0, TAU); x.stroke();
+      x.restore();
+      // riflesso
+      x.fillStyle = "rgba(255,255,255,0.75)"; x.beginPath(); x.ellipse(-R * 0.38, -R * 0.42, R * 0.16, R * 0.26, -0.6, 0, TAU); x.fill();
+      // cappuccio
+      const cg = x.createLinearGradient(-R * 0.25, 0, R * 0.25, 0);
+      cg.addColorStop(0, "#8a6a1c"); cg.addColorStop(0.5, "#ffe08a"); cg.addColorStop(1, "#8a6a1c");
+      x.fillStyle = cg; x.beginPath(); x.roundRect(-R * 0.22, -R * 1.12, R * 0.44, R * 0.26, R * 0.05); x.fill();
+      x.restore();
+    };
+    const B = [[0.1, 150, 52, "rossa", 0], [0.9, 120, 46, "oro", 0.35], [0.24, 60, 34, "oro", 0.6], [0.76, 70, 38, "rossa", 0.15]];
+    for (const [fx, len, R, kind, ph] of B) bauble(W * fx, top + len * u, R * u, kind, ph);
+
+    // fiocchi che cadono
+    snowfall(x, W, H, Math.round(150 * (W * H) / (S * S)), u, r);
+  },
+};
+
+/* cappellino da Babbo Natale sul perno del braccio (solo nella versione natalizia) */
+function santaHat(ctx, scale) {
+  const px = C + (858 - C) * scale, py = C + (166 - C) * scale;
+  const u = scale;
+  ctx.save();
+  ctx.translate(px + 4 * u, py - 30 * u);
+  ctx.rotate(0.28);
+  // ombra netta come il resto del simbolo
+  const body = (dx, dy, fill) => {
+    ctx.save(); ctx.translate(dx, dy);
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(-58 * u, 0);
+    ctx.bezierCurveTo(-50 * u, -80 * u, 0, -128 * u, 52 * u, -118 * u);
+    ctx.bezierCurveTo(82 * u, -112 * u, 96 * u, -84 * u, 92 * u, -58 * u);
+    ctx.bezierCurveTo(70 * u, -86 * u, 42 * u, -70 * u, 52 * u, 0);
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  };
+  body(9 * u, 12 * u, "rgba(40,4,14,0.92)");
+  const rg = ctx.createLinearGradient(-60 * u, -110 * u, 60 * u, 0);
+  rg.addColorStop(0, "#ff4d5e"); rg.addColorStop(0.6, "#d3122f"); rg.addColorStop(1, "#8c0a1f");
+  body(0, 0, rg);
+  // bordo di pelliccia e pompon
+  const fur = (dx, dy, c) => {
+    ctx.fillStyle = c;
+    ctx.beginPath(); ctx.roundRect(-72 * u + dx, -16 * u + dy, 136 * u, 34 * u, 17 * u); ctx.fill();
+    ctx.beginPath(); ctx.arc(94 * u + dx, -52 * u + dy, 21 * u, 0, TAU); ctx.fill();
+  };
+  fur(9 * u, 12 * u, "rgba(40,4,14,0.92)");
+  fur(0, 0, "#fff8f0");
+  ctx.fillStyle = "rgba(220,200,190,0.6)";
+  for (let i = -60; i < 60; i += 14) { ctx.beginPath(); ctx.arc(i * u, 8 * u, 4 * u, 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
+
+/* simbolo (con eventuale cappellino) su tela trasparente 1024, da piazzare dove serve */
+function symbolCanvas(theme, scale, hat) {
+  const c = document.createElement("canvas"); c.width = c.height = S;
+  const x = c.getContext("2d");
+  drawSymbol(x, theme, scale);
+  if (hat) santaHat(x, scale);
+  return c;
+}
+
+/* banner largo (Discord: 960×540): scena + simbolo a sinistra + scritta VINILI */
+window.renderBanner = (scene = "natale", W = 1920, H = 1080, outW = 960, opts = {}) => {
+  const TITLE = opts.title || "VINILI", SUB = opts.sub || "COMMUNITY DISCORD ITALIANA";
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  drawScene(x, scene, W, H);
+  const th = THEMES[scene];
+  const prevSym = SYMBOL; if (opts.symbol) SYMBOL = opts.symbol;
+  const sym = symbolCanvas(th, 0.86, opts.hat ?? scene === "natale");
+  SYMBOL = prevSym;
+  // impaginazione: "server" = simbolo a sinistra; "profilo" (banner del profilo dei bot) = simbolo a destra,
+  // scritta a sinistra ma fuori dall'angolo in basso a sinistra, dove Discord mette l'avatar
+  const prof = opts.layout === "profilo";
+  const sz = H * (prof ? 0.84 : 0.74);
+  const symCx = prof ? W - H * 0.62 : W * 0.28;
+  x.drawImage(sym, symCx - sz / 2, H * (prof ? 0.5 : 0.53) - sz / 2, sz, sz);
+  const tx = prof ? W * 0.3 : W * 0.47, maxW = prof ? symCx - sz * 0.48 - tx : W * 0.9 - tx;
+  x.save();
+  let fs = H * (prof ? 0.26 : 0.2);
+  const setFont = () => { x.font = `700 ${Math.round(fs)}px I7`; x.letterSpacing = `${Math.round(fs * 0.16)}px`; };
+  setFont();
+  while (x.measureText(TITLE).width > maxW && fs > H * 0.08) { fs *= 0.96; setFont(); }
+  x.textBaseline = "alphabetic";
+  const by = H * (prof ? 0.42 : 0.5) + fs * 0.32;
+  x.save(); x.filter = `blur(${Math.round(H * 0.03)}px)`; x.globalAlpha = 0.85; x.fillStyle = th.glow; x.fillText(TITLE, tx, by); x.restore();
+  x.fillStyle = th.shadow; x.fillText(TITLE, tx + H * 0.011, by + H * 0.015);
+  const tg = x.createLinearGradient(0, by - H * 0.2, 0, by);
+  tg.addColorStop(0, "#ffffff"); tg.addColorStop(1, th.tint);
+  x.fillStyle = tg; x.fillText(TITLE, tx, by);
+  const wordW = x.measureText(TITLE).width;
+  // riga sottile e sottotitolo
+  let ss = H * (prof ? 0.05 : 0.038);
+  const setSub = () => { x.font = `600 ${Math.round(ss)}px I6`; x.letterSpacing = `${Math.round(ss * 0.3)}px`; };
+  setSub();
+  while (x.measureText(SUB).width > wordW && ss > H * 0.02) { ss *= 0.96; setSub(); }
+  const lg = x.createLinearGradient(tx, 0, tx + wordW, 0);
+  lg.addColorStop(0, th.glow); lg.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = lg; x.fillRect(tx + 4, by + H * 0.045, wordW * 0.92, Math.max(2, H * 0.004));
+  x.fillStyle = "rgba(255,240,225,0.9)";
+  x.shadowColor = "rgba(0,0,0,0.6)"; x.shadowBlur = H * 0.01;
+  x.fillText(SUB, tx + 4, by + H * (prof ? 0.15 : 0.12));
+  x.restore();
+  if (outW === W) return c;
+  const o = document.createElement("canvas"); o.width = outW; o.height = Math.round(outW * H / W);
+  const ox = o.getContext("2d"); ox.imageSmoothingQuality = "high"; ox.drawImage(c, 0, 0, o.width, o.height);
+  return o;
+};
+
+const THEMES = {
+  neon: { glow: "#ff4fd8", shadow: "rgba(18,4,40,0.92)", tint: "#f6ecff" },
+  inverno: { glow: "#ffe1a8", shadow: "rgba(6,16,40,0.85)", tint: "#fff6e6", glowBlur: 46 },
+  spazio: { glow: "#7fe8ff", shadow: "rgba(10,4,30,0.92)", tint: "#eaf8ff" },
+  natale: { glow: "#ffcf6e", shadow: "rgba(40,4,14,0.92)", tint: "#fff3df", glowBlur: 44 },
+  studio: { glow: "#5fe6ff", shadow: "rgba(4,8,26,0.92)", tint: "#eafcff", glowBlur: 40 },
+  onde: { glow: "#ff5ad8", shadow: "rgba(26,4,40,0.92)", tint: "#ffeefc", glowBlur: 40 },
+};
+
+window.renderIcon = (scene, size = S, opts = {}) => {
+  const c = document.createElement("canvas"); c.width = c.height = S;
+  const x = c.getContext("2d");
+  drawScene(x, scene, S, S);
+  const prevSym = SYMBOL; if (opts.symbol) SYMBOL = opts.symbol;
+  drawSymbol(x, THEMES[scene], opts.scale ?? 0.78, opts.rot ?? 0);
+  SYMBOL = prevSym;
+  if (scene === "natale" && (opts.hat ?? true) && !opts.symbol) santaHat(x, opts.scale ?? 0.78);
+  if (size === S) return c;
+  const o = document.createElement("canvas"); o.width = o.height = size;
+  const ox = o.getContext("2d"); ox.imageSmoothingQuality = "high"; ox.drawImage(c, 0, 0, size, size);
+  return o;
+};
+window.renderBare = (size = S, color = "#ffffff") => { // simbolo da solo (trasparente)
+  const c = document.createElement("canvas"); c.width = c.height = S;
+  const x = c.getContext("2d");
+  // bagliore appena accennato (stretto e leggero): il simbolo da solo resta netto
+  drawSymbol(x, { glow: "#e255ff", shadow: "rgba(11,6,23,0.85)", tint: "#f3ecff", glowAlpha: 0.22, glowBlur: 16 }, 0.92);
+  return c;
+};
+
+function show(canvas, label, cls = "") {
+  const f = document.createElement("figure"); if (cls) f.className = cls;
+  f.appendChild(canvas); const cap = document.createElement("figcaption"); cap.textContent = label; f.appendChild(cap);
+  document.body.appendChild(f);
+}
+for (const s of ["natale", "neon", "inverno", "spazio"]) show(renderIcon(s), s);
+{ const b = renderBanner("natale"); b.style.width = "640px"; b.style.height = "360px"; show(b, "banner natale"); }
+show(renderBare(), "solo simbolo (trasparente)", "tr");
+const small = renderIcon("neon", 64); small.style.width = small.style.height = "64px"; show(small, "64 px");
+const tiny = renderIcon("inverno", 32); tiny.style.width = tiny.style.height = "32px"; tiny.style.borderRadius = "8px"; show(tiny, "32 px");
+
+/* fotogrammi dell'animazione: scena ("neon"/"inverno"/"spazio") oppure "simbolo" (trasparente) */
+window.saveAnim = async (scene, n = 48, size = 512) => {
+  ANIM.on = true;
+  let done = 0;
+  for (let i = 0; i < n; i++) {
+    ANIM.t = i / n;
+    const big = scene === "simbolo" ? renderBare() : renderIcon(scene);
+    const o = document.createElement("canvas"); o.width = o.height = size;
+    const ox = o.getContext("2d"); ox.imageSmoothingQuality = "high"; ox.drawImage(big, 0, 0, size, size);
+    await saveCanvas(o, `anim-${scene}-${String(i).padStart(2, "0")}.png`);
+    done++;
+  }
+  ANIM.on = false; ANIM.t = 0;
+  return done;
+};
+/* anteprima dal vivo dell'animazione in una tela */
+window.play = (scene, size = 420) => {
+  const o = document.createElement("canvas"); o.width = o.height = size; o.style.width = o.style.height = size + "px";
+  document.body.prepend(o);
+  const ox = o.getContext("2d");
+  let i = 0;
+  setInterval(() => {
+    ANIM.on = true; ANIM.t = (i++ % 48) / 48;
+    const big = scene === "simbolo" ? renderBare() : renderIcon(scene);
+    ANIM.on = false;
+    ox.clearRect(0, 0, size, size); ox.drawImage(big, 0, 0, size, size);
+  }, 60);
+  return "ok";
+};
+
+window.saveCanvas = async (canvas, name) => {
+  const r = await fetch("/save/" + name, { method: "POST", body: canvas.toDataURL("image/png") });
+  return r.text();
+};
+</script>
+</body>
+</html>

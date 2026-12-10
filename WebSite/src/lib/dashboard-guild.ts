@@ -455,7 +455,7 @@ export function defaultQuoteStyle(): QuoteStyle {
     flip: false,
     orientation: "horizontal",
     avatarMode: "dynamic",
-    footer: "discord.gg/viniliecaffe",
+    footer: "discord.gg/vinili",
     fadeDepth: 22,
     fadeOpacity: 100,
   };

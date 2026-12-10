@@ -16,7 +16,7 @@ let liveVoiceExpSuspended = false;
 const liveVoiceExpClients = new Set();
 
 function startLiveVoiceExpLoop(client?, intervalMs?) {
-  /* EXP vocale live sul gateway (bots-vinyls): serve la cache canali.
+  /* EXP vocale live sul gateway (bots-vinili): serve la cache canali.
      Su community-poll (REST) isChannelEligibleForMemberExp non risolva i canali → EXP solo a leave. */
   if (client?._isSiteApiRestClient) return null;
   if (String(process.env.COMMUNITY_POLL_WORKER || "").trim() === "1") return null;

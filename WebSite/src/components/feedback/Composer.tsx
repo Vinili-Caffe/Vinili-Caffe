@@ -132,7 +132,7 @@ export function Composer({
         transition={{ type: "spring", stiffness: 260, damping: 26 }}
         className="relative max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-paper p-6 text-ink shadow-2xl sm:rounded-sm sm:p-8"
       >
-        <span className="absolute left-1/2 top-3 size-4 -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_35%_30%,#f0b46e,#9a5a24)] shadow" />
+        <span className="absolute left-1/2 top-3 size-4 -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_35%_30%,#5fe6ff,#8a2bb0)] shadow" />
         <button type="button" onClick={onClose} disabled={busy} aria-label="Chiudi" className="absolute right-4 top-4 rounded-full p-1.5 text-ink/50 hover:bg-ink/8 hover:text-ink">
           <X className="size-5" />
         </button>
@@ -175,7 +175,7 @@ export function Composer({
                 title={off ? "Eventi è disponibile solo per le idee" : undefined}
                 className={cn(
                   "rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition-colors disabled:opacity-35",
-                  tag === t.id ? "bg-[#9a5a24] text-paper ring-[#9a5a24]" : "ring-ink/15 hover:bg-ink/5",
+                  tag === t.id ? "bg-[#8a2bb0] text-paper ring-[#8a2bb0]" : "ring-ink/15 hover:bg-ink/5",
                 )}
               >
                 {t.label}
@@ -193,7 +193,7 @@ export function Composer({
             onChange={(e) => setText(e.target.value.slice(0, MAX_LEN))}
             rows={6}
             placeholder="Spiega l’idea o il problema con qualche dettaglio…"
-            className="mt-2 w-full resize-y rounded-xl bg-white/60 p-4 font-display text-lg leading-snug outline-none ring-1 ring-ink/15 placeholder:text-ink/35 focus:ring-2 focus:ring-[#9a5a24]"
+            className="mt-2 w-full resize-y rounded-xl bg-white/60 p-4 font-display text-lg leading-snug outline-none ring-1 ring-ink/15 placeholder:text-ink/35 focus:ring-2 focus:ring-[#8a2bb0]"
           />
         </label>
         <p className={cn("mt-1 text-right text-xs lining-nums", len < MIN_LEN ? "text-ink/45" : "text-[#3f7d4e]")}>
@@ -220,7 +220,7 @@ export function Composer({
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="flex size-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-ink/20 text-xs font-semibold text-ink/55 transition-colors hover:border-[#9a5a24] hover:text-[#9a5a24]"
+                  className="flex size-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-ink/20 text-xs font-semibold text-ink/55 transition-colors hover:border-[#8a2bb0] hover:text-[#8a2bb0]"
                 >
                   <ImagePlus className="size-5" /> Foto
                 </button>

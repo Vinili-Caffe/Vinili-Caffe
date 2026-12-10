@@ -88,6 +88,7 @@ type DayBucket = {
   ons: string[];
   offs: string[];
   advent?: number;
+  spoiled?: boolean;
 };
 
 function bucketRows(rows: EventoCalendarDayRow[]): Map<string, DayBucket> {
@@ -100,6 +101,7 @@ function bucketRows(rows: EventoCalendarDayRow[]): Map<string, DayBucket> {
       b = { notes: [], films: [], ons: [], offs: [] };
       map.set(date, b);
     }
+    if (row.spoiled) b.spoiled = true;
     if (row.note) b.notes.push(String(row.note));
     if (row.film) b.films.push(String(row.film));
     if (row.advent != null) b.advent = Number(row.advent);
@@ -111,6 +113,7 @@ function bucketRows(rows: EventoCalendarDayRow[]): Map<string, DayBucket> {
 
 function linesForDay(b: DayBucket | undefined): string[] {
   if (!b) return [];
+  if (b.spoiled) return [];
   const out: string[] = [];
   for (const f of b.films) out.push(f.replace(/^Star Wars:\s*/i, ""));
   for (const n of b.notes) out.push(n);
@@ -191,9 +194,9 @@ export function EventoMonthCalendar({ embedded = false }: { embedded?: boolean }
           }
           const bucket = byDate.get(c.iso);
           const lines = linesForDay(bucket);
-          const has = lines.length > 0;
           const future = isFutureIso(c.iso);
-          const spoilersHidden = future && has;
+          const spoilersHidden = Boolean(future && (bucket?.spoiled || lines.length > 0));
+          const has = lines.length > 0 || spoilersHidden;
           return (
             <li
               key={c.key}
@@ -209,7 +212,7 @@ export function EventoMonthCalendar({ embedded = false }: { embedded?: boolean }
               )}
               aria-label={
                 spoilersHidden
-                  ? `${c.day} dicembre — attività ancora nascosta`
+                  ? `${c.day} — attività ancora nascosta`
                   : undefined
               }
             >
@@ -223,25 +226,24 @@ export function EventoMonthCalendar({ embedded = false }: { embedded?: boolean }
               </span>
               {has ? (
                 <div className="relative mt-0.5 min-h-0 flex-1">
-                  {spoilersHidden ? (
-                    <div className="pointer-events-none absolute inset-0 z-[1] backdrop-blur-[5px]" aria-hidden />
-                  ) : null}
-                  <ul
-                    className={cn(
-                      "space-y-0.5",
-                      spoilersHidden && "select-none opacity-50 blur-[2.5px]",
-                    )}
-                    aria-hidden={spoilersHidden || undefined}
-                  >
-                    {lines.map((line) => (
-                      <li
-                        key={line}
-                        className="line-clamp-2 text-[0.5rem] leading-snug text-crema/75 sm:text-[0.55rem]"
-                        title={spoilersHidden ? undefined : line}
-                      >
-                        {line}
-                      </li>
-                    ))}
+                  <ul className="space-y-0.5" aria-hidden={spoilersHidden || undefined}>
+                    {spoilersHidden
+                      ? [0, 1].map((i) => (
+                          <li
+                            key={i}
+                            className="h-2.5 max-w-[90%] rounded-sm bg-crema/15"
+                            style={{ width: `${70 - i * 18}%` }}
+                          />
+                        ))
+                      : lines.map((line) => (
+                          <li
+                            key={line}
+                            className="line-clamp-2 text-[0.5rem] leading-snug text-crema/75 sm:text-[0.55rem]"
+                            title={line}
+                          >
+                            {line}
+                          </li>
+                        ))}
                   </ul>
                 </div>
               ) : null}

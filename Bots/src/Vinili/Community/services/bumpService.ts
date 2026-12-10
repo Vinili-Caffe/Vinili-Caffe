@@ -7,14 +7,17 @@ const { awardBumpVoteExp } = require("./bumpRewards") as typeof import("./bumpRe
 const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
 const DISBOARD_BUMP_USER_ID = "__disboard_bump__";
 const DISCADIA_BUMP_USER_ID = "__discadia_bump__";
+const MYSERVER_BUMP_USER_ID = "__myserver_bump__";
 
 const disboardService = createBumpReminderService({ model: buildBumpStateModel("disboard", DISBOARD_BUMP_USER_ID), configKey: "disboard", defaultCooldownMinutes: 120, mentionContent: "<@&1544830661637046303>", title: `${E.VC_Eye} **È L'ORA DEL \`BUMP\`!**`, url: "https://disboard.org/it/server/1329080093599076474", description: `${E.VC_bump} **Per bumpare scrivi __\`/bump\` in chat__**!`, errorTag: `${E.VC_Alert} [DISBOARD REMINDER ERROR]`, logTag: `${E.VC_Alert} [DISBOARD REMINDER]`, suppressInfoLogs: true, });
 
 const discadiaBumpService = createBumpReminderService({ model: buildBumpStateModel("discadia", DISCADIA_BUMP_USER_ID), configKey: "discadia", defaultCooldownMinutes: 1440, mentionContent: "<@&1544830661637046303>", title: `${E.VC_Eye} **È L'ORA DEL \`BUMP\` SU DISCADIA!**`, url: "https://discadia.com/server/viniliecaffe/", description: `${E.VC_bump} **Per bumpare scrivi __\`/bump\` in chat__**!`, errorTag: `${E.VC_Alert} [DISCADIA REMINDER ERROR]`, logTag: `${E.VC_Alert} [DISCADIA REMINDER]`, suppressInfoLogs: true, });
+
+const myserverBumpService = createBumpReminderService({ model: buildBumpStateModel("myserver", MYSERVER_BUMP_USER_ID), configKey: "myserver", defaultCooldownMinutes: 240, mentionContent: "<@&1544830661637046303>", title: `${E.VC_Eye} **È L'ORA DEL \`BUMP\` SU MYSERVER!**`, url: "https://myserver.gg/", description: `${E.VC_bump} **Per bumpare scrivi __\`/bump\` in chat__**!`, errorTag: `${E.VC_Alert} [MYSERVER REMINDER ERROR]`, logTag: `${E.VC_Alert} [MYSERVER REMINDER]`, suppressInfoLogs: true, });
 let discadiaVoteReminderLoopHandle = null;
 const BUMP_DUE_REMINDER_SWEEP_MS = 2 * 60 * 1000;
 
-async function classicBumpReminderStillOwns(service: "disboard" | "discadia") {
+async function classicBumpReminderStillOwns(service: "disboard" | "discadia" | "myserver") {
   try {
     const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
     const gid = String(IDs?.guilds?.main || "");
@@ -33,6 +36,7 @@ function startBumpDueReminderSweepLoop(client?) {
     Promise.all([
       classicBumpReminderStillOwns("disboard").then((ok) => (ok ? disboardService.sweepDueReminders(client) : null)),
       classicBumpReminderStillOwns("discadia").then((ok) => (ok ? discadiaBumpService.sweepDueReminders(client) : null)),
+      classicBumpReminderStillOwns("myserver").then((ok) => (ok ? myserverBumpService.sweepDueReminders(client) : null)),
     ]).catch(() => null);
   };
   setInterval(tick, BUMP_DUE_REMINDER_SWEEP_MS);
@@ -62,4 +66,4 @@ function startDiscadiaVoteReminderLoop(client?) {
       return discadiaVoteReminderLoopHandle;
 }
 
-export = { recordBump: disboardService.recordBump, restorePendingReminders: disboardService.restorePendingReminders, startBumpDueReminderSweepLoop, recordDiscadiaBump: discadiaBumpService.recordBump, restorePendingDiscadiaReminders: discadiaBumpService.restorePendingReminders, recordDiscadiaVote, enqueueVoteCompletedSiteNotification, startDiscadiaVoteReminderLoop, restorePendingVoteReminders, awardBumpVoteExp, getVoteCooldownMs, isVoteListingRecordedAtOrAfter, voteStateLastAt, extractDiscadiaVoteState };
+export = { recordBump: disboardService.recordBump, restorePendingReminders: disboardService.restorePendingReminders, startBumpDueReminderSweepLoop, recordDiscadiaBump: discadiaBumpService.recordBump, restorePendingDiscadiaReminders: discadiaBumpService.restorePendingReminders, recordMyServerBump: myserverBumpService.recordBump, restorePendingMyServerReminders: myserverBumpService.restorePendingReminders, recordDiscadiaVote, enqueueVoteCompletedSiteNotification, startDiscadiaVoteReminderLoop, restorePendingVoteReminders, awardBumpVoteExp, getVoteCooldownMs, isVoteListingRecordedAtOrAfter, voteStateLastAt, extractDiscadiaVoteState };

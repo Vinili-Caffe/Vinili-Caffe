@@ -9,6 +9,34 @@ const { sendJsonWithEtag, weakEtagFromJson } = require("./siteHttpEtag") as type
 const CACHE_TTL_MS = 20_000;
 const PERSONAL_TTL_MS = 3_000;
 const cache = new Map();
+/** Evita purge reminder a ogni poll /vote/ (3s). */
+const voteReminderPurgeAt = new Map();
+const VOTE_REMINDER_PURGE_GAP_MS = 60_000;
+
+function purgeStaleVoteReminders(userId?, platforms: Array<"topgg" | "discadia"> = []) {
+  const uid = String(userId || "").replace(/\D/g, "");
+  if (!/^\d{17,20}$/.test(uid) || !platforms.length) return;
+  const now = Date.now();
+  const due = platforms.filter((p?) => {
+    const k = `${uid}:${p}`;
+    const last = Number(voteReminderPurgeAt.get(k) || 0);
+    if (now - last < VOTE_REMINDER_PURGE_GAP_MS) return false;
+    voteReminderPurgeAt.set(k, now);
+    return true;
+  });
+  if (!due.length) return;
+  try {
+    const { removeSiteInAppNotificationsMatching } = require("../notifications/siteInAppNotificationsService") as typeof import("../notifications/siteInAppNotificationsService");
+    for (const listing of due) {
+      void removeSiteInAppNotificationsMatching({
+        userId: uid,
+        prefixes: [`vote_reminder_${listing}_`, `vote_reminder_${listing}:`],
+        kinds: ["vote_reminder", "vote"],
+        forceDismiss: true,
+      }).catch(() => null);
+    }
+  } catch (_) {}
+}
 
 function cacheGet(key?) {
   const row = cache.get(key);
@@ -281,6 +309,11 @@ async function buildVoteBoardPayload(client?, { searchUserId = "" } = {}) {
       personal.topgg = platformVoteState(client, personalLeaf, "topgg");
       personal.discadia = platformVoteState(client, personalLeaf, "discadia");
     }
+    /* Già votato su una piattaforma → via reminder di quella piattaforma (inbox+OS). */
+    const stale: Array<"topgg" | "discadia"> = [];
+    if (personal.topgg && personal.topgg.canVote === false) stale.push("topgg");
+    if (personal.discadia && personal.discadia.canVote === false) stale.push("discadia");
+    if (stale.length) purgeStaleVoteReminders(searchUserId, stale);
   }
 
   return {

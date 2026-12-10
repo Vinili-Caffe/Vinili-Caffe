@@ -5,6 +5,7 @@ import { Loader2, Send, UserMinus, UserPlus } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { DiscordContent } from "@/components/discord/DiscordContent";
 import { cn } from "@/lib/cn";
+import { getChatGroupFlags } from "@/lib/chatMessageGrouping";
 import {
   CHAT_CONTENT_MAX,
   loadWorkflowChat,
@@ -133,29 +134,51 @@ export function WorkflowChatPanel({ token, dedupeKey }: { token: string; dedupeK
         ) : null}
       </div>
 
-      <div data-lenis-prevent className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-3">
-        {messages.map((m) => {
+      <div data-lenis-prevent className="min-h-0 flex-1 space-y-0 overflow-y-auto overscroll-contain px-3 py-3">
+        {messages.map((m, i) => {
           const mine = m.authorId && m.authorId === data.viewerId;
           const system = m.authorKind === "system";
+          const group = getChatGroupFlags(messages, i);
           return (
             <div
               key={m.id}
-              className={cn("flex min-w-0 gap-2", mine ? "flex-row-reverse" : "", system ? "justify-center" : "")}
+              className={cn(
+                "flex min-w-0 gap-2",
+                mine ? "flex-row-reverse" : "",
+                system ? "justify-center" : "",
+                group.stacked ? "mt-0.5" : "mt-2.5 first:mt-0",
+              )}
             >
               {!system ? (
-                <Avatar userId={m.authorId} src={m.authorAvatarUrl} name={m.authorName || "?"} className="size-7 shrink-0 text-[0.55rem]" />
+                group.showHeader ? (
+                  <Avatar userId={m.authorId} src={m.authorAvatarUrl} name={m.authorName || "?"} className="size-7 shrink-0 text-[0.55rem]" />
+                ) : (
+                  <span className="size-7 shrink-0" aria-hidden />
+                )
               ) : null}
               <div
                 className={cn(
-                  "min-w-0 max-w-[min(85%,100%)] rounded-2xl px-3 py-2 text-sm",
+                  "min-w-0 max-w-[min(85%,100%)] px-3 py-2 text-sm",
                   system
-                    ? "bg-crema/5 text-center text-crema/45"
+                    ? "rounded-2xl bg-crema/5 text-center text-crema/45"
                     : mine
-                      ? "bg-caramel/20 text-crema ring-1 ring-caramel/25"
-                      : "bg-roast/80 text-crema ring-1 ring-sand/12",
+                      ? cn(
+                          "bg-caramel/20 text-crema ring-1 ring-caramel/25",
+                          group.isFirstInGroup && group.isLastInGroup && "rounded-2xl",
+                          group.isFirstInGroup && !group.isLastInGroup && "rounded-2xl rounded-br-md",
+                          !group.isFirstInGroup && group.isLastInGroup && "rounded-2xl rounded-tr-md",
+                          !group.isFirstInGroup && !group.isLastInGroup && "rounded-2xl rounded-r-md",
+                        )
+                      : cn(
+                          "bg-roast/80 text-crema ring-1 ring-sand/12",
+                          group.isFirstInGroup && group.isLastInGroup && "rounded-2xl",
+                          group.isFirstInGroup && !group.isLastInGroup && "rounded-2xl rounded-bl-md",
+                          !group.isFirstInGroup && group.isLastInGroup && "rounded-2xl rounded-tl-md",
+                          !group.isFirstInGroup && !group.isLastInGroup && "rounded-2xl rounded-l-md",
+                        ),
                 )}
               >
-                {!system ? (
+                {!system && group.showHeader ? (
                   <p className="min-w-0 break-words text-[0.65rem] font-semibold text-crema/50">
                     {m.authorName}
                     {m.authorRoleLabel ? ` · ${m.authorRoleLabel}` : ""}

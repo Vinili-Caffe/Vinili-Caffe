@@ -11,6 +11,7 @@ import { normalizeLevelsSim } from "@/lib/levelSim";
 import { page } from "@/lib/site";
 import { cn } from "@/lib/cn";
 import { EmojiText } from "@/components/discord/EmojiText";
+import { maskChars } from "@/components/ui/Censored";
 
 function Title({ kicker, title, icon, action }: { kicker: string; title: string; icon: React.ReactNode; action?: React.ReactNode }) {
   return (
@@ -99,7 +100,7 @@ function Shared({ members, count, label }: { members?: SharedMember[]; count?: n
 }
 
 function RoleCard({ role, label }: { role: CustomRole; label: string }) {
-  const c1 = role.color || "#c4a07a";
+  const c1 = role.color || "#b7a3e6";
   const bg = role.colorMode === "gradient" && role.color2 ? `linear-gradient(135deg, ${c1}, ${role.color2})` : c1;
   return (
     <article className="overflow-hidden rounded-3xl bg-gradient-to-b from-caramel/[0.1] via-roast/85 to-roast ring-1 ring-sand/12">
@@ -165,11 +166,11 @@ export function CandyCollection({ p }: { p: ProfileData }) {
   const pct = Math.round((c.ownedCount / Math.max(1, c.total)) * 100);
   return (
     <Reveal>
-      <div className="scheme-dark relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#2a1608] via-roast to-[#1a0f1f] p-6 ring-1 ring-[#ff8a1f]/25 sm:p-7">
-        <div className="absolute -right-10 -top-10 hidden size-48 rounded-full bg-[#ff8a1f]/15 blur-3xl md:block" />
+      <div className="scheme-dark relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#150a28] via-roast to-[#1a0f1f] p-6 ring-1 ring-[#dd1fff]/25 sm:p-7">
+        <div className="absolute -right-10 -top-10 hidden size-48 rounded-full bg-[#dd1fff]/15 blur-3xl md:block" />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-[#ffab5e]">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-[#e75cff]">
               <Ghost className="size-4" /> Evento di Halloween
             </p>
             <h2 className="mt-1.5 font-display text-3xl font-semibold sm:text-4xl">Collezione di caramelle</h2>
@@ -180,7 +181,7 @@ export function CandyCollection({ p }: { p: ProfileData }) {
           </p>
         </div>
         <div className="relative mt-4 h-2 overflow-hidden rounded-full bg-crema/10">
-          <div className="h-full rounded-full bg-gradient-to-r from-[#ff8a1f] to-[#ffcf7a]" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-gradient-to-r from-[#dd1fff] to-[#e75cff]" style={{ width: `${pct}%` }} />
         </div>
         <ul className="relative mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
           {c.items.map((it) => (
@@ -189,7 +190,7 @@ export function CandyCollection({ p }: { p: ProfileData }) {
               title={it.owned ? it.name : "Non ancora trovata"}
               className={cn(
                 "flex flex-col items-center justify-start gap-1.5 rounded-xl px-1.5 py-2 ring-1",
-                it.owned ? "bg-crema/[0.07] ring-[#ff8a1f]/30" : "bg-black/20 ring-sand/8",
+                it.owned ? "bg-crema/[0.07] ring-[#dd1fff]/30" : "bg-black/20 ring-sand/8",
               )}
             >
               <span className="flex size-10 shrink-0 items-center justify-center sm:size-11">
@@ -203,13 +204,11 @@ export function CandyCollection({ p }: { p: ProfileData }) {
               <span
                 className={cn(
                   "w-full break-words hyphens-auto text-center text-[0.65rem] font-semibold leading-tight sm:text-[0.7rem]",
-                  it.owned
-                    ? "text-crema/90"
-                    : "pointer-events-none select-none text-crema/75 blur-[5px] [filter:blur(5px)]",
+                  it.owned ? "text-crema/90" : "pointer-events-none select-none tracking-widest text-crema/40",
                 )}
                 aria-hidden={!it.owned}
               >
-                {it.name || "Caramella"}
+                {it.owned ? it.name || "Caramella" : maskChars(Math.min(12, Math.max(6, (it.name || "").length || 8)))}
               </span>
             </li>
           ))}

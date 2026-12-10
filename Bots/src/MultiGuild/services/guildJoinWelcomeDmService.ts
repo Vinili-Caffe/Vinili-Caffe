@@ -52,7 +52,7 @@ async function resolveBotJoinInviter(guild?, client?) {
 
 function buildWelcomeEmbed(guild?, client?) {
   const prefix = String(client?.config?.prefix || "+").trim() || "+";
-  const botName = String(client?.user?.displayName || client?.user?.username || "Vinili & Caffè").trim();
+  const botName = String(client?.user?.displayName || client?.user?.username || "Vinili").trim();
   const guildName = String(guild?.name || "server").trim() || "server";
 
   const embed = new EmbedBuilder()

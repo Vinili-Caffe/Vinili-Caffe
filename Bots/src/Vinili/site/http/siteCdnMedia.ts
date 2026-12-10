@@ -1,6 +1,7 @@
 /**
  * Media pubblici → Cloudflare R2 (cdn.viniliecaffe.it).
  * Env (da /opt/bot/.env o processo):
+ *   VC_R2_* in .env / /opt/bot/.env
  *   VC_R2_ACCOUNT_ID, VC_R2_ACCESS_KEY_ID, VC_R2_SECRET_ACCESS_KEY
  *   VC_R2_BUCKET=vc-media  VC_PHOTOS_CDN_ORIGIN=https://cdn.viniliecaffe.it
  * Se le chiavi mancano: no-op (resta solo disco / webhook).

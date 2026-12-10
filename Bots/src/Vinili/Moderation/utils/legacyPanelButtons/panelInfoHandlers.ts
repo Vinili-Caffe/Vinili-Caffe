@@ -44,7 +44,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
     } catch (err) {
       logButtonErr(err, { warn: true });
     }
-    const embed = new EmbedBuilder().setColor("#6f4e37").setTitle("Comando sbloccato").setDescription("Hai sbloccato con successo la visualizzazione del tuo avatar.",);
+    const embed = new EmbedBuilder().setColor("#e255ff").setTitle("Comando sbloccato").setDescription("Hai sbloccato con successo la visualizzazione del tuo avatar.",);
     return interaction.reply({ embeds: [embed], flags: PRIVATE_FLAG });
   }
 
@@ -78,7 +78,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
     } catch (err) {
       logButtonErr(err, { warn: true });
     }
-    const embed = new EmbedBuilder().setColor("#6f4e37").setTitle("Comando sbloccato").setDescription("Hai sbloccato con successo la visualizzazione del tuo banner.",);
+    const embed = new EmbedBuilder().setColor("#e255ff").setTitle("Comando sbloccato").setDescription("Hai sbloccato con successo la visualizzazione del tuo banner.",);
     return interaction.reply({ embeds: [embed], flags: PRIVATE_FLAG });
   }
 
@@ -158,7 +158,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
   if (interaction.customId == "metodi") {
     await interaction.reply({
       components: [
-        v2Text(`${E.Money} Per effettuare una sponsor con __Vinili & Caffè__ ci sono due modalità: **pagando** oppure esponendo una **collaborazione** in un ` + siteTicketsPageDiscordRef("HIGH STAFF") + "."),
+        v2Text(`${E.Money} Per effettuare una sponsor con __Vinili__ ci sono due modalità: **pagando** oppure esponendo una **collaborazione** in un ` + siteTicketsPageDiscordRef("HIGH STAFF") + "."),
         v2Separator(),
         v2Text([
           `${E.VC_Dot} **€1,50** ${E.VC_Arrow} sponsor per **2** settimane`,
@@ -292,11 +292,11 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
   }
 
   if (interaction.customId == "info_sponsor") {
-    const sponsorText = `${E.pinnednew} **Vinili & Caffè** offre un servizio di __sponsor__ con dei **requisiti** da rispettare. Per fare una __sponsor__ bisognerà aprire un ` + siteTicketsPageDiscordRef("HIGH STAFF") + ".\n\n"
+    const sponsorText = `${E.pinnednew} **Vinili** offre un servizio di __sponsor__ con dei **requisiti** da rispettare. Per fare una __sponsor__ bisognerà aprire un ` + siteTicketsPageDiscordRef("HIGH STAFF") + ".\n\n"
       + "> Ogni server che vorrà effettuare una **sponsor** dovrà rispettare questi 3 requisiti:\n"
       + `> ${E.VC_Dot} Rispettare i [**ToS di Discord**](https://discord.com/terms)\n`
       + `> ${E.VC_Dot} Rispettare le [**Linee Guida di Discord**](https://discord.com/guidelines)\n`
-      + `> ${E.VC_Dot} Rispettare il [**Regolamento di Vinili & Caffè**](https://discord.com/channels/1329080093599076474/1442569111119990887)`;
+      + `> ${E.VC_Dot} Rispettare il [**Regolamento di Vinili**](https://discord.com/channels/1329080093599076474/1442569111119990887)`;
     const rowSponsor = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("metodi").setLabel("︲METODI").setEmoji(E.Money).setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId("ping").setLabel("︲PING").setEmoji(E.Discord_Mention).setStyle(ButtonStyle.Secondary));
     await interaction.reply({ components: [v2Text(sponsorText), rowSponsor], flags: v2PrivateFlags() }).catch((err?) => { logButtonErr(err); return null; });
   }
@@ -311,15 +311,15 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
     const discountBanner = buildPartnerRewardDiscountBanner();
     const autoRedeemCosts = [getPartnerRewardPointCost(50), getPartnerRewardPointCost(100)].join("** e **");
     const premiPartnerEmbed = new EmbedBuilder()
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .setDescription(
-        `${E.partneredserverowner} **__Vinili & Caffè__** offre un servizio di __pagamento__ in base al numero di **partner** effettuate.\n` +
+        `${E.partneredserverowner} **__Vinili__** offre un servizio di __pagamento__ in base al numero di **partner** effettuate.\n` +
         "> Per riscattare eventuali premi bisognerà aprire un " + siteTicketsPageDiscordRef("HIGH STAFF") + "\n\n" +
         (discountBanner ? `${discountBanner}\n\n` : "") +
         tierLines.join("\n") +
         `\n\n> Dal pannello [Personalizza](https://www.viniliecaffe.it/personalizza/) (High Staff): i riscatti **${autoRedeemCosts}** fanno in automatico **scalatura + premio** (CR+Voc/VIP 30 giorni). **Decorazione**, **Nitro** e **PayPal**: premio a mano.\n\n` +
         `${E.VC_Winner} Inoltre, ogni mese, il miglior <@&${IDs.roles.Staff}> riceverà un **Nitro __Boost__** come premio.\n\n` +
-        `${E.flyingnitroboost} Naturalmente almeno un **boost** dovrà andare a **__Vinili & Caffè__**.`,
+        `${E.flyingnitroboost} Naturalmente almeno un **boost** dovrà andare a **__Vinili__**.`,
       )
       ;
     await interaction.reply({ embeds: [premiPartnerEmbed], flags: PRIVATE_FLAG }).catch((err?) => { logButtonErr(err); return null; });
@@ -371,10 +371,10 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
   const buildBoostLevelsPayload = () => {
     const boostEmbed = new EmbedBuilder()
 
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .setTitle(`${E.VC_HeartWhite} **__Potenzia il server e sblocca vantaggi unici__**`)
       .setDescription([
-        "Un modo per sostenere il server è potenziarlo: se hai un Nitro Boost (quello da 9,99€) hai a disposizione 2 potenziamenti che puoi utilizzare in qualunque server tu voglia. Se deciderai di potenziare noi, __Vinili & Caffè__, sbloccherai un sacco di vantaggi.",
+        "Un modo per sostenere il server è potenziarlo: se hai un Nitro Boost (quello da 9,99€) hai a disposizione 2 potenziamenti che puoi utilizzare in qualunque server tu voglia. Se deciderai di potenziare noi, __Vinili__, sbloccherai un sacco di vantaggi.",
         `**Non sai cos'è Discord Nitro?** ${E.link} [Scoprilo qui](<https://discord.com/nitro>).`,
         "",
         `${E.VC_Boost} **Boostando il server una volta sbloccherai questi vantaggi:**`,
@@ -403,7 +403,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
 
     const howtoEmbed = new EmbedBuilder()
 
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .setTitle(`${E.nitroboost} **__Come creare ruolo personalizzato e vocale privata__**`)
       .setDescription([
         `Usa [Personalizza](https://www.viniliecaffe.it/personalizza/) in <#${IDs.channels.commands}> per creare e configurare il ruolo, la vocale, le reaction e la Mention Response.`,
@@ -547,7 +547,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
     });
 
     const levelEmbed = new EmbedBuilder()
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .setTitle(`${E.exp} **__Sali di livello e sblocca vantaggi sempre migliori__**`)
       .setDescription([
         "I livelli nel server rappresentano la tua attività: scrivendo in chat testuale e stando nei canali vocali, guadagnerai esperienza che verrà aggiunta al tuo livello globale.",
@@ -564,7 +564,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
 
     if (fields.length) levelEmbed.addFields(fields);
 
-    const howtoEmbed = new EmbedBuilder().setColor("#6f4e37").setTitle(`${E.nitroboost} **__Come creare ruolo personalizzato e vocale privata__**`).setDescription([
+    const howtoEmbed = new EmbedBuilder().setColor("#e255ff").setTitle(`${E.nitroboost} **__Come creare ruolo personalizzato e vocale privata__**`).setDescription([
       `Usa [Personalizza](https://www.viniliecaffe.it/personalizza/) in <#${IDs.channels.commands}> per creare e configurare il ruolo, la vocale, le reaction e la Mention Response.`,
       `Usa [Personalizza](https://www.viniliecaffe.it/personalizza/) in <#${IDs.channels.commands}> per scegliere il colore gradiente del tuo ruolo.`,
       "Digita \`+help\` per la lista completa dei comandi.",
@@ -591,7 +591,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
   if (interaction.customId == "info_badges_roles") {
     const badgesEmbed = new EmbedBuilder()
 
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .setTitle(`${E.pinkstar}・**__Ottieni un ruolo speciale per il tuo profilo!__**`)
       .setDescription([
         "I badge sono dei ruoli __aggiuntivi__ che ti permettono di sbloccare vantaggi e permessi all'interno del server. Possono essere ottenuti in diversi modi e tutti danno vantaggi diversi.",
@@ -616,7 +616,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
           name: "`FAN`",
           value: [
             `<@&${IDs.roles.Fan}>`,
-            'Ottenibile mettendo ".gg/viniliecaffe", "discord.gg/viniliecaffe" o "viniliecaffe.it" nello status del tuo profilo Discord!',
+            'Ottenibile mettendo ".gg/vinili", "discord.gg/vinili" o "viniliecaffe.it" nello status del tuo profilo Discord!',
             "Nello stato, non nella bio; se viene tolto o se sei offline, non ti verranno assegnati i vantaggi.",
             `${E.VC_DoubleReply} Permesso di allegare link e immagini in chat`,
             `${E.VC_Reply} Permesso di cambiare il tuo nickname`,

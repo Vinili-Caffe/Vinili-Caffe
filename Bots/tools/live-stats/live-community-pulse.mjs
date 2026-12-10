@@ -1,4 +1,4 @@
-// Copyright (c) 2024–2026 Vinili & Caffè. Tutti i diritti riservati.
+// Copyright (c) 2024–2026 Vinili. Tutti i diritti riservati.
 import path from "path";
 import { createRequire } from "module";
 import { fileURLToPath } from "url";

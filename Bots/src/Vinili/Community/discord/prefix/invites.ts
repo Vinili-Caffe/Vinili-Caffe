@@ -250,7 +250,7 @@ export = {
         : target.user?.displayAvatarURL?.({ size: 128 }) || null;
 
     const embed = new EmbedBuilder()
-      .setColor(resolveEmbedColorForGuild(message.guild.id) || "#6f4e37")
+      .setColor(resolveEmbedColorForGuild(message.guild.id) || "#e255ff")
       .setAuthor({
         name: `Inviti · ${displayName}`,
         iconURL: avatarUrl || undefined,

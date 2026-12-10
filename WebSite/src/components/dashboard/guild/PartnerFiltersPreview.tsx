@@ -10,7 +10,7 @@ type Named = { id: string; name: string };
 
 /* esempio con un po' di tutto, così ogni filtro cambia qualcosa */
 const SAMPLE = [
-  "||☕ Benvenuti nel nostro server!|| Musica, chiacchiere e caffè​ <:vinile:1234567890123456789>",
+  "||💿 Benvenuti nel nostro server!|| Musica, chiacchiere e giochi​ <:vinile:1234567890123456789>",
   "",
   "Chiedete a <@123456789012345678> o passate in <#123456789012345678>: @everyone è il benvenuto!",
   "Il nostro sito: https://esempio.it",

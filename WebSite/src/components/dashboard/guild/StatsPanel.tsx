@@ -8,7 +8,7 @@ import { Notice, StatTile } from "./bits";
 
 /* Palette validata (scripts/validate_palette.js, tema scuro su roast e chiaro su crema):
    serie 1 = aperti / partnership, serie 2 = chiusi. */
-const PALETTE = "[--s1:#c98236] [--s2:#16a08f] light:[--s1:#b36b22] light:[--s2:#008a7c]";
+const PALETTE = "[--s1:#c719e6] [--s2:#16a08f] light:[--s1:#a615c0] light:[--s2:#008a7c]";
 const PERIODS = [7, 30, 90] as const;
 
 function useWidth<T extends HTMLElement>() {
@@ -96,7 +96,7 @@ function LineChart({ axis, series }: { axis: string[]; series: { name: string; c
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={pad.t + ih} stroke="currentColor" className="text-crema/30" strokeWidth={1} />
             {series.map((s) => (
-              <circle key={s.name} cx={x(hover)} cy={y(s.values[hover] ?? 0)} r={4.5} fill={s.color} stroke="var(--color-roast, #1a110c)" strokeWidth={2} />
+              <circle key={s.name} cx={x(hover)} cy={y(s.values[hover] ?? 0)} r={4.5} fill={s.color} stroke="var(--color-roast, #140b28)" strokeWidth={2} />
             ))}
           </g>
         ) : null}

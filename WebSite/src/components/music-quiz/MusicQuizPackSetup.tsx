@@ -231,7 +231,7 @@ export function MusicQuizPackSetup({ slug }: { slug: string }) {
               whileTap={{ scale: 0.98 }}
               disabled={!pack || Boolean(busy)}
               onClick={() => void startSolo()}
-              className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-caramel to-ember px-6 py-4 text-ink shadow-[0_20px_40px_-20px_rgba(212,145,80,0.8)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-caramel to-ember px-6 py-4 text-ink shadow-[0_20px_40px_-20px_rgba(226, 85, 255,0.8)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
             >
               <Play className="size-6 fill-current" aria-hidden />
               <span className="font-display text-2xl font-semibold">{busy === "solo" ? "Preparo i brani…" : "Gioca"}</span>

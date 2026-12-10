@@ -129,12 +129,12 @@ export function isAlberoSeason(now = new Date()): boolean {
 }
 
 /**
- * Vinili Wrapped annuale (Rome): 10 dic alle 12 → 7 gen alle 12.
+ * Vinili Wrapped annuale (Rome): 10 dic alle 14 → 7 gen alle 12.
  */
 export function isWrappedYearlySeason(now = new Date()): boolean {
   const { y, m, d, h } = romeParts(now);
   if (!y || !m || !d) return false;
-  if (m === 12 && (d > 10 || (d === 10 && h >= 12))) return true;
+  if (m === 12 && (d > 10 || (d === 10 && h >= 14))) return true;
   if (m === 1 && (d < 7 || (d === 7 && h < 12))) return true;
   return false;
 }
@@ -153,7 +153,7 @@ export function isWrappedSeasonLive(now = new Date()): boolean {
 }
 
 /**
- * Nav / accesso Wrapped: solo dal 10 dic 12:00 (Rome) al 7 gen 12:00.
+ * Nav / accesso Wrapped: solo dal 10 dic 14:00 (Rome) al 7 gen 12:00.
  * Fuori: High Staff. Override test: localStorage `vc_wrapped_force` = 1.
  */
 export function isWrappedSeason(now = new Date()): boolean {

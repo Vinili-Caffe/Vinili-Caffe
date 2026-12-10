@@ -309,7 +309,7 @@ async function publishWeeklyActivityWinners(client?, options: Record<string, any
     }
   }
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setDescription(embedDescLines.join("\n"))
     .setThumbnail(guildIconUrl(guild, { size: 256 }) || null);
   const messageWinnerTotal = Number(awarded?.messageWinner?.value || 0);

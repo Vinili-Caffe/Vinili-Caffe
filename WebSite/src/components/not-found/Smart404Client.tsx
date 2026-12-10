@@ -1,41 +1,34 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
-import { currentUrlLocale, useSitePathname, withLocale } from "@/lib/locale-path";
 import { Disc3 } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
+import { useSitePathname } from "@/lib/locale-path";
 import { knownRoutes, resolveSmart404, withSlash } from "@/lib/smart404";
 
-/** Alias → redirect; genitore noto → link “Prova …”. Solo percorsi del catalogo. */
+function hardNavNow(href: string) {
+  try {
+    window.__vc404HardNav = true;
+    document.documentElement.classList.add("vc-boot-hold");
+    document.documentElement.classList.add("vc-route-hold");
+  } catch {
+    /* ignore */
+  }
+  try {
+    window.location.replace(href);
+  } catch {
+    try {
+      window.location.href = href;
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+/** Suggerimento genitore noto (alias/redirect gestiti da Soft404Gate). */
 export function Smart404Client({ hintId }: { hintId: string }) {
   const pathname = useSitePathname() || "/";
   const resolved = useMemo(() => resolveSmart404(pathname), [pathname]);
-
-  /* localeSoftNav1: soft-nav Next su /it/faq/ → 404, ma /faq/ esiste: hard reload con rewrite nginx */
-  useEffect(() => {
-    const bare = withSlash(pathname);
-    if (!knownRoutes().has(bare)) return;
-    try {
-      const want = withLocale(bare, currentUrlLocale()) + (typeof location !== "undefined" ? location.search + location.hash : "");
-      window.location.replace(want || bare);
-    } catch {
-      try {
-        window.location.href = bare;
-      } catch {
-        /* ignore */
-      }
-    }
-  }, [pathname]);
-
-  useEffect(() => {
-    if (resolved.kind !== "redirect") return;
-    try {
-      window.location.replace(resolved.href);
-    } catch {
-      window.location.href = resolved.href;
-    }
-  }, [resolved]);
 
   useEffect(() => {
     const el = document.getElementById(hintId);
@@ -47,7 +40,9 @@ export function Smart404Client({ hintId }: { hintId: string }) {
     el.textContent = resolved.hint;
   }, [resolved, hintId]);
 
+  if (resolved.kind === "redirect") return null;
   if (resolved.kind !== "suggest") return null;
+  if (knownRoutes().has(withSlash(pathname))) return null;
 
   return (
     <SmartLink
@@ -61,7 +56,6 @@ export function Smart404Client({ hintId }: { hintId: string }) {
 }
 
 export function BackButton() {
-  const router = useRouter();
   return (
     <button
       type="button"
@@ -70,11 +64,10 @@ export function BackButton() {
           window.history.back();
           return;
         }
-        router.push("/");
+        hardNavNow("/");
       }}
       className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-crema/8 px-4 py-3 text-sm font-semibold text-crema ring-1 ring-sand/25 transition-[transform,filter] duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.97] hover:ring-sand/40"
     >
-      {/* icona inline per non forzare lucide nel server parent */}
       <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
         <path d="M19 12H5M12 19l-7-7 7-7" strokeLinecap="round" strokeLinejoin="round" />
       </svg>

@@ -214,25 +214,61 @@ function parseStateRaw(raw: string | null): Partial<OAuthStatePayload> {
   }
 }
 
-let pkceMetaCache: { at: number; pkce: boolean } | null = null;
+let oauthMetaCache: { at: number; pkce: boolean; redirectUri: string } | null = null;
 
-async function fetchPkceReady(): Promise<boolean> {
-  if (pkceMetaCache && Date.now() - pkceMetaCache.at < 60_000) return pkceMetaCache.pkce;
+function sameOriginOauthRedirectFallback() {
+  try {
+    const host = String(location.hostname || "").toLowerCase();
+    if (
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      /(^|\.)(vinili|viniliecaffe)\.it$/.test(host)
+    ) {
+      return `${location.origin}/`;
+    }
+  } catch {
+    /* ignore */
+  }
+  return "https://www.viniliecaffe.it/";
+}
+
+async function fetchOauthMeta(): Promise<{ pkce: boolean; redirectUri: string }> {
+  if (oauthMetaCache && Date.now() - oauthMetaCache.at < 60_000) {
+    return { pkce: oauthMetaCache.pkce, redirectUri: oauthMetaCache.redirectUri };
+  }
+  const fallback = sameOriginOauthRedirectFallback();
   try {
     const r = await fetch(apiUrl("/webhooks/site-auth/oauth/meta"), { cache: "no-store", credentials: "include" });
-    const d = (await r.json().catch(() => null)) as { pkce?: boolean } | null;
+    const d = (await r.json().catch(() => null)) as { pkce?: boolean; redirectUri?: string } | null;
     const pkce = Boolean(d?.pkce);
-    pkceMetaCache = { at: Date.now(), pkce };
-    return pkce;
+    let redirectUri = String(d?.redirectUri || "").trim() || fallback;
+    /* Se il meta punta a un altro host (es. www) ma sei su beta, resta su questa origine:
+       altrimenti Discord torna su www e lo state/PKCE in sessionStorage si perde. */
+    try {
+      const wantOrigin = location.origin;
+      const gotOrigin = new URL(redirectUri).origin;
+      if (gotOrigin !== wantOrigin && /(^|\.)(vinili|viniliecaffe)\.it$/.test(location.hostname)) {
+        redirectUri = fallback;
+      }
+    } catch {
+      redirectUri = fallback;
+    }
+    oauthMetaCache = { at: Date.now(), pkce, redirectUri };
+    return { pkce, redirectUri };
   } catch {
-    return false;
+    return { pkce: false, redirectUri: fallback };
   }
 }
 
+async function fetchPkceReady(): Promise<boolean> {
+  return (await fetchOauthMeta()).pkce;
+}
+
 async function buildAuthorizeUrl(prompt: OAuthPrompt, statePayload: OAuthStatePayload, pkce: boolean) {
+  const { redirectUri } = await fetchOauthMeta();
   const q = new URLSearchParams({
     client_id: CLIENT_ID,
-    redirect_uri: `${location.origin}/`,
+    redirect_uri: redirectUri,
     response_type: pkce ? "code" : "token",
     scope: SCOPES,
     prompt,
@@ -348,6 +384,7 @@ async function bindAccessToken(accessToken: string, expiresIn: number): Promise<
 async function exchangeAuthCode(code: string): Promise<{ user: DiscordUser; expiresAt: number } | null> {
   const verifier = ssGet(PKCE_VERIFIER_KEY) || read(PKCE_VERIFIER_KEY) || "";
   if (!verifier) return null;
+  const { redirectUri } = await fetchOauthMeta();
   const r = await fetch(apiUrl("/webhooks/site-auth/oauth/exchange"), {
     method: "POST",
     credentials: "include",
@@ -356,7 +393,7 @@ async function exchangeAuthCode(code: string): Promise<{ user: DiscordUser; expi
     body: JSON.stringify({
       code,
       code_verifier: verifier,
-      redirect_uri: `${location.origin}/`,
+      redirect_uri: redirectUri,
     }),
   });
   ssSet(PKCE_VERIFIER_KEY, null);

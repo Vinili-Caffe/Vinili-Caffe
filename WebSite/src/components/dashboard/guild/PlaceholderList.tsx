@@ -10,9 +10,9 @@ export const PARTNERSHIP_PLACEHOLDERS: { group: string; items: { token: string; 
   {
     group: "Server",
     items: [
-      { token: "{guild}", hint: "Nome del server dove pubblichi la partnership.", sample: "Vinili & Caffè" },
+      { token: "{guild}", hint: "Nome del server dove pubblichi la partnership.", sample: "Vinili" },
       { token: "{guild.id}", hint: "ID numerico del server.", sample: "1329080093599076474" },
-      { token: "{guild.link}", hint: "Invito permanente del canale partnership.", sample: "discord.gg/viniliecaffe" },
+      { token: "{guild.link}", hint: "Invito permanente del canale partnership.", sample: "discord.gg/vinili" },
       { token: "{guild.icon}", hint: "URL dell'icona del tuo server.", sample: "https://cdn.discordapp.com/icons/…" },
     ],
   },
@@ -58,7 +58,7 @@ export const PARTNERSHIP_PLACEHOLDERS: { group: string; items: { token: string; 
   },
 ];
 
-/** Valori d'esempio per MessagePreview: { "guild": "Vinili & Caffè", "user.points": "12", … } (più gli alias). */
+/** Valori d'esempio per MessagePreview: { "guild": "Vinili", "user.points": "12", … } (più gli alias). */
 export const PARTNERSHIP_SAMPLES: Record<string, string> = (() => {
   const out: Record<string, string> = {};
   for (const g of PARTNERSHIP_PLACEHOLDERS) for (const it of g.items) out[it.token.slice(1, -1)] = it.sample;

@@ -369,6 +369,10 @@
     "id": "1471292172145004768",
     "animated": false
   },
+  "V_Logo": {
+    "id": "1580616533544276178",
+    "animated": true
+  },
   "VC_1": {
     "id": "1482706338021642333",
     "animated": false
@@ -409,6 +413,11 @@
     "id": "1482706583438889051",
     "animated": false
   },
+  "VC_acclamator_munificent": {
+    "id": "1567923747376078929",
+    "animated": false,
+    "name": "VC_acclamator_munificent"
+  },
   "VC_Action": {
     "id": "1482527453586002103",
     "animated": false
@@ -419,23 +428,56 @@
   },
   "VC_Admin": {
     "id": "1494286848686686209",
-    "animated": false
+    "animated": false,
+    "name": "V_Admin"
   },
   "VC_Alarm": {
     "id": "1482706641618079816",
-    "animated": true
+    "animated": true,
+    "name": "V_Alarm"
   },
   "VC_Alert": {
     "id": "1482706673176150077",
-    "animated": true
+    "animated": true,
+    "name": "V_Alert"
+  },
+  "VC_alphaclosed": {
+    "id": "1567858323401740379",
+    "animated": false
+  },
+  "VC_alphaopen": {
+    "id": "1567858331106672640",
+    "animated": false
   },
   "VC_Announce": {
     "id": "1482534613568979007",
-    "animated": true
+    "animated": true,
+    "name": "V_Announce"
+  },
+  "VC_arc170_vulture": {
+    "id": "1567923767148019712",
+    "animated": false,
+    "name": "VC_arc170_vulture"
   },
   "VC_Arrow": {
     "id": "1482706699365257397",
-    "animated": true
+    "animated": true,
+    "name": "V_Arrow"
+  },
+  "VC_atot_mtt": {
+    "id": "1567923773733216296",
+    "animated": false,
+    "name": "VC_atot_mtt"
+  },
+  "VC_atte_aat": {
+    "id": "1567923780171599963",
+    "animated": false,
+    "name": "VC_atte_aat"
+  },
+  "VC_atte_aat_cw": {
+    "id": "1567923801663086632",
+    "animated": false,
+    "name": "VC_atte_aat_cw"
   },
   "VC_Attention": {
     "id": "1482534443632558151",
@@ -443,6 +485,19 @@
   },
   "VC_AutoMod": {
     "id": "1478861194759508039",
+    "animated": false,
+    "name": "V_autore"
+  },
+  "VC_avventoclosed": {
+    "id": "1567858352053030912",
+    "animated": false
+  },
+  "VC_avventoopen": {
+    "id": "1567858358449344512",
+    "animated": false
+  },
+  "VC_bacta": {
+    "id": "1567864630183985192",
     "animated": false
   },
   "VC_BanHammer": {
@@ -455,6 +510,15 @@
   },
   "VC_BestStaff": {
     "id": "1494286900436013056",
+    "animated": false,
+    "name": "V_BestStaff"
+  },
+  "VC_betaclosed": {
+    "id": "1567858364577484871",
+    "animated": false
+  },
+  "VC_betaopen": {
+    "id": "1567858370873008228",
     "animated": false
   },
   "VC_bimbakiss": {
@@ -465,21 +529,29 @@
     "id": "1482534513400610948",
     "animated": false
   },
-  "VC_bluthumbsdown": {
-    "id": "1482458289131360306",
-    "animated": false
-  },
-  "VC_bluthumbsup": {
-    "id": "1482458262401061044",
-    "animated": false
-  },
-  "VC_Boost": {
-    "id": "1482706171386269830",
-    "animated": true
-  },
   "VC_Blogger": {
     "id": "1577077936769601546",
     "animated": false
+  },
+  "VC_bluparty": {
+    "id": "1482458257984327740",
+    "animated": false,
+    "name": "V_bluparty"
+  },
+  "VC_bluthumbsdown": {
+    "id": "1482458289131360306",
+    "animated": false,
+    "name": "V_bluthumbsdown"
+  },
+  "VC_bluthumbsup": {
+    "id": "1482458262401061044",
+    "animated": false,
+    "name": "V_bluthumbsup"
+  },
+  "VC_Boost": {
+    "id": "1482706171386269830",
+    "animated": true,
+    "name": "V_Boost"
   },
   "VC_Bot": {
     "id": "1482526555174604964",
@@ -491,19 +563,39 @@
   },
   "VC_Calendar": {
     "id": "1482706208149475358",
-    "animated": true
+    "animated": true,
+    "name": "V_Calendar"
+  },
+  "VC_casuale_2closed": {
+    "id": "1567988947962040370",
+    "animated": false
+  },
+  "VC_casuale_2open": {
+    "id": "1567989009232433253",
+    "animated": false
+  },
+  "VC_casualeclosed": {
+    "id": "1567858377340485704",
+    "animated": false
+  },
+  "VC_casualeopen": {
+    "id": "1567858385960042537",
+    "animated": false
   },
   "VC_catdemon": {
     "id": "1505995179738403017",
-    "animated": true
+    "animated": true,
+    "name": "V_catdemon"
   },
   "VC_category": {
     "id": "1478836096669581505",
-    "animated": false
+    "animated": false,
+    "name": "V_category"
   },
   "VC_catRAVE": {
     "id": "1506009917906227200",
-    "animated": true
+    "animated": true,
+    "name": "V_catRAVE"
   },
   "VC_Channel": {
     "id": "1482534583944871996",
@@ -515,15 +607,23 @@
   },
   "VC_claim": {
     "id": "1478517202016669887",
-    "animated": false
+    "animated": false,
+    "name": "V_claim"
   },
   "VC_clap": {
     "id": "1507868436095696976",
-    "animated": true
+    "animated": true,
+    "name": "V_clap"
   },
   "VC_Clock": {
     "id": "1473359204189474886",
-    "animated": false
+    "animated": false,
+    "name": "V_Clock"
+  },
+  "VC_cloni_droidi": {
+    "id": "1567923829957853325",
+    "animated": false,
+    "name": "VC_cloni_droidi"
   },
   "VC_close": {
     "id": "1478517239136256020",
@@ -533,21 +633,44 @@
     "id": "1482534540089098260",
     "animated": false
   },
+  "VC_colonnello": {
+    "id": "1567923837285306590",
+    "animated": false,
+    "name": "VC_colonnello"
+  },
   "VC_Color": {
     "id": "1482532543273238569",
     "animated": false
   },
   "VC_CommunityManager": {
     "id": "1494286896459681924",
-    "animated": false
+    "animated": false,
+    "name": "V_CommunityManager"
+  },
+  "VC_cosmicaclosed": {
+    "id": "1567988947962040370",
+    "animated": false,
+    "name": "VC_casuale_2closed"
+  },
+  "VC_cosmicaopen": {
+    "id": "1567989009232433253",
+    "animated": false,
+    "name": "VC_casuale_2open"
   },
   "VC_Countdown": {
     "id": "1482706760476131539",
-    "animated": true
+    "animated": true,
+    "name": "V_Countdown"
+  },
+  "VC_crediti": {
+    "id": "1567852561543733338",
+    "animated": true,
+    "name": "V_crediti"
   },
   "VC_Cross": {
     "id": "1482532424570376253",
-    "animated": true
+    "animated": true,
+    "name": "V_Cross"
   },
   "VC_CrownYellow": {
     "id": "1482706085440651428",
@@ -555,7 +678,8 @@
   },
   "VC_Director": {
     "id": "1494286915778641941",
-    "animated": false
+    "animated": false,
+    "name": "V_Director"
   },
   "VC_Dobby": {
     "id": "1510941838138413146",
@@ -575,81 +699,91 @@
     "id": "1482532332509466797",
     "animated": false
   },
-  "VC_crediti": {
-    "id": "1567852561543733338",
+  "VC_download": {
+    "id": "1478825280436175009",
+    "animated": false,
+    "name": "V_download"
+  },
+  "VC_emoji": {
+    "id": "1485419161168511036",
+    "animated": false
+  },
+  "VC_endurance_resurgent": {
+    "id": "1567923844381937916",
+    "animated": false,
+    "name": "VC_endurance_resurgent"
+  },
+  "VC_Events": {
+    "id": "1482706144953897223",
+    "animated": true,
+    "name": "V_Events"
+  },
+  "VC_ewings_tie_ssf": {
+    "id": "1567923849373286510",
+    "animated": false,
+    "name": "VC_ewings_tie_ssf"
+  },
+  "VC_Exclamation": {
+    "id": "1482534702077444217",
+    "animated": true,
+    "name": "V_Exclamation"
+  },
+  "VC_EXP": {
+    "id": "1482534670896730143",
+    "animated": false
+  },
+  "VC_Eye": {
+    "id": "1331619214410383381",
+    "animated": false,
+    "name": "V_Eye"
+  },
+  "VC_festival_ancestors": {
+    "id": "1567864666657656893",
+    "animated": false
+  },
+  "VC_file": {
+    "id": "1478515880722698300",
+    "animated": false,
+    "name": "V_file"
+  },
+  "VC_Firework": {
+    "id": "1470796227913322658",
+    "animated": false,
+    "name": "V_Firework"
+  },
+  "VC_Flame": {
+    "id": "1482725674711126140",
+    "animated": true,
+    "name": "V_Flame"
+  },
+  "VC_Flower": {
+    "id": "1468685050966179841",
+    "animated": true,
+    "name": "V_Flower"
+  },
+  "VC_FlowerPink": {
+    "id": "1468688049725636903",
     "animated": true
   },
-  "VC_riciclaggio_hutt": {
-    "id": "1567864672843993110",
-    "animated": false
+  "VC_Flowers": {
+    "id": "1468687836055212174",
+    "animated": true,
+    "name": "V_Flowers"
   },
-  "VC_sconto_mercato_nero": {
-    "id": "1567864679647285308",
-    "animated": false
-  },
-  "VC_alphaclosed": {
-    "id": "1567858323401740379",
-    "animated": false
-  },
-  "VC_alphaopen": {
-    "id": "1567858331106672640",
-    "animated": false
-  },
-  "VC_avventoclosed": {
-    "id": "1567858352053030912",
-    "animated": false
-  },
-  "VC_avventoopen": {
-    "id": "1567858358449344512",
-    "animated": false
-  },
-  "VC_bacta": {
-    "id": "1567864630183985192",
-    "animated": false
-  },
-  "VC_betaclosed": {
-    "id": "1567858364577484871",
-    "animated": false
-  },
-  "VC_betaopen": {
-    "id": "1567858370873008228",
-    "animated": false
-  },
-  "VC_casualeclosed": {
-    "id": "1567858377340485704",
-    "animated": false
-  },
-  "VC_casualeopen": {
-    "id": "1567858385960042537",
-    "animated": false
-  },
-  "VC_casuale_2closed": {
-    "id": "1567988947962040370",
-    "animated": false
-  },
-  "VC_casuale_2open": {
-    "id": "1567989009232433253",
-    "animated": false
-  },
-  "VC_stellareclosed": {
-    "id": "1567858377340485704",
+  "VC_Founder": {
+    "id": "1494286918974963732",
     "animated": false,
-    "name": "VC_casualeclosed"
+    "name": "V_Founder"
   },
-  "VC_stellareopen": {
-    "id": "1567858385960042537",
+  "VC_FrogCute": {
+    "id": "1331620415185096746",
     "animated": false,
-    "name": "VC_casualeopen"
+    "name": "V_FrogCute"
   },
-  "VC_cosmicaclosed": {
-    "id": "1567988947962040370",
+  "VC_FrogJuice": {
+    "id": "1331620486517358613",
     "animated": false,
-    "name": "VC_casuale_2closed"
-  },
-  "VC_cosmicaopen": {
-    "id": "1567989009232433253",
-    "animated": false,
-    "name": "VC_casuale_2open"
+    "name": "V_FrogJuice"
   },
   "VC_galatticoclosed": {
     "id": "1567858391622221864",
@@ -659,12 +793,203 @@
     "id": "1567858397930459216",
     "animated": false
   },
+  "VC_generale": {
+    "id": "1567923858286186616",
+    "animated": false,
+    "name": "VC_generale"
+  },
+  "VC_gothsnake": {
+    "id": "1512513984283021413",
+    "animated": false
+  },
+  "VC_gr75_gozanti": {
+    "id": "1567923868935397576",
+    "animated": false,
+    "name": "VC_gr75_gozanti"
+  },
+  "VC_Halloween": {
+    "id": "1558964785113206824",
+    "animated": false
+  },
+  "VC_handleft": {
+    "id": "1482730852164305068",
+    "animated": false,
+    "name": "V_handleft"
+  },
+  "VC_handright": {
+    "id": "1482730777719476305",
+    "animated": false,
+    "name": "V_handright"
+  },
+  "VC_HarryPotter": {
+    "id": "1508772790634025030",
+    "animated": false
+  },
+  "VC_harrypotters": {
+    "id": "1510941833222557696",
+    "animated": false
+  },
+  "VC_havw_ig227": {
+    "id": "1567923884169109644",
+    "animated": false,
+    "name": "VC_havw_ig227"
+  },
+  "VC_Heart": {
+    "id": "1448672728822448141",
+    "animated": true,
+    "name": "V_Heart"
+  },
+  "VC_HeartBlue": {
+    "id": "1448673354751021190",
+    "animated": true
+  },
+  "VC_heartfinger": {
+    "id": "1504513546782769332",
+    "animated": true
+  },
+  "VC_HeartPink": {
+    "id": "1448673486603292685",
+    "animated": true
+  },
+  "VC_HeartsBlue": {
+    "id": "1468686100045369404",
+    "animated": true,
+    "name": "V_HeartsBlue"
+  },
+  "VC_HeartsPink": {
+    "id": "1468685897389052008",
+    "animated": true,
+    "name": "V_HeartsPink"
+  },
+  "VC_HeartWhite": {
+    "id": "1448673535253024860",
+    "animated": true
+  },
+  "VC_HelloKittyGift": {
+    "id": "1329447876857958471",
+    "animated": true,
+    "name": "V_HelloKittyGift"
+  },
+  "VC_HelloKittyGun": {
+    "id": "1329447880150220883",
+    "animated": false,
+    "name": "V_HelloKittyGun"
+  },
+  "VC_Helper": {
+    "id": "1502328751638450426",
+    "animated": false,
+    "name": "V_Helper"
+  },
+  "VC_Hogwarts": {
+    "id": "1508766773837693061",
+    "animated": false
+  },
+  "VC_htt_itt": {
+    "id": "1567923898639581326",
+    "animated": false,
+    "name": "VC_htt_itt"
+  },
+  "VC_id": {
+    "id": "1478517313618575419",
+    "animated": false
+  },
+  "VC_Id": {
+    "id": "1482527453586002103",
+    "animated": false
+  },
+  "VC_InactiveStatus": {
+    "id": "1482526984234860574",
+    "animated": false
+  },
+  "VC_Infinity": {
+    "id": "1448687797266288832",
+    "animated": true
+  },
+  "VC_Info": {
+    "id": "1482526956703580372",
+    "animated": false
+  },
+  "VC_Instagram": {
+    "id": "1482526710426767360",
+    "animated": false
+  },
+  "VC_jedi_cacciatore": {
+    "id": "1567923913940533380",
+    "animated": false,
+    "name": "VC_jedi_cacciatore"
+  },
+  "VC_Kiss": {
+    "id": "1448673021031223428",
+    "animated": true,
+    "name": "V_Kiss"
+  },
+  "VC_laat_hmp": {
+    "id": "1567923951848661092",
+    "animated": false,
+    "name": "VC_laat_hmp"
+  },
+  "VC_Leaderboard": {
+    "id": "1482534806314287387",
+    "animated": false
+  },
+  "VC_LevelUp": {
+    "id": "1482527020641419415",
+    "animated": true,
+    "name": "V_LevelUp"
+  },
+  "VC_LevelUp2": {
+    "id": "1482527047871107143",
+    "animated": false
+  },
+  "VC_lil_swag": {
+    "id": "1494319540954464327",
+    "animated": true
+  },
+  "VC_Link": {
+    "id": "1482460590894088222",
+    "animated": false,
+    "name": "V_Link"
+  },
+  "VC_Loading": {
+    "id": "1482526772862914776",
+    "animated": true
+  },
+  "VC_Loading__376253": {
+    "id": "1482532424570376253",
+    "animated": true,
+    "name": "V_Cross",
+    "note": "duplicate id of VC_Loading (refs=2)"
+  },
+  "VC_Loading__969578": {
+    "id": "1482526818278969578",
+    "animated": true,
+    "name": "V_Loading",
+    "note": "duplicate id of VC_Loading (refs=9)"
+  },
+  "VC_Lock": {
+    "id": "1482526739044368476",
+    "animated": false
+  },
   "VC_lunareclosed": {
     "id": "1567858403756347432",
     "animated": false
   },
   "VC_lunareopen": {
     "id": "1567858413474414632",
+    "animated": false
+  },
+  "VC_Manager": {
+    "id": "1521629610876338307",
+    "animated": false,
+    "name": "V_Manager"
+  },
+  "VC_mc80_imperial": {
+    "id": "1567923987600769105",
+    "animated": false,
+    "name": "VC_mc80_imperial"
+  },
+  "VC_Mention": {
+    "id": "1482526855289634997",
     "animated": false
   },
   "VC_militare_opclosed": {
@@ -691,265 +1016,25 @@
     "id": "1567858445611438120",
     "animated": false
   },
-  "VC_nebulareclosed": {
-    "id": "1567858453475631145",
-    "animated": false
-  },
-  "VC_nebulareopen": {
-    "id": "1567858461990068234",
-    "animated": false
-  },
-  "VC_omegaclosed": {
-    "id": "1567858280351531059",
-    "animated": false
-  },
-  "VC_omegaopen": {
-    "id": "1567858286340874321",
-    "animated": false
-  },
-  "VC_planetarioclosed": {
-    "id": "1567858293299347556",
-    "animated": false
-  },
-  "VC_planetarioopen": {
-    "id": "1567858302614769715",
-    "animated": false
-  },
-  "VC_solareclosed": {
-    "id": "1567858310751977563",
-    "animated": false
-  },
-  "VC_solareopen": {
-    "id": "1567858317517258792",
-    "animated": false
-  },
-  "VC_download": {
-    "id": "1478825280436175009",
-    "animated": false
-  },
-  "VC_emoji": {
-    "id": "1485419161168511036",
-    "animated": false
-  },
-  "VC_Events": {
-    "id": "1482706144953897223",
-    "animated": true
-  },
-  "VC_festival_ancestors": {
-    "id": "1567864666657656893",
-    "animated": false
-  },
-  "VC_Exclamation": {
-    "id": "1482534702077444217",
-    "animated": true
-  },
-  "VC_EXP": {
-    "id": "1482534670896730143",
-    "animated": false
-  },
-  "VC_Eye": {
-    "id": "1331619214410383381",
-    "animated": false
-  },
-  "VC_file": {
-    "id": "1478515880722698300",
-    "animated": false
-  },
-  "VC_Firework": {
-    "id": "1470796227913322658",
-    "animated": false
-  },
-  "VC_Flame": {
-    "id": "1482725674711126140",
-    "animated": true
-  },
-  "VC_Flower": {
-    "id": "1468685050966179841",
-    "animated": true
-  },
-  "VC_FlowerPink": {
-    "id": "1468688049725636903",
-    "animated": true
-  },
-  "VC_Flowers": {
-    "id": "1468687836055212174",
-    "animated": true
-  },
-  "VC_Founder": {
-    "id": "1494286918974963732",
-    "animated": false
-  },
-  "VC_FrogCute": {
-    "id": "1331620415185096746",
-    "animated": false
-  },
-  "VC_FrogJuice": {
-    "id": "1331620486517358613",
-    "animated": false
-  },
-  "VC_gothsnake": {
-    "id": "1512513984283021413",
-    "animated": false
-  },
-  "VC_Halloween": {
-    "id": "1558964785113206824",
-    "animated": false
-  },
-  "VC_handleft": {
-    "id": "1482730852164305068",
-    "animated": false
-  },
-  "VC_handright": {
-    "id": "1482730777719476305",
-    "animated": false
-  },
-  "VC_HarryPotter": {
-    "id": "1508772790634025030",
-    "animated": false
-  },
-  "VC_harrypotters": {
-    "id": "1510941833222557696",
-    "animated": false
-  },
-  "VC_Heart": {
-    "id": "1448672728822448141",
-    "animated": true
-  },
-  "VC_HeartBlue": {
-    "id": "1448673354751021190",
-    "animated": true
-  },
-  "VC_heartfinger": {
-    "id": "1504513546782769332",
-    "animated": true
-  },
-  "VC_HeartPink": {
-    "id": "1448673486603292685",
-    "animated": true
-  },
-  "VC_HeartsBlue": {
-    "id": "1468686100045369404",
-    "animated": true
-  },
-  "VC_HeartsPink": {
-    "id": "1468685897389052008",
-    "animated": true
-  },
-  "VC_HeartWhite": {
-    "id": "1448673535253024860",
-    "animated": true
-  },
-  "VC_HelloKittyGift": {
-    "id": "1329447876857958471",
-    "animated": true
-  },
-  "VC_bluparty": {
-    "id": "1482458257984327740",
-    "animated": false
-  },
-  "VC_HelloKittyGun": {
-    "id": "1329447880150220883",
-    "animated": false
-  },
-  "VC_Helper": {
-    "id": "1502328751638450426",
-    "animated": false
-  },
-  "VC_Hogwarts": {
-    "id": "1508766773837693061",
-    "animated": false
-  },
-  "VC_id": {
-    "id": "1478517313618575419",
-    "animated": false
-  },
-  "VC_Id": {
-    "id": "1482527453586002103",
-    "animated": false
-  },
-  "VC_InactiveStatus": {
-    "id": "1482526984234860574",
-    "animated": false
-  },
-  "VC_Infinity": {
-    "id": "1448687797266288832",
-    "animated": true
-  },
-  "VC_Info": {
-    "id": "1482526956703580372",
-    "animated": false
-  },
-  "VC_Instagram": {
-    "id": "1482526710426767360",
-    "animated": false
-  },
-  "VC_Kiss": {
-    "id": "1448673021031223428",
-    "animated": true
-  },
-  "VC_Leaderboard": {
-    "id": "1482534806314287387",
-    "animated": false
-  },
-  "VC_LevelUp": {
-    "id": "1482527020641419415",
-    "animated": true
-  },
-  "VC_LevelUp2": {
-    "id": "1482527047871107143",
-    "animated": false
-  },
-  "VC_lil_swag": {
-    "id": "1494319540954464327",
-    "animated": true
-  },
-  "VC_Link": {
-    "id": "1482460590894088222",
-    "animated": false
-  },
-  "VC_Loading": {
-    "id": "1482526772862914776",
-    "animated": true
-  },
-  "VC_Loading__969578": {
-    "id": "1482526818278969578",
-    "animated": true,
-    "name": "VC_Loading",
-    "note": "duplicate id of VC_Loading (refs=9)"
-  },
-  "VC_Loading__376253": {
-    "id": "1482532424570376253",
-    "animated": true,
-    "name": "VC_Loading",
-    "note": "duplicate id of VC_Loading (refs=2)"
-  },
-  "VC_Lock": {
-    "id": "1482526739044368476",
-    "animated": false
-  },
-  "VC_Manager": {
-    "id": "1521629610876338307",
-    "animated": false
-  },
-  "VC_Mention": {
-    "id": "1482526855289634997",
-    "animated": false
-  },
   "VC_MilkExclaim": {
     "id": "1504510510492815411",
-    "animated": false
+    "animated": false,
+    "name": "V_MilkExclaim"
   },
   "VC_Mod": {
     "id": "1494287597952958514",
-    "animated": false
+    "animated": false,
+    "name": "V_Mod"
   },
   "VC_Modifica": {
     "id": "1478859646587633717",
-    "animated": false
+    "animated": false,
+    "name": "V_Modifica"
   },
   "VC_Money": {
     "id": "1482724694699278487",
-    "animated": true
+    "animated": true,
+    "name": "V_Money"
   },
   "VC_Money__287387": {
     "id": "1482534806314287387",
@@ -959,26 +1044,47 @@
   },
   "VC_movie": {
     "id": "1497534838801174559",
-    "animated": false
+    "animated": false,
+    "name": "V_movie"
   },
   "VC_Mute": {
     "id": "1482534751511515238",
-    "animated": true
+    "animated": true,
+    "name": "V_Mute"
+  },
+  "VC_nebulareclosed": {
+    "id": "1567858453475631145",
+    "animated": false
+  },
+  "VC_nebulareopen": {
+    "id": "1567858461990068234",
+    "animated": false
   },
   "VC_New": {
     "id": "1471891729471770819",
-    "animated": false
+    "animated": false,
+    "name": "V_New"
   },
   "VC_NewsExclamation": {
     "id": "1471891662786527253",
-    "animated": true
+    "animated": true,
+    "name": "V_NewsExclamation"
   },
   "VC_no": {
     "id": "1522004036633755708",
-    "animated": true
+    "animated": true,
+    "name": "V_no"
   },
   "VC_OfflineStatus": {
     "id": "1482527117051957380",
+    "animated": false
+  },
+  "VC_omegaclosed": {
+    "id": "1567858280351531059",
+    "animated": false
+  },
+  "VC_omegaopen": {
+    "id": "1567858286340874321",
     "animated": false
   },
   "VC_OnlineStatus": {
@@ -991,7 +1097,8 @@
   },
   "VC_opentime": {
     "id": "1478517163022221323",
-    "animated": false
+    "animated": false,
+    "name": "V_opentime"
   },
   "VC_Owlcall": {
     "id": "1510941826176126976",
@@ -1003,11 +1110,13 @@
   },
   "VC_page3": {
     "id": "1482459759268462613",
-    "animated": false
+    "animated": false,
+    "name": "V_page3"
   },
   "VC_PandaClap": {
     "id": "1331620157398712330",
-    "animated": true
+    "animated": true,
+    "name": "V_PandaClap"
   },
   "VC_Partner": {
     "id": "1482527213780729896",
@@ -1015,7 +1124,8 @@
   },
   "VC_PartnerManager": {
     "id": "1494286911286808576",
-    "animated": false
+    "animated": false,
+    "name": "V_PartnerManager"
   },
   "VC_PausedStatus": {
     "id": "1482527157283455086",
@@ -1023,23 +1133,28 @@
   },
   "VC_PepeCoffe": {
     "id": "1331591342744277022",
-    "animated": false
+    "animated": false,
+    "name": "V_PepeCoffe"
   },
   "VC_PepeCoffee": {
     "id": "1331589584831643699",
-    "animated": false
+    "animated": false,
+    "name": "V_PepeCoffee"
   },
   "VC_PepeCryCoffe": {
     "id": "1331591489477939200",
-    "animated": false
+    "animated": false,
+    "name": "V_PepeCryCoffe"
   },
   "VC_PepeEggPlant": {
     "id": "1331622686014570588",
-    "animated": true
+    "animated": true,
+    "name": "V_PepeEggPlant"
   },
   "VC_PepeExit": {
     "id": "1446190735937245415",
-    "animated": true
+    "animated": true,
+    "name": "V_PepeExit"
   },
   "VC_PepeFoto": {
     "id": "1479131953100750882",
@@ -1047,41 +1162,57 @@
   },
   "VC_PepeSleep": {
     "id": "1331590644506034247",
-    "animated": true
+    "animated": true,
+    "name": "V_PepeSleep"
   },
   "VC_PepeSleep__440478": {
     "id": "1331591537070440478",
     "animated": false,
-    "name": "VC_PepeSleep",
+    "name": "V_PepeSleep",
     "note": "duplicate id of VC_PepeSleep (refs=1)"
   },
   "VC_PepeWave": {
     "id": "1331589315175907412",
-    "animated": false
+    "animated": false,
+    "name": "V_PepeWave"
   },
   "VC_PepeWelcome": {
     "id": "1448671757128175626",
-    "animated": true
+    "animated": true,
+    "name": "V_PepeWelcome"
   },
   "VC_PepeWideAwake": {
     "id": "1331589268648497201",
-    "animated": false
+    "animated": false,
+    "name": "V_PepeWideAwake"
   },
   "VC_PikaWave": {
     "id": "1331622011004260354",
-    "animated": true
+    "animated": true,
+    "name": "V_PikaWave"
   },
   "VC_Ping": {
     "id": "1482694298687246377",
-    "animated": true
+    "animated": true,
+    "name": "V_Ping"
   },
   "VC_PinkQuestionMark": {
     "id": "1471892611026391306",
-    "animated": false
+    "animated": false,
+    "name": "V_PinkQuestionMark"
   },
   "VC_pixeltime": {
     "id": "1482535344103620771",
-    "animated": true
+    "animated": true,
+    "name": "V_pixeltime"
+  },
+  "VC_planetarioclosed": {
+    "id": "1567858293299347556",
+    "animated": false
+  },
+  "VC_planetarioopen": {
+    "id": "1567858302614769715",
+    "animated": false
   },
   "VC_Podio1": {
     "id": "1482694399283433582",
@@ -1105,11 +1236,13 @@
   },
   "VC_purge": {
     "id": "1478861828271636561",
-    "animated": false
+    "animated": false,
+    "name": "V_purge"
   },
   "VC_PurpleFlower": {
     "id": "1469463879149944943",
-    "animated": false
+    "animated": false,
+    "name": "V_PurpleFlower"
   },
   "VC_Quest": {
     "id": "1482534879257165865",
@@ -1117,27 +1250,46 @@
   },
   "VC_reason": {
     "id": "1478517122929004544",
-    "animated": false
+    "animated": false,
+    "name": "V_reason"
   },
   "VC_Reason": {
     "id": "1478517122929004544",
-    "animated": false
+    "animated": false,
+    "name": "V_reason"
   },
   "VC_Refresh": {
     "id": "1473359252276904203",
-    "animated": false
+    "animated": false,
+    "name": "V_Refresh"
   },
   "VC_Reply": {
     "id": "1482532158080942191",
     "animated": false
   },
+  "VC_ribelli_storm": {
+    "id": "1567924004449292458",
+    "animated": false,
+    "name": "VC_ribelli_storm"
+  },
+  "VC_ribelli_storm_sq": {
+    "id": "1567924018726707321",
+    "animated": false,
+    "name": "VC_ribelli_storm_sq"
+  },
+  "VC_riciclaggio_hutt": {
+    "id": "1567864672843993110",
+    "animated": false
+  },
   "VC_right_arrow": {
     "id": "1482459908245815296",
-    "animated": false
+    "animated": false,
+    "name": "V_right_arrow"
   },
   "VC_RightWing": {
     "id": "1448672889845973214",
-    "animated": true
+    "animated": true,
+    "name": "V_RightWing"
   },
   "VC_risata": {
     "id": "1483909391689449532",
@@ -1145,35 +1297,54 @@
   },
   "VC_Rocket": {
     "id": "1468544312475123753",
-    "animated": true
+    "animated": true,
+    "name": "V_Rocket"
   },
   "VC_Rule": {
     "id": "1482706839928967280",
-    "animated": true
+    "animated": true,
+    "name": "V_Rule"
   },
   "VC_Rules": {
     "id": "1482527309868040393",
     "animated": false
   },
-  "VC_SeniorModerator": {
-    "id": "1494286913744539648",
+  "VC_sconto_mercato_nero": {
+    "id": "1567864679647285308",
     "animated": false
   },
+  "VC_SeniorModerator": {
+    "id": "1494286913744539648",
+    "animated": false,
+    "name": "V_SeniorModerator"
+  },
   "VC_Server": {
-    "id": "1494287244156049448",
-    "animated": false
+    "id": "1580616533544276178",
+    "animated": true,
+    "name": "V_Logo"
   },
   "VC_Skully": {
     "id": "1331591939094614057",
+    "animated": false,
+    "name": "V_Skully"
+  },
+  "VC_solareclosed": {
+    "id": "1567858310751977563",
+    "animated": false
+  },
+  "VC_solareopen": {
+    "id": "1567858317517258792",
     "animated": false
   },
   "VC_Space": {
     "id": "1482459974667075685",
-    "animated": false
+    "animated": false,
+    "name": "V_Space"
   },
   "VC_Sparkles": {
     "id": "1468546911936974889",
-    "animated": true
+    "animated": true,
+    "name": "V_Sparkles"
   },
   "VC_spongebobdance": {
     "id": "1494319630771032084",
@@ -1185,23 +1356,28 @@
   },
   "VC_Staff": {
     "id": "1494286904089247754",
-    "animated": false
+    "animated": false,
+    "name": "V_Staff"
   },
   "VC_stage": {
     "id": "1478836138583134400",
-    "animated": false
+    "animated": false,
+    "name": "V_stage"
   },
   "VC_StarBlue": {
     "id": "1330194918043418674",
-    "animated": true
+    "animated": true,
+    "name": "V_StarBlue"
   },
   "VC_StarPink": {
     "id": "1330194976440848500",
-    "animated": true
+    "animated": true,
+    "name": "V_StarPink"
   },
   "VC_StarPurple": {
     "id": "1330195026688344156",
-    "animated": true
+    "animated": true,
+    "name": "V_StarPurple"
   },
   "VC_Stats": {
     "id": "1482527532682055780",
@@ -1209,15 +1385,28 @@
   },
   "VC_Status_5": {
     "id": "1472011474909008017",
-    "animated": false
+    "animated": false,
+    "name": "V_Status_5"
+  },
+  "VC_stellareclosed": {
+    "id": "1567858377340485704",
+    "animated": false,
+    "name": "VC_casualeclosed"
+  },
+  "VC_stellareopen": {
+    "id": "1567858385960042537",
+    "animated": false,
+    "name": "VC_casualeopen"
   },
   "VC_ThankYou": {
     "id": "1330186319673950401",
-    "animated": true
+    "animated": true,
+    "name": "V_ThankYou"
   },
   "VC_threads": {
     "id": "1478515497569095760",
-    "animated": false
+    "animated": false,
+    "name": "V_threads"
   },
   "VC_Ticket": {
     "id": "1482535175283019888",
@@ -1233,7 +1422,8 @@
   },
   "VC_tools": {
     "id": "1478862265305272364",
-    "animated": false
+    "animated": false,
+    "name": "V_tools"
   },
   "VC_topgg": {
     "id": "1495124467553275934",
@@ -1241,27 +1431,42 @@
   },
   "VC_TwitchLive": {
     "id": "1524066585646596106",
-    "animated": true
+    "animated": true,
+    "name": "V_TwitchLive"
+  },
+  "VC_tx130_gat": {
+    "id": "1567924045838688379",
+    "animated": false,
+    "name": "VC_tx130_gat"
   },
   "VC_uaskelly": {
     "id": "1507868393305411655",
-    "animated": true
+    "animated": true,
+    "name": "V_uaskelly"
   },
   "VC_Unlock": {
     "id": "1482532082466029608",
-    "animated": true
+    "animated": true,
+    "name": "V_Unlock"
   },
   "VC_update": {
     "id": "1478721333096349817",
-    "animated": false
+    "animated": false,
+    "name": "V_update"
   },
   "VC_User": {
     "id": "1482527453586002103",
     "animated": false
   },
+  "VC_venator_providence": {
+    "id": "1567923711204524215",
+    "animated": false,
+    "name": "VC_venator_providence"
+  },
   "VC_Verified": {
     "id": "1482532479637127188",
-    "animated": true
+    "animated": true,
+    "name": "V_Verified"
   },
   "VC_Vip": {
     "id": "1482534921472835895",
@@ -1269,7 +1474,8 @@
   },
   "VC_Vote": {
     "id": "1482535223001485473",
-    "animated": true
+    "animated": true,
+    "name": "V_Vote"
   },
   "VC_Wallet": {
     "id": "1482534947574124584",
@@ -1277,7 +1483,8 @@
   },
   "VC_webhooks": {
     "id": "1478515450769047704",
-    "animated": false
+    "animated": false,
+    "name": "V_webhooks"
   },
   "VC_WingYellow": {
     "id": "1448687141604298822",
@@ -1285,7 +1492,18 @@
   },
   "VC_Winner": {
     "id": "1482535294757507255",
-    "animated": true
+    "animated": true,
+    "name": "V_Winner"
+  },
+  "VC_xwing_interceptor": {
+    "id": "1567923716472709160",
+    "animated": false,
+    "name": "VC_xwing_interceptor"
+  },
+  "VC_ywings_tie": {
+    "id": "1567923734327730257",
+    "animated": false,
+    "name": "VC_ywings_tie"
   },
   "vegacheckmark": {
     "id": "1443666279058772028",
@@ -1306,115 +1524,5 @@
   "voice": {
     "id": "1467639623735054509",
     "animated": false
-  },
-  "VC_acclamator_munificent": {
-    "id": "1567923747376078929",
-    "animated": false,
-    "name": "VC_acclamator_munificent"
-  },
-  "VC_arc170_vulture": {
-    "id": "1567923767148019712",
-    "animated": false,
-    "name": "VC_arc170_vulture"
-  },
-  "VC_atot_mtt": {
-    "id": "1567923773733216296",
-    "animated": false,
-    "name": "VC_atot_mtt"
-  },
-  "VC_atte_aat": {
-    "id": "1567923780171599963",
-    "animated": false,
-    "name": "VC_atte_aat"
-  },
-  "VC_atte_aat_cw": {
-    "id": "1567923801663086632",
-    "animated": false,
-    "name": "VC_atte_aat_cw"
-  },
-  "VC_generale": {
-    "id": "1567923858286186616",
-    "animated": false,
-    "name": "VC_generale"
-  },
-  "VC_gr75_gozanti": {
-    "id": "1567923868935397576",
-    "animated": false,
-    "name": "VC_gr75_gozanti"
-  },
-  "VC_havw_ig227": {
-    "id": "1567923884169109644",
-    "animated": false,
-    "name": "VC_havw_ig227"
-  },
-  "VC_htt_itt": {
-    "id": "1567923898639581326",
-    "animated": false,
-    "name": "VC_htt_itt"
-  },
-  "VC_jedi_cacciatore": {
-    "id": "1567923913940533380",
-    "animated": false,
-    "name": "VC_jedi_cacciatore"
-  },
-  "VC_laat_hmp": {
-    "id": "1567923951848661092",
-    "animated": false,
-    "name": "VC_laat_hmp"
-  },
-  "VC_mc80_imperial": {
-    "id": "1567923987600769105",
-    "animated": false,
-    "name": "VC_mc80_imperial"
-  },
-  "VC_ribelli_storm": {
-    "id": "1567924004449292458",
-    "animated": false,
-    "name": "VC_ribelli_storm"
-  },
-  "VC_ribelli_storm_sq": {
-    "id": "1567924018726707321",
-    "animated": false,
-    "name": "VC_ribelli_storm_sq"
-  },
-  "VC_tx130_gat": {
-    "id": "1567924045838688379",
-    "animated": false,
-    "name": "VC_tx130_gat"
-  },
-  "VC_venator_providence": {
-    "id": "1567923711204524215",
-    "animated": false,
-    "name": "VC_venator_providence"
-  },
-  "VC_xwing_interceptor": {
-    "id": "1567923716472709160",
-    "animated": false,
-    "name": "VC_xwing_interceptor"
-  },
-  "VC_ywings_tie": {
-    "id": "1567923734327730257",
-    "animated": false,
-    "name": "VC_ywings_tie"
-  },
-  "VC_cloni_droidi": {
-    "id": "1567923829957853325",
-    "animated": false,
-    "name": "VC_cloni_droidi"
-  },
-  "VC_colonnello": {
-    "id": "1567923837285306590",
-    "animated": false,
-    "name": "VC_colonnello"
-  },
-  "VC_endurance_resurgent": {
-    "id": "1567923844381937916",
-    "animated": false,
-    "name": "VC_endurance_resurgent"
-  },
-  "VC_ewings_tie_ssf": {
-    "id": "1567923849373286510",
-    "animated": false,
-    "name": "VC_ewings_tie_ssf"
   }
 }

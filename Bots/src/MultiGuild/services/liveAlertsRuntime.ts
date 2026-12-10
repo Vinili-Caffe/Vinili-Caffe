@@ -633,15 +633,33 @@ async function updateStreamVoiceForGuild(client = null, guildId: string, streame
   const renameOnToggle = Boolean(nameOn && nameOff && nameOn !== nameOff);
   const name = renameOnToggle ? (isOn ? nameOn : nameOff) : canonical;
   if (name && String(channel.name || "") !== name.slice(0, 100)) {
-    await channel.setName(name.slice(0, 100), `Live ${isOn ? "ON" : "OFF"}`).catch(() => null);
+    await channel.setName(name.slice(0, 100), `Live ${isOn ? "ON" : "OFF"}`).catch((err?) => {
+      global.logger?.warn?.("[LIVE twitch] rinomina canale live fallita:", channelId, err?.message || err);
+    });
   }
+  /* restStage1: su bot-workers (client solo REST) guild.stageInstances non esiste → si usa la REST */
+  const rest = client?._rest || client?.rest || null;
   const Twitch = require("../../Vinili/Community/services/twitchLiveAlertService") as any;
   if (typeof Twitch.syncStageOrVoice === "function") {
     await Twitch.syncStageOrVoice(client, guild, channel, streamer, isOn);
   } else {
     /* Stage topic / voice status: best-effort via REST come servizio Twitch */
     const isStage = Number(channel.type) === 13 || (typeof channel.isStageChannel === "function" && channel.isStageChannel());
-    if (isStage && guild.stageInstances) {
+    if (isStage && !guild.stageInstances && rest) {
+      const topic = String(streamer.voiceStatusOn || "").trim().slice(0, 120);
+      const path = `/stage-instances/${channelId}`;
+      const existing: any = await rest.get(path).catch(() => null);
+      try {
+        if (isOn && topic) {
+          if (existing && String(existing.topic || "") !== topic) await rest.patch(path, { body: { topic }, reason: "Live ON" });
+          else if (!existing) await rest.post("/stage-instances", { body: { channel_id: channelId, topic, privacy_level: 2 }, reason: "Live ON" });
+        } else if (!isOn && existing) {
+          await rest.delete(path, { reason: "Live OFF" });
+        }
+      } catch (err) {
+        global.logger?.warn?.("[LIVE twitch] palco (stage) fallito:", channelId, (err as any)?.message || err);
+      }
+    } else if (isStage && guild.stageInstances) {
       try {
         const topic = String(streamer.voiceStatusOn || "").trim().slice(0, 120);
         if (isOn && topic) {
@@ -652,9 +670,9 @@ async function updateStreamVoiceForGuild(client = null, guildId: string, streame
           await guild.stageInstances.delete(channelId).catch(() => null);
         }
       } catch (_) {}
-    } else if (client?.rest) {
+    } else if (rest && !isStage) {
       try {
-        await client.rest.put(`/channels/${channelId}/voice-status`, {
+        await rest.put(`/channels/${channelId}/voice-status`, {
           body: { status: isOn ? String(streamer.voiceStatusOn || "").slice(0, 500) : "" },
           reason: `Live ${isOn ? "ON" : "OFF"}`,
         });

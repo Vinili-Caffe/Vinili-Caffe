@@ -11,6 +11,10 @@ export const inter = localFont({
   display: "swap",
 });
 
+/**
+ * Display: niente preload (6 file competerebbero con LCP dell'hero).
+ * Restano in un'unica famiglia così italic/pesi funzionano via CSS.
+ */
 export const cormorant = localFont({
   src: [
     { path: "../fonts/cormorant-latin-500.woff2", weight: "500", style: "normal" },
@@ -22,10 +26,12 @@ export const cormorant = localFont({
   ],
   variable: "--font-cormorant",
   display: "swap",
+  preload: false,
 });
 
 export const greatVibes = localFont({
   src: [{ path: "../fonts/great-vibes-latin.woff2", weight: "400", style: "normal" }],
   variable: "--font-great-vibes",
   display: "swap",
+  preload: false,
 });

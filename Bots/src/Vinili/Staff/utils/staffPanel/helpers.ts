@@ -74,7 +74,7 @@ function firePexDepexSiteNotif(guild, { kind, targetUser, oldRoleId, newRoleId, 
   } catch (_) {}
 }
 const ROLE_OWNER = IDs.roles.Founder;
-const SUCCESS_COLOR = "#6f4e37";
+const SUCCESS_COLOR = "#e255ff";
 
 async function refreshMemberRoles(member?) {
   const guild = member?.guild;

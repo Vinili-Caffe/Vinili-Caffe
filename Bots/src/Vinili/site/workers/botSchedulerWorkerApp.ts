@@ -1,7 +1,7 @@
 const mongoose = require("mongoose") as typeof import("mongoose");
 const {
   loadDotEnv,
-  loadVinylsConfig,
+  loadViniliConfig,
   resolveMongoUrl,
   resolveDiscordToken,
   installConsoleLogger,
@@ -53,7 +53,7 @@ async function main(shared?: { client?: any } | null) {
     process.exit(1);
   }
 
-  const config = loadVinylsConfig();
+  const config = loadViniliConfig();
   if (mongoose.connection.readyState === 0) await mongoose.connect(mongo, {
     maxPoolSize: 6,
     serverSelectionTimeoutMS: 12_000,
@@ -257,7 +257,7 @@ async function main(shared?: { client?: any } | null) {
     startPresenceSupporterSweepLoop(client);
   }
 
-  /* cleanup users-not-in-server resta su bots-vinyls (serve member list gateway; REST worker non ce l'ha) */
+  /* cleanup users-not-in-server resta su bots-vinili (serve member list gateway; REST worker non ce l'ha) */
 
   if (require.main === module) {
     console.log(

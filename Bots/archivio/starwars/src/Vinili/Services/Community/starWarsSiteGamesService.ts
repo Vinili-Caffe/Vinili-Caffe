@@ -34,6 +34,29 @@ const PODS = Object.freeze([
   { id: "teemto", label: "Teemto", speed: 80, luck: 60 },
   { id: "ben", label: "Ben Quadinaros", speed: 70, luck: 75 },
 ]);
+const garaReminderPurgeAt = new Map();
+const GARA_REMINDER_PURGE_GAP_MS = 60_000;
+
+function purgeGaraReadyReminders(userId?) {
+  const u = normalizeId(userId);
+  if (!u) return;
+  const now = Date.now();
+  const last = Number(garaReminderPurgeAt.get(u) || 0);
+  if (now - last < GARA_REMINDER_PURGE_GAP_MS) return;
+  garaReminderPurgeAt.set(u, now);
+  try {
+    const { removeSiteInAppNotificationsMatching } = require(__eventCoreVinili(
+      "site/notifications/siteInAppNotificationsService",
+    )) as typeof import("../../../../../../src/Vinili/site/notifications/siteInAppNotificationsService");
+    void removeSiteInAppNotificationsMatching({
+      userId: u,
+      kinds: ["gara_reminder"],
+      prefixes: ["gara_ready_"],
+      openUrls: ["https://www.viniliecaffe.it/evento/gara/", "/evento/gara/"],
+      forceDismiss: true,
+    }).catch(() => null);
+  } catch (_) {}
+}
 
 function normalizeId(v?) {
   return String(v || "").trim();
@@ -284,6 +307,8 @@ async function getGaraState(client, { guildId, userId, highStaff = false }) {
     if (remainingMs > 0) {
       pick = last?.podId || null;
       result = last?.result || null;
+      /* Stale reminder: già in cooldown → togli notifica “puoi correre”. */
+      purgeGaraReadyReminders(userId);
     }
   }
   return {
@@ -342,6 +367,10 @@ async function pickGaraPod(client, { guildId, userId, podId, highStaff = false }
     { podId: pid, result, at, notifyAt: new Date(nowMs + GARA_COOLDOWN_MS).toISOString(), notified: false },
     g,
   );
+
+  /* smartNotifLifecycle1: gara fatta → via reminder inbox+OS */
+  garaReminderPurgeAt.delete(u);
+  purgeGaraReadyReminders(u);
 
   /* Premi podio: 1° Omega+300 · 2° Beta+200 · 3° Alpha+100 · 4°/5° niente */
   let rewardGrant: { crateId?: string; crateQty?: number; exp?: number } | null = null;

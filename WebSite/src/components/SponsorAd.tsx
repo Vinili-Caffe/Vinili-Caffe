@@ -79,7 +79,7 @@ export function SponsorAd() {
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="fixed bottom-[max(0.85rem,env(safe-area-inset-bottom))] left-3 z-40 w-[min(20rem,calc(100vw-1.5rem))]"
           >
-            <div className="relative rounded-2xl bg-gradient-to-b from-caramel/15 to-roast p-3.5 pr-10 shadow-[0_24px_60px_-28px_rgba(212,145,80,0.55)] ring-1 ring-caramel/40">
+            <div className="relative rounded-2xl bg-gradient-to-b from-caramel/15 to-roast p-3.5 pr-10 shadow-[0_24px_60px_-28px_rgba(226, 85, 255,0.55)] ring-1 ring-caramel/40">
               <button
                 type="button"
                 aria-label="Nascondi sponsor"

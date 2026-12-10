@@ -51,40 +51,40 @@ function Disc({ angle, ghost, rotate = 0 }: { angle: number; ghost?: number | nu
       {[140, 128, 116, 104, 92, 80, 68].map((r) => (
         <circle key={r} cx={C} cy={C} r={r} fill="none" stroke="#2a2220" strokeWidth={1} />
       ))}
-      <circle cx={C} cy={C} r={40} fill="#c98b50" />
+      <circle cx={C} cy={C} r={40} fill="#cd31e8" />
       <circle cx={C} cy={C} r={40} fill="url(#vc-label)" opacity={0.5} />
       <circle cx={C} cy={C} r={5} fill="#141010" />
       <defs>
         <radialGradient id="vc-label">
-          <stop offset="0%" stopColor="#f3e3c7" />
-          <stop offset="100%" stopColor="#8a5a33" />
+          <stop offset="0%" stopColor="#d7c7f3" />
+          <stop offset="100%" stopColor="#9313aa" />
         </radialGradient>
       </defs>
       {/* figura girata: il primo braccio non è sempre orizzontale */}
       <g transform={`rotate(${-rotate} ${C} ${C})`}>
       {/* arco dell'angolo */}
-      <path d={`M ${C + 46} ${C} A 46 46 0 ${large} 0 ${ax} ${ay}`} fill="none" stroke="#e8b37a" strokeWidth={4} strokeLinecap="round" opacity={0.9} />
+      <path d={`M ${C + 46} ${C} A 46 46 0 ${large} 0 ${ax} ${ay}`} fill="none" stroke="#db6cef" strokeWidth={4} strokeLinecap="round" opacity={0.9} />
       {/* tentativo (tratteggiato) */}
       {ghost != null ? (() => {
         const [gx, gy] = polar(C, C, R, ghost);
-        return <line x1={C} y1={C} x2={gx} y2={gy} stroke="#f3e3c7" strokeWidth={3} strokeDasharray="6 7" strokeLinecap="round" opacity={0.55} />;
+        return <line x1={C} y1={C} x2={gx} y2={gy} stroke="#d7c7f3" strokeWidth={3} strokeDasharray="6 7" strokeLinecap="round" opacity={0.55} />;
       })() : null}
       {/* bracci */}
-      <line x1={C} y1={C} x2={C + R} y2={C} stroke="#f3e3c7" strokeWidth={7} strokeLinecap="round" />
+      <line x1={C} y1={C} x2={C + R} y2={C} stroke="#d7c7f3" strokeWidth={7} strokeLinecap="round" />
       <motion.line
         x1={C}
         y1={C}
         initial={false}
         animate={{ x2: ex, y2: ey }}
         transition={{ type: "spring", stiffness: 120, damping: 18 }}
-        stroke="#f3e3c7"
+        stroke="#d7c7f3"
         strokeWidth={7}
         strokeLinecap="round"
       />
-      <circle cx={C + R} cy={C} r={9} fill="#e8b37a" />
-      <motion.circle initial={false} animate={{ cx: ex, cy: ey }} r={9} fill="#e8b37a" />
+      <circle cx={C + R} cy={C} r={9} fill="#db6cef" />
+      <motion.circle initial={false} animate={{ cx: ex, cy: ey }} r={9} fill="#db6cef" />
       </g>
-      <circle cx={C} cy={C} r={11} fill="#f3e3c7" />
+      <circle cx={C} cy={C} r={11} fill="#d7c7f3" />
     </svg>
   );
 }
@@ -211,7 +211,7 @@ function Round({
               value={value}
               onChange={(e) => setValue(Number(e.target.value))}
               aria-label="Scegli i gradi"
-              className="mt-4 w-full accent-[#e8b37a]"
+              className="mt-4 w-full accent-[#db6cef]"
             />
             <button
               type="button"

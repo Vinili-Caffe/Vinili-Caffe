@@ -9,11 +9,15 @@ const { Routes } = require("discord.js") as typeof import("discord.js");
 const crypto = require("crypto") as typeof import("crypto");
 const T = require("../core/tenantCommunityTools") as typeof import("../core/tenantCommunityTools");
 
-type Service = "disboard" | "discadia";
-const SERVICES: Service[] = ["disboard", "discadia"];
-const SERVICE_LABEL: Record<Service, string> = { disboard: "Disboard", discadia: "Discadia" };
-const BOT_IDS: Record<Service, string> = { disboard: "302050872383242240", discadia: "1222548162741538938" };
-const DEFAULT_COOLDOWN_MIN: Record<Service, number> = { disboard: 120, discadia: 1440 };
+type Service = "disboard" | "discadia" | "myserver";
+const SERVICES: Service[] = ["disboard", "discadia", "myserver"];
+const SERVICE_LABEL: Record<Service, string> = { disboard: "Disboard", discadia: "Discadia", myserver: "MyServer" };
+const BOT_IDS: Record<Service, string> = {
+  disboard: "302050872383242240",
+  discadia: "1222548162741538938",
+  myserver: "315926021457051650",
+};
+const DEFAULT_COOLDOWN_MIN: Record<Service, number> = { disboard: 120, discadia: 1440, myserver: 240 };
 
 const restOf = (client?) => client?.rest || client?._rest || null;
 const textDraft = (content: string) => T.normalizeDraft({ content, embed: { enabled: false }, buttons: [] });
@@ -39,11 +43,12 @@ const hoursOr = (v?, fb = 12) => {
 };
 
 /* EXP (solo server principale, dove ci sono i livelli): stessi calcoli del sistema classico */
-type ExpKey = "disboard" | "discadia" | "topgg" | "discadiaVote";
-const EXP_KEYS: ExpKey[] = ["disboard", "discadia", "topgg", "discadiaVote"];
+type ExpKey = "disboard" | "discadia" | "myserver" | "topgg" | "discadiaVote";
+const EXP_KEYS: ExpKey[] = ["disboard", "discadia", "myserver", "topgg", "discadiaVote"];
 const EXP_DEFAULTS: Record<ExpKey, any> = {
   disboard: { enabled: true, minExp: 100, maxExp: 100, firstTimeExp: 0, fastWindowMinutes: 5, fastMultiplier: 1.5, streakPercent: 10, streakMaxPercent: 50 },
   discadia: { enabled: false, minExp: 100, maxExp: 100, firstTimeExp: 0, fastWindowMinutes: 5, fastMultiplier: 1.5, streakPercent: 10, streakMaxPercent: 50 },
+  myserver: { enabled: true, minExp: 100, maxExp: 100, firstTimeExp: 0, fastWindowMinutes: 5, fastMultiplier: 1.5, streakPercent: 10, streakMaxPercent: 50 },
   topgg: { enabled: true, minExp: 100, maxExp: 250, firstTimeExp: 250, fastWindowMinutes: 15, fastMultiplier: 1.5, streakPercent: 10, streakMaxPercent: 50 },
   discadiaVote: { enabled: true, minExp: 100, maxExp: 250, firstTimeExp: 250, fastWindowMinutes: 15, fastMultiplier: 1.5, streakPercent: 10, streakMaxPercent: 50 },
 };
@@ -283,7 +288,13 @@ async function userVars(client?, guild?, userId?: string | null) {
 
 /* ───────────── EXP (solo server principale) ───────────── */
 
-const EXP_SOURCE: Record<ExpKey, string> = { disboard: "disboard", discadia: "discadia_bump_module", topgg: "discadia_vote", discadiaVote: "discadia_vote" };
+const EXP_SOURCE: Record<ExpKey, string> = {
+  disboard: "disboard",
+  discadia: "discadia_bump_module",
+  myserver: "myserver",
+  topgg: "discadia_vote",
+  discadiaVote: "discadia_vote",
+};
 const NO_EXP = { exp: "0", fast: "0", streak: "0", bonus: "", level: "0" };
 
 async function resolveUserLevel(guildId?, userId?) {
@@ -353,6 +364,7 @@ async function giveExp(client?, guild?, userId?: string | null, key?: ExpKey, cf
 
 const DISBOARD_OK = ["bump done", "bump successful", "has been bumped", "successfully bumped", "was bumped", "server bumped", "bump effettuato"];
 const DISCADIA_OK = ["has been successfully bumped", "successfully bumped", "bumped successfully", "boost earned", "bump done", "thanks for bumping"];
+const MYSERVER_OK = ["server bumped by", "server bumped", "top discord servers"];
 
 function messageText(message?) {
   /* contenuto, embed e messaggi a blocchi (Components V2: Discadia ora risponde così) */
@@ -366,6 +378,8 @@ function detectBump(message?): Service | null {
   if (!text) return null;
   if (author === BOT_IDS.disboard && DISBOARD_OK.some((p) => text.includes(p))) return "disboard";
   if (author === BOT_IDS.discadia && !/already bumped/.test(text) && (DISCADIA_OK.some((p) => text.includes(p)) || (/\bbumped\b/.test(text) && /boosts? earned/.test(text)))) return "discadia";
+  /* MyServer: "Server bumped by @user" — non confondere col generico "server bumped" di Disboard (bot diverso). */
+  if (author === BOT_IDS.myserver && !/already bumped|please wait|too early/.test(text) && MYSERVER_OK.some((p) => text.includes(p))) return "myserver";
   return null;
 }
 
@@ -378,7 +392,7 @@ async function handleTenantBumpMessage(message?, opts: { recheck?: boolean } = {
   if (!service) {
     /* bot del bump senza testo ancora (risposta in arrivo): riprova sul messaggio aggiornato */
     const author = String(message?.author?.id || "");
-    if (!opts.recheck && (author === BOT_IDS.disboard || author === BOT_IDS.discadia) && !messageText(message)) {
+    if (!opts.recheck && (author === BOT_IDS.disboard || author === BOT_IDS.discadia || author === BOT_IDS.myserver) && !messageText(message)) {
       for (const delay of [2500, 7000]) {
         setTimeout(() => {
           void (async () => {
@@ -570,7 +584,7 @@ function startBumpVotesLoop(client?) {
  * Server principale: le impostazioni di adesso (attese, ringraziamento, promemoria, voti, ruolo Voter)
  * portate nel modulo, spente: si accende quando si vuole passare al modulo.
  */
-const MAIN_SEED_VERSION = 7;
+const MAIN_SEED_VERSION = 9;
 function linesToText(raw?) {
   if (Array.isArray(raw) && raw.length) return raw.map((x) => String(x || "")).join("\n");
   if (typeof raw === "string" && raw.trim()) return raw.trim();
@@ -599,7 +613,7 @@ function mainSeedConfig(client?) {
   });
   const reminder = (title: string, url: string) => ({
     content: "{role}",
-    embed: { enabled: true, title, url, description: `${e("VC_bump")} **Per bumpare scrivi __\`/bump\` in chat__**!`, color: "#6f4e37" },
+    embed: { enabled: true, title, url, description: `${e("VC_bump")} **Per bumpare scrivi __\`/bump\` in chat__**!`, color: "#e255ff" },
     buttons: [],
   });
   const voteThanks = (s: VoteService) => {
@@ -620,7 +634,7 @@ function mainSeedConfig(client?) {
           "",
           `${e("VC_update")} Vota di nuovo tra __${label}__ per ottenere **altri exp** dal **bottone sottostante**.`,
         ].join("\n"),
-        color: "#6f4e37",
+        color: "#e255ff",
         thumbnailUrl: "{avatar}",
       },
       buttons: [{ label: "Vota cliccando qui", url: voteUrl, emoji: e("VC_HeartPink"), row: 0 }],
@@ -644,7 +658,7 @@ function mainSeedConfig(client?) {
         enabled: true,
         title: "",
         description: classic,
-        color: "#6f4e37",
+        color: "#e255ff",
         footerText: "DM voti: Personalizza → Privacy (Discadia e Top.gg separati) o Notifiche DM.",
       },
       buttons: url ? [{ label: "Vota cliccando qui", url, emoji: e("VC_HeartPink"), row: 0 }] : [],
@@ -664,6 +678,15 @@ function mainSeedConfig(client?) {
         cooldownMinutes: Number(cfgMain?.discadia?.cooldownMinutes) || 1440,
         thanksDraft: bumpThanks("24 ore", false),
         reminderDraft: reminder(`${e("VC_Eye")} **È L'ORA DEL \`BUMP\` SU DISCADIA!**`, "https://discadia.com/server/viniliecaffe/"),
+      },
+      myserver: {
+        enabled: true,
+        cooldownMinutes: Number(cfgMain?.myserver?.cooldownMinutes) || 240,
+        thanksDraft: bumpThanks("4 ore", true),
+        reminderDraft: reminder(
+          `${e("VC_Eye")} **È L'ORA DEL \`BUMP\` SU MYSERVER!**`,
+          String(cfgMain?.myserver?.listingUrl || "https://myserver.gg/"),
+        ),
       },
     },
     thanks: { enabled: true },
@@ -692,6 +715,15 @@ function mainSeedConfig(client?) {
         streakMaxPercent: Number(cfgMain?.disboard?.reward?.streak?.maxBonusPercent) || 50,
       },
       discadia: { enabled: false },
+      myserver: {
+        enabled: true,
+        minExp: Number(cfgMain?.myserver?.reward?.baseExp) || 100,
+        maxExp: Number(cfgMain?.myserver?.reward?.baseExp) || 100,
+        fastWindowMinutes: Math.round((Number(cfgMain?.myserver?.reward?.fastGuess?.windowMs) || 300000) / 60000),
+        fastMultiplier: Number(cfgMain?.myserver?.reward?.fastGuess?.multiplier) || 1.5,
+        streakPercent: Number(cfgMain?.myserver?.reward?.streak?.bonusPercentPerWin) || 10,
+        streakMaxPercent: Number(cfgMain?.myserver?.reward?.streak?.maxBonusPercent) || 50,
+      },
       topgg: { enabled: true },
       discadiaVote: {
         enabled: true,
@@ -709,7 +741,7 @@ async function ensureMainSeed(client?, guildId?: string) {
   if (!T.isMainGuild(gid)) return false;
   const prev = await T.getGuildBlob("bumpVotes", gid, true);
   const prevVersion = Number(prev?.seedVersion || 0);
-  /* già salvato dall'utente: solo soft-fill dei reminder DM mancanti se seed vecchio */
+  /* già salvato dall'utente: soft-fill reminder DM + servizi bump mancanti/default (es. MyServer aggiunto dopo) */
   if (prev && prev.userSaved === true) {
     if (prevVersion >= MAIN_SEED_VERSION) return false;
     const seed = mainSeedConfig(client);
@@ -719,6 +751,28 @@ async function ensureMainSeed(client?, guildId?: string) {
       if (T.draftIsEmpty(cfg.votes.perService[s].reminderDraft)) {
         cfg.votes.perService[s].reminderDraft = seed.votes.perService[s].reminderDraft;
         cfg.votes.perService[s].reminderEnabled = seed.votes.perService[s].reminderEnabled;
+        changed = true;
+      }
+    }
+    const isDefaultThanks = (d?) => {
+      const c = String(d?.content || "");
+      return T.draftIsEmpty(d) || /grazie per il bump su \*\*\{service\}\*\*/i.test(c);
+    };
+    const isDefaultReminder = (d?) => {
+      const c = String(d?.content || "");
+      const title = String(d?.embed?.title || "");
+      return T.draftIsEmpty(d) || (/si può di nuovo bumpare/i.test(c) && !title);
+    };
+    for (const s of SERVICES) {
+      const rawSvc = prev?.services?.[s];
+      const missing = !rawSvc || typeof rawSvc !== "object";
+      if (missing || isDefaultThanks(cfg.services[s].thanksDraft) || isDefaultReminder(cfg.services[s].reminderDraft)) {
+        cfg.services[s].thanksDraft = seed.services[s].thanksDraft;
+        cfg.services[s].reminderDraft = seed.services[s].reminderDraft;
+        if (missing || !Number.isFinite(Number(rawSvc?.cooldownMinutes))) {
+          cfg.services[s].cooldownMinutes = seed.services[s].cooldownMinutes;
+        }
+        if (missing) cfg.services[s].enabled = true;
         changed = true;
       }
     }

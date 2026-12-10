@@ -24,7 +24,7 @@ Ship mode:   commit in locale, pubblico (push su main) solo dopo il sì del prop
 
 ## Come è fatto il sito (per aggiungere pagine allo stesso modo)
 
-- Next.js 16 con export statico, pubblicato sulla VPS (`node scripts/pubblica-sito.mjs --build`).
+- Next.js 16 export statico su Cloudflare Pages. Deploy Git (root `WebSite`, `npm run build`, out `out`) oppure `node scripts/pubblica-sito.mjs`. API via `functions/_middleware.js` → VPS. Non mettere il `.env` bot nelle Variables di Pages.
 - Metadati: `pageSocialMeta()` in `src/lib/og.ts` (title, description, canonical, Open Graph).
 - Titoli: modello in `src/lib/page-title.ts` = «Vinili & Caffè • Italia • Social • Gaming ǀ Pagina» (voluto dal proprietario, uguale al sito vecchio).
 - Sitemap: `src/app/sitemap.ts` da `REACT_PAGES` (`lib/site.ts`); robots: `src/app/robots.ts`.

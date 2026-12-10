@@ -43,7 +43,7 @@ export = {
     const clippedContent =
       safeContent.length > maxFieldPayload ? `${safeContent.slice(0, maxFieldPayload)}...` : safeContent;
     const embed = new EmbedBuilder()
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .addFields(
         {
           name: `${E.member_role_icon} Messaggio inviato da:`,

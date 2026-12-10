@@ -48,7 +48,7 @@ export function ListingActivity({
           <ChartColumn className="size-5 text-caramel" /> Attività del server
         </h2>
         <p className="mt-3 text-sm text-crema/60">
-          Per vedere le ore di punta serve il bot di Vinili &amp; Caffè nel server (messaggi e vocale).
+          Per vedere le ore di punta serve il bot di Vinili nel server (messaggi e vocale).
         </p>
         {inviteUrl ? (
           <a
@@ -57,7 +57,7 @@ export function ListingActivity({
             rel="noreferrer"
             className="mt-4 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-caramel to-ember px-4 py-2.5 text-sm font-bold text-ink"
           >
-            <Bot className="size-4" /> Invita Vinili &amp; Caffè
+            <Bot className="size-4" /> Invita Vinili
             <ExternalLink className="size-3.5 opacity-70" />
           </a>
         ) : (

@@ -313,7 +313,9 @@ async function startHangmanGame(client?, cfg?) {
 
   const rewardExp = normalizeRewardExp(cfg?.hangman?.rewardExp ?? 150);
   const durationMs = Math.max(60000, Number(cfg?.hangman?.durationMs || 240000));
-  let maxMisses = Math.max(3, Number(cfg?.hangman?.maxMisses || 10));
+  /* Vite personali a testa (default 5); niente contatore globale in board. */
+  let maxMisses = Math.max(3, Number(cfg?.hangman?.maxMisses || 5));
+  if (maxMisses === 10) maxMisses = 5;
   const channel = await getChannelCached(client, channelId);
   if (!channel) return false;
 
@@ -322,12 +324,12 @@ async function startHangmanGame(client?, cfg?) {
   const hangmanMalus = shouldUseStarWarsTheme(cfg) ? cfg?.__swMalus || null : null;
   const guessedLetters = [];
   const maskedWord = maskHangmanWord(word, new Set(guessedLetters));
-  let hangmanLines = [maskedWord, `Errori: 0/${maxMisses}`];
+  let hangmanLines = [maskedWord, `Max ${maxMisses} errori a testa`];
   if (hangmanMalus?.def?.transformsText) {
     try {
       const { applyMalusToTextLines } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsQuizMalusService");
       /* Solo la riga errori/testo guida: la maschera lettere resta leggibile. */
-      hangmanLines = [maskedWord, applyMalusToTextLines(hangmanMalus, [`Errori: 0/${maxMisses}`])[0]];
+      hangmanLines = [maskedWord, applyMalusToTextLines(hangmanMalus, [`Max ${maxMisses} errori a testa`])[0]];
     } catch (_) {}
   }
   const { attachment: hangmanAttachment, backgroundUrl: hangmanSwBg } = await resolveMinigamePromptAttachment(

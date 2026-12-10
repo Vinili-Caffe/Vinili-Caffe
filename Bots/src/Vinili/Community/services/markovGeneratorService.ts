@@ -5,14 +5,17 @@ const generateCooldowns = new Map();
 
 function parseGeneratorUrl(client?) {
   const raw = String(getMarkovConfig(client).generatorServiceUrl || "").trim();
-  return raw || null;
+  if (!raw || raw === "-" || raw.toLowerCase() === "local" || raw.toLowerCase() === "off") return null;
+  return raw;
 }
 
 function buildMarkovModel(lines?, keySize = 2) {
   const model = new Map();
+  const starters = [];
   for (const line of lines) {
     const words = String(line || "").trim().split(/\s+/).filter(Boolean);
     if (words.length <= keySize) continue;
+    starters.push(words.slice(0, keySize).join(" "));
     for (let i = 0; i < words.length - keySize; i += 1) {
       const key = words.slice(i, i + keySize).join(" ");
       const next = words[i + keySize];
@@ -20,7 +23,7 @@ function buildMarkovModel(lines?, keySize = 2) {
       model.get(key).push(next);
     }
   }
-  return model;
+  return { model, starters };
 }
 
 function pickRandom(items?) {
@@ -28,46 +31,100 @@ function pickRandom(items?) {
   return items[Math.floor(Math.random() * items.length)];
 }
 
+function scoreCandidate(text?, targetLen?) {
+  const t = String(text || "").trim();
+  if (!t) return -1;
+  const words = t.split(/\s+/).filter(Boolean);
+  let score = Math.min(t.length, Number(targetLen) || t.length);
+  if (/[.!?…]$/.test(t)) score += 24;
+  if (words.length >= 8) score += 12;
+  if (words.length >= 14) score += 10;
+  if (t.length < Math.floor((Number(targetLen) || 120) * 0.45)) score -= 30;
+  return score;
+}
+
+function walkMarkov(model?, starters?, lines?, keySize?, begin?, targetLen?, hardMax?) {
+  let words = begin ? String(begin).split(/\s+/).filter(Boolean) : [];
+  if (!words.length) {
+    const starterKey = pickRandom(starters);
+    if (starterKey) {
+      words = String(starterKey).split(/\s+/).filter(Boolean);
+    } else {
+      const starter = pickRandom(lines);
+      if (!starter) return "";
+      words = String(starter).split(/\s+/).filter(Boolean).slice(0, keySize);
+    }
+  }
+  while (words.length < keySize) {
+    const seed = pickRandom(lines);
+    if (!seed) break;
+    words = String(seed).split(/\s+/).filter(Boolean).slice(0, keySize);
+  }
+  if (words.length < keySize) return words.join(" ").trim();
+
+  let text = words.join(" ");
+  let guard = 0;
+  let activeKeySize = keySize;
+  while (text.length < targetLen && guard < hardMax + 40) {
+    guard += 1;
+    const key = words.slice(-activeKeySize).join(" ");
+    let nextWords = model.get(key);
+    if (!nextWords?.length && activeKeySize > 1) {
+      activeKeySize = 1;
+      nextWords = model.get(words[words.length - 1]);
+    }
+    if (!nextWords?.length) break;
+    const next = pickRandom(nextWords);
+    const candidate = `${text} ${next}`;
+    if (candidate.length > hardMax) break;
+    words.push(next);
+    text = candidate;
+    if (activeKeySize < keySize && text.length < targetLen * 0.7) {
+      activeKeySize = keySize;
+    }
+  }
+  return text.trim();
+}
+
 function generateLocalMarkov(lines?, options: Record<string, any> = {}) {
-  const hardMax = Math.min(Math.max(Number(options.maxSymbols) || 180, 1), 500);
-  const minTarget = Math.max(40, Math.floor(hardMax * 0.4));
+  const hardMax = Math.min(Math.max(Number(options.maxSymbols) || 280, 1), 500);
+  const minTarget = Math.max(100, Math.floor(hardMax * 0.62));
   const targetLen = Number.isFinite(Number(options.targetSymbols))
     ? Math.min(hardMax, Math.max(minTarget, Number(options.targetSymbols)))
     : minTarget + Math.floor(Math.random() * (hardMax - minTarget + 1));
   const count = Math.min(Math.max(Number(options.count) || 1, 1), 5);
   const keySize = Math.min(Math.max(Number(options.keySize) || 2, 1), 3);
   const begin = String(options.begin || "").trim();
-  const model = buildMarkovModel(lines, keySize);
-  if (!model.size) return [];
+  const usable = (Array.isArray(lines) ? lines : []).map((l?) => String(l || "").trim()).filter((l?) => l.split(/\s+/).length > keySize);
+  if (!usable.length) return [];
+
+  const primary = buildMarkovModel(usable, keySize);
+  if (!primary.model.size) return [];
+  const fallback = keySize > 1 ? buildMarkovModel(usable, 1) : primary;
+  // Merge order-1 edges into primary map under single-word keys for backoff walks.
+  if (keySize > 1) {
+    for (const [k, vals] of fallback.model.entries()) {
+      if (!primary.model.has(k)) primary.model.set(k, vals);
+    }
+  }
+
   const out = [];
+  const attemptsPerLine = 8;
+  const minAcceptable = Math.max(70, Math.floor(targetLen * 0.55));
   for (let n = 0; n < count; n += 1) {
-    let words = begin ? begin.split(/\s+/).filter(Boolean) : [];
-    if (!words.length) {
-      const starter = pickRandom(lines);
-      if (!starter) continue;
-      words = starter.split(/\s+/).filter(Boolean).slice(0, keySize);
+    let best = "";
+    let bestScore = -1;
+    for (let a = 0; a < attemptsPerLine; a += 1) {
+      const candidate = walkMarkov(primary.model, primary.starters, usable, keySize, begin, targetLen, hardMax);
+      if (!candidate) continue;
+      if (candidate.length < minAcceptable && a < attemptsPerLine - 2) continue;
+      const score = scoreCandidate(candidate, targetLen);
+      if (score > bestScore) {
+        best = candidate;
+        bestScore = score;
+      }
     }
-    while (words.length < keySize) {
-      const seed = pickRandom(lines);
-      if (!seed) break;
-      const seedWords = seed.split(/\s+/).filter(Boolean);
-      words = seedWords.slice(0, keySize);
-    }
-    let text = words.join(" ");
-    let guard = 0;
-    while (text.length < targetLen && guard < hardMax) {
-      guard += 1;
-      const key = words.slice(-keySize).join(" ");
-      const nextWords = model.get(key);
-      if (!nextWords?.length) break;
-      const next = pickRandom(nextWords);
-      const candidate = `${text} ${next}`;
-      if (candidate.length > hardMax) break;
-      words.push(next);
-      text = candidate;
-    }
-    const trimmed = text.trim();
-    if (trimmed) out.push(trimmed);
+    if (best) out.push(best);
   }
   return out;
 }
@@ -83,7 +140,7 @@ async function requestRemoteGeneration(client?, channelId?, options: Record<stri
   if (options.begin) url.searchParams.set("begin", String(options.begin));
   if (options.filterLinks != null) url.searchParams.set("filter_links", options.filterLinks ? "true" : "false");
   const controller = new AbortController();
-  const timeoutMs = Number(getMarkovConfig(client).generatorTimeoutMs ?? 8000);
+  const timeoutMs = Number(getMarkovConfig(client).generatorTimeoutMs ?? 2500);
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url.toString(), { method: "GET", signal: controller.signal });
@@ -109,8 +166,10 @@ async function generateMarkovLines(client?, channel?, options: Record<string, an
     return { ok: false, reason: "channel_not_eligible", lines: [] };
   }
   const cfg = getMarkovConfig(client);
+  const maxSymbols = options.maxSymbols ?? cfg.defaultMaxSymbols ?? 280;
   const genOptions = {
-    maxSymbols: options.maxSymbols ?? cfg.defaultMaxSymbols ?? 180,
+    maxSymbols,
+    targetSymbols: options.targetSymbols ?? Math.min(maxSymbols, Math.max(140, Math.floor(Number(maxSymbols) * 0.9))),
     count: options.count ?? 1,
     keySize: options.keySize ?? cfg.defaultKeySize ?? 2,
     begin: options.begin || "",
@@ -154,4 +213,4 @@ async function generateMarkovLines(client?, channel?, options: Record<string, an
   return { ok: true, reason: null, lines, source };
 }
 
-export = { generateMarkovLines };
+export = { generateMarkovLines, generateLocalMarkov };

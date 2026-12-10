@@ -11,7 +11,7 @@ const NotificationsBoard = dynamic(() => import("@/components/notifications/Noti
 });
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/notifications/", title: "Notifiche", description: "Le tue notifiche del sito Vinili & Caffè: ticket, voti, esiti e aggiornamenti della community." }),
+  ...pageSocialMeta({ path: "/notifications/", title: "Notifiche", description: "Le tue notifiche del sito Vinili: ticket, voti, esiti e aggiornamenti della community." }),
   robots: { index: false },
 };
 
@@ -21,13 +21,13 @@ export default function NotificationsPage() {
       <DiscordComponentEmbed
         path="/notifications/"
         title="Notifiche"
-        description="Le tue notifiche del sito Vinili & Caffè: ticket, voti, esiti e aggiornamenti della community."
+        description="Le tue notifiche del sito Vinili: ticket, voti, esiti e aggiornamenti della community."
       />
       <PageHero
         icon={<Bell />}
         kicker="Notifiche"
         title="Le notifiche di"
-        accent="Vinili & Caffè"
+        accent="Vinili"
         text="Qui arrivano gli avvisi del sito: voti, risposte ai ticket, esiti delle richieste e novità sul tuo account."
       />
       <NotificationsBoard />

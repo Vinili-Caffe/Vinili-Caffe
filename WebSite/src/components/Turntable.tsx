@@ -94,7 +94,8 @@ export function Turntable({ className }: { className?: string } = {}) {
 
   useEffect(() => {
     if (draggingArmRef.current || scrubbingRef.current) return;
-    const target = playing ? 1 : 0;
+    /* a riposo gira piano (si vede che è un vinile), con la musica a 33 giri pieni */
+    const target = playing ? 1 : 0.3;
     const from = spinSpeed.current;
     const ctrl = animate(from, target, {
       duration: playing ? 1.1 : 2.2,
@@ -107,7 +108,7 @@ export function Turntable({ className }: { className?: string } = {}) {
   }, [playing, draggingArm, scrubbing]);
 
   useEffect(() => {
-    if (reduce) return;
+    /* il piatto gira anche con «riduci animazioni» di sistema: lento e continuo, è il cuore del giradischi */
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -129,7 +130,7 @@ export function Turntable({ className }: { className?: string } = {}) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [reduce, platterRotate, playing, inView]);
+  }, [platterRotate, playing, inView]);
 
   useEffect(() => {
     if (draggingArmRef.current) return;
@@ -286,10 +287,10 @@ export function Turntable({ className }: { className?: string } = {}) {
 
   return (
     <div ref={wrap} className={cn("relative mx-auto w-[min(88vw,30rem)] select-none", className)}>
-      <div className="absolute inset-[-10%] rounded-[3rem] bg-[radial-gradient(circle_at_40%_50%,rgba(240,180,110,0.25),transparent_60%)] blur-2xl" />
+      <div className="absolute inset-[-10%] rounded-[3rem] bg-[radial-gradient(circle_at_40%_50%,rgba(95, 230, 255,0.25),transparent_60%)] blur-2xl" />
 
-      <div className="relative aspect-[1.18/1] rounded-[1.6rem] bg-[linear-gradient(135deg,#3a2618_0%,#24160e_45%,#2e1d13_70%,#1a100a_100%)] p-[5%] shadow-[0_50px_90px_-40px_rgba(0,0,0,1),inset_0_1px_0_rgba(255,230,200,0.12),inset_0_-2px_0_rgba(0,0,0,0.5)] ring-1 ring-black/60">
-        <div className="pointer-events-none absolute inset-0 rounded-[1.6rem] bg-[repeating-linear-gradient(100deg,rgba(255,220,180,0.035)_0_2px,transparent_2px_9px)]" />
+      <div className="relative aspect-[1.18/1] rounded-[1.6rem] bg-[linear-gradient(135deg,#24154a_0%,#140b28_45%,#1b1036_70%,#09050f_100%)] p-[5%] shadow-[0_50px_90px_-40px_rgba(0,0,0,1),inset_0_1px_0_rgba(240, 228, 255,0.12),inset_0_-2px_0_rgba(0,0,0,0.5)] ring-1 ring-black/60">
+        <div className="pointer-events-none absolute inset-0 rounded-[1.6rem] bg-[repeating-linear-gradient(100deg,rgba(208,182,253,0.035)_0_2px,transparent_2px_9px)]" />
 
         <div className="relative aspect-square h-full">
           <div className="absolute inset-0 rounded-full bg-[conic-gradient(#8b8f96,#e4e7eb,#7a7e85,#d6d9dd,#8b8f96,#eceff2,#7a7e85)] p-[2.2%] shadow-[0_18px_30px_-10px_rgba(0,0,0,0.9)]">
@@ -307,7 +308,7 @@ export function Turntable({ className }: { className?: string } = {}) {
               <VinylRecord rpm={rpm} className="pointer-events-none size-full rounded-full shadow-[0_0_0_1px_rgba(0,0,0,0.7)]" />
             </motion.div>
           </div>
-          <div className="pointer-events-none absolute inset-[3.5%] rounded-full bg-[conic-gradient(from_200deg,transparent_0deg,rgba(255,240,220,0.18)_35deg,transparent_75deg,transparent_195deg,rgba(255,240,220,0.09)_225deg,transparent_255deg)]" />
+          <div className="pointer-events-none absolute inset-[3.5%] rounded-full bg-[conic-gradient(from_200deg,transparent_0deg,rgba(245, 238, 255,0.18)_35deg,transparent_75deg,transparent_195deg,rgba(245, 238, 255,0.09)_225deg,transparent_255deg)]" />
           <div className="pointer-events-none absolute left-1/2 top-1/2 size-[3.2%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-br from-white to-zinc-500 shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
         </div>
 
@@ -319,17 +320,17 @@ export function Turntable({ className }: { className?: string } = {}) {
         >
           <defs>
             <linearGradient id="vc-arm-metal" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#f4e9d8" />
-              <stop offset="0.5" stopColor="#c4a07a" />
-              <stop offset="1" stopColor="#7d5f42" />
+              <stop offset="0" stopColor="#f3ecff" />
+              <stop offset="0.5" stopColor="#b7a3e6" />
+              <stop offset="1" stopColor="#7b3cff" />
             </linearGradient>
             <filter id="vc-arm-soft" x="-20%" y="-20%" width="140%" height="140%">
               <feDropShadow dx="0" dy="1.2" stdDeviation="1.1" floodColor="#000" floodOpacity="0.45" />
             </filter>
           </defs>
           <g filter="url(#vc-arm-soft)">
-            <rect x="108.5" y="2" width="8" height="9" rx="2" fill="#1a110c" stroke="#c4a07a" strokeWidth="0.6" />
-            <circle cx="112.7" cy="15" r="7" fill="#1a110c" stroke="#5a4330" strokeWidth="1" />
+            <rect x="108.5" y="2" width="8" height="9" rx="2" fill="#140b28" stroke="#b7a3e6" strokeWidth="0.6" />
+            <circle cx="112.7" cy="15" r="7" fill="#140b28" stroke="#e255ff" strokeWidth="1" />
             <circle cx="112.7" cy="15" r="3.4" fill="url(#vc-arm-metal)" />
           </g>
           <path
@@ -342,8 +343,8 @@ export function Turntable({ className }: { className?: string } = {}) {
           />
           <g transform="rotate(-28 84 70)" filter="url(#vc-arm-soft)">
             <ellipse cx="84" cy="72.2" rx="7" ry="2.2" fill="#000" opacity="0.28" />
-            <rect x="78" y="67.2" width="11" height="5.8" rx="1.2" fill="url(#vc-arm-metal)" stroke="#1a110c" strokeWidth="0.55" />
-            <rect x="79.2" y="72.6" width="2.2" height="1.6" rx="0.4" fill="#1a110c" />
+            <rect x="78" y="67.2" width="11" height="5.8" rx="1.2" fill="url(#vc-arm-metal)" stroke="#140b28" strokeWidth="0.55" />
+            <rect x="79.2" y="72.6" width="2.2" height="1.6" rx="0.4" fill="#140b28" />
           </g>
         </motion.svg>
 

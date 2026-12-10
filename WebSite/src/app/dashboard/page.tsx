@@ -9,7 +9,7 @@ const BotShowcase = dynamic(
 );
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/dashboard/", title: "Vinili · Dashboard", description: "Vinili, il bot di Vinili & Caffè: ticket, moderazione, partnership, annunci, dirette e molto altro, da impostare comodamente dal sito." }),
+  ...pageSocialMeta({ path: "/dashboard/", title: "Vinili · Dashboard", description: "Il bot Vinili: ticket, moderazione, partnership, annunci, dirette e molto altro, da impostare comodamente dal sito." }),
   robots: { index: false },
 };
 
@@ -19,7 +19,7 @@ export default function DashboardPage() {
       <DiscordComponentEmbed
         path="/dashboard/"
         title="Vinili"
-        description="Vinili, il bot di Vinili & Caffè: ticket, moderazione, partnership, annunci, dirette e molto altro, da impostare comodamente dal sito."
+        description="Il bot Vinili: ticket, moderazione, partnership, annunci, dirette e molto altro, da impostare comodamente dal sito."
       />
       <BotShowcase />
     </>

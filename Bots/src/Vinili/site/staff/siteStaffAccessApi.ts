@@ -336,7 +336,7 @@ async function doAssertWebsiteStaffAccess(client?, token?) {
           ok: false,
           status: 403,
           error: "forbidden",
-          message: "Questa area è riservata allo staff del server Vinili & Caffè.",
+          message: "Questa area è riservata allo staff del server Vinili.",
         };
         writeCachedAccess(token, deny);
         return deny;
@@ -389,7 +389,7 @@ async function doAssertWebsiteStaffAccess(client?, token?) {
       ok: false,
       status: 403,
       error: "forbidden",
-      message: "Questa area è riservata allo staff del server Vinili & Caffè.",
+      message: "Questa area è riservata allo staff del server Vinili.",
     };
   }
 

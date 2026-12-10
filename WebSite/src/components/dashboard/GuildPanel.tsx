@@ -333,26 +333,26 @@ const SECTION_LEAD: Record<Section, string> = {
 /* testata di ogni pagina: spiegazione breve e colore (Bump e Voti hanno la loro, Impostazioni la scheda del server) */
 const SECTION_HERO: Partial<Record<string, { text: string; accent: string }>> = {
   moduli: { text: "Accendi e spegni le parti del bot su questo server: un modulo spento non ha più comandi né azioni automatiche.", accent: "#9b8cf0" },
-  commands: { text: "Accendi, spegni e limita i comandi del bot: per categoria, per canale e per ruolo.", accent: "#d99a5b" },
+  commands: { text: "Accendi, spegni e limita i comandi del bot: per categoria, per canale e per ruolo.", accent: "#e255ff" },
   stats: { text: "Come sta andando il server: ingressi, uscite, messaggi e attività nel tempo.", accent: "#5fb3c9" },
   salute: { text: "Permessi mancanti, canali che non esistono più e tutto quello che può fermare il bot.", accent: "#7fc48c" },
-  registro: { text: "Chi ha cambiato cosa nella dashboard, e quando.", accent: "#b9a389" },
-  bacheca: { text: "I messaggi più apprezzati finiscono in bacheca, con lo stile che scegli tu.", accent: "#e8b04b" },
+  registro: { text: "Chi ha cambiato cosa nella dashboard, e quando.", accent: "#9880c2" },
+  bacheca: { text: "I messaggi più apprezzati finiscono in bacheca, con lo stile che scegli tu.", accent: "#d248eb" },
   tickets: { text: "Assistenza privata con pannelli, form, team dello staff e archivio delle conversazioni.", accent: "#6f9ce8" },
   moderation: { text: "Punizioni automatiche, ricorsi, casi e registro di tutto quello che succede nel server.", accent: "#e0735f" },
   partnership: { text: "Partner in automatico: regole, filtri, manager e storico di ogni accordo.", accent: "#9b8cf0" },
-  messaggi: { text: "Messaggi del bot fatti come vuoi tu, da mandare subito o a orari fissi.", accent: "#d99a5b" },
+  messaggi: { text: "Messaggi del bot fatti come vuoi tu, da mandare subito o a orari fissi.", accent: "#e255ff" },
   comandipers: { text: "Comandi tuoi, con la risposta che decidi tu.", accent: "#c98bdb" },
   ruoli: { text: "Pannelli con pulsanti o menu per far prendere i ruoli da soli.", accent: "#6fc2a8" },
   benvenuto: { text: "Il bot saluta chi entra, chi esce, chi boosta e chi ottiene un ruolo.", accent: "#f08fb0" },
   risposte: { text: "Il bot risponde da solo quando qualcuno scrive certe parole.", accent: "#5fb3c9" },
-  contatori: { text: "Canali che mostrano numeri sempre aggiornati: membri, boost, online.", accent: "#e8b04b" },
+  contatori: { text: "Canali che mostrano numeri sempre aggiornati: membri, boost, online.", accent: "#d248eb" },
   giveaway: { text: "Estrazioni a premi con requisiti, durata e vincitori scelti dal bot.", accent: "#f08fb0" },
   sondaggi: { text: "Domande al server con voto a pulsanti e risultati in diretta.", accent: "#6f9ce8" },
   live: { text: "Avvisi da più social: dirette, video e post, con messaggio, canale e menzione.", accent: "#9146ff" },
   compleanni: { text: "Gli auguri a chi compie gli anni, con il ruolo del giorno.", accent: "#f08fb0" },
   livelli: { text: "Livelli e EXP del server: tassi, minigiochi, moltiplicatori, premi e annunci di livello.", accent: "#826bc2" },
-  backup: { text: "Copia e ripristina la struttura Discord del server: ruoli, canali, messaggi e impostazioni.", accent: "#c4a574" },
+  backup: { text: "Copia e ripristina la struttura Discord del server: ruoli, canali, messaggi e impostazioni.", accent: "#9174c4" },
   vocale: { text: "Musica e lettura vocale: volume, DJ, radio/chill 24/7 e TTS.", accent: "#5fb3c9" },
 };
 
@@ -704,7 +704,7 @@ function GuildHero({ guild, premiumActive, prefix }: { guild: GuildOverview; pre
 
 const PRESENCE: Record<string, { label: string; dot: string }> = {
   online: { label: "Online", dot: "bg-[#23a55a]" },
-  idle: { label: "Inattivo", dot: "bg-[#f0b232]" },
+  idle: { label: "Inattivo", dot: "bg-[#d332f0]" },
   dnd: { label: "Non disturbare", dot: "bg-[#f23f43]" },
   offline: { label: "Offline", dot: "bg-[#80848e]" },
   invisible: { label: "Offline", dot: "bg-[#80848e]" },

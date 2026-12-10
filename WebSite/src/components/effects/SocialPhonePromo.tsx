@@ -46,8 +46,8 @@ type Cta = {
 };
 
 const CHANNELS: Channel[] = [
-  { id: "instagram", href: "https://www.instagram.com/viniliecaffe/", label: "Instagram", handle: "@viniliecaffe" },
-  { id: "tiktok", href: "https://www.tiktok.com/@viniliecaffe", label: "TikTok", handle: "@viniliecaffe" },
+  { id: "instagram", href: "https://www.instagram.com/vinili.ds/", label: "Instagram", handle: "@vinili.ds" },
+  { id: "tiktok", href: "https://www.tiktok.com/@vinili.ds", label: "TikTok", handle: "@vinili.ds" },
   { id: "site", href: `${SITE_ORIGIN}/`, label: "Sito", handle: "viniliecaffe.it" },
 ];
 
@@ -237,7 +237,7 @@ function ScreenInstagram() {
       </div>
       <div className="mt-2 grid flex-1 grid-cols-3 gap-[1px] bg-white/10 content-start">
         {ig.grid.map((src, i) => (
-          <div key={`${src}-${i}`} className="relative aspect-square overflow-hidden bg-[#1a110c]">
+          <div key={`${src}-${i}`} className="relative aspect-square overflow-hidden bg-[#140b28]">
             <img src={asset(src)} alt="" className="size-full object-cover" />
           </div>
         ))}
@@ -249,34 +249,34 @@ function ScreenInstagram() {
 /** Anteprima sito mobile (hero una sola volta — niente screenshot full-page buggato). */
 function ScreenSite() {
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-[#0e0906] text-[#f4e9d8]">
+    <div className="relative flex h-full flex-col overflow-hidden bg-[#0b0617] text-[#f3ecff]">
       <img
-        src={asset("/images/hero-cafe-atmosphere.jpg")}
+        src="/sfondi/hero-vinili-mobile.jpg?v=20261210"
         alt=""
         className="absolute inset-0 size-full object-cover opacity-55"
       />
-      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(14,9,6,0.45),rgba(14,9,6,0.82)_55%,#0e0906)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(11, 6, 23,0.45),rgba(11, 6, 23,0.82)_55%,#0b0617)]" />
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-3.5 pt-10 text-center">
-        <p className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[0.42rem] font-semibold uppercase tracking-[0.18em] text-[#c4a07a] ring-1 ring-white/15">
+        <p className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[0.42rem] font-semibold uppercase tracking-[0.18em] text-[#b7a3e6] ring-1 ring-white/15">
           ✧ Community Discord italiana
         </p>
         <h1 className="mt-3 font-display text-[1.55rem] font-semibold leading-[0.95] tracking-tight">
-          <span className="block text-[0.72rem] font-medium italic text-[#f4e9d8]/70">Benvenut* su</span>
-          <span className="bg-gradient-to-b from-[#f4e9d8] via-[#c4a07a] to-[#d99a5b] bg-clip-text text-transparent">
-            Vinili <span className="italic">&amp;</span> Caffè
+          <span className="block text-[0.72rem] font-medium italic text-[#f3ecff]/70">Benvenut* su</span>
+          <span className="bg-gradient-to-b from-[#f3ecff] via-[#b7a3e6] to-[#e255ff] bg-clip-text text-transparent">
+            Vinili
           </span>
         </h1>
-        <p className="mt-2.5 max-w-[15rem] text-[0.48rem] leading-snug text-[#f4e9d8]/55">
+        <p className="mt-2.5 max-w-[15rem] text-[0.48rem] leading-snug text-[#f3ecff]/55">
           Una community chill: ruoli, canali, eventi, bot fatti in casa. Metti su un vinile.
         </p>
         <div className="mt-4 flex w-full flex-col items-center gap-1.5">
           <span className="w-[78%] rounded-full bg-[#5865F2] py-1.5 text-center text-[0.55rem] font-semibold text-white">
             Entra su Discord
           </span>
-          <span className="text-[0.45rem] font-medium text-[#c4a07a]/80">Esplora la community</span>
+          <span className="text-[0.45rem] font-medium text-[#b7a3e6]/80">Esplora la community</span>
         </div>
       </div>
-      <div className="relative z-10 pb-3 pt-1 text-center text-[0.4rem] uppercase tracking-[0.2em] text-[#c4a07a]/45">
+      <div className="relative z-10 pb-3 pt-1 text-center text-[0.4rem] uppercase tracking-[0.2em] text-[#b7a3e6]/45">
         viniliecaffe.it
       </div>
     </div>

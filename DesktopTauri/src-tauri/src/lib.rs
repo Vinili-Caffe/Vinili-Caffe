@@ -1,13 +1,15 @@
-//! Vinili & Caffè per computer (Tauri).
+//! Vinili per computer (Tauri).
 //! Il sito vero in una finestra sua (sempre aggiornato) più quello che un sito non può fare:
 //! icona vicino all'orologio con menu, notifiche di Windows (clic → pagina giusta, scelta per tipo, suoni),
 //! pallino delle non lette, icona che lampeggia alle notifiche nuove, Rich Presence su Discord, scorciatoie globali, avvio automatico,
 //! aggiornamenti automatici, link viniliecaffe://, pagina senza connessione; numero delle non lette, tasti musica
 //! e menu sulla barra delle applicazioni, mini lettore, «non disturbare»,
-//! riapertura sull'ultima pagina.
+//! riapertura sull'ultima pagina, centro attività, modalità serata, download.
 
 mod aggiornamenti;
+mod attivita;
 mod barra;
+mod download;
 mod lettore;
 mod media;
 mod menu;
@@ -15,6 +17,7 @@ mod notifiche;
 mod preferenze;
 mod presenza;
 mod store;
+mod avvio_windows;
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
@@ -25,18 +28,16 @@ use tauri::{
     AppHandle, Manager, UserAttentionType, WebviewUrl,
     WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
-use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_deep_link::DeepLinkExt;
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
 
-use preferenze::{Preferenze, StatoPreferenze, GRUPPI, SILENZIO};
+use preferenze::{Preferenze, StatoPreferenze, GRUPPI, SCORCIATOIE, SILENZIO};
 
 const SITE: &str = "https://www.viniliecaffe.it";
+const INVITO_DISCORD: &str = "https://discord.gg/vinili";
 const TRAY_ID: &str = "vc-tray";
-/// Scorciatoie: musica play/pausa e mostra/nascondi l'app, da qualsiasi programma.
-const SC_MUSICA: &str = "ctrl+alt+KeyM";
-const SC_APP: &str = "ctrl+alt+KeyV";
 
 static UNREAD: AtomicU32 = AtomicU32::new(0);
 static HIDE_HINT_SHOWN: AtomicBool = AtomicBool::new(false);
@@ -44,6 +45,8 @@ static HIDE_HINT_SHOWN: AtomicBool = AtomicBool::new(false);
 static LAMPEGGIA: AtomicBool = AtomicBool::new(false);
 /// Ultima pagina del sito aperta (per riaprire l'app da lì).
 static ULTIMA: Mutex<String> = Mutex::new(String::new());
+/// Modalità serata attiva in questa sessione (argomento o preferenza).
+static KIOSK: AtomicBool = AtomicBool::new(false);
 
 /// Script messo in ogni pagina: crea window.vcDesktop (lo usa il sito), manda i link esterni nel browser,
 /// dice all'app su che pagina sei (per Discord) e mette in pausa animazioni ed effetti quando l'app è nascosta.
@@ -65,7 +68,7 @@ const BRIDGE_JS: &str = r#"
       var u = new URL(href, location.href);
       if (u.protocol === "tauri:" || u.hostname === "tauri.localhost") return true;
       if (u.protocol !== "https:") return false;
-      if (/(^|\.)viniliecaffe\.it$/.test(u.hostname)) return true;
+      if (/(^|\.)(vinili|viniliecaffe)\.it$/.test(u.hostname)) return true;
       if (/(^|\.)discord\.com$/.test(u.hostname)) return /^\/(oauth2|login|api\/oauth2)/.test(u.pathname);
       return false;
     } catch (e) { return false; }
@@ -76,22 +79,40 @@ const BRIDGE_JS: &str = r#"
     setUnread: function (n) { call("set_unread", { n: Math.max(0, Math.floor(Number(n) || 0)) }); },
     notify: function (p) {
       p = p && typeof p === "object" ? p : {};
-      call("notify", { title: String(p.title || "Vinili & Caffè"), body: String(p.body || ""), path: String(p.path || ""), kind: String(p.kind || ""), id: String(p.id || "") });
+      call("notify", { title: String(p.title || "Vinili"), body: String(p.body || ""), path: String(p.path || ""), kind: String(p.kind || ""), id: String(p.id || "") });
     },
     openMiniPlayer: function () { call("apri_lettore"); },
+    openDiscord: function () { call("apri_discord"); },
+    saveMedia: function (url, name) {
+      var c = core();
+      return c ? c.invoke("salva_media", { url: String(url || ""), nome: name ? String(name) : null }).catch(function () { return null; }) : Promise.resolve(null);
+    },
+    saveBytes: function (name, b64) {
+      var c = core();
+      return c ? c.invoke("salva_bytes", { nome: String(name || "file.bin"), base64: String(b64 || "") }).catch(function () { return null; }) : Promise.resolve(null);
+    },
     /* dalla 0.5.0: app dello Store con una versione nuova da installare (avviso fisso nel sito) */
     storeUpdate: function () { var c = core(); return c ? c.invoke("stato_aggiornamento").catch(function () { return false; }) : Promise.resolve(false); },
     openStoreUpdate: function () { call("apri_store"); },
     /* errore grave dell'app dall'ultima volta (testo o null): il sito lo manda nel log */
     takeCrash: function () { var c = core(); return c ? c.invoke("crash_precedente").catch(function () { return null; }) : Promise.resolve(null); }
   };
-  /* schermo intero: F11 per tutta l'app, e un video messo a schermo intero (player del sito) porta a schermo
-     intero anche la finestra (prima restava dentro la finestra, sembrava non funzionare) */
+  /* schermo intero: F11 per tutta l'app; Escape lo toglie (come nel browser).
+     Un video a schermo intero (player del sito) porta a schermo intero anche la finestra. */
+  var isKiosk = function () { try { return /(?:^|[?&])app=kiosk(?:&|$)/.test(location.search); } catch (e) { return false; } };
   document.addEventListener("fullscreenchange", function () {
     call("schermo_intero", { on: !!document.fullscreenElement });
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "F11") { e.preventDefault(); call("schermo_intero", { on: null }); }
+    if (e.key === "F11") {
+      e.preventDefault();
+      if (!isKiosk()) call("schermo_intero", { on: null });
+      return;
+    }
+    /* Escape: togli lo schermo intero della finestra (F11). Con FS HTML ci pensa il browser (+ fullscreenchange). */
+    if (e.key === "Escape" && !document.fullscreenElement && !isKiosk()) {
+      call("schermo_intero", { on: false });
+    }
   }, true);
   /* link con target=_blank e window.open: il sito resta qui, il resto si apre nel browser */
   document.addEventListener("click", function (e) {
@@ -112,7 +133,7 @@ const BRIDGE_JS: &str = r#"
   /* Discord: la pagina in cui sei (titolo e percorso), solo sul sito */
   var lastSent = "";
   var sendPage = function () {
-    if (!/(^|\.)viniliecaffe\.it$/.test(location.hostname)) return;
+    if (!/(^|\.)(vinili|viniliecaffe)\.it$/.test(location.hostname)) return;
     var key = document.title + "|" + location.pathname;
     if (key === lastSent) return;
     lastSent = key;
@@ -128,7 +149,7 @@ const BRIDGE_JS: &str = r#"
   /* musica del sito: titolo, play/pausa e copertina all'app (controlli di Windows, barra, mini lettore) */
   var lastMedia = "";
   var sendMedia = function () {
-    if (!/(^|\.)viniliecaffe\.it$/.test(location.hostname)) return;
+    if (!/(^|\.)(vinili|viniliecaffe)\.it$/.test(location.hostname)) return;
     var ms = navigator.mediaSession;
     if (!ms) return;
     var m = ms.metadata;
@@ -143,8 +164,22 @@ const BRIDGE_JS: &str = r#"
     call("media_state", p);
   };
   setInterval(sendMedia, 1000);
-  /* riposo da nascosta: animazioni CSS in pausa (la pagina resta viva per le notifiche) */
+  /* riposo da nascosta: CSS + canvas RAF (data-vc-app-rest → perf-pause) + video/YT fermi */
   window.__vcAppRest = function (on) {
+    var root = document.documentElement;
+    if (on) root.setAttribute("data-vc-app-rest", "1");
+    else root.removeAttribute("data-vc-app-rest");
+    try {
+      if (typeof window.dispatchEvent === "function") {
+        window.dispatchEvent(new CustomEvent("vc:perf-pause", { detail: { pause: !!on } }));
+      }
+    } catch (e) {}
+    try {
+      if (on) root.setAttribute("data-vc-perf-pause", "");
+      else if (!root.hasAttribute("data-vc-typing") && !root.hasAttribute("data-vc-chrome-open")) {
+        root.removeAttribute("data-vc-perf-pause");
+      }
+    } catch (e) {}
     var id = "vc-app-rest";
     var st = document.getElementById(id);
     if (on && !st) {
@@ -153,9 +188,23 @@ const BRIDGE_JS: &str = r#"
       st.textContent = "*,*::before,*::after{animation-play-state:paused!important;transition:none!important}video{visibility:hidden}";
       (document.head || document.documentElement).appendChild(st);
     } else if (!on && st) { st.remove(); }
+    try {
+      document.querySelectorAll("video").forEach(function (v) {
+        try { if (on) v.pause(); } catch (e) {}
+      });
+    } catch (e) {}
   };
 })();
 "#;
+
+/// Il sito sta su due domini (quello di prima e quello nuovo, durante e dopo il trasferimento):
+/// l'app li considera entrambi «casa», così il cambio di dominio non richiede una versione nuova.
+fn dominio_nostro(h: &str) -> bool {
+    ["vinili", "viniliecaffe"].iter().any(|d| {
+        let base = format!("{d}.it");
+        h == base || h.ends_with(&format!(".{base}"))
+    })
+}
 
 fn is_inside(u: &url::Url) -> bool {
     if u.scheme() == "tauri" || u.host_str() == Some("tauri.localhost") {
@@ -165,7 +214,7 @@ fn is_inside(u: &url::Url) -> bool {
         return false;
     }
     match u.host_str() {
-        Some(h) if h == "viniliecaffe.it" || h.ends_with(".viniliecaffe.it") => true,
+        Some(h) if dominio_nostro(h) => true,
         /* di Discord resta dentro solo l'accesso (OAuth) */
         Some(h) if h == "discord.com" || h.ends_with(".discord.com") => {
             let p = u.path();
@@ -190,6 +239,17 @@ fn show_main(app: &AppHandle) {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
+        /* dal mini lettore a volte Windows lascia il focus sul pannello: forza la finestra davanti */
+        #[cfg(windows)]
+        {
+            use windows::Win32::UI::WindowsAndMessaging::{BringWindowToTop, SetForegroundWindow};
+            if let Ok(hwnd) = w.hwnd() {
+                unsafe {
+                    let _ = BringWindowToTop(hwnd);
+                    let _ = SetForegroundWindow(hwnd);
+                }
+            }
+        }
     }
     riposo(app, false);
 }
@@ -221,14 +281,107 @@ pub(crate) fn apri_pagina(app: &AppHandle, path: &str) {
 
 /// viniliecaffe://rewind → https://www.viniliecaffe.it/rewind/
 /// viniliecaffe://azione/musica e azione/lettore: le azioni del menu col tasto destro sulla barra.
+/// viniliecaffe://share?url=…&text=… · viniliecaffe://kiosk
 fn open_deep_link(app: &AppHandle, link: &str) {
     if let Some(rest) = link.strip_prefix("viniliecaffe://") {
+        let rest = rest.trim_start_matches('/');
+        if rest == "kiosk" || rest.starts_with("kiosk?") {
+            attiva_kiosk(app, true);
+            return;
+        }
+        if rest.starts_with("share") {
+            apri_condivisione(app, rest);
+            return;
+        }
         match rest.trim_matches('/') {
             "azione/musica" => musica_play_pausa(app),
             "azione/lettore" => lettore::apri(app),
+            "azione/mute" => musica_mute(app),
+            "discord" => apri_discord_cmd(app.clone()),
             r => apri_pagina(app, &format!("/{}", r.trim_start_matches('/'))),
         }
     }
+}
+
+fn apri_condivisione(app: &AppHandle, rest: &str) {
+    let q = rest.split_once('?').map(|(_, q)| q).unwrap_or("");
+    let mut shared_url = String::new();
+    let mut text = String::new();
+    for part in q.split('&') {
+        if let Some((k, v)) = part.split_once('=') {
+            let dec = urlencoding_decode(v);
+            match k {
+                "url" => shared_url = dec,
+                "text" | "title" => text = dec,
+                _ => {}
+            }
+        }
+    }
+    let path = if url::Url::parse(&shared_url).ok().and_then(|u| u.host_str().map(dominio_nostro)).unwrap_or(false) {
+        url::Url::parse(&shared_url)
+            .map(|u| format!("{}{}", u.path(), if u.query().is_some() { format!("?{}", u.query().unwrap_or("")) } else { String::new() }))
+            .unwrap_or_else(|_| "/vetrina/".into())
+    } else if !shared_url.is_empty() {
+        format!("/vetrina/?condividi={}", urlencoding_encode(&shared_url))
+    } else if !text.is_empty() {
+        format!("/vetrina/?condividi={}", urlencoding_encode(&text))
+    } else {
+        "/vetrina/".into()
+    };
+    apri_pagina(app, &path);
+    let body = if text.is_empty() {
+        "Apri dalla condivisione di Windows.".to_string()
+    } else {
+        text.chars().take(120).collect()
+    };
+    notifiche::mostra(app, "Contenuto ricevuto", &body, &path, "sistema", "");
+}
+
+fn urlencoding_decode(s: &str) -> String {
+    let bytes: Vec<u8> = {
+        let mut out = Vec::new();
+        let b = s.as_bytes();
+        let mut i = 0;
+        while i < b.len() {
+            match b[i] {
+                b'+' => {
+                    out.push(b' ');
+                    i += 1;
+                }
+                b'%' if i + 2 < b.len() => {
+                    let h = || -> Option<u8> {
+                        let hi = (b[i + 1] as char).to_digit(16)?;
+                        let lo = (b[i + 2] as char).to_digit(16)?;
+                        Some(((hi as u8) << 4) | (lo as u8))
+                    };
+                    if let Some(c) = h() {
+                        out.push(c);
+                        i += 3;
+                    } else {
+                        out.push(b[i]);
+                        i += 1;
+                    }
+                }
+                c => {
+                    out.push(c);
+                    i += 1;
+                }
+            }
+        }
+        out
+    };
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
+fn urlencoding_encode(s: &str) -> String {
+    let mut out = String::new();
+    for b in s.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
 }
 
 /// Tasto «Segna come letta» della notifica di Windows: lo fa il sito (che ha l'accesso dell'utente).
@@ -277,6 +430,72 @@ fn musica_play_pausa(app: &AppHandle) {
     }
 }
 
+/// Volume prima del muto (così funziona anche col sito già online, che capisce solo `volume`).
+static MUTE_PRIMA: Mutex<Option<f64>> = Mutex::new(None);
+
+fn musica_mute(app: &AppHandle) {
+    let ora = media::stato().volume;
+    let (nuovo, muto) = if ora > 0.001 {
+        *MUTE_PRIMA.lock().unwrap() = Some(ora);
+        (0.0, true)
+    } else {
+        let v = MUTE_PRIMA.lock().unwrap().take().unwrap_or(0.5).clamp(0.05, 1.0);
+        (v, false)
+    };
+    if let Some(w) = main_window(app) {
+        /* volume: lo capiscono tutte le versioni del sito; mute: per quando è aggiornato */
+        let _ = w.eval(&format!(
+            "window.dispatchEvent(new CustomEvent('vc-desktop-media',{{detail:{{type:'volume',value:{nuovo}}}}}));\
+             window.dispatchEvent(new CustomEvent('vc-desktop-media',{{detail:{{type:'mute',on:{muto}}}}}));"
+        ));
+    }
+}
+
+fn musica_seek(app: &AppHandle, value: f64) {
+    let v = if value.is_finite() {
+        value.clamp(0.0, 1.0)
+    } else {
+        return;
+    };
+    if let Some(w) = main_window(app) {
+        let _ = w.eval(&format!(
+            "window.dispatchEvent(new CustomEvent('vc-desktop-media',{{detail:{{type:'seek',value:{v}}}}}))"
+        ));
+    }
+}
+
+fn kiosk_attivo(app: &AppHandle) -> bool {
+    KIOSK.load(Ordering::Relaxed) || preferenze::leggi(app).kiosk || std::env::args().any(|a| a == "--kiosk")
+}
+
+fn attiva_kiosk(app: &AppHandle, on: bool) {
+    KIOSK.store(on, Ordering::Relaxed);
+    if let Some(state) = app.try_state::<StatoPreferenze>() {
+        let mut pr = state.0.lock().unwrap();
+        pr.kiosk = on;
+        preferenze::salva(app, &pr);
+    }
+    if let Some(w) = main_window(app) {
+        let _ = w.set_fullscreen(on);
+        let _ = w.set_skip_taskbar(on);
+        if on {
+            let path = preferenze::leggi(app).kiosk_path;
+            let path = if path.starts_with('/') { path } else { "/".into() };
+            let url = format!(
+                "{SITE}{}{}",
+                path,
+                if path.contains('?') { "&app=kiosk" } else { "?app=kiosk" }
+            );
+            if let Ok(u) = url::Url::parse(&url) {
+                let _ = w.navigate(u);
+            }
+            let _ = w.show();
+            let _ = w.set_focus();
+        }
+    }
+    refresh_tray(app);
+}
+
 /// Nuova notifica e app non in primo piano: l'icona nella barra delle applicazioni lampeggia
 /// finché non apri l'app, quella vicino all'orologio alterna il pallino rosso per qualche secondo.
 pub(crate) fn lampeggia(app: &AppHandle) {
@@ -323,9 +542,9 @@ fn refresh_tray(app: &AppHandle) {
     let n = UNREAD.load(Ordering::Relaxed);
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
         let tip = if n > 0 {
-            format!("Vinili & Caffè — {n} notifiche")
+            format!("Vinili — {n} notifiche")
         } else {
-            "Vinili & Caffè".to_string()
+            "Vinili".to_string()
         };
         let _ = tray.set_tooltip(Some(tip));
         /* Windows: il menu è la finestrella dell'app (menu.rs); altrove quello del sistema */
@@ -451,17 +670,50 @@ fn media_volume(app: AppHandle, volume: f64) {
     }
 }
 
+#[tauri::command]
+fn media_mute(app: AppHandle) {
+    musica_mute(&app);
+}
+
+#[tauri::command]
+fn media_seek(app: AppHandle, value: f64) {
+    musica_seek(&app, value);
+}
+
+#[tauri::command]
+fn apri_discord(app: AppHandle) {
+    apri_discord_cmd(app);
+}
+
+fn apri_discord_cmd(app: AppHandle) {
+    let _ = app.opener().open_url(INVITO_DISCORD, None::<&str>);
+}
+
+#[tauri::command]
+fn salva_media(app: AppHandle, url: String, nome: Option<String>) -> Result<String, String> {
+    download::salva_url(&app, url, nome)
+}
+
+#[tauri::command]
+fn salva_bytes(app: AppHandle, nome: String, base64: String) -> Result<String, String> {
+    download::salva_bytes(&app, nome, base64)
+}
+
 fn file_crash(app: &AppHandle) -> Option<std::path::PathBuf> {
     app.path().app_config_dir().ok().map(|d| d.join("ultimo-errore.txt"))
 }
 
 /// Errore grave dell'ultima volta (scritto quando l'app si è chiusa per un errore): lo legge e lo cancella.
 /// Schermo intero della finestra principale: `on` = true/false, oppure null per alternare (F11).
+/// In modalità serata (kiosk) non si spegne: Escape/F11 non devono far uscire.
 #[tauri::command]
 fn schermo_intero(app: AppHandle, on: Option<bool>) {
     if let Some(w) = app.get_webview_window("main") {
         let ora = w.is_fullscreen().unwrap_or(false);
         let voglio = on.unwrap_or(!ora);
+        if !voglio && kiosk_attivo(&app) {
+            return;
+        }
         if voglio != ora {
             let _ = w.set_fullscreen(voglio);
         }
@@ -496,16 +748,23 @@ fn apri_app(app: AppHandle) {
 fn menu_stato(app: AppHandle) -> serde_json::Value {
     let pref = preferenze::leggi(&app);
     let m = media::stato();
+    let dl = download::leggi(&app);
     serde_json::json!({
         "nonLette": UNREAD.load(Ordering::Relaxed),
         "store": store::da_store(),
         "nuovaVersione": aggiornamenti::store_nuova(),
-        "avvio": if store::da_store() { store::avvio_store_attivo() } else { app.autolaunch().is_enabled().unwrap_or(false) },
+        "avvio": avvio_windows::attivo(),
         "gruppi": GRUPPI.iter().map(|(id, label)| serde_json::json!({ "id": id, "label": label, "on": pref.gruppo(id) })).collect::<Vec<_>>(),
         "suoni": pref.suoni,
         "silenzio": pref.silenzio,
         "orari": SILENZIO.iter().map(|(l, _, _)| *l).collect::<Vec<_>>(),
         "discord": pref.discord,
+        "kiosk": kiosk_attivo(&app),
+        "scorciatoie": SCORCIATOIE.iter().map(|(id, label, sc)| serde_json::json!({
+            "id": id, "label": label, "sc": sc, "on": pref.scorciatoia_on(id)
+        })).collect::<Vec<_>>(),
+        "attivita": attivita::carica(&app),
+        "download": { "percentuale": dl.percentuale, "messaggio": dl.messaggio, "percorso": dl.percorso },
         "musica": { "titolo": m.titolo, "artista": m.artista, "suona": m.suona, "copertina": m.copertina },
         "versione": app.package_info().version.to_string(),
     })
@@ -514,12 +773,18 @@ fn menu_stato(app: AppHandle) -> serde_json::Value {
 /// Un clic nel menu: interruttori e scelte restano col menu aperto, il resto lo chiude e fa la cosa.
 #[tauri::command]
 fn menu_azione(app: AppHandle, id: String) {
-    let resta = id.starts_with("pref:") || id.starts_with("silenzio:") || id == "avvio" || id == "musica";
+    let resta = id.starts_with("pref:")
+        || id.starts_with("silenzio:")
+        || id.starts_with("sc:")
+        || id == "avvio"
+        || id == "musica"
+        || id == "kiosk";
     if !resta {
         menu::chiudi(&app);
     }
     on_menu(&app, &id);
-    if resta {
+    /* avvio: aggiorna il menu a fine thread (dopo registro/StartupTask), non subito */
+    if resta && id != "avvio" {
         menu::aggiorna(&app);
     }
 }
@@ -596,9 +861,9 @@ fn set_activity(app: AppHandle, title: String, path: String) {
 fn build_tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let n = UNREAD.load(Ordering::Relaxed);
     let pref: Preferenze = preferenze::leggi(app);
-    let autostart_on = !store::da_store() && app.autolaunch().is_enabled().unwrap_or(false);
+    let autostart_on = avvio_windows::attivo();
 
-    let open = MenuItem::with_id(app, "apri", "Apri Vinili && Caffè", true, Some("Ctrl+Alt+V"))?;
+    let open = MenuItem::with_id(app, "apri", "Apri Vinili", true, Some("Ctrl+Alt+V"))?;
     let musica = MenuItem::with_id(
         app,
         "musica",
@@ -666,7 +931,16 @@ fn build_tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     voci.push(&suoni);
     voci.push(&silenzio);
     let sotto = Submenu::with_items(app, "Impostazioni notifiche", true, &voci)?;
-    let lettore_v = MenuItem::with_id(app, "lettore", "Mini lettore", true, None::<&str>)?;
+    let lettore_v = MenuItem::with_id(app, "lettore", "Pannello in ascolto", true, None::<&str>)?;
+    let discord_apri = MenuItem::with_id(app, "discord", "Apri Discord", true, None::<&str>)?;
+    let kiosk_v = CheckMenuItem::with_id(
+        app,
+        "kiosk",
+        "Modalità serata",
+        true,
+        kiosk_attivo(app),
+        None::<&str>,
+    )?;
 
     let discord = CheckMenuItem::with_id(
         app,
@@ -696,8 +970,29 @@ fn build_tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let s1 = PredefinedMenuItem::separator(app)?;
     let s2 = PredefinedMenuItem::separator(app)?;
     let s3 = PredefinedMenuItem::separator(app)?;
-    let comuni: [&dyn tauri::menu::IsMenuItem<tauri::Wry>; 10] = [
-        &open, &musica, &lettore_v, &s1, &giochi, &classifiche, &profilo, &notif, &s2, &sotto,
+    /* ultime notifiche */
+    let voci_att: Vec<MenuItem<tauri::Wry>> = attivita::carica(app)
+        .into_iter()
+        .take(8)
+        .enumerate()
+        .filter_map(|(i, v)| {
+            let label: String = v.title.chars().take(40).collect();
+            MenuItem::with_id(app, format!("att:{}", i), label, true, None::<&str>).ok()
+        })
+        .collect();
+    let paths_att: Vec<String> = attivita::carica(app).into_iter().take(8).map(|v| v.path).collect();
+    let _ = paths_att; /* usati via att:i → ripreso da file in on_menu */
+    let mut att_refs: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = voci_att
+        .iter()
+        .map(|c| c as &dyn tauri::menu::IsMenuItem<tauri::Wry>)
+        .collect();
+    let att_vuoto = MenuItem::with_id(app, "att_none", "(nessuna di recente)", false, None::<&str>)?;
+    if att_refs.is_empty() {
+        att_refs.push(&att_vuoto);
+    }
+    let sotto_att = Submenu::with_items(app, "Ultime notifiche", true, &att_refs)?;
+    let comuni: [&dyn tauri::menu::IsMenuItem<tauri::Wry>; 13] = [
+        &open, &musica, &lettore_v, &discord_apri, &kiosk_v, &s1, &giochi, &classifiche, &profilo, &notif, &sotto_att, &s2, &sotto,
     ];
     let store_agg = MenuItem::with_id(
         app,
@@ -714,10 +1009,7 @@ fn build_tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     }
     voci.extend(comuni);
     voci.push(&discord);
-    /* dallo Store: aggiornamenti dello Store, avvio con Windows da Impostazioni → App → Avvio */
-    if !store::da_store() {
-        voci.push(&auto);
-    }
+    voci.push(&auto);
     voci.push(&s3);
     if !store::da_store() {
         voci.push(&aggiorna);
@@ -731,22 +1023,29 @@ fn on_menu(app: &AppHandle, id: &str) {
     match id {
         "apri" => show_main(app),
         "musica" => musica_play_pausa(app),
+        "mute" => musica_mute(app),
         "lettore" => lettore::apri(app),
+        "discord" => apri_discord_cmd(app.clone()),
+        "kiosk" => {
+            let on = !kiosk_attivo(app);
+            attiva_kiosk(app, on);
+        }
+        "download_cartella" => download::apri_cartella(app),
+        "att_svuota" => {
+            attivita::svuota(app);
+            refresh_tray(app);
+        }
         "avvio" => {
-            if store::da_store() {
-                /* dallo Store: avvio del pacchetto (in un altro thread: chiede a Windows e aspetta la risposta) */
-                let a = app.clone();
-                std::thread::spawn(move || {
-                    store::avvio_store_cambia();
-                    let b = a.clone();
-                    let _ = a.run_on_main_thread(move || refresh_tray(&b));
+            /* Mai join WinRT sul thread UI: il consenso si pianta. Registro subito + task Store in background. */
+            let a = app.clone();
+            std::thread::spawn(move || {
+                avvio_windows::cambia();
+                let b = a.clone();
+                let _ = a.run_on_main_thread(move || {
+                    refresh_tray(&b);
+                    menu::aggiorna(&b);
                 });
-            } else {
-                let al = app.autolaunch();
-                let on = al.is_enabled().unwrap_or(false);
-                let _ = if on { al.disable() } else { al.enable() };
-                refresh_tray(app);
-            }
+            });
         }
         /* dallo Store gli aggiornamenti li fa lo Store: si apre la pagina dell'app */
         "aggiorna" if store::da_store() => aggiornamenti::apri_store(app),
@@ -754,13 +1053,37 @@ fn on_menu(app: &AppHandle, id: &str) {
         "store_agg" => aggiornamenti::apri_store(app),
         "ricarica" => {
             if let Some(w) = main_window(app) {
-                let _ = w.navigate(url::Url::parse(&format!("{SITE}/?app=desktop")).unwrap());
+                let q = if kiosk_attivo(app) { "kiosk" } else { "desktop" };
+                let _ = w.navigate(url::Url::parse(&format!("{SITE}/?app={q}")).unwrap());
             }
         }
-        "esci" => app.exit(0),
+        "esci" => {
+            if kiosk_attivo(app) {
+                /* in serata: chiudere la finestra la riapre a schermo intero */
+                if let Some(w) = main_window(app) {
+                    let _ = w.show();
+                    let _ = w.set_fullscreen(true);
+                    let _ = w.set_focus();
+                }
+            } else {
+                app.exit(0);
+            }
+        }
         other => {
             if let Some(path) = other.strip_prefix("pag:") {
                 apri_pagina(app, path);
+            } else if let Some(i) = other.strip_prefix("att:").and_then(|x| x.parse::<usize>().ok()) {
+                if let Some(v) = attivita::carica(app).get(i) {
+                    apri_pagina(app, &v.path.clone());
+                }
+            } else if let Some(sid) = other.strip_prefix("sc:") {
+                if let Some(state) = app.try_state::<StatoPreferenze>() {
+                    let mut pr = state.0.lock().unwrap();
+                    pr.inverti(&format!("sc_{sid}"));
+                    preferenze::salva(app, &pr);
+                }
+                registra_scorciatoie(app);
+                refresh_tray(app);
             } else if let Some(i) = other
                 .strip_prefix("silenzio:")
                 .and_then(|x| x.parse::<u8>().ok())
@@ -781,10 +1104,52 @@ fn on_menu(app: &AppHandle, id: &str) {
                             let _ = ps.0.lock().unwrap().send(presenza::Msg::Spegni);
                         }
                     }
+                    if p == "kiosk" {
+                        drop(pr);
+                        attiva_kiosk(app, preferenze::leggi(app).kiosk);
+                        return;
+                    }
                 }
                 refresh_tray(app);
             }
         }
+    }
+}
+
+fn registra_scorciatoie(app: &AppHandle) {
+    let pref = preferenze::leggi(app);
+    let _ = app.global_shortcut().unregister_all();
+    for (id, _, sc) in SCORCIATOIE {
+        if !pref.scorciatoia_on(id) {
+            continue;
+        }
+        if let Ok(shortcut) = sc.parse::<Shortcut>() {
+            let _ = app.global_shortcut().register(shortcut);
+        }
+    }
+}
+
+fn gestisci_scorciatoia(app: &AppHandle, sc: &Shortcut) {
+    let pref = preferenze::leggi(app);
+    let ctrl_alt = Modifiers::CONTROL | Modifiers::ALT;
+    let ctrl_alt_shift = ctrl_alt | Modifiers::SHIFT;
+    if sc.matches(ctrl_alt_shift, Code::KeyM) && pref.sc_mute {
+        musica_mute(app);
+    } else if sc.matches(ctrl_alt, Code::KeyM) && pref.sc_musica {
+        musica_play_pausa(app);
+    } else if sc.matches(ctrl_alt, Code::KeyV) && pref.sc_mostra {
+        let visible = main_window(app).and_then(|w| w.is_visible().ok()).unwrap_or(false);
+        if visible {
+            if !kiosk_attivo(app) {
+                hide_main(app);
+            }
+        } else {
+            show_main(app);
+        }
+    } else if sc.matches(ctrl_alt, Code::KeyL) && pref.sc_lettore {
+        lettore::apri(app);
+    } else if sc.matches(ctrl_alt, Code::KeyN) && pref.sc_notifiche {
+        apri_pagina(app, "/notifications/");
     }
 }
 
@@ -803,13 +1168,23 @@ fn sito_raggiungibile() -> bool {
 
 fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let handle = app.clone();
+    let kiosk = kiosk_attivo(app);
+    if kiosk {
+        KIOSK.store(true, Ordering::Relaxed);
+    }
     /* online → sito remoto subito; offline → splash locale con «Riprova» */
-    let ultima = ultima_pagina(app);
+    let ultima = if kiosk {
+        let p = preferenze::leggi(app).kiosk_path;
+        if p.starts_with('/') { p } else { "/".into() }
+    } else {
+        ultima_pagina(app)
+    };
+    let flag = if kiosk { "kiosk" } else { "desktop" };
     let url = if sito_raggiungibile() {
         let path = if ultima == "/" {
-            "/?app=desktop".to_string()
+            format!("/?app={flag}")
         } else {
-            format!("{ultima}{}", if ultima.contains('?') { "&app=desktop" } else { "?app=desktop" })
+            format!("{ultima}{}", if ultima.contains('?') { format!("&app={flag}") } else { format!("?app={flag}") })
         };
         /* path già validato in ultima_pagina */
         WebviewUrl::External(format!("{SITE}{path}").parse().expect("url sito"))
@@ -824,17 +1199,20 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let b = WebviewWindowBuilder::new(app, "main", url);
     #[cfg(windows)]
     let b = b.additional_browser_args(ARGOMENTI_WEBVIEW);
-    b
-        .title("Vinili & Caffè")
+    let w = b
+        .title("Vinili")
         .inner_size(1280.0, 820.0)
         .min_inner_size(900.0, 600.0)
         .background_color(tauri::window::Color(0x0e, 0x09, 0x06, 0xff))
-        .visible(!std::env::args().any(|a| a == "--nascosta"))
+        .visible(!std::env::args().any(|a| a == "--nascosta") || kiosk)
+        .fullscreen(kiosk)
+        .skip_taskbar(kiosk)
         .initialization_script(BRIDGE_JS)
         .initialization_script(format!(
-            "window.__vcDesktopVersion={:?};window.__vcDesktopOs={:?};",
+            "window.__vcDesktopVersion={:?};window.__vcDesktopOs={:?};window.__vcDesktopKiosk={};",
             app.package_info().version.to_string(),
-            std::env::consts::OS
+            std::env::consts::OS,
+            kiosk
         ))
         .on_navigation(move |u| {
             if is_inside(u) {
@@ -849,7 +1227,8 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
             let _ = handle.opener().open_url(u.as_str(), None::<&str>);
             false
         })
-        .build()
+        .build()?;
+    Ok(w)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -875,16 +1254,15 @@ pub fn run() {
                     if ev.state() != ShortcutState::Pressed {
                         return;
                     }
-                    if sc.matches(tauri_plugin_global_shortcut::Modifiers::CONTROL | tauri_plugin_global_shortcut::Modifiers::ALT, tauri_plugin_global_shortcut::Code::KeyM) {
-                        musica_play_pausa(app);
-                    } else if sc.matches(tauri_plugin_global_shortcut::Modifiers::CONTROL | tauri_plugin_global_shortcut::Modifiers::ALT, tauri_plugin_global_shortcut::Code::KeyV) {
-                        let visible = main_window(app).and_then(|w| w.is_visible().ok()).unwrap_or(false);
-                        if visible { hide_main(app) } else { show_main(app) }
-                    }
+                    gestisci_scorciatoia(app, sc);
                 })
                 .build(),
         )
         .manage(presenza::avvia())
+        .manage(download::StatoDownload(Mutex::new(download::Stato {
+            percentuale: -1,
+            ..Default::default()
+        })))
         .invoke_handler(tauri::generate_handler![
             set_unread,
             notify,
@@ -897,6 +1275,11 @@ pub fn run() {
             apri_lettore,
             lettore_chiudi,
             media_volume,
+            media_mute,
+            media_seek,
+            apri_discord,
+            salva_media,
+            salva_bytes,
             crash_precedente,
             schermo_intero,
             stato_aggiornamento,
@@ -908,6 +1291,8 @@ pub fn run() {
         ])
         .setup(|app| {
             let handle = app.handle().clone();
+            /* dopo l'aggiornamento al nome «Vinili» l'eseguibile sta in un'altra cartella: «Avvia con Windows» lo segue */
+            avvio_windows::ripara_percorso();
             app.manage(StatoPreferenze(Mutex::new(preferenze::carica(&handle))));
             /* errore grave: si scrive su file (versione, sistema, punto del codice) e alla prossima apertura
                il sito lo manda nel log, così si vede senza aspettare che qualcuno lo segnali */
@@ -935,11 +1320,7 @@ pub fn run() {
             }
 
             /* scorciatoie globali (se un altro programma le usa già, si va avanti senza) */
-            for s in [SC_MUSICA, SC_APP] {
-                if let Ok(sc) = s.parse::<Shortcut>() {
-                    let _ = app.global_shortcut().register(sc);
-                }
-            }
+            registra_scorciatoie(&handle);
 
             /* link viniliecaffe:// (registrati anche quando si prova senza installabile) */
             /* (dallo Store li registra il pacchetto) */
@@ -957,7 +1338,7 @@ pub fn run() {
             /* icona vicino all'orologio */
             let icona = TrayIconBuilder::with_id(TRAY_ID)
                 .icon(app.default_window_icon().cloned().expect("icona dell'app"))
-                .tooltip("Vinili & Caffè")
+                .tooltip("Vinili")
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| on_menu(app, event.id.as_ref()))
                 .on_tray_icon_event(|tray, event| match event {
@@ -998,11 +1379,18 @@ pub fn run() {
             /* chiudere la finestra la nasconde: l'app resta vicino all'orologio per le notifiche */
             WindowEvent::CloseRequested { api, .. } if window.label() == "main" => {
                 api.prevent_close();
-                hide_main(window.app_handle());
+                let app = window.app_handle();
+                if kiosk_attivo(app) {
+                    let _ = window.set_fullscreen(true);
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                    return;
+                }
+                hide_main(app);
                 if !HIDE_HINT_SHOWN.swap(true, Ordering::Relaxed) {
                     notifiche::mostra(
-                        window.app_handle(),
-                        "Vinili & Caffè è ancora aperta",
+                        app,
+                        "Vinili è ancora aperta",
                         "La trovi vicino all'orologio: così ricevi le notifiche. Per chiuderla del tutto: tasto destro sull'icona → Esci.",
                         "/",
                         "sistema",
@@ -1016,7 +1404,7 @@ pub fn run() {
             _ => {}
         })
         .run(tauri::generate_context!())
-        .expect("avvio di Vinili & Caffè");
+        .expect("avvio di Vinili");
 }
 
 async fn tokio_sleep(secs: u64) {

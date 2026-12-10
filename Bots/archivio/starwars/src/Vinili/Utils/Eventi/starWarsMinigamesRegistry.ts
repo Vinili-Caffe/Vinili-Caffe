@@ -46,7 +46,7 @@ const REGISTRY = Object.freeze([
     kind: "minigame",
     label: "Cacciatore di taglie",
     channel: "discord",
-    teaser: "Pinga il bersaglio · Alpha + 100 exp + 2 truppe potenza 1 (nome fazione).",
+    teaser: "Pinga il bersaglio.",
   },
   {
     id: "accademia",

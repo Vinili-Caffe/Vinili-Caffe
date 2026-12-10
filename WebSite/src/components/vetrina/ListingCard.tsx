@@ -11,7 +11,7 @@ import { Highlight } from "@/components/Highlight";
 export const listingHref = (l: BoardListing) =>
   page(`/vetrina/scheda/?slug=${encodeURIComponent(l.slug || l.id)}`);
 
-const accentOf = (l: BoardListing) => (/^#[0-9a-f]{6}$/i.test(l.accent || "") ? l.accent : "#d99a5b");
+const accentOf = (l: BoardListing) => (/^#[0-9a-f]{6}$/i.test(l.accent || "") ? l.accent : "#e255ff");
 
 /** Riposizionata nelle ultime 24 ore. */
 export function isRising(l: BoardListing) {
@@ -88,7 +88,7 @@ export function ListingCard({
             <span
               className="block size-full"
               style={{
-                background: `radial-gradient(120% 140% at 15% 0%, ${accent}cc, transparent 55%), radial-gradient(90% 120% at 100% 100%, ${accent}55, transparent 60%), #1a110c`,
+                background: `radial-gradient(120% 140% at 15% 0%, ${accent}cc, transparent 55%), radial-gradient(90% 120% at 100% 100%, ${accent}55, transparent 60%), #140b28`,
               }}
             />
           )}
@@ -137,7 +137,7 @@ export function ListingCard({
           <span className="-mt-9 flex items-end gap-3">
             <span
               className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl ring-4 ring-roast"
-              style={{ background: `radial-gradient(circle at 35% 30%, ${accent}66, #1a110c 75%)` }}
+              style={{ background: `radial-gradient(circle at 35% 30%, ${accent}66, #140b28 75%)` }}
             >
               {listing.iconUrl ? (
                  
@@ -221,7 +221,7 @@ function SpotCard({ l, rank, big = false, cfg }: { l: BoardListing; rank: number
            
           <img src={l.bannerUrl} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-700 group-hover:scale-105" />
         ) : (
-          <span className="absolute inset-0" style={{ background: `radial-gradient(120% 120% at 0% 0%, ${accent}, transparent 60%), radial-gradient(100% 100% at 100% 100%, ${accent}66, transparent 60%), #1a110c` }} />
+          <span className="absolute inset-0" style={{ background: `radial-gradient(120% 120% at 0% 0%, ${accent}, transparent 60%), radial-gradient(100% 100% at 100% 100%, ${accent}66, transparent 60%), #140b28` }} />
         )}
         <span className="absolute inset-0 bg-gradient-to-t from-espresso via-espresso/70 to-espresso/10" />
         <span

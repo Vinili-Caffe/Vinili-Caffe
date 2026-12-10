@@ -84,7 +84,7 @@ function CoasterTile({
       className={cn(
         "relative grid aspect-square w-full place-items-center rounded-xl font-sans text-2xl font-bold uppercase leading-none lining-nums ring-1 sm:rounded-2xl sm:text-3xl",
         mark ? tileMark(mark) : filled ? "bg-mocha text-crema ring-sand/30" : "bg-roast/90 text-crema/25 ring-sand/12",
-        !mark && "shadow-[inset_0_1px_0_rgba(244,233,216,0.06)]",
+        !mark && "shadow-[inset_0_1px_0_rgba(243, 236, 255,0.06)]",
       )}
       style={{ transformStyle: "preserve-3d" }}
     >

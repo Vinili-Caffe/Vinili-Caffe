@@ -404,6 +404,11 @@ const activityUserProfileSchema = new Schema(
         lastBumpUserId: { type: String, default: null },
         reminderSentAt: { type: Date, default: null },
       },
+      myserver: {
+        lastBumpAt: { type: Date, default: null },
+        lastBumpUserId: { type: String, default: null },
+        reminderSentAt: { type: Date, default: null },
+      },
     },
     moderation: {
       joinGateSuspicious: {
@@ -543,6 +548,8 @@ const activityUserProfileSchema = new Schema(
             muteRoleSnapshot: {
         roleIds: { type: [String], default: [] },
         at: { type: Date, default: null },
+        /* Muted assegnato a mano (o lasciato senza timeout Discord): non scade da solo. */
+        permanent: { type: Boolean, default: false },
       },
             stanzaVoiceTotalSeconds: { type: Number, default: 0, min: 0 },
             customPerksDiscordCleanup: {
@@ -870,12 +877,21 @@ const userLeaveBackupSchema = new Schema(
       default: [],
     },
     leftAt: { type: Date, default: Date.now },
-    expiresAt: { type: Date, required: true },
+    /* Assente/null = retention illimitata (sanzionati). TTL Mongo ignora i doc senza Date. */
+    expiresAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
 userLeaveBackupSchema.index({ guildId: 1, userId: 1 }, { unique: true });
-userLeaveBackupSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+/* Nome allineato a Mongo (expiresAt_1_partial): evita createIndexes skip/noise a ogni boot. */
+userLeaveBackupSchema.index(
+  { expiresAt: 1 },
+  {
+    name: "expiresAt_1_partial",
+    expireAfterSeconds: 0,
+    partialFilterExpression: { expiresAt: { $type: "date" } },
+  },
+);
 
 /** Cronologia snapshot Discord utente (ultimo N per utente; no TTL — recovery wipe). */
 const userFullDiscordStateHistorySchema = new Schema(

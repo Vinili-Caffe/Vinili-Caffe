@@ -349,7 +349,7 @@ export function VoicePanel({
                 layout
                 className="mb-3 flex items-start gap-3 rounded-xl bg-crema/[0.04] p-3 ring-1 ring-sand/10"
               >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-400/15 text-amber-200 ring-1 ring-amber-400/25">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-ember/15 text-ember ring-1 ring-ember/25">
                   <Radio className="size-4" />
                 </span>
                 <div>

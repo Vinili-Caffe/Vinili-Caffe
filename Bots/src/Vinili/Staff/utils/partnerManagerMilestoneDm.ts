@@ -57,7 +57,7 @@ async function maybeSendPartnerManagerRewardMilestoneDms(client?, guild?, userId
 
     const howTo = ticketLine.replace(/\{tier\}/g, String(cost));
     const embed = new EmbedBuilder()
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .setTitle(`${E.VC_PartnerManager} Soglia ${cost} partner`)
       .setDescription(
         [

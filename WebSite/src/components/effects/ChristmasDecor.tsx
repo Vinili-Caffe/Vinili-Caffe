@@ -18,7 +18,7 @@ const BULB_COLORS_NEW_YEAR = ["#fff1c9", "#f5d76e", "#ffffff", "#e6c068", "#fff6
 const BULB_COLORS_BEFANA = ["#ffcf70", "#b48cff", "#ffe2a3", "#e8a54f", "#ffcf70", "#8f6bd8"];
 const SWAGS = 4; /* festoni del filo */
 const PER_SWAG = 9; /* lampadine per festone */
-const SAG = 11; /* quanto cala il filo a metà festone (px): poco, così le lampadine non coprono la barra */
+const SAG = 7; /* cala poco: restano in cima (VINILI resta leggibile con ombra sul testo) */
 
 /** altezza del filo (px) in un punto 0..1 della larghezza: archi che calano fra un aggancio e l'altro */
 function wireY(u: number) {
@@ -27,8 +27,8 @@ function wireY(u: number) {
 }
 
 /**
- * Fila di lucine vere in cima: un filo scuro che cala in festoni, lampadine di vetro con il portalampada,
- * il riflesso e un alone di luce morbido. Brillano piano, a turno.
+ * Fila di lucine vere in cima a tutta larghezza: filo a festoni, lampadine di vetro con alone soft.
+ * Brillano piano; restano alte così non coprono il wordmark.
  */
 function StringLights({ live, palette = BULB_COLORS }: { live: boolean; palette?: string[] }) {
   /* CSS pulse invece di Motion.infinite: su Chromium ~36 WAAPI erano costose quanto su Gecko. */
@@ -43,16 +43,16 @@ function StringLights({ live, palette = BULB_COLORS }: { live: boolean; palette?
     const tilt = Math.max(-28, Math.min(28, (Math.atan2(dy, 0.008 * 1400) * 180) / Math.PI));
     return { u, y, tilt, color: palette[i % palette.length]!, i };
   });
-  /* il filo: tanti punti della stessa curva */
+  /* il filo: tanti punti della stessa curva, da bordo a bordo */
   const pts = Array.from({ length: 241 }, (_, k) => {
     const u = k / 240;
     return `${(u * 1000).toFixed(1)},${wireY(u).toFixed(1)}`;
   });
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 h-10" aria-hidden>
-      <svg viewBox="0 0 1000 24" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-6 w-full">
-        <polyline points={pts.join(" ")} fill="none" stroke="rgba(20,14,10,0.85)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
-        <polyline points={pts.join(" ")} fill="none" stroke="rgba(255,220,170,0.12)" strokeWidth="0.6" vectorEffect="non-scaling-stroke" transform="translate(0,-0.6)" />
+    <div className="pointer-events-none absolute inset-x-0 top-0 h-8 overflow-hidden" aria-hidden>
+      <svg viewBox="0 0 1000 18" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-5 w-full">
+        <polyline points={pts.join(" ")} fill="none" stroke="rgba(20,14,10,0.75)" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
+        <polyline points={pts.join(" ")} fill="none" stroke="rgba(255,220,170,0.1)" strokeWidth="0.5" vectorEffect="non-scaling-stroke" transform="translate(0,-0.5)" />
       </svg>
       {bulbs.map((b) => (
         <span
@@ -61,16 +61,16 @@ function StringLights({ live, palette = BULB_COLORS }: { live: boolean; palette?
           style={{ left: `${b.u * 100}%`, top: `${b.y}px`, transform: `translateX(-50%) rotate(${b.tilt}deg)`, transformOrigin: "50% 0" }}
         >
           {/* portalampada */}
-          <span className="mx-auto block h-[6px] w-[5px] rounded-t-[1px] bg-gradient-to-b from-[#3a3a36] to-[#141412] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]" />
-          {/* alone di luce */}
+          <span className="mx-auto block h-[5px] w-[4px] rounded-t-[1px] bg-gradient-to-b from-[#3a3a36] to-[#141412] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]" />
+          {/* alone di luce (più piccolo: non lava il testo del logo) */}
           <span
             className={cn(
-              "absolute left-1/2 top-[9px] block size-9 -translate-x-1/2 -translate-y-1/2 rounded-full",
-              pulse ? "vc-xmas-bulb-glow" : "opacity-85",
+              "absolute left-1/2 top-[7px] block size-5 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-70",
+              pulse && "vc-xmas-bulb-glow",
             )}
             style={
               {
-                background: `radial-gradient(circle, ${b.color}55 0%, ${b.color}22 35%, transparent 70%)`,
+                background: `radial-gradient(circle, ${b.color}40 0%, ${b.color}14 40%, transparent 72%)`,
                 ...(pulse
                   ? ({
                       "--vc-xmas-bulb-delay": `${((b.i * 0.37) % 3).toFixed(2)}s`,
@@ -82,11 +82,11 @@ function StringLights({ live, palette = BULB_COLORS }: { live: boolean; palette?
           />
           {/* il vetro: goccia con il riflesso */}
           <span
-            className="relative mx-auto -mt-px block h-[13px] w-[9px] rounded-[50%_50%_46%_46%/38%_38%_62%_62%]"
+            className="relative mx-auto -mt-px block h-[10px] w-[7px] rounded-[50%_50%_46%_46%/38%_38%_62%_62%]"
             style={{
-              background: `radial-gradient(circle at 36% 28%, rgba(255,255,255,0.95) 0 12%, ${b.color} 38%, color-mix(in srgb, ${b.color} 60%, #000) 100%)`,
-              /* una sola alone: doppio box-shadow ×36 lampadine pesa su Chromium software/Tauri */
-              boxShadow: gecko || !pulse ? `0 0 4px 1px ${b.color}88` : `0 0 6px 1px ${b.color}aa, 0 0 12px 2px ${b.color}33`,
+              background: `radial-gradient(circle at 36% 28%, rgba(255,255,255,0.9) 0 12%, ${b.color} 38%, color-mix(in srgb, ${b.color} 60%, #000) 100%)`,
+              /* alone contenuto: doppio box-shadow ×N lampadine pesava su Chromium software/Tauri */
+              boxShadow: gecko || !pulse ? `0 0 3px 0.5px ${b.color}66` : `0 0 4px 1px ${b.color}77, 0 0 8px 1px ${b.color}22`,
             }}
           />
         </span>

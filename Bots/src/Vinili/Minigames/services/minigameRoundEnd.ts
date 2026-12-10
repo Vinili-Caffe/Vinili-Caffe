@@ -194,7 +194,7 @@ function buildGameSnapshotFromPersistedState(state?) {
       game.word = parsed?.word || String(state.target || "parola sconosciuta");
       game.guessedLetters = Array.isArray(parsed?.guessedLetters) ? parsed.guessedLetters : [];
       game.misses = Number(parsed?.misses || 0);
-      game.maxMisses = Number(parsed?.maxMisses || 10);
+      game.maxMisses = Number(parsed?.maxMisses || 5);
       game.userMisses = parsed?.userMisses && typeof parsed.userMisses === "object" ? parsed.userMisses : {};
       game.swBackgroundUrl = parsed?.swBackgroundUrl || null;
       return game;

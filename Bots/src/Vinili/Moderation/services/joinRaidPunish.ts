@@ -26,7 +26,7 @@ async function sendPunishDm(member?, action?, reasons?) {
           ? "timed out"
           : "flagged";
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle(
       `${E.VC_Alert} **You have been ${readableAction} in ${member.guild.name}!**`,
     )

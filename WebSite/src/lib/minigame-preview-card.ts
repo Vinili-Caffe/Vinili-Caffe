@@ -1,12 +1,12 @@
 /** Card immagine stile minigiochi (come l’allegato canvas del bot) per le anteprime dashboard. */
 
 const STYLE = {
-  bg0: "#2c2419",
-  bg1: "#1a1510",
-  card: "rgba(247, 241, 232, 0.96)",
-  stroke: "rgba(111, 78, 55, 0.5)",
-  title: "#8b7355",
-  body: "#2c2419",
+  bg0: "#1f162f",
+  bg1: "#130e1c",
+  card: "rgba(237, 230, 249, 0.96)",
+  stroke: "rgba(75, 54, 112, 0.5)",
+  title: "#664997",
+  body: "#1f162f",
 };
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {

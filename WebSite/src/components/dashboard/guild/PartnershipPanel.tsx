@@ -51,7 +51,7 @@ function thankYouDraftOf(
       enabled: true,
       title: ty.title || def.title,
       description: ty.description || def.description,
-      color: ty.color || def.color || "#6f4e37",
+      color: ty.color || def.color || "#6b3fa0",
       authorName: ty.authorName || def.authorName,
       authorIconUrl: "{user.avatar}",
       thumbnailUrl: "{guild.icon}",

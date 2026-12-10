@@ -62,47 +62,6 @@ pub fn aggiornamento_store() -> Option<bool> {
     Some(false)
 }
 
-/// Dallo Store: «Avvia con Windows» passa dall'avvio del pacchetto (StartupTask «AvvioViniliCaffe» nel manifest),
-/// non dal registro come l'installabile del sito.
-#[cfg(windows)]
-pub fn avvio_store_attivo() -> bool {
-    use windows::ApplicationModel::{StartupTask, StartupTaskState};
-    let Ok(op) = StartupTask::GetAsync(&windows::core::HSTRING::from("AvvioViniliCaffe")) else { return false };
-    let Ok(t) = op.join() else { return false };
-    matches!(t.State(), Ok(StartupTaskState::Enabled) | Ok(StartupTaskState::EnabledByPolicy))
-}
-
-/// Accende o spegne l'avvio con Windows della versione dello Store. Restituisce lo stato nuovo.
-#[cfg(windows)]
-pub fn avvio_store_cambia() -> bool {
-    use windows::ApplicationModel::{StartupTask, StartupTaskState};
-    let Ok(op) = StartupTask::GetAsync(&windows::core::HSTRING::from("AvvioViniliCaffe")) else { return false };
-    let Ok(t) = op.join() else { return false };
-    match t.State() {
-        Ok(StartupTaskState::Enabled) => {
-            let _ = t.Disable();
-            false
-        }
-        Ok(StartupTaskState::EnabledByPolicy) => true,
-        _ => t
-            .RequestEnableAsync()
-            .ok()
-            .and_then(|o| o.join().ok())
-            .map(|st| matches!(st, StartupTaskState::Enabled | StartupTaskState::EnabledByPolicy))
-            .unwrap_or(false),
-    }
-}
-
-#[cfg(not(windows))]
-pub fn avvio_store_attivo() -> bool {
-    false
-}
-
-#[cfg(not(windows))]
-pub fn avvio_store_cambia() -> bool {
-    false
-}
-
 /// ID dell'app per le notifiche di Windows quando viene dallo Store («famiglia!App», come nel manifest).
 pub fn id_notifiche() -> Option<String> {
     famiglia().map(|f| format!("{f}!App"))

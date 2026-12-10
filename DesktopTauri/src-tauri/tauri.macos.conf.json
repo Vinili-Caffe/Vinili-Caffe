@@ -3,7 +3,7 @@
   "plugins": {
     "updater": {
       "endpoints": [
-        "https://github.com/Vinili-Caffe/Vinili-Caffe/releases/latest/download/latest-{{target}}-{{arch}}.json"
+        "https://github.com/Vinili-Caffe/Vinili/releases/latest/download/latest-{{target}}-{{arch}}.json"
       ]
     }
   }

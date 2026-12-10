@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Hook TTS / voice-capture per lavalinkMusicService unico (Vinyls + Coffee + Groove).
+ * Hook TTS / voice-capture per lavalinkMusicService unico (Vinili + Coffee + Groove).
  * Ogni bot imposta i hook all'avvio prima di initShoukaku.
  */
 
@@ -57,7 +57,7 @@ function resolveMusicSnapshotKey(profile = hooks.profile) {
 function resolveMusicBotLabel(profile = hooks.profile) {
   const p = String(profile || "").trim().toLowerCase();
   if (p === "groove") return "Groove";
-  if (p === "coffee") return "Caffè";
+  if (p === "coffee") return "Console";
   return "Vinili";
 }
 

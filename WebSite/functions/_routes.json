@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "include": [
+    "/webhooks",
+    "/webhooks/*",
+    "/v1",
+    "/v1/*",
+    "/status-kuma",
+    "/status-kuma/*",
+    "/js/i18n/locales/*",
+    "/live-stats-extra.json",
+    "/discord-invite.json",
+    "/site-analytics.json",
+    "/images/og-server-icon.gif",
+    "/it", "/it/*", "/en", "/en/*", "/es", "/es/*", "/fr", "/fr/*", "/de", "/de/*",
+    "/pt", "/pt/*", "/ru", "/ru/*", "/zh", "/zh/*", "/ja", "/ja/*", "/ko", "/ko/*",
+    "/ar", "/ar/*", "/nl", "/nl/*", "/pl", "/pl/*", "/tr", "/tr/*", "/hi", "/hi/*",
+    "/id", "/id/*", "/uk", "/uk/*", "/vi", "/vi/*", "/ro", "/ro/*", "/sv", "/sv/*"
+  ],
+  "exclude": ["/_next/static/*"]
+}

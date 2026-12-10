@@ -48,6 +48,10 @@ async function resolveWebsiteCandidatureMemberReal(client?, accessToken?) {
     const oauth = err && err.oauth && typeof err.oauth === "object" ? err.oauth : null;
     const oauthErr = String(oauth?.error || "").trim().toLowerCase();
     const oauthStatus = Number(oauth?.status) || 0;
+    /* siteUserBlacklist1: utente bloccato dal sito → 403, non è Discord irraggiungibile (niente log) */
+    if (oauthErr === "site_blacklisted") {
+      return { ok: false, status: 403, error: "site_blacklisted", message: String(oauth?.message || "Il tuo account è stato bloccato dal sito.") };
+    }
     /* invalid/expired session is not a Discord outage — return 401, don't warn as unreachable */
     if (oauthErr === "invalid_token" || oauthErr === "missing_token" || oauthStatus === 401) {
       return {

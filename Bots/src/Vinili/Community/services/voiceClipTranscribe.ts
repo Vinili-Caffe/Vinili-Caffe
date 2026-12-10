@@ -8,17 +8,39 @@ let groqCooldownUntil = 0;
 let lastGroqStartAt = 0;
 let groqChain = Promise.resolve();
 let lastRateLimitLogAt = 0;
+let localDownUntil = 0;
 
-function resolveTranscriptionProvider(preferred?) {
+type ProviderKind = "local" | "groq" | "openai";
+type Provider = { kind: ProviderKind; apiKey: string; baseUrl?: string };
+
+function localWhisperBaseUrl() {
+  /* Solo se esplicitamente configurato: local-whisper non è più sul VPS (si usa Groq). */
+  if (String(process.env.LOCAL_WHISPER_DISABLED || "").trim() === "1") return "";
+  const enabled = String(process.env.LOCAL_WHISPER_ENABLED || "").trim() === "1";
+  const raw = String(process.env.LOCAL_WHISPER_URL || process.env.VOICE_LOCAL_WHISPER_URL || "").trim();
+  if (!raw && !enabled) return "";
+  if (raw) return raw.replace(/\/+$/, "");
+  return "http://127.0.0.1:8090";
+}
+
+function resolveTranscriptionProvider(preferred?): Provider | null {
   const openaiKey = String(process.env.OPENAI_API_KEY || process.env.VOICE_TRANSCRIBE_API_KEY || "").trim();
   const groqKey = String(process.env.GROQ_API_KEY || "").trim();
+  const localUrl = localWhisperBaseUrl();
   const pref = String(preferred || "auto").toLowerCase();
+  if (pref === "local" && localUrl) return { kind: "local", apiKey: "local", baseUrl: localUrl };
   if (pref === "openai" && openaiKey) return { kind: "openai", apiKey: openaiKey };
   if (pref === "groq" && groqKey) return { kind: "groq", apiKey: groqKey };
-  /* Con solo Groq free, OpenAI prima se c’è: limiti più alti. */
-  if (pref === "auto" && openaiKey) return { kind: "openai", apiKey: openaiKey };
+  /* auto: Groq large-v3 (qualità), poi OpenAI, locale solo se cloud giù / RPM. */
+  if (pref === "auto" || !pref) {
+    if (groqKey && Date.now() >= groqCooldownUntil) return { kind: "groq", apiKey: groqKey };
+    if (openaiKey) return { kind: "openai", apiKey: openaiKey };
+    if (localUrl && Date.now() >= localDownUntil) return { kind: "local", apiKey: "local", baseUrl: localUrl };
+    if (groqKey) return { kind: "groq", apiKey: groqKey };
+  }
   if (groqKey) return { kind: "groq", apiKey: groqKey };
   if (openaiKey) return { kind: "openai", apiKey: openaiKey };
+  if (localUrl && Date.now() >= localDownUntil) return { kind: "local", apiKey: "local", baseUrl: localUrl };
   return null;
 }
 
@@ -27,8 +49,14 @@ function sleep(ms?) {
 }
 
 function markGroqCooldown(ms?) {
-  const wait = Math.max(1500, Math.min(60_000, Number(ms) || 3500));
+  /* Free tier 20 RPM: dopo un 429 meglio pausare ≥15s, non 3.5s. */
+  const wait = Math.max(15_000, Math.min(90_000, Number(ms) || 20_000));
   groqCooldownUntil = Math.max(groqCooldownUntil, Date.now() + wait);
+}
+
+function markLocalDown(ms?) {
+  const wait = Math.max(5_000, Math.min(120_000, Number(ms) || 20_000));
+  localDownUntil = Math.max(localDownUntil, Date.now() + wait);
 }
 
 function parseRetryAfterMs(body?) {
@@ -42,6 +70,11 @@ function isRateLimitError(err?) {
   return /rate_limit_exceeded|429|requests per minute|RPM|groq_slot_timeout/i.test(msg);
 }
 
+function isLocalUnavailableError(err?) {
+  const msg = String(err?.message || err || "");
+  return /local[_ ]?(whisper|stt)|ECONNREFUSED|fetch failed|network|ENOTFOUND|timed out|local_down/i.test(msg);
+}
+
 function logRateLimitOnce(detail?) {
   const now = Date.now();
   if (now - lastRateLimitLogAt < 60_000) return;
@@ -50,7 +83,7 @@ function logRateLimitOnce(detail?) {
 }
 
 /** Serializza Groq: max ~18/min, niente raffiche 429. */
-async function acquireGroqSlot(maxWaitMs = 12_000) {
+async function acquireGroqSlot(maxWaitMs = 8_000) {
   const run = async () => {
     const start = Date.now();
     while (true) {
@@ -61,6 +94,10 @@ async function acquireGroqSlot(maxWaitMs = 12_000) {
         return;
       }
       if (now - start + wait > maxWaitMs) {
+        /* attesa corta richiesta (voice automod con OpenAI di riserva): Groq solo occupato, niente cooldown */
+        if (maxWaitMs < 3_000) throw new Error("groq_slot_busy");
+        /* Non restare in coda: marca cooldown e fallisci come rate-limit. */
+        markGroqCooldown(Math.min(30_000, Math.max(wait, 5_000)));
         throw new Error("groq_slot_timeout");
       }
       await sleep(Math.min(wait, 400));
@@ -75,7 +112,7 @@ function runFfmpegToMp3(inputPath?, outputPath?) {
   return new Promise((resolve?, reject?) => {
     const ffmpeg = ffmpegStatic || "ffmpeg";
     const args = ["-y", "-i", inputPath, "-ac", "1", "-ar", "16000", "-b:a", "64k", outputPath];
-    const proc = spawn((ffmpeg as any), args, { stdio: ["ignore", "ignore", "pipe"] });
+    const proc = spawn(ffmpeg as any, args, { stdio: ["ignore", "ignore", "pipe"] });
     let err = "";
     proc.stderr?.on("data", (chunk?) => {
       err += String(chunk || "");
@@ -111,21 +148,47 @@ function audioMimeAndName(filePath?) {
   return { mime: "audio/mpeg", name: "clip.mp3" };
 }
 
-async function postTranscriptionRequest({ provider, apiKey, filePath, language, prompt, model }) {
+async function postTranscriptionRequest({ provider, apiKey, baseUrl, filePath, language, prompt, model, verbose = false, groqMaxWaitMs = 8_000 }: Record<string, any>): Promise<{ text: string; segments: any[] | null }> {
   const form = new FormData();
   const { mime, name } = audioMimeAndName(filePath);
   const blob = new Blob([fs.readFileSync(filePath)], { type: mime });
   form.append("file", blob, name);
-  form.append("response_format", "json");
+  /* verbose: segmenti con no_speech_prob / avg_logprob (voice automod scarta i pezzi incerti) */
+  form.append("response_format", verbose ? "verbose_json" : "json");
   form.append("temperature", "0");
   if (language) form.append("language", language);
   if (prompt) form.append("prompt", String(prompt).slice(0, 800));
+
+  if (provider === "local") {
+    const url = `${String(baseUrl || localWhisperBaseUrl()).replace(/\/+$/, "")}/v1/audio/transcriptions`;
+    form.append("model", String(model || process.env.LOCAL_WHISPER_MODEL || "small").trim() || "small");
+    const ac = new AbortController();
+    /* CPU + coda seriale: 3 min di default (prima 90s → broken pipe / fallback Groq). */
+    const t = setTimeout(() => ac.abort(), Math.max(30_000, Number(process.env.LOCAL_WHISPER_TIMEOUT_MS) || 180_000));
+    try {
+      const res = await fetch(url, { method: "POST", body: form, signal: ac.signal });
+      if (!res.ok) {
+        const body = await res.text().catch(() => "");
+        throw new Error(body || `local whisper ${res.status}`);
+      }
+      const data: any = await res.json();
+      return { text: String(data?.text || "").trim(), segments: Array.isArray(data?.segments) ? data.segments : null };
+    } catch (err) {
+      const timedOut = err?.name === "AbortError";
+      /* timeout = coda lenta, non servizio morto; cooldown solo su refuse/network */
+      if (!timedOut) markLocalDown(20_000);
+      const msg = timedOut ? "local_whisper_timeout" : err?.message || err;
+      throw new Error(`local_whisper_failed ${msg}`);
+    } finally {
+      clearTimeout(t);
+    }
+  }
 
   if (provider === "groq") {
     /* large-v3 > turbo sulla fedeltà IT; stesso tetto RPM free. */
     const groqModel = String(model || "").trim() || "whisper-large-v3";
     form.append("model", groqModel);
-    await acquireGroqSlot(12_000);
+    await acquireGroqSlot(groqMaxWaitMs);
     const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}` },
@@ -139,7 +202,7 @@ async function postTranscriptionRequest({ provider, apiKey, filePath, language, 
       throw new Error(body || `groq transcribe ${res.status}`);
     }
     const data: any = await res.json();
-    return String(data?.text || "").trim();
+    return { text: String(data?.text || "").trim(), segments: Array.isArray(data?.segments) ? data.segments : null };
   }
 
   form.append("model", String(model || "whisper-1").trim() || "whisper-1");
@@ -153,19 +216,31 @@ async function postTranscriptionRequest({ provider, apiKey, filePath, language, 
     throw new Error(body || `openai transcribe ${res.status}`);
   }
   const data: any = await res.json();
-  return String(data?.text || "").trim();
+  return { text: String(data?.text || "").trim(), segments: Array.isArray(data?.segments) ? data.segments : null };
 }
 
-function pickProviders(preferred?) {
-  const primary = resolveTranscriptionProvider(preferred);
-  if (!primary) return [];
-  const out = [primary];
-  if (primary.kind === "groq") {
-    const openai = resolveTranscriptionProvider("openai");
-    if (openai) out.push(openai);
-  } else if (primary.kind === "openai") {
-    const groq = resolveTranscriptionProvider("groq");
-    if (groq) out.push(groq);
+function pickProviders(preferred?): Provider[] {
+  const pref = String(preferred || "auto").toLowerCase();
+  if (pref && pref !== "auto") {
+    const one = resolveTranscriptionProvider(pref);
+    return one ? [one] : [];
+  }
+  const out: Provider[] = [];
+  const seen = new Set<string>();
+  const push = (p: Provider | null) => {
+    if (!p || seen.has(p.kind)) return;
+    seen.add(p.kind);
+    out.push(p);
+  };
+  /* Groq first; locale solo se LOCAL_WHISPER_URL/ENABLED. Niente fallback a 8090 morto. */
+  if (Date.now() < groqCooldownUntil) {
+    push(resolveTranscriptionProvider("openai"));
+    push(resolveTranscriptionProvider("local"));
+    push(resolveTranscriptionProvider("groq"));
+  } else {
+    push(resolveTranscriptionProvider("groq"));
+    push(resolveTranscriptionProvider("openai"));
+    push(resolveTranscriptionProvider("local"));
   }
   return out;
 }
@@ -187,19 +262,33 @@ async function transcribeClipAudioFile(filePath?, opts: Record<string, any> = {}
     let lastErr = null;
     for (const provider of providers) {
       try {
-        const text = await postTranscriptionRequest({
+        const out = await postTranscriptionRequest({
           provider: provider.kind,
           apiKey: provider.apiKey,
+          baseUrl: provider.baseUrl,
           filePath: prepared,
           language,
           prompt,
-          model: provider.kind === "groq" ? opts.model : undefined,
+          model: provider.kind === "groq" || provider.kind === "local" ? opts.model : undefined,
+          verbose: opts.verbose === true,
+          groqMaxWaitMs: Number(opts.groqMaxWaitMs) > 0 ? Number(opts.groqMaxWaitMs) : 8_000,
         });
-        return { ok: true, text, provider: provider.kind };
+        return { ok: true, text: out.text, segments: out.segments, provider: provider.kind };
       } catch (err) {
         lastErr = err;
+        if (provider.kind === "local" && isLocalUnavailableError(err)) {
+          markLocalDown(60_000);
+          logRateLimitOnce(`local_down ${err?.message || err}`);
+          continue;
+        }
+        if (provider.kind === "groq" && /groq_slot_busy/.test(String(err?.message || err))) continue;
         if (provider.kind === "groq" && isRateLimitError(err)) {
           logRateLimitOnce(err?.message || err);
+          continue;
+        }
+        /* altri errori provider: prova il successivo se c’è */
+        if (providers.length > 1) {
+          global.logger?.warn?.(`[clip] STT ${provider.kind} fail:`, err?.message || err);
           continue;
         }
         break;
@@ -225,12 +314,14 @@ async function transcribeClipAudioFile(filePath?, opts: Record<string, any> = {}
       try {
         fs.unlinkSync(prepared);
       } catch {
+        /* ignore */
       }
     }
   }
 }
 
 function isSttGloballyRateLimited() {
+  if (localWhisperBaseUrl() && Date.now() >= localDownUntil) return false;
   return Date.now() < groqCooldownUntil && !resolveTranscriptionProvider("openai");
 }
 
@@ -238,4 +329,5 @@ export = {
   transcribeClipAudioFile,
   resolveTranscriptionProvider,
   isSttGloballyRateLimited,
+  localWhisperBaseUrl,
 };

@@ -278,7 +278,7 @@ export function personalCategory(n: SiteNotification): PersonalCatId {
 export const KIND_LABEL: Record<string, string> = {
   vote: "Voto",
   vote_reminder: "Promemoria",
-  wordle_reminder: "Wordle",
+  wordle_reminder: "Giochi del giorno",
   advent_reminder: "Avvento",
   gara_reminder: "Gara di Podracer",
   success: "Successo",
@@ -319,7 +319,7 @@ export const DISCORD_DM_KEYS = new Set(["broadcast", "invites", "perks", "wordle
 export const DM_LABEL_OVERRIDE: Record<string, string> = {
   bump: "Discadia",
   vote_topgg: "Top.gg",
-  wordle: "Wordle",
+  wordle: "Giochi del giorno",
   advent: "Avvento",
   broadcast: "Avvisi staff",
   invites: "Inviti",

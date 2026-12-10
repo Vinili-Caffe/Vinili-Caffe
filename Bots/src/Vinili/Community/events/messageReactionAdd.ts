@@ -282,7 +282,7 @@ function buildSkullEmbed(user?, message?, postImageName?) {
   }
 
   return new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setAuthor({
       name: memberDisplayName(message.member || message.author),
       iconURL: guildMemberDisplayAvatarUrlDynamic(message.member || message.author, { size: 64 }) || undefined,
@@ -460,7 +460,7 @@ export = {
         if (!saved.ok) return;
         await skullboardUpsert(message.guild.id, message.id, saved.itemId).catch(() => null);
         const siteConfirm = new EmbedBuilder()
-          .setColor("#6f4e37")
+          .setColor("#e255ff")
           .setDescription(
             buildSkullAckDescription({
               guildId: message.guild.id,
@@ -501,7 +501,7 @@ export = {
       await skullboardUpsert(message.guild.id, message.id, postMessage.id).catch(() => null);
 
       const confirmEmbed = new EmbedBuilder()
-        .setColor("#6f4e37")
+        .setColor("#e255ff")
         .setDescription(
           buildSkullAckDescription({
             guildId: message.guild.id,

@@ -27,7 +27,7 @@ function isDiscordStreamingUrl(url?) {
 
 function buildBotPresenceActivities(client?) {
   const cfg = client?.config?.presence && typeof client.config.presence === "object" ? client.config.presence : {};
-  const name = String(cfg.activityName || "Vinili & Caffè").trim() || "Vinili & Caffè";
+  const name = String(cfg.activityName || "Vinili").trim() || "Vinili";
   const streamUrl = String(process.env.BOT_PRESENCE_STREAM_URL || cfg.streamUrl || "").trim();
   if (streamUrl && isDiscordStreamingUrl(streamUrl)) {
     return [{ type: ActivityType.Streaming, name, url: streamUrl }];

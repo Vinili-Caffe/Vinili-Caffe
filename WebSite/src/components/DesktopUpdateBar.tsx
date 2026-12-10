@@ -27,7 +27,7 @@ export function DesktopUpdateBar() {
           <button
             type="button"
             onClick={desktopOpenStoreUpdate}
-            className="group pointer-events-auto relative flex items-center gap-3 overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_10%_0%,rgba(255,214,160,0.35),transparent_60%),linear-gradient(120deg,#e0a35e,#b86a32)] py-2.5 pl-3 pr-4 text-left text-[#1a0f08] shadow-[0_18px_50px_-16px_rgba(0,0,0,0.8),0_0_34px_-6px_rgba(224,163,94,0.85)] ring-1 ring-[#ffd9a8]/50 transition-transform hover:-translate-y-0.5"
+            className="group pointer-events-auto relative flex items-center gap-3 overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_10%_0%,rgba(195,162,253,0.35),transparent_60%),linear-gradient(120deg,#d552ec,#b717d3)] py-2.5 pl-3 pr-4 text-left text-[#0f081a] shadow-[0_18px_50px_-16px_rgba(0,0,0,0.8),0_0_34px_-6px_rgba(213,82,236,0.85)] ring-1 ring-[#c8aafd]/50 transition-transform hover:-translate-y-0.5"
           >
             <motion.span
               aria-hidden

@@ -11,7 +11,7 @@ const VoteListing = dynamic(
 );
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/vetrina/vota/", title: "Vetrina · Vota", description: "Vota un server o un bot nella Vetrina di Vinili & Caffè." }),
+  ...pageSocialMeta({ path: "/vetrina/vota/", title: "Vetrina · Vota", description: "Vota un server o un bot nella Vetrina di Vinili." }),
 };
 
 export default function Page() {
@@ -20,7 +20,7 @@ export default function Page() {
       <DiscordComponentEmbed
         path="/vetrina/vota/"
         title="Vetrina · Vota"
-        description="Vota un server o un bot nella Vetrina di Vinili & Caffè."
+        description="Vota un server o un bot nella Vetrina di Vinili."
       />
       <VetrinaGate allowLoggedInPreview>
         <VetrinaHeader icon={<ThumbsUp />} kicker="Vetrina" title="Dai il tuo" accent="voto" text="Ogni voto fa salire la scheda nell’elenco, così la trovano più persone. Ci vogliono pochi secondi." />

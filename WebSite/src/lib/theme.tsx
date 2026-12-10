@@ -15,9 +15,9 @@ import { useAuth } from "@/lib/auth";
 /** Same key as WebSite/js/vc-theme.js — shared when same origin. */
 export const THEME_PREF_KEY = "vc-theme-pref";
 const CHROME_PREFS_API = "/webhooks/site-chrome-prefs";
-const THEME_COLOR_LIGHT = "#efe6dc";
+const THEME_COLOR_LIGHT = "#efe9fb";
 /** Finestra PWA (SITE_THEME_COLOR / roast) — non l’accent embed Discord. */
-const THEME_COLOR_DARK = "#1a110c";
+const THEME_COLOR_DARK = "#140b28";
 
 export type ThemePref = "light" | "dark" | "auto";
 export type ResolvedTheme = "light" | "dark";

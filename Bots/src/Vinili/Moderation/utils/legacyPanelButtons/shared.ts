@@ -1,7 +1,7 @@
 const { MessageFlags, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize } = require("discord.js") as typeof import("discord.js");
 
 const PRIVATE_FLAG = 1 << 6;
-const MONO_GUILD_DENIED_TEXT = "Questo bot è utilizzabile solo sul server principale di Vinili & Caffè.";
+const MONO_GUILD_DENIED_TEXT = "Questo bot è utilizzabile solo sul server principale di Vinili.";
 
 function v2Text(content?) {
   return new TextDisplayBuilder().setContent(String(content || ""));

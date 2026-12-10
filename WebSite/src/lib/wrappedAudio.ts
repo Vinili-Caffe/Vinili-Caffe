@@ -108,6 +108,15 @@ export function stopWrappedMusic() {
   }, 700);
 }
 
+/** Abbassa/riprende la base senza spegnerla (es. durante il video di ringraziamento). */
+export function setWrappedMusicSuspended(suspended: boolean) {
+  if (suspended) {
+    fadeBgm(0, 0.35, true);
+    return;
+  }
+  if (bgmWanted && !muted) void resumeBgm();
+}
+
 /** Se la base è stata chiesta ma il browser l'ha bloccata, riprova (da chiamare a ogni tocco). */
 export function nudgeWrappedMusic() {
   if (bgmWanted && !muted && bgmEl && bgmEl.paused) void resumeBgm();

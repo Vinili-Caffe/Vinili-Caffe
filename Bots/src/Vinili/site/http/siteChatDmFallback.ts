@@ -189,8 +189,8 @@ async function fireFallback(key?, entry?) {
     const label = entry.label || (entry.scope === "ticket" ? "ticket" : "chat");
     const preview = String(entry.body || "").replace(/\s+/g, " ").trim().slice(0, 160);
     const content = preview
-      ? `Hai un messaggio non letto nella **${label}** su Vinili & Caffè.\n${preview}`
-      : `Hai un messaggio non letto nella **${label}** su Vinili & Caffè.\nApri per leggere e rispondere.`;
+      ? `Hai un messaggio non letto nella **${label}** su Vinili.\n${preview}`
+      : `Hai un messaggio non letto nella **${label}** su Vinili.\nApri per leggere e rispondere.`;
 
     const payload = {
       content,

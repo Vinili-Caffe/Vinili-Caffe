@@ -46,12 +46,12 @@ function migrateCandDraft(t: RoleType) {
   }
 }
 
-/** Barra di avanzamento a chicchi di caffè. */
+/** Barra di avanzamento a dischetti. */
 function Beans({ total, done }: { total: number; done: number }) {
   return (
     <div className="flex items-center gap-1.5" aria-label={`Passo ${done} di ${total}`}>
       {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={cn("h-3 w-2 rounded-[50%] transition-colors duration-500", i < done ? "bg-caramel shadow-[0_0_8px_rgba(217,154,91,0.6)]" : "bg-crema/12")} />
+        <span key={i} className={cn("size-2.5 rounded-full ring-1 ring-black/30 transition-colors duration-500", i < done ? "bg-caramel shadow-[0_0_8px_rgba(226, 85, 255,0.6)]" : "bg-crema/12")} />
       ))}
     </div>
   );
@@ -373,7 +373,7 @@ export function CandidatureBoard() {
                 onClick={() => (setType(r.id), setDone(null))}
                 className={cn(
                   "relative overflow-hidden rounded-3xl p-6 text-left ring-1 transition-[transform,background-color,box-shadow,opacity] duration-200 ease-out",
-                  on ? "bg-gradient-to-b from-caramel/15 to-roast ring-caramel/60 shadow-[0_24px_60px_-30px_rgba(212,145,80,0.6)]" : "bg-roast/70 ring-sand/12 hover:ring-sand/30",
+                  on ? "bg-gradient-to-b from-caramel/15 to-roast ring-caramel/60 shadow-[0_24px_60px_-30px_rgba(226, 85, 255,0.6)]" : "bg-roast/70 ring-sand/12 hover:ring-sand/30",
                 )}
               >
                 {/* il cartellino sul grembiule */}
@@ -549,7 +549,7 @@ export function CandidatureBoard() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-caramel to-ember px-6 py-3 font-semibold text-ink shadow-[0_12px_30px_-10px_rgba(232,160,90,0.7)] transition-[transform,filter,box-shadow] duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.97] disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-caramel to-ember px-6 py-3 font-semibold text-ink shadow-[0_12px_30px_-10px_rgba(226, 85, 255,0.7)] transition-[transform,filter,box-shadow] duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.97] disabled:opacity-60"
                 >
                   {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} {busy ? "Invio in corso…" : "Invia candidatura"}
                 </button>

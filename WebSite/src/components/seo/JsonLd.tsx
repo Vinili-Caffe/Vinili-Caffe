@@ -1,5 +1,14 @@
 import { SITE_DISCORD_INVITE, SITE_ORIGIN, siteLogoOgImage } from "@/lib/og";
 import { FAQ_ITEMS } from "@/lib/faq";
+import {
+  DESKTOP_LINUX_APPIMAGE_URL,
+  DESKTOP_LINUX_DEB_URL,
+  DESKTOP_MAC_APPLE_URL,
+  DESKTOP_MAC_INTEL_URL,
+  DESKTOP_STORE_LIVE,
+  DESKTOP_STORE_URL,
+  DESKTOP_WIN_URL,
+} from "@/lib/desktop-download";
 
 /** Dati strutturati (schema.org) per Google e per le risposte delle IA. Renderizzati lato server nell'HTML. */
 function JsonLdScript({ data }: { data: unknown }) {
@@ -12,7 +21,7 @@ function JsonLdScript({ data }: { data: unknown }) {
   );
 }
 
-/** Home: chi è Vinili & Caffè (Organization) e il sito (WebSite). */
+/** Home: chi è Vinili (Organization) e il sito (WebSite). */
 export function HomeJsonLd() {
   const logo = siteLogoOgImage();
   return (
@@ -23,7 +32,7 @@ export function HomeJsonLd() {
           {
             "@type": "Organization",
             "@id": `${SITE_ORIGIN}/#org`,
-            name: "Vinili & Caffè",
+            name: "Vinili",
             url: `${SITE_ORIGIN}/`,
             logo: { "@type": "ImageObject", url: logo.url, width: logo.width, height: logo.height },
             description:
@@ -37,7 +46,7 @@ export function HomeJsonLd() {
           {
             "@type": "WebSite",
             "@id": `${SITE_ORIGIN}/#website`,
-            name: "Vinili & Caffè",
+            name: "Vinili",
             url: `${SITE_ORIGIN}/`,
             inLanguage: "it-IT",
             publisher: { "@id": `${SITE_ORIGIN}/#org` },
@@ -64,6 +73,83 @@ export function FaqJsonLd() {
           name: f.title,
           acceptedAnswer: { "@type": "Answer", text: plain(f.body) },
         })),
+      }}
+    />
+  );
+}
+
+/** /app/: app desktop + PWA (Store / download diretti). */
+export function AppJsonLd() {
+  const logo = siteLogoOgImage();
+  const abs = (path: string) => (path.startsWith("http") ? path : `${SITE_ORIGIN}${path}`);
+  const offers = [
+    ...(DESKTOP_STORE_LIVE
+      ? [
+          {
+            "@type": "Offer",
+            name: "Microsoft Store (Windows)",
+            url: DESKTOP_STORE_URL,
+            price: "0",
+            priceCurrency: "EUR",
+            availability: "https://schema.org/InStock",
+          },
+        ]
+      : []),
+    {
+      "@type": "Offer",
+      name: "Download Windows",
+      url: abs(DESKTOP_WIN_URL),
+      price: "0",
+      priceCurrency: "EUR",
+      availability: "https://schema.org/InStock",
+    },
+    {
+      "@type": "Offer",
+      name: "Download Mac (Apple Silicon)",
+      url: DESKTOP_MAC_APPLE_URL,
+      price: "0",
+      priceCurrency: "EUR",
+      availability: "https://schema.org/InStock",
+    },
+    {
+      "@type": "Offer",
+      name: "Download Mac (Intel)",
+      url: DESKTOP_MAC_INTEL_URL,
+      price: "0",
+      priceCurrency: "EUR",
+      availability: "https://schema.org/InStock",
+    },
+    {
+      "@type": "Offer",
+      name: "Download Linux (.deb)",
+      url: DESKTOP_LINUX_DEB_URL,
+      price: "0",
+      priceCurrency: "EUR",
+      availability: "https://schema.org/InStock",
+    },
+    {
+      "@type": "Offer",
+      name: "Download Linux (AppImage)",
+      url: DESKTOP_LINUX_APPIMAGE_URL,
+      price: "0",
+      priceCurrency: "EUR",
+      availability: "https://schema.org/InStock",
+    },
+  ];
+  return (
+    <JsonLdScript
+      data={{
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        name: "Vinili",
+        applicationCategory: "MultimediaApplication",
+        operatingSystem: "Windows, macOS, Linux",
+        url: `${SITE_ORIGIN}/app/`,
+        description:
+          "App di Vinili per computer: notifiche, musica e accesso rapido alla community Discord.",
+        image: logo.url,
+        author: { "@type": "Organization", name: "Vinili", url: `${SITE_ORIGIN}/` },
+        offers,
       }}
     />
   );

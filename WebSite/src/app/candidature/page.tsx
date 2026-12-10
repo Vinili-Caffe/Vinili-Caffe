@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import { DiscordComponentEmbed } from "@/components/DiscordComponentEmbed";
 import { pageSocialMeta } from "@/lib/og";
-import { Coffee } from "lucide-react";
+import { Orbit } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { SiteShell } from "@/components/SiteShell";
 import { BoardSkeleton } from "@/components/ui/EmptyState";
@@ -13,7 +13,7 @@ const CandidatureBoard = dynamic(
 );
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/candidature/", title: "Candidature", description: "Candidati allo staff di Vinili & Caffè come Helper o Partner Manager: cosa fa ciascun ruolo e come si invia la domanda." }),
+  ...pageSocialMeta({ path: "/candidature/", title: "Candidature", description: "Candidati allo staff di Vinili come Helper o Partner Manager: cosa fa ciascun ruolo e come si invia la domanda." }),
 };
 
 export default function CandidaturePage() {
@@ -22,10 +22,10 @@ export default function CandidaturePage() {
       <DiscordComponentEmbed
         path="/candidature/"
         title="Candidature"
-        description="Candidati allo staff di Vinili & Caffè come Helper o Partner Manager: cosa fa ciascun ruolo e come si invia la domanda."
+        description="Candidati allo staff di Vinili come Helper o Partner Manager: cosa fa ciascun ruolo e come si invia la domanda."
       />
       <PageHero
-        icon={<Coffee />}
+        icon={<Orbit />}
         kicker="Candidature"
         title="Candidatura"
         accent="staff"

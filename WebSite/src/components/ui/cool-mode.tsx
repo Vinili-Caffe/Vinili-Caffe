@@ -3,10 +3,10 @@
 import { useEffect, useRef } from "react";
 import { useRichFx } from "@/components/effects/DeviceFxProvider";
 
-const BITS = ["☕", "💿", "❤️", "✨", "🎶", "🧡"];
+const BITS = ["💿", "🎧", "❤️", "✨", "🎶", "💜"];
 
 /**
- * Cool Mode (da Magic UI): a ogni click dal punto toccato schizzano cuori, dischi e tazzine.
+ * Cool Mode (da Magic UI): a ogni click dal punto toccato schizzano cuori, dischi e note.
  * Particelle DOM animate con la Web Animations API (solo transform + opacità) e rimosse alla fine.
  * Avvolge un solo figlio; con DeviceFx off/lite non fa nulla.
  */

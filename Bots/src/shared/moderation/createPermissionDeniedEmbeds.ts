@@ -12,7 +12,7 @@ const { E } = require("../emojis/emojiCatalog") as typeof import("../emojis/emoj
  *   Se ritorna true, lo hint di default non viene aggiunto.
  */
 function createPermissionDeniedEmbeds(options: Record<string, any> = {}) {
-  const color = options.color || "#6f4e37";
+  const color = options.color || "#e255ff";
   const em = options.emojis && typeof options.emojis === "object" ? options.emojis : {};
   const attention = String(em.attention || E.VC_Attention);
   const lock = String(em.lock || E.VC_Lock);

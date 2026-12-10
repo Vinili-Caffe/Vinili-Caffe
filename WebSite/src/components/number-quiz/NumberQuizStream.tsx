@@ -457,7 +457,7 @@ export function StreamHigherLower({
             title={`Serie di ${streak}`}
             record={false}
             subtitle={`La chat si è fermata a ${streak}. Classifica di chi ha votato:`}
-            share={`La mia chat ha fatto una serie di ${streak} a «${c.title}» nel Number Quiz di Vinili & Caffè!`}
+            share={`La mia chat ha fatto una serie di ${streak} a «${c.title}» nel Number Quiz di Vinili!`}
             onRestart={onRestart}
             onExit={onExit}
             extra={<Ranking viewers={viewers} />}
@@ -618,7 +618,7 @@ export function StreamHotCold({ data, chat, onExit, onRestart }: { data: Loaded;
             title="Classifica della chat"
             record={false}
             subtitle={`${HC_ROUNDS} domande, fino a 1.000 punti l'una.`}
-            share={`Abbiamo giocato a «${c.title}» (Caldo o freddo) in live nel Number Quiz di Vinili & Caffè!`}
+            share={`Abbiamo giocato a «${c.title}» (Caldo o freddo) in live nel Number Quiz di Vinili!`}
             onRestart={onRestart}
             onExit={onExit}
             extra={<Ranking viewers={viewers} />}

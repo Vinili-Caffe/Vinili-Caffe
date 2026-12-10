@@ -1,4 +1,4 @@
-// Copyright (c) 2024–2026 Vinili & Caffè. Tutti i diritti riservati.
+// Copyright (c) 2024–2026 Vinili. Tutti i diritti riservati.
 // Traffico vero del sito degli ultimi 15 giorni → site-analytics.json,
 // letto dal riquadro «Quanta gente ti vede» in /sponsor/ (via api.viniliecaffe.it).
 // Fonte: Google Analytics 4 (solo chi accetta i cookie, con sessioni).

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useInView } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
-import { Coffee, Crown, Gem, MessageCircle, Mic2, Moon, Sun, Sunset, UserCheck, Users } from "lucide-react";
+import { Orbit, Crown, Gem, MessageCircle, Mic2, Moon, Sun, Sunset, UserCheck, Users } from "lucide-react";
 import { useI18n, type Locale } from "@/lib/i18n";
 import {
   loadStatsBundle,
@@ -160,7 +160,7 @@ function BoostRow({ m, t }: { m: BoostMember; t: (k: string, v?: Record<string, 
     <>
       <Avatar userId={uid || undefined} src={m.avatarUrl} name={m.name} className="size-9 shrink-0 bg-crema/10 ring-1 ring-sand/20" />
       <span className="min-w-0 flex-1 truncate text-sm font-semibold text-crema">{m.name}</span>
-      <span className="shrink-0 rounded-full bg-gradient-to-br from-[#6b4218] to-[#3f2a12] px-2 py-0.5 text-[0.62rem] font-extrabold uppercase tracking-[0.08em] text-[#fff8f0] ring-1 ring-[rgba(245,214,183,0.42)]">
+      <span className="shrink-0 rounded-full bg-gradient-to-br from-[#371a69] to-[#22123f] px-2 py-0.5 text-[0.62rem] font-extrabold uppercase tracking-[0.08em] text-[#f6f0ff] ring-1 ring-[rgba(206,183,245,0.42)]">
         {t("stats.boostCount", { n: count })}
       </span>
     </>
@@ -342,7 +342,7 @@ function MembersPulseBody({
 
 function bandIconFor(slot: HourSlot) {
   const key = `${slot.id || ""} ${slot.label || ""}`.toLowerCase();
-  if (key.includes("mattina") || key.includes("morning")) return Coffee;
+  if (key.includes("mattina") || key.includes("morning")) return Orbit;
   if (key.includes("pomeriggio") || key.includes("afternoon")) return Sun;
   if (key.includes("sera") || key.includes("evening")) return Sunset;
   if (key.includes("notte") || key.includes("night")) return Moon;
@@ -477,7 +477,7 @@ export function LiveStats({ initial }: { initial: Stats }) {
     live?: boolean;
   }[] = [
     { id: "members", icon: Users, label: t("stats.members"), value: stats.members },
-    { id: "online", icon: Coffee, label: t("stats.online"), value: stats.online, live: true },
+    { id: "online", icon: Orbit, label: t("stats.online"), value: stats.online, live: true },
     { id: "boosts", icon: Gem, label: t("stats.boosts"), value: stats.boosts },
     { id: "staff", icon: Crown, label: t("stats.staff"), value: stats.staff },
   ];
@@ -531,7 +531,7 @@ export function LiveStats({ initial }: { initial: Stats }) {
     <section id="numeri" className="relative scroll-mt-28 py-20">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(ellipse_60%_80%_at_50%_0%,rgba(217,154,91,0.12),transparent)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(ellipse_60%_80%_at_50%_0%,rgba(226, 85, 255,0.12),transparent)]"
       />
       <div className="relative mx-auto max-w-6xl px-6">
       <Reveal className="mb-10 text-center">
@@ -553,7 +553,7 @@ export function LiveStats({ initial }: { initial: Stats }) {
               transition={{ type: "spring", stiffness: 300, damping: 20 }}
               className={cn(
                 "relative w-full overflow-hidden rounded-3xl bg-gradient-to-b from-caramel/[0.12] via-mocha/80 to-roast p-5 text-left ring-1 transition-[box-shadow,ring-color] duration-200 sm:p-7",
-                open === it.id ? "ring-caramel/55 shadow-[0_20px_48px_-24px_rgba(212,145,80,0.75)]" : "ring-sand/18 hover:ring-sand/30",
+                open === it.id ? "ring-caramel/55 shadow-[0_20px_48px_-24px_rgba(226, 85, 255,0.75)]" : "ring-sand/18 hover:ring-sand/30",
               )}
             >
               <div className="absolute -right-6 -top-6 size-28 rounded-full bg-ember/15 blur-2xl" />

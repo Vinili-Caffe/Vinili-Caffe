@@ -62,9 +62,9 @@ function PtrVinyl({ spinning }: { spinning: boolean }) {
       )}
       aria-hidden
     >
-      <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_50%_50%,transparent_0_0.46rem,#1a120e_0.46rem_0.64rem,transparent_0.65rem),repeating-radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.06)_0_1px,transparent_1px_3px),radial-gradient(circle_at_32%_28%,rgba(255,255,255,0.16),transparent_42%),radial-gradient(circle_at_50%_50%,#2a1c16_0_38%,#120c0a_62%,#070504_100%)] shadow-[0_10px_26px_rgba(0,0,0,0.46),0_0_0_1px_rgba(212,168,136,0.34)]" />
-      <span className="absolute inset-[28%] rounded-full bg-gradient-to-br from-[#ead4c0] via-[#d4a888] to-[#6f4e37] shadow-[inset_0_0_0_1px_rgba(80,48,28,0.28)]" />
-      <span className="absolute left-1/2 top-1/2 size-[0.46rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0b0705]" />
+      <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_50%_50%,transparent_0_0.46rem,#1a120e_0.46rem_0.64rem,transparent_0.65rem),repeating-radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.06)_0_1px,transparent_1px_3px),radial-gradient(circle_at_32%_28%,rgba(255,255,255,0.16),transparent_42%),radial-gradient(circle_at_50%_50%,#2a1c16_0_38%,#120c0a_62%,#070504_100%)] shadow-[0_10px_26px_rgba(0,0,0,0.46),0_0_0_1px_rgba(219,108,239,0.34)]" />
+      <span className="absolute inset-[28%] rounded-full bg-gradient-to-br from-[#cebcee] via-[#db6cef] to-[#6b3fa0] shadow-[inset_0_0_0_1px_rgba(47,28,80,0.28)]" />
+      <span className="absolute left-1/2 top-1/2 size-[0.46rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#07050b]" />
     </div>
   );
 }
@@ -280,7 +280,7 @@ export function PullToRefresh() {
           <p
             className={cn(
               "m-0 max-w-40 text-center text-[0.7rem] font-bold uppercase tracking-wide text-crema/90",
-              armed && "text-[#ead4c0]",
+              armed && "text-[#cebcee]",
             )}
           >
             {refreshing ? "Aggiornamento" : armed ? "Rilascia" : "Aggiorna"}

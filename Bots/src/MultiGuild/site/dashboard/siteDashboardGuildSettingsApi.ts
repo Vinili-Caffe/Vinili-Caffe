@@ -95,7 +95,7 @@ function readConfiguredBotPresence(client?) {
 function readBotPresence(client?) {
   try {
     /* site-api è REST-only: non ha Gateway → client.user.presence è sempre offline.
-       L'anteprima usa allora lo status/attività configurati (quelli applicati da bots-vinyls). */
+       L'anteprima usa allora lo status/attività configurati (quelli applicati da bots-vinili). */
     if (client?._isSiteApiRestClient === true) {
       return readConfiguredBotPresence(client);
     }

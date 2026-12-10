@@ -41,7 +41,7 @@ function RoleCard({ role, query, tag, onOpen, i }: { role: CustomRole; query: st
         <RoleDisc role={role} className="size-20 text-xl" />
       </motion.span>
       <span className="relative min-w-0 flex-1">
-        <span className="block truncate font-display text-xl font-semibold" style={{ color: `color-mix(in oklab, ${role.roleColor} 40%, #f4e9d8)` }}>
+        <span className="block truncate font-display text-xl font-semibold" style={{ color: `color-mix(in oklab, ${role.roleColor} 40%, #f3ecff)` }}>
           <Highlight text={cleanRoleName(role.roleName)} query={query} />
         </span>
         <span className="mt-0.5 block truncate text-sm text-crema/50">

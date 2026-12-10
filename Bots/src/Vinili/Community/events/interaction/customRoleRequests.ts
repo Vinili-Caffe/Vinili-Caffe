@@ -34,7 +34,7 @@ async function createCustomRoleGrantRequest({ client, guildId, channelId, reques
       .setStyle(ButtonStyle.Danger),
   );
   const dmEmbed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle(`${E.VC_PinkQuestionMark} Richiesta ruolo personalizzato`)
     .setDescription(
       `${requesterMember} vuole aggiungerti il ruolo **${role.name}** nel server. Accetti?`,

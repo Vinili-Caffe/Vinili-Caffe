@@ -683,12 +683,12 @@ async function findMainGuildServerListing() {
   return listing || null;
 }
 
-/** ID dell'applicazione del bot di Vinili & Caffè (per la sua scheda bot). */
+/** ID dell'applicazione del bot di Vinili (per la sua scheda bot). */
 function mainBotAppId() {
   return String(process.env.DISCORD_CLIENT_ID_OFFICIAL || process.env.DISCORD_CLIENT_ID || (global as any).__vcBoardsBotId || "").trim();
 }
 
-/** Scheda bot del bot di Vinili & Caffè: lì finiscono le recensioni del bot scritte su /recensioni/. */
+/** Scheda bot del bot di Vinili: lì finiscono le recensioni del bot scritte su /recensioni/. */
 async function findMainBotListing() {
   const id = mainBotAppId();
   if (!id) return null;

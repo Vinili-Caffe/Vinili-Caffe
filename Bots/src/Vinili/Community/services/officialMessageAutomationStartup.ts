@@ -2,7 +2,7 @@ const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 const { isVoteListingRecordedAtOrAfter } = require("./bumpService") as typeof import("./bumpService");
 const { getMessageTextParts, resolveUserFromMessage } = require("./officialMessageAutomationShared") as typeof import("./officialMessageAutomationShared");
 const { handleVoteManagerMessage, processDiscadiaVote, VOTE_CHANNEL_ID } = require("./officialMessageAutomationVotes") as typeof import("./officialMessageAutomationVotes");
-const { handleDisboardBump, handleDiscadiaBump } = require("./officialMessageAutomationBumps") as typeof import("./officialMessageAutomationBumps");
+const { handleDisboardBump, handleDiscadiaBump, handleMyServerBump } = require("./officialMessageAutomationBumps") as typeof import("./officialMessageAutomationBumps");
 
 const COMMANDS_CHANNEL_ID = IDs.channels.commands;
 
@@ -126,6 +126,8 @@ async function processRecentCommandsChannelMessages(client?) {
     try {
       const handledDiscadia = await handleDiscadiaBump(message, client);
       if (handledDiscadia) continue;
+      const handledMyServer = await handleMyServerBump(message, client);
+      if (handledMyServer) continue;
       await handleDisboardBump(message, client);
     } catch (err) {
       global.logger?.warn?.("[BUMP] Startup process message error:", err?.message || err);

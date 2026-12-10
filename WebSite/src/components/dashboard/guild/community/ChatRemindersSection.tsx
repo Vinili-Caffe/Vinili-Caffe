@@ -162,7 +162,7 @@ export function ChatRemindersSection({
           disabled={busy || items.length >= max}
           onClick={() => {
             setEditIdx(null);
-            setDraftItem({ id: "", name: "", enabled: true, draft: emptyDraft({ embed: { ...emptyDraft().embed, enabled: true, color: "#6f4e37" } }) });
+            setDraftItem({ id: "", name: "", enabled: true, draft: emptyDraft({ embed: { ...emptyDraft().embed, enabled: true, color: "#6b3fa0" } }) });
           }}
         >
           <Plus className="size-3.5" /> Nuovo promemoria

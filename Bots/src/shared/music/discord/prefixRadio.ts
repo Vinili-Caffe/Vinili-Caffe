@@ -14,7 +14,7 @@ const { buildRadioMenuPayload, currentStationLabel } = require("./radioStationUi
 function profileOf(opts: Record<string, any> = {}) {
   const prefix = String(opts.prefix || "+");
   const coffee = Boolean(opts.coffee);
-  const brandColor = Number(opts.brandColor) || (coffee ? 0x6f4e37 : 0x826bc2);
+  const brandColor = Number(opts.brandColor) || (coffee ? 0xe255ff : 0x826bc2);
   const X = "❌";
   return { prefix, coffee, brandColor, X };
 }

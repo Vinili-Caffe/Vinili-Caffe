@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pubblica siteCdnMedia + sync script sulla VPS e sincronizza TUTTI i media pubblici su R2.
-# Richiede VC_R2_* in /opt/bot/.env (o /opt/bot/.env.r2).
+# Richiede VC_R2_* in /opt/bot/.env.
 # Uso:
 #   bash Deploy/cdn-push-vps.sh
 #   PROVA=1 bash Deploy/cdn-push-vps.sh

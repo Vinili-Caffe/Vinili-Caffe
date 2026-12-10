@@ -171,7 +171,7 @@ async function setTenantPremium(guildId?, patch: Record<string, any> = {}) {
 
   try {
     const client =
-      global.botClient || global.__vinylsDiscordClient || global.client || null;
+      global.botClient || global.__viniliDiscordClient || global.client || null;
     if (client) {
       const {
         restorePremiumIdentityVisual,

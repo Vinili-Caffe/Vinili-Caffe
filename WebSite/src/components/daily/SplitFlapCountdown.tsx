@@ -22,7 +22,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 function Flap({ ch }: { ch: string }) {
   const reduce = useReducedMotionSafe();
   return (
-    <span className="relative inline-grid h-11 w-8 place-items-center overflow-hidden rounded-md bg-[#141010] font-mono text-2xl font-bold tabular-nums text-[#f4e9d8] shadow-[inset_0_-2px_0_rgba(0,0,0,0.6),0_6px_14px_-6px_rgba(0,0,0,0.9)] ring-1 ring-black/70 [perspective:200px] sm:h-14 sm:w-10 sm:text-3xl">
+    <span className="relative inline-grid h-11 w-8 place-items-center overflow-hidden rounded-md bg-[#141010] font-mono text-2xl font-bold tabular-nums text-[#f3ecff] shadow-[inset_0_-2px_0_rgba(0,0,0,0.6),0_6px_14px_-6px_rgba(0,0,0,0.9)] ring-1 ring-black/70 [perspective:200px] sm:h-14 sm:w-10 sm:text-3xl">
       <AnimatePresence initial={false} mode="popLayout">
         <motion.span
           key={ch}

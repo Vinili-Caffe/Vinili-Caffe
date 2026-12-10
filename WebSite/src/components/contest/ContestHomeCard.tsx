@@ -54,7 +54,7 @@ export function ContestHomeCard() {
         >
           <div className="relative overflow-hidden rounded-2xl bg-espresso/95 p-4 text-crema shadow-[0_18px_50px_-20px_rgba(0,0,0,0.85)] ring-1 ring-sand/25">
             <div
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(194,122,66,0.22),transparent_55%)]"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(200,30,230,0.22),transparent_55%)]"
               aria-hidden
             />
             <button

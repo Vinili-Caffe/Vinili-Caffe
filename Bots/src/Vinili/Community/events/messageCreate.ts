@@ -11,7 +11,7 @@ const {
   maybeSendWrongPrefixHint,
   hasAnyStaffBypassPermission,
 } = require("../../core/officialPrefixDispatcher") as typeof import("../../core/officialPrefixDispatcher");
-const { channelAllowsMedia, getCachedOrFetchMember, handleDisboardBump, handleDiscadiaBump, handleMovieNightVoteMessage, handleVoteManagerMessage, hasMediaPermission, isDiscordInviteLinkMessage, isMediaMessage, } = require("../../Community/services/officialMessageAutomationHandlers") as typeof import("../../Community/services/officialMessageAutomationHandlers");
+const { channelAllowsMedia, getCachedOrFetchMember, handleDisboardBump, handleDiscadiaBump, handleMyServerBump, handleMovieNightVoteMessage, handleVoteManagerMessage, hasMediaPermission, isDiscordInviteLinkMessage, isMediaMessage, } = require("../../Community/services/officialMessageAutomationHandlers") as typeof import("../../Community/services/officialMessageAutomationHandlers");
 const { handleAfk, handleMentionAutoReactions, handleMentionAutoResponses, handleWordReactions, logEventError, } = require("../../Community/services/officialMessageCommunityHandlers") as typeof import("../../Community/services/officialMessageCommunityHandlers");
 const { handleBirthdayAuguriReactions } = require("../../Community/services/birthdayService") as typeof import("../../Community/services/birthdayService");
 const { runAutoModMessage } = require("../../Moderation/services/automodService") as typeof import("../../Moderation/services/automodService");
@@ -178,6 +178,10 @@ function scheduleAutomationMessageRecheck(message?, resolvedClient?, options: Re
           return;
         }
         if (await handleDiscadiaBump(fresh, resolvedClient)) {
+          automationRecheckJobs.delete(messageId);
+          return;
+        }
+        if (await handleMyServerBump(fresh, resolvedClient)) {
           automationRecheckJobs.delete(messageId);
           return;
         }
@@ -350,6 +354,10 @@ export = {
             cancelAutomationMessageRecheck(message.id);
             return;
           }
+          if (await handleMyServerBump(message, resolvedClient)) {
+            cancelAutomationMessageRecheck(message.id);
+            return;
+          }
           scheduleAutomationMessageRecheck(message, resolvedClient, { voteFastRecheck: true });
         }
         if (message.author?.id !== resolvedClient?.user?.id) {
@@ -479,7 +487,7 @@ export = {
           });
           await message.delete().catch(() => { });
           const embed = new EmbedBuilder()
-            .setColor("#6f4e37")
+            .setColor("#e255ff")
             .setDescription([`${E.VC_Attention} Ciao ${message.author}, __non hai i permessi__ per inviare \`FOTO, GIF, LINK, VIDEO O AUDIO\` in chat.`, "", `${E.VC_StarPink} ${E.VC_Arrow} **Sblocca il permesso:**`, `${E.VC_Arrow} Ottieni il ruolo: <@&${IDs.roles.PicPerms}>.\n\n${E.VC_spongebobdance} **Scopri di più sul nostro sito:** [viniliecaffe.it](https://www.viniliecaffe.it/)`,
             ].join("\n"));
           await message.channel

@@ -11,12 +11,14 @@ const EMPTY_SNAPSHOT_COOLDOWN_MS = 30 * 60 * 1000;
 const emptySnapshotCooldownUntil = new Map();
 const SNAPSHOT_PERSIST_WAIT_MS = 8000;
 
-async function upsertSnapshot(guildId?, userId?, roleIds?) {
+async function upsertSnapshot(guildId?, userId?, roleIds?, options: Record<string, any> = {}) {
   const gid = String(guildId || "");
   const uid = String(userId || "");
   const ids = normalizeSnapshotRoleIds(roleIds);
   const key = snapshotKey(gid, uid);
   if (!isValidGuildUserId(gid, uid)) return false;
+  const permanentOpt =
+    options.permanent === true ? true : options.permanent === false ? false : undefined;
 
     const existingMem = Array.isArray(memorySnapshots.get(key)) ? memorySnapshots.get(key) : [];
   let existingDb = [];
@@ -33,12 +35,18 @@ async function upsertSnapshot(guildId?, userId?, roleIds?) {
       `${ids.length}<${existing.length}`,
     );
     memorySnapshots.set(key, existing);
+    if (permanentOpt === true) {
+      await persistMuteRoleSnapshotToProfile(gid, uid, existing, { permanent: true }).catch(() => null);
+    }
     return true;
   }
   if (existing.length > 0 && ids.length === existing.length) {
     const same = ids.every((id?) => existing.includes(id));
     if (same) {
       memorySnapshots.set(key, existing);
+      if (permanentOpt != null) {
+        await persistMuteRoleSnapshotToProfile(gid, uid, existing, { permanent: permanentOpt }).catch(() => null);
+      }
       return true;
     }
   }
@@ -46,7 +54,9 @@ async function upsertSnapshot(guildId?, userId?, roleIds?) {
   memorySnapshots.set(key, ids);
 
   try {
-    await persistMuteRoleSnapshotToProfile(gid, uid, ids);
+    await persistMuteRoleSnapshotToProfile(gid, uid, ids, {
+      ...(permanentOpt != null ? { permanent: permanentOpt } : {}),
+    });
   } catch (err) {
     global.logger?.warn?.("[mutedMirrorRole] snapshot persist failed:", gid, uid, err?.message || err);
     return false;
@@ -119,8 +129,37 @@ async function clearSnapshot(guildId?, userId?) {
   if (!isValidGuildUserId(gid, uid) || !dbReady()) return;
   await ActivityUserProfile.updateOne(
     { guildId: gid, userId: uid },
-    { $set: { "profile.muteRoleSnapshot.roleIds": [], "profile.muteRoleSnapshot.at": null } },
+    {
+      $set: {
+        "profile.muteRoleSnapshot.roleIds": [],
+        "profile.muteRoleSnapshot.at": null,
+        "profile.muteRoleSnapshot.permanent": false,
+      },
+    },
   ).catch(() => {});
+}
+
+async function isPermanentMuteSnapshot(guildId?, userId?) {
+  const gid = String(guildId || "").trim();
+  const uid = String(userId || "").trim();
+  if (!isValidGuildUserId(gid, uid) || !dbReady()) return false;
+  const doc = await ActivityUserProfile.findOne({ guildId: gid, userId: uid })
+    .select("profile.muteRoleSnapshot.permanent profile.muteRoleSnapshot.roleIds")
+    .lean()
+    .catch(() => null);
+  if (doc?.profile?.muteRoleSnapshot?.permanent !== true) return false;
+  return normalizeSnapshotRoleIds(doc?.profile?.muteRoleSnapshot?.roleIds).length > 0;
+}
+
+async function markMuteSnapshotPermanent(guildId?, userId?, permanent = true) {
+  const gid = String(guildId || "").trim();
+  const uid = String(userId || "").trim();
+  if (!isValidGuildUserId(gid, uid) || !dbReady()) return false;
+  await ActivityUserProfile.updateOne(
+    { guildId: gid, userId: uid },
+    { $set: { "profile.muteRoleSnapshot.permanent": permanent === true } },
+  ).catch(() => null);
+  return true;
 }
 
 function buildRestoreTargetRoleIds(member?, me?, allowedRoleIds?, mutedRoleId?) {
@@ -209,6 +248,9 @@ async function resolveMutedRoleContext(guild?, me?, mutedRoleId?, mutedRoleOptio
 async function shouldDeferRoleRestoreForMuteMirror(member?) {
   if (!member?.guild?.id || !member?.id) return false;
   if (isCommunicationTimeoutActive(member)) return true;
+  const mutedRoleId = String(IDs.roles?.Muted || "").trim();
+  if (mutedRoleId && member.roles?.cache?.has?.(mutedRoleId)) return true;
+  if (await isPermanentMuteSnapshot(member.guild.id, member.id)) return true;
   return hasPendingMuteMirrorSnapshot(member.guild.id, member.id);
 }
 
@@ -241,4 +283,22 @@ async function captureMuteRoleSnapshot(member?, options: Record<string, any> = {
   return { ok: true, reason: String(options.reason || "captured"), roleIds };
 }
 
-export = { EMPTY_SNAPSHOT_COOLDOWN_MS, upsertSnapshot, hasSnapshot, isEmptySnapshotOnCooldown, markEmptySnapshotCooldown, clearEmptySnapshotCooldown, recoverSnapshotRoleIdsFallback, clearSnapshot, buildRestoreTargetRoleIds, collectSnapshotRoleIds, buildRolesWhileMuted, filterRestorableRoleIds, resolveMutedRoleContext, shouldDeferRoleRestoreForMuteMirror, captureMuteRoleSnapshot };
+export = {
+  EMPTY_SNAPSHOT_COOLDOWN_MS,
+  upsertSnapshot,
+  hasSnapshot,
+  isEmptySnapshotOnCooldown,
+  markEmptySnapshotCooldown,
+  clearEmptySnapshotCooldown,
+  recoverSnapshotRoleIdsFallback,
+  clearSnapshot,
+  isPermanentMuteSnapshot,
+  markMuteSnapshotPermanent,
+  buildRestoreTargetRoleIds,
+  collectSnapshotRoleIds,
+  buildRolesWhileMuted,
+  filterRestorableRoleIds,
+  resolveMutedRoleContext,
+  shouldDeferRoleRestoreForMuteMirror,
+  captureMuteRoleSnapshot,
+};

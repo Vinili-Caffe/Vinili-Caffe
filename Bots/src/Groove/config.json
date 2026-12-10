@@ -7,7 +7,7 @@
   },
   "status": "idle",
   "presence": {
-    "activityName": "viniliecaffe.it | discord.gg/viniliecaffe",
+    "activityName": "viniliecaffe.it | discord.gg/vinili",
     "streamUrl": ""
   },
   "tts": {
@@ -23,7 +23,7 @@
     "channelIds": [],
     "maxDurationSec": 120,
     "language": "it",
-    "invite": ".gg/viniliecaffe",
+    "invite": ".gg/vinili",
     "provider": "auto",
     "restoreOnRestart": true,
     "restoreLookbackMs": 7200000,

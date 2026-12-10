@@ -40,16 +40,16 @@ export function Why() {
           const Icon = ICONS[i];
           return (
             <Reveal key={w.n} delay={i * 0.12}>
-              <GlareHover className="h-full rounded-3xl" glareColor="rgba(244,233,216,0.28)">
+              <GlareHover className="h-full rounded-3xl" glareColor="rgba(243, 236, 255,0.28)">
                 <motion.article
                   whileHover="hover"
-                  className="group/spot group relative h-full overflow-hidden rounded-3xl bg-gradient-to-b from-caramel/[0.14] via-roast to-espresso p-7 ring-1 ring-sand/15 transition-[box-shadow,ring-color] duration-300 hover:ring-caramel/35 hover:shadow-[0_24px_50px_-28px_rgba(212,145,80,0.55)]"
+                  className="group/spot group relative h-full overflow-hidden rounded-3xl bg-gradient-to-b from-caramel/[0.14] via-roast to-espresso p-7 ring-1 ring-sand/15 transition-[box-shadow,ring-color] duration-300 hover:ring-caramel/35 hover:shadow-[0_24px_50px_-28px_rgba(226, 85, 255,0.55)]"
                 >
                   <Spotlight />
                   <motion.div
                     variants={{ hover: { x: -28, y: 10, rotate: 90 } }}
                     transition={{ type: "spring", stiffness: 120, damping: 16 }}
-                    className="absolute -right-20 -top-20 size-48 rounded-full bg-[repeating-radial-gradient(circle,#0b0705_0_1.5px,#2a1c14_1.5px_3px)] shadow-[0_10px_30px_rgba(0,0,0,0.6)] ring-1 ring-sand/20"
+                    className="absolute -right-20 -top-20 size-48 rounded-full bg-[repeating-radial-gradient(circle,#0b0705_0_1.5px,#22133f_1.5px_3px)] shadow-[0_10px_30px_rgba(0,0,0,0.6)] ring-1 ring-sand/20"
                   >
                     <div className="absolute inset-[36%] rounded-full bg-gradient-to-br from-caramel to-ember" />
                     <div className="absolute inset-[48%] rounded-full bg-espresso" />

@@ -1,4 +1,4 @@
-const VINYLS_PREFIX_COMMAND_NAMES = new Set([
+const VINILI_PREFIX_COMMAND_NAMES = new Set([
   "afk",
   "avatar",
   "backup",
@@ -83,14 +83,14 @@ const VINYLS_PREFIX_COMMAND_NAMES = new Set([
   "work",
 ]);
 
-function isVinylsPrefixCommandToken(token?) {
+function isViniliPrefixCommandToken(token?) {
   const t = String(token || "")
     .trim()
     .toLowerCase();
-  return VINYLS_PREFIX_COMMAND_NAMES.has(t);
+  return VINILI_PREFIX_COMMAND_NAMES.has(t);
 }
 
 export = {
-  VINYLS_PREFIX_COMMAND_NAMES,
-  isVinylsPrefixCommandToken,
+  VINILI_PREFIX_COMMAND_NAMES,
+  isViniliPrefixCommandToken,
 };

@@ -38,7 +38,7 @@ const FILES = [
 if (!fs.existsSync(LOCAL_SRC)) {
   /* Sulla VPS non c’è Bots/src: lo script è solo per sync verso la repo locale. */
   if (String(process.env.SYNC_VERBOSE || "").trim() === "1") {
-    console.error("Manca Bots/src — sync-from-server va lanciato dalla repo Vinili & Caffè.");
+    console.error("Manca Bots/src — sync-from-server va lanciato dalla repo Vinili.");
   }
   process.exit(0);
 }

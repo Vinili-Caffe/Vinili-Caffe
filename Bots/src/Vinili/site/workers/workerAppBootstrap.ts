@@ -25,7 +25,7 @@ function loadDotEnv() {
   } catch (_) {}
 }
 
-function loadVinylsConfig() {
+function loadViniliConfig() {
   const configPath = path.join(ROOT, "Vinili", "config.json");
   const cfg = JSON.parse(fs.readFileSync(configPath, "utf8"));
   try {
@@ -88,7 +88,7 @@ function installWorkerEmbedPatches() {
 export = {
   ROOT,
   loadDotEnv,
-  loadVinylsConfig,
+  loadViniliConfig,
   resolveMongoUrl,
   resolveDiscordToken,
   installConsoleLogger,

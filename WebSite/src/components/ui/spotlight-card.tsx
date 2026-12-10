@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
  * aggiorna due variabili CSS, quindi niente re-render mentre muovi il mouse. Senza cap pointerFx non fa nulla.
  */
 export function Spotlight({
-  color = "rgba(217,154,91,0.16)",
+  color = "rgba(226, 85, 255,0.16)",
   size = 340,
   className,
 }: {

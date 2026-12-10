@@ -1,7 +1,7 @@
 /**
  * Dopo next build + flatten: inietta <script id="discord:component-embed"> in ogni HTML
  * (Component Embeds nativi Discord — link preview V2).
- * Thumb: icona live del server main (`/webhooks/site-guild-icon`).
+ * Thumb: logo Vinili fisso (non l’icona stagionale Discord del server).
  */
 import { readFile, writeFile, readdir, stat } from "node:fs/promises";
 import { join, basename } from "node:path";
@@ -9,11 +9,11 @@ import { fileURLToPath } from "node:url";
 
 const OUT = fileURLToPath(new URL("../WebSite/out/", import.meta.url));
 const SITE_ORIGIN = "https://www.viniliecaffe.it";
-const SITE_INVITE = "https://discord.gg/viniliecaffe";
-const ACCENT = 0x6f4e37;
-const ACCENT_404 = 0xe07a5f;
-const LOGO_VER = "20261030guildIconLive1";
-const LOGO_THUMB = `${SITE_ORIGIN}/webhooks/site-guild-icon?size=512&v=${LOGO_VER}`;
+const SITE_INVITE = "https://discord.gg/vinili";
+const ACCENT = 0xe255ff; /* fucsia neon del sito */
+const ACCENT_404 = 0xff5a8a;
+const LOGO_VER = "20261210vinili2"; /* bump: Discord ricarica il thumb brand */
+const LOGO_THUMB = `${SITE_ORIGIN}/pwa-icon-512.png?v=${LOGO_VER}`;
 const MAX_BYTES = 3000;
 const SCRIPT_RE =
   /<script\s+id=["']discord:component-embed["'][^>]*>[\s\S]*?<\/script>/gi;
@@ -50,13 +50,13 @@ function decode(s) {
 }
 
 function shortTitle(raw) {
-  let t = decode(raw) || "Vinili & Caffè";
+  let t = decode(raw) || "Vinili";
   // Brand ǀ Pagina → nome pagina (non “Gaming” dall’ultima parola del brand)
   if (t.includes("ǀ")) {
     const tail = t.split("ǀ").pop().trim();
     if (tail) return tail.slice(0, 80);
   }
-  if (/vinili\s*&\s*caff/i.test(t)) return "Vinili & Caffè";
+  if (/vinili\s*&\s*caff/i.test(t)) return "Vinili";
   if (t.includes("|")) {
     const tail = t.split("|").pop().trim();
     if (tail && tail.length < 64) return tail.slice(0, 80);
@@ -152,7 +152,7 @@ for (const file of await walkHtml(OUT)) {
     : decode(
         meta(html, "og:description") ||
           meta(html, "description") ||
-          "Community Discord italiana chill: vinili, caffè, musica e chiacchiere.",
+          "Community Discord italiana chill: vinili, musica, giochi e chiacchiere.",
       );
   if (description.length > 180) description = `${description.slice(0, 177)}…`;
   const ogUrl = decode(meta(html, "og:url"));

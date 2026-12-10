@@ -3,7 +3,7 @@
  * - chiave API con cui il bot del proprietario manda numero di server e comandi (come Top.gg);
  * - comandi modificabili a mano dalla pagina Gestisci;
  * - server di supporto collegato (una scheda server della vetrina che il proprietario gestisce);
- * - per il bot di Vinili & Caffè, numero di server e comandi letti direttamente da Discord.
+ * - per il bot di Vinili, numero di server e comandi letti direttamente da Discord.
  */
 const crypto = require("crypto") as typeof import("crypto");
 const mongoose = require("mongoose") as typeof import("mongoose");
@@ -187,9 +187,9 @@ async function setSupportServer(client?, payload: Record<string, any> = {}) {
   return { ok: true, status: 200, support: pick, message: `Collegato «${pick.name}» come server di supporto.` };
 }
 
-/* ── lettura pubblica: server di supporto + dati del bot di Vinili & Caffè ── */
+/* ── lettura pubblica: server di supporto + dati del bot di Vinili ── */
 
-/* prossimo controllo del bot di Vinili & Caffè: 30 minuti se è andata bene, 5 se no */
+/* prossimo controllo del bot di Vinili: 30 minuti se è andata bene, 5 se no */
 const ownSyncNext = new Map<string, number>();
 async function syncOwnBot(client?, listing?) {
   const id = String(listing?.discordId || "");

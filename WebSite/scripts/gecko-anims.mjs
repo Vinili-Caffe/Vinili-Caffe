@@ -3,7 +3,7 @@ import { firefox } from "playwright";
 
 const browser = await firefox.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-await page.goto("https://www.viniliecaffe.it/it/", { waitUntil: "load", timeout: 90_000 });
+await page.goto("https://www.vinili.it/it/", { waitUntil: "load", timeout: 90_000 });
 await page.waitForFunction(() => document.documentElement.classList.contains("vc-boot-ready"), { timeout: 45_000 }).catch(() => null);
 await page.waitForTimeout(3500);
 const info = await page.evaluate(() => {

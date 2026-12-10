@@ -146,7 +146,7 @@ export function BackupPreviewView({ preview }: { preview: BackupPreview }) {
               className="absolute inset-0"
               style={{
                 background:
-                  "linear-gradient(135deg, #3d2a1c 0%, #1a110c 45%, #0e0906 100%)",
+                  "linear-gradient(135deg, #281c3d 0%, #140b28 45%, #0b0617 100%)",
               }}
               aria-hidden
             />

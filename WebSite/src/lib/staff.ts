@@ -104,7 +104,7 @@ export async function loadStaffAccess(token: string): Promise<Res<StaffAccess>> 
           (r.status === 401
             ? "Accedi con Discord per continuare."
             : r.status === 403
-              ? "Questa area è riservata allo staff del server Vinili & Caffè."
+              ? "Questa area è riservata allo staff del server Vinili."
               : "Accesso staff non disponibile."),
       };
     }

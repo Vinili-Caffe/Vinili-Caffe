@@ -9,18 +9,25 @@ const {
   isMarkovBotNoiseMessage,
   filterBotNoiseLines,
 } = require("./markovBotNoiseFilter") as typeof import("./markovBotNoiseFilter");
+const {
+  isCommandLikeCollectLine,
+  filterCommandLikeLines,
+} = require("./markovCommandNoiseFilter") as typeof import("./markovCommandNoiseFilter");
 
 function isMarkovUnsafeText(text?) {
   return (
     isMarkovScamText(text) ||
     isMarkovBannedText(text) ||
     isMarkovPolicyBlockedText(text) ||
-    isMarkovBotNoiseText(text)
+    isMarkovBotNoiseText(text) ||
+    isCommandLikeCollectLine(text)
   );
 }
 
 function filterUnsafeMarkovLines(lines?) {
-  return filterBotNoiseLines(filterPolicyBlockedLines(filterBannedLines(filterScamLines(lines))));
+  return filterCommandLikeLines(
+    filterBotNoiseLines(filterPolicyBlockedLines(filterBannedLines(filterScamLines(lines)))),
+  );
 }
 
 export = {

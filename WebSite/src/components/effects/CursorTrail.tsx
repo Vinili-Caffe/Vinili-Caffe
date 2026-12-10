@@ -188,8 +188,9 @@ export function CursorTrail() {
   if (!active) return null;
 
   const xmas = typeof document !== "undefined" && isChristmasSeason();
-  const head = xmas ? "#f5d76e" : "#f4e2cc";
-  const tail = xmas ? "#c41e3a" : "#f4e2cc";
+  /* in palette: testa chiara, coda neon (a Natale bianco ghiaccio → ciano, il resto dell'anno lavanda → fucsia) */
+  const head = xmas ? "#ffffff" : "#f3ecff";
+  const tail = xmas ? "#5fe6ff" : "#e255ff";
 
   return (
     <svg

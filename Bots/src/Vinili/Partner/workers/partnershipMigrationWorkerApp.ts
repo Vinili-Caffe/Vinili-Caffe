@@ -32,7 +32,7 @@ const {
 } = require("../../Partner/services/tenantPartnershipHistoryMigrationService") as typeof import("../../Partner/services/tenantPartnershipHistoryMigrationService");
 const { refreshPartnershipConfigCache } = require("../../Partner/core/tenantPartnershipSettings") as typeof import("../../Partner/core/tenantPartnershipSettings");
 
-function loadVinylsConfig() {
+function loadViniliConfig() {
   const configPath = path.join(ROOT, "Vinili", "config.json");
   return JSON.parse(fs.readFileSync(configPath, "utf8"));
 }
@@ -45,7 +45,7 @@ async function main(shared?: { client?: any } | null) {
     process.exit(1);
   }
 
-  const config = loadVinylsConfig();
+  const config = loadViniliConfig();
   const token = String(process.env.DISCORD_TOKEN || process.env.DISCORD_TOKEN_OFFICIAL || "").trim();
   if (!token) {
     console.error("[PARTNERSHIP-MIGRATION] Missing DISCORD_TOKEN");

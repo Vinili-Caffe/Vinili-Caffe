@@ -9,6 +9,12 @@ type VcDesktop = {
   notify?: (payload: { title?: string; body?: string; path?: string; kind?: string; id?: string }) => void;
   /** dalla 0.3.2: apre il mini lettore dell'app (finestrella sempre in primo piano) */
   openMiniPlayer?: () => void;
+  /** dalla 0.5.7: apre l'invito Discord */
+  openDiscord?: () => void;
+  /** dalla 0.5.7: salva un URL https in Downloads/Vinili */
+  saveMedia?: (url: string, name?: string) => Promise<string | null>;
+  /** dalla 0.5.7: salva bytes (base64) in Downloads/Vinili */
+  saveBytes?: (name: string, b64: string) => Promise<string | null>;
   /** dalla 0.4.0: errore grave dell'app dall'ultima apertura (testo) o null */
   takeCrash?: () => Promise<string | null>;
   /** dalla 0.5.0: app del Microsoft Store con una versione nuova da installare */
@@ -82,6 +88,17 @@ export function desktopOpenMiniPlayer(): boolean {
   }
 }
 
+export function desktopOpenDiscord(): boolean {
+  const d = bridge();
+  if (typeof d?.openDiscord !== "function") return false;
+  try {
+    d.openDiscord();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Pallino con il numero di notifiche non lette sull'icona dell'app (barra delle applicazioni e vicino all'orologio). */
 export function desktopSetUnread(n: number) {
   try {
@@ -108,7 +125,7 @@ export function desktopNotify(title: string, body?: string, href?: string, kind?
   }
   try {
     d.notify({
-      title: String(title || "Vinili & Caffè").slice(0, 120),
+      title: String(title || "Vinili").slice(0, 120),
       body: String(body || "").slice(0, 300),
       path,
       kind: String(kind || ""),
@@ -132,13 +149,35 @@ type SavePickerWindow = Window & {
   }) => Promise<{ createWritable: () => Promise<{ write: (data: Blob) => Promise<void>; close: () => Promise<void> }> }>;
 };
 
+async function blobToBase64(blob: Blob): Promise<string> {
+  const buf = await blob.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
 /**
  * Nell'app per computer i download «classici» (link blob: con download) non partono: l'app li tratta
  * come link esterni. Qui il file si salva con la finestra «Salva con nome» di Windows; se non c'è,
  * l'immagine va negli appunti. Fuori dall'app non fa niente («unsupported»).
+ * Dalla 0.5.7 prova prima la cartella Downloads/Vinili via saveBytes.
  */
 export async function desktopSaveFile(blob: Blob, fileName: string): Promise<"saved" | "aborted" | "copied" | "unsupported"> {
   if (!isDesktopApp() || typeof window === "undefined") return "unsupported";
+  const d = bridge();
+  if (typeof d?.saveBytes === "function" && blob.size <= 35 * 1024 * 1024) {
+    try {
+      const b64 = await blobToBase64(blob);
+      const path = await d.saveBytes(fileName, b64);
+      if (path) return "saved";
+    } catch {
+      /* fallback picker */
+    }
+  }
   const w = window as SavePickerWindow;
   if (typeof w.showSaveFilePicker === "function") {
     try {
@@ -167,6 +206,17 @@ export async function desktopSaveFile(blob: Blob, fileName: string): Promise<"sa
     /* niente */
   }
   return "unsupported";
+}
+
+/** Scarica un URL https nella cartella Download dell'app. */
+export async function desktopSaveMedia(url: string, name?: string): Promise<string | null> {
+  const d = bridge();
+  if (typeof d?.saveMedia !== "function") return null;
+  try {
+    return (await d.saveMedia(url, name)) || null;
+  } catch {
+    return null;
+  }
 }
 
 async function toPng(blob: Blob): Promise<Blob> {

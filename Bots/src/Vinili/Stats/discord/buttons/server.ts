@@ -86,7 +86,7 @@ function buildServerFallbackPayload({ guild, safeLookback, authorId, stats = nul
     lines.push("", `${E.VC_pixeltime} Grafico non generato in tempo. Premi ↻ per riprovare.`);
   }
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle("Statistiche Server")
     .setDescription(lines.join("\n"));
   if (fields.length) embed.setFields(fields);
@@ -96,7 +96,7 @@ function buildServerFallbackPayload({ guild, safeLookback, authorId, stats = nul
 
 function buildServerLoadingPayload(safeLookback?, authorId?) {
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle("Statistiche Server")
     .setDescription(`${E.VC_pixeltime} Caricamento ultimi **${safeLookback}** giorni…`);
   return { embeds: [embed], files: [], components: [buildRefreshRow(authorId, safeLookback)] };

@@ -175,7 +175,7 @@ export function EventoHubStatus() {
               <StatCell
                 label="Minigames vinti"
                 value={fmt(w.quizCorrectTotal)}
-                hint="Risposte corrette totali"
+                hint="Quiz e speciali (podrace, scova…)"
               />
               <StatCell label="Voti" value={fmt(w.votes)} hint="Voti bot accumulati" />
             </div>

@@ -31,7 +31,9 @@ const SCRUB_MIN_RADIUS = 0.12;
 const SCRUB_MOVE_PX = 8;
 
 /* finché arriva l'icona vera (o se non carica): il vinile del marchio, già scaricato dalla home (discord-still.png non esisteva più) */
-const GUILD_ICON_FALLBACK = "/logo-disco.webp";
+const GUILD_ICON_FALLBACK = "/logo-disco-80.webp";
+/* simbolo animato (solchi che girano), sempre */
+const BADGE_ANIMATED = "/logo-animato-80.webp";
 
 function pointerAngle(clientX: number, clientY: number, rect: DOMRect) {
   const cx = rect.left + rect.width / 2;
@@ -72,9 +74,9 @@ function ChatBubble({
       aria-hidden
       className={cn(
         "rounded-[1.1rem] rounded-br-md",
-        "bg-[linear-gradient(145deg,#8a8278_0%,#5c564e_48%,#3a362f_100%)]",
+        "bg-[linear-gradient(145deg,#5b3d8f_0%,#33205a_48%,#1d1238_100%)]",
         "shadow-[0_14px_28px_-12px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-2px_4px_rgba(0,0,0,0.35)]",
-        "ring-1 ring-black/35",
+        "ring-1 ring-[#e255ff]/25",
         large ? "px-4 py-3" : "px-3 py-2",
         className,
       )}
@@ -113,7 +115,7 @@ export function HeroStage({ className }: { className?: string }) {
 
   const [draggingArm, setDraggingArm] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
-  const [guildIcon, setGuildIcon] = useState(GUILD_ICON_FALLBACK);
+  const [guildIcon, setGuildIcon] = useState(BADGE_ANIMATED);
   const [faces, setFaces] = useState<{ name: string; avatarUrl?: string }[]>([]);
   const draggingArmRef = useRef(false);
   const scrubbingRef = useRef(false);
@@ -146,13 +148,7 @@ export function HeroStage({ className }: { className?: string }) {
     loadStatsBundle("")
       .then(({ extra, invite }) => {
         if (!alive) return;
-        const g = invite?.guild || invite;
-        const id = String(g?.id || "").trim();
-        const hash = String(g?.icon || "").trim();
-        if (id && hash) {
-          const animated = hash.startsWith("a_") ? "&animated=true" : "";
-          setGuildIcon(`https://cdn.discordapp.com/icons/${id}/${hash}.webp?size=80${animated}`);
-        }
+        void invite; /* il simbolino resta il logo animato di Vinili: dall'invito non serve l'icona */
         if (!extra) return;
         const seen = new Set<string>();
         const out: { name: string; avatarUrl?: string }[] = [];
@@ -176,7 +172,8 @@ export function HeroStage({ className }: { className?: string }) {
 
   useEffect(() => {
     if (draggingArmRef.current || scrubbingRef.current) return;
-    const target = playing ? 1 : 0;
+    /* a riposo gira piano (si vede che è un vinile), con la musica a 33 giri pieni */
+    const target = playing ? 1 : 0.3;
     const from = spinSpeed.current;
     /* dopo un lancio (velocità lontana da quella normale) torna con una molla, altrimenti come prima */
     const flung = Math.abs(from - target) > 1.2;
@@ -192,7 +189,8 @@ export function HeroStage({ className }: { className?: string }) {
   }, [playing, draggingArm, scrubbing]);
 
   useEffect(() => {
-    if (reduce) return;
+    /* fuori schermo e senza musica non serve girare (niente lavoro a vuoto, soprattutto su Firefox) */
+    if (!inView && !playing) return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -210,7 +208,7 @@ export function HeroStage({ className }: { className?: string }) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [reduce, platterRotate, playing]);
+  }, [platterRotate, playing, inView]);
 
   useEffect(() => {
     if (draggingArmRef.current) return;
@@ -380,13 +378,13 @@ export function HeroStage({ className }: { className?: string }) {
       {orbs ? (
         <div
           aria-hidden
-          className="pointer-events-none absolute -inset-10 -z-10 rounded-[3rem] bg-[radial-gradient(circle_at_50%_40%,rgba(217,154,91,0.42),transparent_62%)] opacity-90"
+          className="pointer-events-none absolute -inset-10 -z-10 rounded-[3rem] bg-[radial-gradient(circle_at_50%_40%,rgba(226, 85, 255,0.42),transparent_62%)] opacity-90"
           style={{ filter: "blur(42px)" }}
         />
       ) : (
         <div
           aria-hidden
-          className="pointer-events-none absolute -inset-8 -z-10 rounded-[3rem] bg-[radial-gradient(circle_at_50%_40%,rgba(217,154,91,0.28),transparent_62%)] opacity-80"
+          className="pointer-events-none absolute -inset-8 -z-10 rounded-[3rem] bg-[radial-gradient(circle_at_50%_40%,rgba(226, 85, 255,0.28),transparent_62%)] opacity-80"
         />
       )}
 
@@ -396,18 +394,18 @@ export function HeroStage({ className }: { className?: string }) {
         className={cn(
           "relative overflow-visible rounded-[1.9rem]",
           /* opaco: niente glass / backdrop-blur (matchava gate opacity 0.14) */
-          "bg-[linear-gradient(155deg,#4a3426_0%,#2a1b12_42%,#1a110c_100%)]",
-          "p-5 shadow-[0_44px_96px_-36px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,230,200,0.14),inset_0_-2px_0_rgba(0,0,0,0.45)]",
-          "ring-1 ring-black/55 sm:p-6",
+          "bg-[linear-gradient(155deg,#3b2270_0%,#1f1240_42%,#0b0617_100%)]",
+          "p-5 shadow-[0_44px_96px_-36px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(240, 228, 255,0.14),inset_0_-2px_0_rgba(0,0,0,0.45)]",
+          "ring-1 ring-[#e255ff]/25 sm:p-6",
         )}
       >
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-[1.9rem] bg-[repeating-linear-gradient(100deg,rgba(255,220,180,0.04)_0_2px,transparent_2px_9px)]"
+          className="pointer-events-none absolute inset-0 rounded-[1.9rem] bg-[repeating-linear-gradient(100deg,rgba(200,170,255,0.035)_0_2px,transparent_2px_9px)]"
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-[1.9rem] bg-[radial-gradient(ellipse_at_90%_0%,rgba(255,210,160,0.12),transparent_42%)]"
+          className="pointer-events-none absolute inset-0 rounded-[1.9rem] bg-[radial-gradient(ellipse_at_90%_0%,rgba(95,230,255,0.14),transparent_42%),radial-gradient(ellipse_at_0%_100%,rgba(226,85,255,0.16),transparent_50%)]"
         />
 
         <div className="relative z-[1] flex items-start justify-between gap-3">
@@ -417,9 +415,9 @@ export function HeroStage({ className }: { className?: string }) {
             rel="noopener"
             aria-label={t("common.discord")}
             className={cn(
-              "inline-flex size-[3.15rem] overflow-hidden rounded-full",
+              "inline-flex size-[3.15rem] items-center justify-center overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_30%,#3a1d6e,#140b28_70%)] p-1.5",
               "shadow-[0_16px_32px_-10px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.25)]",
-              "ring-2 ring-[#f4e9d8]/25 transition-transform hover:-translate-y-0.5 active:scale-95",
+              "ring-2 ring-[#e255ff]/35 transition-transform hover:-translate-y-0.5 active:scale-95",
             )}
           >
             { }
@@ -429,7 +427,7 @@ export function HeroStage({ className }: { className?: string }) {
               alt=""
               width={56}
               height={56}
-              className="size-full object-cover"
+              className="size-full object-contain drop-shadow-[0_0_6px_rgba(226,85,255,0.45)]"
               onError={() => setGuildIcon(GUILD_ICON_FALLBACK)}
             />
           </a>
@@ -444,20 +442,22 @@ export function HeroStage({ className }: { className?: string }) {
             className={cn(
               "relative mx-auto aspect-square w-[88%] max-w-[18rem]",
               "rounded-[1.35rem]",
-              "bg-[linear-gradient(135deg,#3a2618_0%,#24160e_45%,#2e1d13_70%,#1a100a_100%)]",
+              "bg-[linear-gradient(135deg,#24154a_0%,#140b28_45%,#1b1036_70%,#09050f_100%)]",
               "p-[6%]",
-              "shadow-[0_26px_48px_-16px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,230,200,0.12),inset_0_-12px_24px_rgba(0,0,0,0.55)]",
-              "ring-1 ring-black/60",
+              "shadow-[0_26px_48px_-16px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(240, 228, 255,0.12),inset_0_-12px_24px_rgba(0,0,0,0.55)]",
+              "ring-1 ring-[#5fe6ff]/15",
             )}
           >
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-0 rounded-[1.35rem] bg-[radial-gradient(ellipse_at_25%_15%,rgba(255,230,200,0.14),transparent_48%)]"
+              className="pointer-events-none absolute inset-0 rounded-[1.35rem] bg-[radial-gradient(ellipse_at_25%_15%,rgba(240, 228, 255,0.14),transparent_48%)]"
             />
 
+            {/* piatto ancorato ai bordi (inset = vecchio padding 6%): con «size-full» dentro un riquadro
+                «aspect-square» Safari su iPhone non sempre ricava l'altezza e il disco diventava ovale */}
             <div
               className={cn(
-                "relative size-full rounded-full",
+                "absolute inset-[6%] rounded-full",
                 "bg-[conic-gradient(#8b8f96,#e4e7eb,#7a7e85,#d6d9dd,#8b8f96,#eceff2,#7a7e85)]",
                 "p-[2.4%] shadow-[0_18px_30px_-10px_rgba(0,0,0,0.9)]",
               )}
@@ -484,12 +484,12 @@ export function HeroStage({ className }: { className?: string }) {
                   }
                 }}
               >
-                <VinylRecord className="pointer-events-none size-full rounded-full shadow-[0_0_0_1px_rgba(0,0,0,0.7)]" />
+                <VinylRecord className="pointer-events-none aspect-square size-full rounded-full shadow-[0_0_0_1px_rgba(0,0,0,0.7)]" />
               </motion.div>
             </div>
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-[8%] rounded-full bg-[conic-gradient(from_200deg,transparent_0deg,rgba(255,240,220,0.2)_35deg,transparent_75deg)]"
+              className="pointer-events-none absolute inset-[8%] rounded-full bg-[conic-gradient(from_200deg,transparent_0deg,rgba(245, 238, 255,0.2)_35deg,transparent_75deg)]"
             />
 
             {/* braccio: stesso pivot/SVG del Turntable — trascina per play/stop */}
@@ -501,17 +501,17 @@ export function HeroStage({ className }: { className?: string }) {
             >
               <defs>
                 <linearGradient id="vc-hero-arm-metal" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#f4e9d8" />
-                  <stop offset="0.5" stopColor="#c4a07a" />
-                  <stop offset="1" stopColor="#7d5f42" />
+                  <stop offset="0" stopColor="#f3ecff" />
+                  <stop offset="0.5" stopColor="#b7a3e6" />
+                  <stop offset="1" stopColor="#7b3cff" />
                 </linearGradient>
                 <filter id="vc-hero-arm-soft" x="-20%" y="-20%" width="140%" height="140%">
                   <feDropShadow dx="0" dy="1.2" stdDeviation="1.1" floodColor="#000" floodOpacity="0.45" />
                 </filter>
               </defs>
               <g filter="url(#vc-hero-arm-soft)">
-                <rect x="108.5" y="2" width="8" height="9" rx="2" fill="#1a110c" stroke="#c4a07a" strokeWidth="0.6" />
-                <circle cx="112.7" cy="15" r="7" fill="#1a110c" stroke="#5a4330" strokeWidth="1" />
+                <rect x="108.5" y="2" width="8" height="9" rx="2" fill="#140b28" stroke="#b7a3e6" strokeWidth="0.6" />
+                <circle cx="112.7" cy="15" r="7" fill="#140b28" stroke="#e255ff" strokeWidth="1" />
                 <circle cx="112.7" cy="15" r="3.4" fill="url(#vc-hero-arm-metal)" />
               </g>
               <path
@@ -524,8 +524,8 @@ export function HeroStage({ className }: { className?: string }) {
               />
               <g transform="rotate(-28 84 70)" filter="url(#vc-hero-arm-soft)">
                 <ellipse cx="84" cy="72.2" rx="7" ry="2.2" fill="#000" opacity="0.28" />
-                <rect x="78" y="67.2" width="11" height="5.8" rx="1.2" fill="url(#vc-hero-arm-metal)" stroke="#1a110c" strokeWidth="0.55" />
-                <rect x="79.2" y="72.6" width="2.2" height="1.6" rx="0.4" fill="#1a110c" />
+                <rect x="78" y="67.2" width="11" height="5.8" rx="1.2" fill="url(#vc-hero-arm-metal)" stroke="#140b28" strokeWidth="0.55" />
+                <rect x="79.2" y="72.6" width="2.2" height="1.6" rx="0.4" fill="#140b28" />
               </g>
             </motion.svg>
             <motion.div
@@ -546,7 +546,7 @@ export function HeroStage({ className }: { className?: string }) {
 
             <span
               aria-hidden
-              className="absolute bottom-[5.5%] right-[8%] size-2.5 rounded-[3px] bg-gradient-to-b from-[#55504a] to-[#1c1a17] shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_1px_2px_rgba(0,0,0,0.7)]"
+              className="absolute bottom-[5.5%] right-[8%] size-2.5 rounded-[3px] bg-gradient-to-b from-[#e255ff] to-[#5b1f8a] shadow-[0_0_8px_rgba(226,85,255,0.7)] shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_1px_2px_rgba(0,0,0,0.7)]"
             />
           </div>
         </div>
@@ -568,9 +568,9 @@ export function HeroStage({ className }: { className?: string }) {
               transition={{ type: "spring", stiffness: 420, damping: 22 }}
               className={cn(
                 "inline-flex min-w-[8.5rem] items-center justify-center rounded-full",
-                "bg-gradient-to-b from-[#e0b080] to-[#b06535]",
+                "bg-gradient-to-b from-[#ef7bff] to-[#8a2bb0]",
                 "px-8 py-3.5 text-[0.95rem] font-semibold tracking-wide text-white",
-                "shadow-[0_16px_34px_-12px_rgba(176,101,53,0.95),inset_0_1px_0_rgba(255,245,230,0.55),inset_0_-3px_0_rgba(90,45,18,0.35)]",
+                "shadow-[0_16px_34px_-12px_rgba(226,85,255,0.9),0_0_22px_-4px_rgba(226,85,255,0.55),inset_0_1px_0_rgba(255,240,255,0.55),inset_0_-3px_0_rgba(60,10,90,0.4)]",
                 "ring-1 ring-white/20",
               )}
             >

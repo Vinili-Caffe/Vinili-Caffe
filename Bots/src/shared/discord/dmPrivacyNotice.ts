@@ -15,7 +15,7 @@ function resolveDiscordClient(options: Record<string, any> = {}, user = null) {
   return (
     options.client ||
     user?.client ||
-    global.__vinylsDiscordClient ||
+    global.__viniliDiscordClient ||
     global.__coffeeDiscordClient ||
     global.__grooveDiscordClient ||
     null
@@ -30,7 +30,7 @@ function buildDmPrivacyBlockedNoticeContent(userId?, botLabel?) {
     `Non riesco a contattarti in DM: i messaggi diretti risultano **disattivati** per questo server.`,
     "",
     "**Per abilitarli:**",
-    "1. Tasto destro sull'icona di **Vinili & Caffè** → **Impostazioni privacy**",
+    "1. Tasto destro sull'icona di **Vinili** → **Impostazioni privacy**",
     "2. Attiva **Messaggi diretti** (consenti messaggi dai membri del server)",
     "",
     "In alternativa: **Impostazioni utente** → **Privacy e sicurezza** → abilita i messaggi diretti dai membri del server.",

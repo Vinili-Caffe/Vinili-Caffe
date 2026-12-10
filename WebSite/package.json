@@ -1,10 +1,10 @@
 {
-  "name": "Sito Ufficiale di Vinili & Caffè",
+  "name": "Sito Ufficiale di Vinili",
   "version": "2.0.1",
   "private": true,
   "scripts": {
     "dev": "node node_modules/next/dist/bin/next dev",
-    "build": "node node_modules/next/dist/bin/next build && node ../Scripts/flatten-segments.mjs && node ../Scripts/inject-discord-component-embeds.mjs",
+    "build": "node node_modules/next/dist/bin/next build && node ../Scripts/flatten-segments.mjs && node ../Scripts/inject-discord-component-embeds.mjs && node scripts/pages-edge.mjs",
     "lint": "node node_modules/eslint/bin/eslint.js",
     "check": "node ../Scripts/check-site.mjs",
     "clean": "node -e \"for (const p of ['.next','out','.cache','tsconfig.tsbuildinfo','next-env.d.ts']) { try { require('fs').rmSync(p,{recursive:true,force:true}); console.log('rm',p) } catch (_) {} }\""

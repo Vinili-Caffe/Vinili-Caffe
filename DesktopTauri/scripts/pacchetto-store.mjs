@@ -2,7 +2,7 @@
  * Pacchetto per il Microsoft Store (MSIX). La firma la mette Microsoft quando lo carichi in Partner Center: gratis.
  *
  *   1. node .\node_modules\@tauri-apps\cli\tauri.js build --no-bundle
- *   2. node scripts/pacchetto-store.mjs            → dist-store/Vinili-e-Caffe_<versione>.msix
+ *   2. node scripts/pacchetto-store.mjs            → dist-store/Vinili_<versione>.msix
  *      node scripts/pacchetto-store.mjs --prova    → stesso pacchetto con un'identità finta (solo per controllarlo)
  *
  * I tre dati dell'identità vanno in store.json (Partner Center → l'app → Gestione prodotto → Identità del prodotto):
@@ -29,7 +29,7 @@ while (ver.length < 3) ver.push(0);
 /* lo Store vuole 4 numeri e l'ultimo a 0 */
 const version = `${ver[0]}.${ver[1]}.${ver[2]}.0`;
 
-let id = { name: "ViniliCaffe.Prova", publisher: "CN=Prova", publisherDisplayName: "Vinili & Caffè" };
+let id = { name: "ViniliCaffe.Prova", publisher: "CN=Prova", publisherDisplayName: "Vinili" };
 if (!prova) {
   const f = path.join(ROOT, "store.json");
   const s = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {};
@@ -40,14 +40,14 @@ if (!prova) {
 }
 
 /* VC_EXE: eseguibile costruito altrove (es. con CARGO_TARGET_DIR diverso) */
-const exe = process.env.VC_EXE || path.join(TAURI, "target", "release", "vinili-e-caffe.exe");
+const exe = process.env.VC_EXE || path.join(TAURI, "target", "release", "vinili.exe");
 if (!fs.existsSync(exe)) throw new Error("Manca l'eseguibile: prima «tauri build --no-bundle».");
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const layout = path.join(TAURI, "target", "store", "layout");
 fs.rmSync(layout, { recursive: true, force: true });
 fs.mkdirSync(path.join(layout, "Assets"), { recursive: true });
-fs.copyFileSync(exe, path.join(layout, "vinili-e-caffe.exe"));
+fs.copyFileSync(exe, path.join(layout, "vinili.exe"));
 for (const a of ["StoreLogo.png", "Square44x44Logo.png", "Square150x150Logo.png", "Square71x71Logo.png"]) {
   fs.copyFileSync(path.join(TAURI, "icons", a), path.join(layout, "Assets", a));
 }
@@ -71,7 +71,7 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
   IgnorableNamespaces="uap desktop rescap">
   <Identity Name="${esc(id.name)}" Publisher="${esc(id.publisher)}" Version="${version}" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>Vinili &amp; Caffè</DisplayName>
+    <DisplayName>Vinili</DisplayName>
     <PublisherDisplayName>${esc(id.publisherDisplayName)}</PublisherDisplayName>
     <Logo>Assets\\StoreLogo.png</Logo>
   </Properties>
@@ -82,10 +82,10 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
     <Resource Language="it-IT" />
   </Resources>
   <Applications>
-    <Application Id="App" Executable="vinili-e-caffe.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="App" Executable="vinili.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="Vinili &amp; Caffè"
-        Description="La community di Vinili &amp; Caffè in una finestra sua, con notifiche e musica."
+        DisplayName="Vinili"
+        Description="La community di Vinili in una finestra sua, con notifiche e musica."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\\Square150x150Logo.png"
         Square44x44Logo="Assets\\Square44x44Logo.png">
@@ -94,11 +94,21 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
       <Extensions>
         <uap:Extension Category="windows.protocol">
           <uap:Protocol Name="viniliecaffe">
-            <uap:DisplayName>Vinili &amp; Caffè</uap:DisplayName>
+            <uap:DisplayName>Vinili</uap:DisplayName>
           </uap:Protocol>
         </uap:Extension>
-        <desktop:Extension Category="windows.startupTask" Executable="vinili-e-caffe.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="AvvioViniliCaffe" Enabled="false" DisplayName="Vinili &amp; Caffè" />
+        <uap:Extension Category="windows.shareTarget">
+          <uap:ShareTarget>
+            <uap:SupportedFileTypes>
+              <uap:SupportsAnyFileType />
+            </uap:SupportedFileTypes>
+            <uap:DataFormat>Text</uap:DataFormat>
+            <uap:DataFormat>Uri</uap:DataFormat>
+            <uap:DataFormat>Bitmap</uap:DataFormat>
+          </uap:ShareTarget>
+        </uap:Extension>
+        <desktop:Extension Category="windows.startupTask" Executable="vinili.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="AvvioViniliCaffe" Enabled="false" DisplayName="Vinili" />
         </desktop:Extension>
       </Extensions>
     </Application>
@@ -131,7 +141,7 @@ execFileSync(
 
 const outDir = path.join(ROOT, "dist-store");
 fs.mkdirSync(outDir, { recursive: true });
-const out = path.join(outDir, `Vinili-e-Caffe_${version}${prova ? "_prova" : ""}.msix`);
+const out = path.join(outDir, `Vinili_${version}${prova ? "_prova" : ""}.msix`);
 execFileSync(makeappx, ["pack", "/d", layout, "/p", out, "/o"], { stdio: "inherit" });
 const mb = (fs.statSync(out).size / 1024 / 1024).toFixed(2);
 console.log(`\nPronto: ${path.relative(ROOT, out)} (${mb} MB). ${prova ? "Solo prova: identità finta." : "Caricalo in Partner Center → Pacchetti."}`);

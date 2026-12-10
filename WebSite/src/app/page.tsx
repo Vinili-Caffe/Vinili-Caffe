@@ -25,7 +25,7 @@ export default async function Home() {
       <HomeJsonLd />
       <DiscordComponentEmbed
         path="/"
-        title="Vinili & Caffè"
+        title="Vinili"
         description="Community italiana su Discord dove si parla di tutto: musica in vocale, eventi, giveaway e bot scritti apposta per il server."
       />
       <ActivityMusicQuizHome>

@@ -5,6 +5,7 @@ import { ApiOutageBanner } from "./ApiOutageBanner";
 import { Footer } from "./Footer";
 import { Navbar } from "./Navbar";
 import { SponsorAd } from "./SponsorAd";
+import { SkipToContent } from "./SkipToContent";
 import { useDeviceFx } from "./effects/DeviceFxProvider";
 import { ScrollProgress } from "./magicui/scroll-progress";
 import { EventoChromeProvider } from "./evento/EventoChrome";
@@ -15,6 +16,7 @@ import { ActivityRouteBar } from "@/components/music-quiz/ActivityRouteBar";
 import { ActivityLiveBar } from "@/components/music-quiz/ActivityLiveBar";
 import { QuizBackButton } from "./QuizBackButton";
 import { useRegisterShellChrome, type SiteShellChrome } from "./ShellRoot";
+import { useSitePathname } from "@/lib/locale-path";
 
 function RichScrollProgress() {
   const { caps } = useDeviceFx();
@@ -39,6 +41,7 @@ export function SiteShell({
   chrome?: SiteShellChrome;
 }) {
   useRegisterShellChrome(chrome);
+  const pathname = useSitePathname() || "/";
   const [activityHost, setActivityHost] = useState(false);
   useEffect(() => {
     const on = isDiscordActivity();
@@ -52,6 +55,15 @@ export function SiteShell({
   const app = mode === "app";
   const activity = mode === "activity";
   const bare = app || activity;
+  /* Cormorant/Great Vibes solo marketing (+ vetrina): dashboard/activity usano Inter. */
+  const path = pathname.replace(/^\/(en|es)(?=\/)/, "");
+  const displayFonts = !bare || path.startsWith("/vetrina");
+
+  useEffect(() => {
+    const el = document.documentElement;
+    el.dataset.vcChrome = mode;
+    el.dataset.vcFonts = displayFonts ? "display" : "compact";
+  }, [mode, displayFonts]);
 
   return (
     <SiteMotionRoot smoothScroll={!bare}>
@@ -59,20 +71,24 @@ export function SiteShell({
         {!bare ? <RichScrollProgress /> : null}
         {!activity ? <ApiOutageBanner /> : null}
         {activity ? (
-          <main className="min-h-dvh bg-espresso text-crema">
-            <ActivityRouteBar />
-            <ActivityLiveBar />
-            {children}
-          </main>
+          <>
+            <SkipToContent />
+            <main id="vc-main" className="min-h-dvh bg-espresso text-crema">
+              <ActivityRouteBar />
+              <ActivityLiveBar />
+              {children}
+            </main>
+          </>
         ) : app ? (
           children
         ) : (
           <>
+            <SkipToContent />
             {!evento ? <SponsorAd /> : null}
             <Navbar />
             <QuizBackButton />
             {/* alto almeno quanto lo schermo: il footer parte sotto e non "salta" mentre la pagina carica (CLS) */}
-            <main className="min-h-dvh">{children}</main>
+            <main id="vc-main" className="min-h-dvh">{children}</main>
             <Footer />
           </>
         )}

@@ -323,7 +323,7 @@ async function handleBotJoin(member?, joinGateConfig?) {
       await inviteChannel
         .send({
           content:
-            `${E.VC_Reply} Bot entrato tramite vanity **.gg/viniliecaffe**`,
+            `${E.VC_Reply} Bot entrato tramite vanity **.gg/vinili**`,
         })
         .catch(() => { });
     } else {
@@ -404,7 +404,7 @@ async function isAuthorizedBotAdder(guild?, executorId?) {
 
 async function sendJoinGatePunishDm(member?, reason?, extraLines = [], action = "") {
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle(`Azione JoinGate in ${member.guild.name}`)
     .setDescription(
       [
@@ -555,7 +555,7 @@ async function kickForJoinGate(member?, reason?, extraLines = [], action = "kick
             `${E.VC_Info} **Membro punito?** ${punished ? E.VC_Verified : E.VC_Cross}`,
           ].join("\n"),
         )
-        .setFooter({ text: "© 2026 Vinili & Caffè. Tutti i diritti riservati." })
+        .setFooter({ text: "© 2026 Vinili. Tutti i diritti riservati." })
         .setThumbnail(guildMemberDisplayAvatarUrlDynamic(member, { size: 256 }) || undefined)
       : buildJoinGateTriggeredEmbed(member, reason);
     await logChannel.send({ embeds: [embed] }).catch(() => { });

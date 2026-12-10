@@ -16,6 +16,7 @@ import { motion } from "motion/react";
 import { GlareHover, GradientText } from "./react-bits";
 import { Spotlight } from "./ui/spotlight-card";
 import { SeasonLiveNavTag, useNavSeasonTick } from "./SeasonLiveNav";
+import { SoonLockedLabel } from "@/components/ui/Censored";
 
 export function Explore() {
   const { t } = useI18n();
@@ -53,7 +54,7 @@ export function Explore() {
     <section id="esplora" className="relative scroll-mt-28 px-5 py-14 sm:px-6 sm:py-20">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-8 h-40 bg-[radial-gradient(ellipse_50%_80%_at_50%_0%,rgba(217,154,91,0.1),transparent)]"
+        className="pointer-events-none absolute inset-x-0 top-8 h-40 bg-[radial-gradient(ellipse_50%_80%_at_50%_0%,rgba(226, 85, 255,0.1),transparent)]"
       />
       <div className="relative mx-auto max-w-6xl">
       <Reveal className="mb-8 text-center sm:mb-12">
@@ -81,7 +82,7 @@ export function Explore() {
           <Reveal key={g.labelKey} delay={gi * 0.05} className="h-full">
             <GlareHover
               className="h-full rounded-2xl sm:rounded-3xl"
-              glareColor="rgba(244,233,216,0.22)"
+              glareColor="rgba(243, 236, 255,0.22)"
             >
               <div className="group/spot relative h-full overflow-hidden rounded-2xl bg-gradient-to-b from-caramel/[0.1] via-roast to-espresso p-3.5 ring-1 ring-sand/15 transition-[ring-color,box-shadow] duration-200 hover:ring-caramel/30 sm:rounded-3xl sm:p-5">
                 <Spotlight size={260} />
@@ -95,21 +96,11 @@ export function Explore() {
                     if (locked) {
                       return (
                         <li key={l.href}>
-                          <span
-                            aria-disabled="true"
-                            title={soon}
-                            className="flex cursor-not-allowed items-center gap-2 overflow-hidden rounded-xl px-1.5 py-2 sm:gap-3 sm:rounded-2xl sm:px-2 sm:py-2.5"
-                          >
-                            <span className="flex min-w-0 flex-1 items-center gap-2 blur-[2.5px] select-none" aria-hidden>
-                              <NavIcon labelKey={l.labelKey} className="size-3.5 shrink-0 opacity-55" />
-                              <span className="min-w-0 flex-1 truncate text-sm font-medium text-crema sm:text-[0.95rem]">
-                                {t(l.labelKey)}
-                              </span>
-                            </span>
-                            <span className="shrink-0 rounded-full bg-espresso/90 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.18em] text-sand ring-1 ring-sand/30">
-                              {soon}
-                            </span>
-                          </span>
+                          <SoonLockedLabel
+                            soon={soon}
+                            icon={<NavIcon labelKey={l.labelKey} className="size-3.5 shrink-0 opacity-55" />}
+                            className="rounded-xl px-1.5 py-2 sm:gap-3 sm:rounded-2xl sm:px-2 sm:py-2.5"
+                          />
                         </li>
                       );
                     }

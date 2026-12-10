@@ -380,7 +380,7 @@ function ReportCard({
     <li
       data-report-id={item.id}
       data-listing-id={item.listingId || undefined}
-      className={cn("overflow-hidden rounded-3xl bg-roast p-5 ring-1 sm:p-6", focused ? "ring-2 ring-ember shadow-[0_0_0_4px_rgba(217,154,91,0.2)]" : "ring-sand/12")}
+      className={cn("overflow-hidden rounded-3xl bg-roast p-5 ring-1 sm:p-6", focused ? "ring-2 ring-ember shadow-[0_0_0_4px_rgba(226, 85, 255,0.2)]" : "ring-sand/12")}
     >
       <div className="flex flex-wrap items-start gap-4">
         <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-espresso ring-1 ring-sand/15">
@@ -505,7 +505,7 @@ function ModCard({
   const [open, setOpen] = useState(false);
   const mod = item.moderation;
   const [notes, setNotes] = useState(mod?.notes || "");
-  const accent = /^#[0-9a-f]{6}$/i.test(item.accent || "") ? item.accent : "#d99a5b";
+  const accent = /^#[0-9a-f]{6}$/i.test(item.accent || "") ? item.accent : "#e255ff";
   const invite = item.kind === "bot" ? item.botInviteUrl : item.inviteUrl;
   const KindIcon = item.kind === "bot" ? Bot : Server;
   const reason = item.moderation?.rejectReason;
@@ -517,7 +517,7 @@ function ModCard({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: 40 }}
-      className={cn("overflow-hidden rounded-3xl bg-roast ring-1", focused ? "ring-2 ring-ember shadow-[0_0_0_4px_rgba(217,154,91,0.2)]" : "ring-sand/12")}
+      className={cn("overflow-hidden rounded-3xl bg-roast ring-1", focused ? "ring-2 ring-ember shadow-[0_0_0_4px_rgba(226, 85, 255,0.2)]" : "ring-sand/12")}
     >
       <div className="h-2" style={{ background: `linear-gradient(90deg, ${accent}, transparent)` }} />
       <div className="p-5 sm:p-6">

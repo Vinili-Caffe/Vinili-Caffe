@@ -12,6 +12,8 @@
     "allow-media-toggle",
     "allow-apri-app",
     "allow-lettore-chiudi",
-    "allow-media-volume"
+    "allow-media-volume",
+    "allow-media-mute",
+    "allow-media-seek"
   ]
 }

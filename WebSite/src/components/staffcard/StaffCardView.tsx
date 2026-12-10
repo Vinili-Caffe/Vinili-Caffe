@@ -241,10 +241,10 @@ export function StaffCardView({
   const roster = useMemo(() => (mng?.sections ?? []).map((s) => ({ label: s.roleLabel, members: s.members })), [mng]);
   const me = mng?.sections.flatMap((s) => s.members).find((m) => m.userId === userId);
   const flags = [
-    me?.onPause && { k: "pause", t: "In pausa", c: "bg-sand/15 text-sand", icon: <PauseCircle className="size-3.5 text-[#7a6a5c]" aria-hidden /> },
+    me?.onPause && { k: "pause", t: "In pausa", c: "bg-sand/15 text-sand", icon: <PauseCircle className="size-3.5 text-[#614690]" aria-hidden /> },
     me?.isNew && { k: "new", t: "Nuovo in staff", c: "bg-ember/15 text-ember", icon: <Sprout className="size-3.5 text-[#3f8f4e]" aria-hidden /> },
-    me?.isStaffDelMese && { k: "mese", t: "Staffer del mese", c: "bg-ember/15 text-ember", icon: <Trophy className="size-3.5 text-[#c27a1a]" aria-hidden /> },
-    me?.isStaffDelSettimana && { k: "sett", t: "Staffer della settimana", c: "bg-ember/15 text-ember", icon: <Star className="size-3.5 text-[#c9a227]" aria-hidden /> },
+    me?.isStaffDelMese && { k: "mese", t: "Staffer del mese", c: "bg-ember/15 text-ember", icon: <Trophy className="size-3.5 text-[#ac16c6]" aria-hidden /> },
+    me?.isStaffDelSettimana && { k: "sett", t: "Staffer della settimana", c: "bg-ember/15 text-ember", icon: <Star className="size-3.5 text-[#bb18d8]" aria-hidden /> },
   ].filter(Boolean) as { k: string; t: string; c: string; icon: React.ReactNode }[];
   /* nella testata del profilo, accanto ai ruoli, come i loro adesivi */
   const flagsKey = flags.map((f) => f.k).join(",");

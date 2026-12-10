@@ -48,23 +48,45 @@ async function resolveMinigamePromptAttachment(
   };
 }
 
+/** Board impiccato: testo sempre «errori a testa» (niente contatore globale Errori: x/y). */
+function hangmanPersonalBoardLines(game?, lines = []) {
+  const masked = String(Array.isArray(lines) && lines.length ? lines[0] : "").trim() || "_";
+  const maxMisses = Math.max(3, Number(game?.maxMisses || 5));
+  return [masked, `Max ${maxMisses} errori a testa`];
+}
+
 /** Aggiornamenti board impiccato: riesue lo stesso sfondo SW del round se presente. */
 async function buildHangmanBoardAttachment(game?, lines = [], client = null, fileNameSuffix = "") {
+  const boardLines = hangmanPersonalBoardLines(game, lines);
+  const maxMisses = Math.max(3, Number(game?.maxMisses || 5));
+  const misses = Math.max(0, Number(game?.misses || 0));
+  const fileName = fileNameSuffix
+    ? `hangman_${String(fileNameSuffix).replace(/[^\w\-]+/g, "_")}.png`
+    : "hangman.png";
   const bg = String(game?.swBackgroundUrl || "").trim();
   if (bg) {
     try {
       const attachment = await canvas.buildStarWarsThemedPromptImage({
         title: "Impiccato",
-        lines,
+        lines: boardLines,
         backgroundUrl: bg,
-        fileName: fileNameSuffix
-          ? `hangman_${String(fileNameSuffix).replace(/[^\w\-]+/g, "_")}.png`
-          : "hangman.png",
+        fileName,
       });
       if (attachment) return attachment;
     } catch (_) {}
   }
-  return canvas.buildPromptImageAttachment("Impiccato", lines, "hangman", fileNameSuffix, client);
+  /* Canvas classico: disegno dalle lettere sbagliate, testo vite personali. */
+  if (typeof canvas.buildHangmanImageAttachment === "function") {
+    const drawn = canvas.buildHangmanImageAttachment(
+      boardLines[0],
+      misses,
+      maxMisses,
+      fileName,
+      "Impiccato",
+    );
+    if (drawn) return drawn;
+  }
+  return canvas.buildPromptImageAttachment("Impiccato", boardLines, "hangman", fileNameSuffix, client);
 }
 
 export = {

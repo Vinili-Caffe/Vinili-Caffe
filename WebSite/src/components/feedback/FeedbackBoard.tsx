@@ -224,7 +224,7 @@ export function FeedbackBoard({
       </Reveal>
 
       {/* la lavagna */}
-      <section className="scheme-dark mt-12 rounded-[2rem] bg-[#1b1d19] p-4 shadow-[inset_0_0_80px_rgba(0,0,0,0.6)] ring-8 ring-[#5a3a22] sm:p-8">
+      <section className="scheme-dark mt-12 rounded-[2rem] bg-[#1b1d19] p-4 shadow-[inset_0_0_80px_rgba(0,0,0,0.6)] ring-8 ring-[#37225a] sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="font-script text-4xl text-crema/80">{title}</p>
@@ -235,7 +235,7 @@ export function FeedbackBoard({
           <button
             type="button"
             onClick={newNote}
-            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-caramel to-ember px-5 py-2.5 font-semibold text-ink shadow-[0_12px_30px_-10px_rgba(232,160,90,0.7)] transition-[transform,filter,box-shadow] duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.97]"
+            className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-caramel to-ember px-5 py-2.5 font-semibold text-ink shadow-[0_12px_30px_-10px_rgba(226, 85, 255,0.7)] transition-[transform,filter,box-shadow] duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.97]"
           >
             {token ? <PenLine className="size-4" /> : <LogIn className="size-4" />} {token ? t("feedback.newNote") : t("feedback.loginToWrite")}
           </button>

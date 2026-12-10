@@ -134,14 +134,18 @@ function buildHalloweenCandyProfileSection(raw?, client?, eventKey = "", opts: R
     earned: safeInt(raw?.earned),
     ownedCount: owned.length,
     total: catalog.length,
-    items: catalog.map((c?) => ({
-      id: c.id,
-      name: c.name,
-      imageUrl: c.imageUrl,
-      thumbUrl: c.thumbUrl,
-      silhouetteUrl: c.silhouetteUrl,
-      owned: owned.includes(c.id),
-    })),
+    items: catalog.map((c?) => {
+      const isOwned = owned.includes(c.id);
+      return {
+        id: c.id,
+        /* Nomi non posseduti: niente plaintext in JSON (ispeziona / rete). */
+        name: isOwned ? c.name : "",
+        imageUrl: isOwned ? c.imageUrl : undefined,
+        thumbUrl: isOwned ? c.thumbUrl : undefined,
+        silhouetteUrl: c.silhouetteUrl,
+        owned: isOwned,
+      };
+    }),
   };
 }
 

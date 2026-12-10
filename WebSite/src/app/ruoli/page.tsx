@@ -8,7 +8,7 @@ import { DiscordComponentEmbed } from "@/components/DiscordComponentEmbed";
 import { pageSocialMeta } from "@/lib/og";
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/ruoli/", title: "Ruoli", description: "I ruoli personalizzati inventati dai membri di Vinili & Caffè: chi li ha creati, chi li porta e come chiederne uno." }),
+  ...pageSocialMeta({ path: "/ruoli/", title: "Ruoli", description: "I ruoli personalizzati inventati dai membri di Vinili: chi li ha creati, chi li porta e come chiederne uno." }),
 };
 
 export default async function RuoliPage() {
@@ -18,7 +18,7 @@ export default async function RuoliPage() {
       <DiscordComponentEmbed
         path="/ruoli/"
         title="Ruoli"
-        description="I ruoli personalizzati inventati dai membri di Vinili & Caffè: chi li ha creati, chi li porta e come chiederne uno."
+        description="I ruoli personalizzati inventati dai membri di Vinili: chi li ha creati, chi li porta e come chiederne uno."
       />
       <PageHero
         icon={<Palette />}

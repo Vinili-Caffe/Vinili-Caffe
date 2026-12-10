@@ -10,7 +10,7 @@ const {
   buildGlobalChannelDeniedEmbed,
   buildGlobalNotYourControlEmbed,
 } = createPermissionDeniedEmbeds({
-  color: "#6f4e37",
+  color: "#e255ff",
   normalizeRoleList,
   enrichChannelDeniedEmbed: ({ embed, rawIds, viewer }) => {
     const { staffCmdsChannelId } = require("../../Staff/utils/staffCmdsChannelUtils") as typeof import("../../Staff/utils/staffCmdsChannelUtils");

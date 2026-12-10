@@ -20,7 +20,7 @@ const THANKS_PLACEHOLDERS = [
   { token: "{reward}", hint: "riga ricompensa" },
   { token: "{sent}", hint: "quando è stata inviata" },
   { token: "{link}", hint: "link alla scheda" },
-  { token: "{service}", hint: "Vinili & Caffè" },
+  { token: "{service}", hint: "Vinili" },
   { token: "{server}", hint: "il tuo server" },
 ];
 
@@ -47,7 +47,7 @@ export function ReviewHookTab({ listing, token, compact = false }: { listing: Bo
     };
   }, [token, listing.id]);
 
-  const service = data?.serviceName || "Vinili & Caffè";
+  const service = data?.serviceName || "Vinili";
   const isMain = Boolean(data?.isMainGuild);
   const vars = useMemo(() => {
     const fake = { guild: { id: data?.guild?.id || listing.discordId, name: data?.guild?.name || listing.name, icon: null, banner: null, memberCount: null } } as unknown as CommunityData;
@@ -110,14 +110,14 @@ export function ReviewHookTab({ listing, token, compact = false }: { listing: Bo
         </div>
       ) : null}
 
-      {!data.botInGuild ? <Notice error>Il bot di Vinili &amp; Caffè non è nel server: invitalo per ringraziamenti e ruoli.</Notice> : null}
+      {!data.botInGuild ? <Notice error>Il bot di Vinili non è nel server: invitalo per ringraziamenti e ruoli.</Notice> : null}
       {data.seededFromMain ? <Notice>Partenza dal layout del server principale. Puoi modificarlo e salvare.</Notice> : null}
 
       <div
         className={cn("flex items-center gap-3 rounded-2xl bg-espresso/45 p-4 ring-1 transition-colors", cfg.enabled ? "ring-sand/20" : "opacity-80 ring-sand/10")}
-        style={cfg.enabled ? { boxShadow: "inset 3px 0 0 #d99a5b" } : undefined}
+        style={cfg.enabled ? { boxShadow: "inset 3px 0 0 #e255ff" } : undefined}
       >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#d99a5b] text-base font-bold text-ink" aria-hidden>
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#e255ff] text-base font-bold text-ink" aria-hidden>
           R
         </span>
         <div className="min-w-0 flex-1">

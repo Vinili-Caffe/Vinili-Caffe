@@ -22,7 +22,7 @@ const ANNOUNCE_COOLDOWN_MS = 30 * 60 * 1000;
 function buildPendingEmbed(member?) {
   const thumb = guildMemberDisplayAvatarUrlDynamic(member, { size: 256 });
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setAuthor({
       name: accountUsername(member),
       iconURL: thumb || undefined,

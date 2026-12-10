@@ -149,7 +149,7 @@ function freeTierQuoteStyle() {
       flip: false,
       orientation: "horizontal",
       avatarMode: "static",
-      footer: "discord.gg/viniliecaffe",
+      footer: "discord.gg/vinili",
     };
   }
 }

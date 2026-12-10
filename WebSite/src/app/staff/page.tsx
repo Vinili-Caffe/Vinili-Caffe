@@ -13,7 +13,7 @@ const StaffProfileRedirect = dynamic(
   { loading: () => null },
 );
 
-const DESC = "Area staff Vinili & Caffè: scheda, shop PM e strumenti.";
+const DESC = "Area staff Vinili: scheda, shop PM e strumenti.";
 
 export const metadata: Metadata = {
   ...pageSocialMeta({ path: "/staff/", title: "Profilo staff", description: DESC }),

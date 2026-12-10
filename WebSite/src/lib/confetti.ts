@@ -3,7 +3,7 @@
 import confetti from "canvas-confetti";
 
 /** Colori del sito + il verde delle lettere giuste del Wordle. */
-const COLORS = ["#d99a5b", "#f0b46e", "#f4e9d8", "#6dcf8a", "#c4a07a", "#ffd84a"];
+const COLORS = ["#e255ff", "#5fe6ff", "#f3ecff", "#6dcf8a", "#b7a3e6", "#ffd84a"];
 
 /**
  * Coriandoli di festa (da Magic UI "Confetti", variante "Side Cannons"): due cannoni dai lati dello schermo.

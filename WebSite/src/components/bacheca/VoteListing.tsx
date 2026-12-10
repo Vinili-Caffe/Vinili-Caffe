@@ -73,14 +73,14 @@ function SponsorHouseCard({ prominent }: { prominent?: boolean }) {
     <div
       className={cn(
         "w-full rounded-2xl bg-gradient-to-br from-roast to-espresso p-5 text-left ring-1 ring-sand/20",
-        prominent ? "mt-6 shadow-[0_30px_70px_-35px_rgba(217,154,91,0.75)] ring-ember/35 sm:p-6" : "mt-5 sm:max-w-xs",
+        prominent ? "mt-6 shadow-[0_30px_70px_-35px_rgba(226, 85, 255,0.75)] ring-ember/35 sm:p-6" : "mt-5 sm:max-w-xs",
       )}
     >
       <span className="inline-flex items-center rounded-full bg-caramel/20 px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-[0.2em] text-ember ring-1 ring-caramel/35">
         Sponsor
       </span>
       {prominent ? <p className="mt-3 font-script text-xl text-caramel/90">Grazie allo sponsor</p> : null}
-      <p className={cn("font-display font-semibold text-crema", prominent ? "mt-1 text-3xl" : "mt-2.5 text-2xl")}>Vinili &amp; Caffè</p>
+      <p className={cn("font-display font-semibold text-crema", prominent ? "mt-1 text-3xl" : "mt-2.5 text-2xl")}>Vinili</p>
       <p className="mt-1.5 text-sm leading-relaxed text-crema/60">
         Entra nella community su Discord: chiacchiere, eventi e una mano a chi mette server e bot in vetrina, che resta gratis per tutti.
       </p>
@@ -268,7 +268,7 @@ export function VoteListing() {
     );
   }
 
-  const accent = listing && /^#[0-9a-f]{6}$/i.test(listing.accent || "") ? listing.accent : "#d99a5b";
+  const accent = listing && /^#[0-9a-f]{6}$/i.test(listing.accent || "") ? listing.accent : "#e255ff";
   const KindIcon = listing?.kind === "bot" ? Bot : Server;
   /* Senza sponsor: Attesa → Verifica → Conferma */
   const STEPS = adsEnabled
@@ -302,7 +302,7 @@ export function VoteListing() {
 
   return (
     <section className="mx-auto max-w-xl px-4 pb-28 sm:px-6">
-      <div className="overflow-hidden rounded-[2rem] bg-roast ring-1 ring-sand/15 shadow-[0_40px_90px_-40px_rgba(217,154,91,0.55)]">
+      <div className="overflow-hidden rounded-[2rem] bg-roast ring-1 ring-sand/15 shadow-[0_40px_90px_-40px_rgba(226, 85, 255,0.55)]">
         <div className="relative p-6 sm:p-7" style={{ background: `radial-gradient(120% 140% at 0% 0%, ${accent}55, transparent 60%)` }}>
           {listing?.bannerUrl ? (
              
@@ -393,8 +393,8 @@ export function VoteListing() {
                   />
                   <defs>
                     <linearGradient id="vote-ring" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#d99a5b" />
-                      <stop offset="100%" stopColor="#f0b46e" />
+                      <stop offset="0%" stopColor="#e255ff" />
+                      <stop offset="100%" stopColor="#5fe6ff" />
                     </linearGradient>
                   </defs>
                 </svg>
@@ -424,8 +424,8 @@ export function VoteListing() {
                     />
                     <defs>
                       <linearGradient id="vote-ring-ad" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#d99a5b" />
-                        <stop offset="100%" stopColor="#f0b46e" />
+                        <stop offset="0%" stopColor="#e255ff" />
+                        <stop offset="100%" stopColor="#5fe6ff" />
                       </linearGradient>
                     </defs>
                   </svg>
@@ -478,7 +478,7 @@ export function VoteListing() {
 
           {step === "done" && (
             <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} className="text-center">
-              <span className="mx-auto flex size-20 items-center justify-center rounded-full bg-gradient-to-br from-caramel to-ember text-ink shadow-[0_0_60px_-10px_rgba(240,180,110,0.8)]">
+              <span className="mx-auto flex size-20 items-center justify-center rounded-full bg-gradient-to-br from-caramel to-ember text-ink shadow-[0_0_60px_-10px_rgba(95, 230, 255,0.8)]">
                 <Check className="size-10" strokeWidth={3} />
               </span>
               <p className="mt-5 font-display text-3xl font-semibold">Voto registrato!</p>

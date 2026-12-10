@@ -25,7 +25,6 @@ function loadEnvFile(file) {
   }
 }
 loadEnvFile("/opt/bot/.env");
-loadEnvFile("/opt/bot/.env.r2");
 
 const modPath = process.env.VC_CDN_MEDIA_JS || "/opt/bot/bots-ts/src/Vinili/site/http/siteCdnMedia.js";
 const cdn = require(modPath);

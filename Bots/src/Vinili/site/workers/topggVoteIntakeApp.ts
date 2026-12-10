@@ -26,7 +26,7 @@ async function main() {
     process.exit(1);
   }
 
-  const config = require("./workerAppBootstrap").loadVinylsConfig();
+  const config = require("./workerAppBootstrap").loadViniliConfig();
   const topggSecret = String(
     process.env.TOPGG_WEBHOOK_SECRET || config?.topgg?.webhookSecret || "",
   ).trim();

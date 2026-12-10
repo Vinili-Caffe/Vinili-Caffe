@@ -8,7 +8,7 @@ import { DiscordComponentEmbed } from "@/components/DiscordComponentEmbed";
 import { pageSocialMeta } from "@/lib/og";
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/terms/", title: "Termini di servizio", description: "Le condizioni d’uso del sito, dei bot e della community Discord di Vinili & Caffè." }),
+  ...pageSocialMeta({ path: "/terms/", title: "Termini di servizio", description: "Le condizioni d’uso del sito, dei bot e della community Discord di Vinili." }),
 };
 
 export default function TermsPage() {
@@ -18,7 +18,7 @@ export default function TermsPage() {
       <DiscordComponentEmbed
         path="/terms/"
         title="Termini di servizio"
-        description="Le condizioni d’uso del sito, dei bot e della community Discord di Vinili & Caffè."
+        description="Le condizioni d’uso del sito, dei bot e della community Discord di Vinili."
       />
       <PageHero
         icon={<FileText />}

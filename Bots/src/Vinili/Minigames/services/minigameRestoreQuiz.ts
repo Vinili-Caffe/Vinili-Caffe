@@ -12,7 +12,7 @@ async function restoreQuizGames(client?, cfg?, channel?, restoreCfg?, state?, re
     const word = normalizeCountryName(parsed?.word || "");
     const guessedLetters = Array.isArray(parsed?.guessedLetters) ? parsed.guessedLetters : [];
     const misses = Number(parsed?.misses || 0);
-    const maxMisses = Number(parsed?.maxMisses || 10);
+    const maxMisses = Number(parsed?.maxMisses || 5);
     const userMisses = parsed?.userMisses && typeof parsed.userMisses === "object" ? parsed.userMisses : {};
     const timeout = setTimeout(async () => { const game = activeGames.get(cfg.channelId); if (!game) return; await sendMinigameTimeoutAndClose(client, cfg, cfg.channelId, channel, game, buildTimeoutHangmanEmbed(game.word)); }, remainingMs); timeout.unref?.();
     activeGames.set(cfg.channelId, {

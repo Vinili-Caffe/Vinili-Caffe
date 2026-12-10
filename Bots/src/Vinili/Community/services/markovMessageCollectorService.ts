@@ -8,7 +8,7 @@ const {
   getMarkovExcludedChannelIds,
 } = require("./markovChannelAccess") as typeof import("./markovChannelAccess");
 const { extractMessageImageUrls, extractMessageStickers } = require("./markovMediaUtils") as typeof import("./markovMediaUtils");
-const { looksLikeWrittenCommand, sanitizeMarkovCollectLine } = require("./markovCommandStyleService") as typeof import("./markovCommandStyleService");
+const { isCommandLikeCollectLine, sanitizeMarkovCollectLine } = require("./markovCommandStyleService") as typeof import("./markovCommandStyleService");
 const { isMarkovScamMessage } = require("../../../shared/moderation/markovScamFilter") as typeof import("../../../shared/moderation/markovScamFilter");
 const { isMarkovUnsafeText, filterUnsafeMarkovLines, isMarkovBotNoiseMessage } = require("../../../shared/moderation/markovTextSafety") as typeof import("../../../shared/moderation/markovTextSafety");
 
@@ -76,6 +76,7 @@ function countWords(text?) {
 }
 
 function shouldSkipPrefixMessage(content?, client?) {
+  if (isCommandLikeCollectLine(content)) return true;
   if (getMarkovConfig(client).collectPrefixMessages !== false) return false;
   const prefix = String(client?.config?.prefix || ",").trim();
   if (!prefix) return false;
@@ -103,11 +104,10 @@ function hasCollectibleText(message?, client?) {
   const content = String(message?.content || "").trim();
   if (!content) return false;
   if (isMarkovBotNoiseMessage(message)) return false;
+  if (isCommandLikeCollectLine(content)) return false;
   if (isMarkovUnsafeText(content)) return false;
-  if (getMarkovConfig(client).collectPrefixMessages !== false && looksLikeWrittenCommand(content)) {
-    return Boolean(sanitizeMarkovCollectLine(client, content));
-  }
   if (shouldSkipPrefixMessage(content, client)) return false;
+  if (!sanitizeMarkovCollectLine(client, content)) return false;
   const minWords = Number(getMarkovConfig(client).minStoredWords ?? 2);
   return countWords(content) >= Math.max(1, minWords);
 }
@@ -447,6 +447,75 @@ async function removeImageFromGuildCorpus(client?, imageUrl?) {
   return changed;
 }
 
+async function removeMarkovLineFromChannel(client?, channelId?, content?) {
+  const sanitized = sanitizeMarkovCollectLine(client, content);
+  const normalized = normalizeMarkovLine(sanitized);
+  if (!normalized) return false;
+  const filePath = channelFilePath(client, channelId);
+  if (!filePath || !fs.existsSync(filePath)) return false;
+  const raw = await fsp.readFile(filePath, "utf8").catch(() => "");
+  const lines = raw.split("\n");
+  let removedIdx = -1;
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const line = String(lines[i] || "").trim();
+    if (!line) continue;
+    if (normalizeMarkovLine(line) === normalized) {
+      removedIdx = i;
+      break;
+    }
+  }
+  if (removedIdx < 0) return false;
+  lines.splice(removedIdx, 1);
+  const kept = lines.map((l?) => String(l || "").trimEnd()).filter((l?, idx?, arr?) => {
+    if (l) return true;
+    /* keep single trailing blank only if file ended with newline originally */
+    return false;
+  });
+  if (kept.length) {
+    await fsp.writeFile(filePath, `${kept.join("\n")}\n`, "utf8");
+  } else {
+    await fsp.unlink(filePath).catch(() => {});
+  }
+  return true;
+}
+
+async function forgetMarkovMessage(message?, client?) {
+  if (!message || !isMarkovEnabled(client)) return false;
+  const channelId = String(message.channelId || message.channel?.id || "").trim();
+  if (!channelId) return false;
+  let changed = false;
+  const content = String(message.content || "").trim();
+  if (content) {
+    changed = (await removeMarkovLineFromChannel(client, channelId, content)) || changed;
+  }
+  try {
+    const urls = extractMessageImageUrls(message);
+    for (const url of urls) {
+      changed = (await removeImageFromGuildCorpus(client, url)) || changed;
+    }
+  } catch (_) {}
+  try {
+    const stickers = extractMessageStickers(message);
+    for (const ref of stickers) {
+      changed = (await removeStickerFromGuildCorpus(client, ref?.id || ref)) || changed;
+    }
+  } catch (_) {}
+  return changed;
+}
+
+async function forgetMarkovMessages(messages?, client?) {
+  const list = Array.isArray(messages)
+    ? messages
+    : messages && typeof messages.values === "function"
+      ? [...messages.values()]
+      : [];
+  let changed = 0;
+  for (const msg of list) {
+    if (await forgetMarkovMessage(msg, client).catch(() => false)) changed += 1;
+  }
+  return changed;
+}
+
 async function ingestMarkovMessage(message?, client?, options: Record<string, any> = {}) {
   if (!passesEligibility(message, client, options)) return false;
   let stored = false;
@@ -525,12 +594,19 @@ async function backfillMarkovCorpus(client?) {
 function startMarkovBackfill(client?) {
   const { shouldStartExternalWorkerLoop } = require("../../../shared/runtime/externalWorkerGate") as typeof import("../../../shared/runtime/externalWorkerGate");
   if (!shouldStartExternalWorkerLoop("MARKOV")) return;
-  void purgeUnsafeCorpusFromDisk(client).catch((err?) => {
-    global.logger?.warn?.("[MARKOV] unsafe corpus purge failed:", err?.message || err);
-  });
+  const runPurge = () =>
+    purgeUnsafeCorpusFromDisk(client).catch((err?) => {
+      global.logger?.warn?.("[MARKOV] unsafe corpus purge failed:", err?.message || err);
+    });
+  void runPurge();
   void backfillMarkovCorpus(client).catch((err?) => {
     global.logger?.warn?.("[MARKOV] backfill failed:", err?.message || err);
   });
+  if (!client._markovUnsafePurgeInterval) {
+    const timer = setInterval(runPurge, 6 * 60 * 60 * 1000);
+    if (typeof timer.unref === "function") timer.unref();
+    client._markovUnsafePurgeInterval = timer;
+  }
 }
 
 async function purgeUnsafeCorpusFromDisk(client?) {
@@ -569,4 +645,20 @@ async function purgeUnsafeCorpusFromDisk(client?) {
   return { files, removed };
 }
 
-export = { getMarkovConfig, isMarkovEnabled, readChannelLines, readGuildCorpus, readGuildImages, readGuildStickers, removeStickerFromGuildCorpus, removeImageFromGuildCorpus, ingestMarkovMessageCreate, startMarkovBackfill, extractMessageImageUrls };
+export = {
+  getMarkovConfig,
+  isMarkovEnabled,
+  readChannelLines,
+  readGuildCorpus,
+  readGuildImages,
+  readGuildStickers,
+  removeStickerFromGuildCorpus,
+  removeImageFromGuildCorpus,
+  removeMarkovLineFromChannel,
+  forgetMarkovMessage,
+  forgetMarkovMessages,
+  purgeUnsafeCorpusFromDisk,
+  ingestMarkovMessageCreate,
+  startMarkovBackfill,
+  extractMessageImageUrls,
+};

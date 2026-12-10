@@ -246,7 +246,7 @@ export function NavNotifBell() {
                     className={cn(
                       "mt-1.5 size-2 shrink-0 rounded-full",
                       narrow && "mt-2 size-2.5",
-                      n.read ? "bg-crema/20" : "bg-ember shadow-[0_0_6px_rgba(240,180,110,0.7)]",
+                      n.read ? "bg-crema/20" : "bg-ember shadow-[0_0_6px_rgba(95, 230, 255,0.7)]",
                     )}
                     aria-hidden
                   />

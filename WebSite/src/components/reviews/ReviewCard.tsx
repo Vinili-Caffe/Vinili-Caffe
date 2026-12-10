@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Coffee, Heart, Loader2, MessageSquareReply } from "lucide-react";
+import { Orbit, Heart, Loader2, MessageSquareReply } from "lucide-react";
 import { replyAsServer, toggleLike, REPLY_MIN, type Review } from "@/lib/reviews";
 import { enqueue, isOfflineApiFailure, OFFLINE_TOAST_REACT } from "@/lib/offline-queue";
 import { showToast } from "@/components/ui/toast";
@@ -136,7 +136,7 @@ export function ReviewCard({
       {r.serverReply?.content && !replying && (
         <div className="mt-4 rounded-2xl bg-caramel/[0.08] p-4 ring-1 ring-caramel/20">
           <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-caramel">
-            <Coffee className="size-3.5" /> {r.kind === "staff" ? "Risposta dello staffer" : r.kind === "bot" ? "Risposta di Vinili" : "Risposta del server"}
+            <Orbit className="size-3.5" /> {r.kind === "staff" ? "Risposta dello staffer" : r.kind === "bot" ? "Risposta di Vinili" : "Risposta del server"}
           </p>
           <DiscordContent text={r.serverReply.content} className="mt-2 text-sm leading-relaxed text-crema/75" />
         </div>

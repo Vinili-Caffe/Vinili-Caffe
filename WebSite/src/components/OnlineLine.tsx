@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
-import { motion} from "motion/react";
+import { useId, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 
 export type OnlinePoint = { t: number; n: number };
@@ -10,7 +10,30 @@ const W = 600;
 const H = 140;
 const PAD = { l: 8, r: 8, t: 12, b: 22 };
 
-const hhmm = (t: number) => new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" }).format(t);
+const hhmm = (t: number) =>
+  new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" }).format(t);
+
+type Pt = OnlinePoint & { x: number; y: number };
+
+/** Campiona la spezzata alla x del mouse: linea e pallino condividono sempre la stessa x. */
+function sampleAtX(xy: Pt[], px: number): { x: number; y: number; n: number; t: number } | null {
+  if (xy.length < 2) return null;
+  const xMin = xy[0]!.x;
+  const xMax = xy[xy.length - 1]!.x;
+  const x = Math.max(xMin, Math.min(xMax, px));
+  let i = 0;
+  while (i < xy.length - 2 && xy[i + 1]!.x < x) i++;
+  const a = xy[i]!;
+  const b = xy[i + 1]!;
+  const span = Math.max(1e-6, b.x - a.x);
+  const u = Math.max(0, Math.min(1, (x - a.x) / span));
+  return {
+    x,
+    y: a.y + (b.y - a.y) * u,
+    n: Math.round(a.n + (b.n - a.n) * u),
+    t: a.t + (b.t - a.t) * u,
+  };
+}
 
 /**
  * Online nelle ultime 24 ore (idea: bklit «live line chart»): la linea si disegna da sinistra,
@@ -19,7 +42,8 @@ const hhmm = (t: number) => new Intl.DateTimeFormat("it-IT", { hour: "2-digit", 
 export function OnlineLine({ series }: { series: OnlinePoint[] }) {
   const reduce = useReducedMotionSafe();
   const gid = useId().replace(/:/g, "");
-  const [hover, setHover] = useState<number | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [hover, setHover] = useState<{ x: number; y: number; n: number; t: number } | null>(null);
 
   const geo = useMemo(() => {
     const pts = series.filter((p) => Number.isFinite(p.t) && Number.isFinite(p.n));
@@ -31,7 +55,7 @@ export function OnlineLine({ series }: { series: OnlinePoint[] }) {
     const span = Math.max(1, hi - lo);
     const x = (t: number) => PAD.l + ((t - t0) / Math.max(1, t1 - t0)) * (W - PAD.l - PAD.r);
     const y = (n: number) => PAD.t + (1 - (n - lo) / span) * (H - PAD.t - PAD.b);
-    const xy = pts.map((p) => ({ ...p, x: x(p.t), y: y(p.n) }));
+    const xy: Pt[] = pts.map((p) => ({ ...p, x: x(p.t), y: y(p.n) }));
     /* curva morbida (Catmull-Rom → Bézier) */
     let d = `M ${xy[0]!.x} ${xy[0]!.y}`;
     for (let i = 0; i < xy.length - 1; i++) {
@@ -47,16 +71,26 @@ export function OnlineLine({ series }: { series: OnlinePoint[] }) {
 
   if (!geo) return null;
   const last = geo.xy[geo.xy.length - 1]!;
-  const h = hover != null ? geo.xy[hover] : null;
+
+  const pointerToSvgX = (clientX: number) => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return null;
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = 0;
+    return pt.matrixTransform(ctm.inverse()).x;
+  };
 
   return (
     <div className="mb-4 rounded-2xl bg-black/20 p-3 ring-1 ring-sand/10">
       <div className="mb-1 flex items-baseline justify-between gap-2 px-1">
         <p className="text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-emerald-300/80">Ultime 24 ore</p>
         <p className="text-xs tabular-nums text-crema/55">
-          {h ? (
+          {hover ? (
             <>
-              <b className="text-crema">{h.n}</b> online alle {hhmm(h.t)}
+              <b className="text-crema">{hover.n}</b> online alle {hhmm(hover.t)}
             </>
           ) : (
             <>
@@ -66,18 +100,15 @@ export function OnlineLine({ series }: { series: OnlinePoint[] }) {
         </p>
       </div>
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
         className="h-36 w-full touch-none overflow-visible"
         role="img"
         aria-label={`Online nelle ultime 24 ore: da ${geo.lo} a ${geo.hi}`}
         onPointerMove={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          const px = ((e.clientX - r.left) / r.width) * W;
-          let best = 0;
-          geo.xy.forEach((p, i) => {
-            if (Math.abs(p.x - px) < Math.abs(geo.xy[best]!.x - px)) best = i;
-          });
-          setHover(best);
+          const px = pointerToSvgX(e.clientX);
+          if (px == null) return;
+          setHover(sampleAtX(geo.xy, px));
         }}
         onPointerLeave={() => setHover(null)}
       >
@@ -89,7 +120,14 @@ export function OnlineLine({ series }: { series: OnlinePoint[] }) {
         </defs>
         {/* griglia leggera */}
         {[0.25, 0.5, 0.75].map((f) => (
-          <line key={f} x1={PAD.l} x2={W - PAD.r} y1={PAD.t + f * (H - PAD.t - PAD.b)} y2={PAD.t + f * (H - PAD.t - PAD.b)} stroke="rgba(244,233,216,0.06)" />
+          <line
+            key={f}
+            x1={PAD.l}
+            x2={W - PAD.r}
+            y1={PAD.t + f * (H - PAD.t - PAD.b)}
+            y2={PAD.t + f * (H - PAD.t - PAD.b)}
+            stroke="rgba(243, 236, 255,0.06)"
+          />
         ))}
         <motion.path
           d={geo.area}
@@ -123,16 +161,17 @@ export function OnlineLine({ series }: { series: OnlinePoint[] }) {
             transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
           />
         ) : null}
-        {h ? (
-          <>
-            <line x1={h.x} x2={h.x} y1={PAD.t} y2={H - PAD.b} stroke="rgba(244,233,216,0.25)" strokeDasharray="3 3" />
-            <circle cx={h.x} cy={h.y} r="5" fill="#0e0906" stroke="#34d399" strokeWidth="2" />
-          </>
+        {hover ? (
+          /* un solo gruppo: mirino e pallino legati alla stessa x (niente sfasamento) */
+          <g transform={`translate(${hover.x} 0)`}>
+            <line x1={0} x2={0} y1={PAD.t} y2={H - PAD.b} stroke="rgba(243, 236, 255,0.25)" strokeDasharray="3 3" />
+            <circle cx={0} cy={hover.y} r="5" fill="#0b0617" stroke="#34d399" strokeWidth="2" />
+          </g>
         ) : null}
-        <text x={PAD.l} y={H - 4} fill="rgba(244,233,216,0.4)" fontSize="11">
+        <text x={PAD.l} y={H - 4} fill="rgba(243, 236, 255,0.4)" fontSize="11">
           {hhmm(geo.xy[0]!.t)}
         </text>
-        <text x={W - PAD.r} y={H - 4} fill="rgba(244,233,216,0.4)" fontSize="11" textAnchor="end">
+        <text x={W - PAD.r} y={H - 4} fill="rgba(243, 236, 255,0.4)" fontSize="11" textAnchor="end">
           adesso
         </text>
       </svg>

@@ -1,14 +1,16 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Il sito di Vinili & Caffè (e la pagina di avvio) possono usare solo i comandi dell'app: pallino, notifiche, link esterni.",
+  "description": "Il sito di Vinili (e la pagina di avvio) possono usare solo i comandi dell'app: pallino, notifiche, link esterni.",
   "windows": [
     "main"
   ],
   "remote": {
     "urls": [
       "https://www.viniliecaffe.it/*",
-      "https://viniliecaffe.it/*"
+      "https://viniliecaffe.it/*",
+      "https://www.vinili.it/*",
+      "https://vinili.it/*"
     ]
   },
   "permissions": [
@@ -19,6 +21,9 @@
     "allow-set-activity",
     "allow-media-state",
     "allow-apri-lettore",
+    "allow-apri-discord",
+    "allow-salva-media",
+    "allow-salva-bytes",
     "allow-crash-precedente",
     "allow-schermo-intero",
     "allow-stato-aggiornamento",

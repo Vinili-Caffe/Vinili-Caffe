@@ -172,7 +172,7 @@ async function publishMonthlyActivityWinners(client?, options: Record<string, an
     ...voterRows,
   ];
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setDescription(embedDescLines.join("\n"))
     .setThumbnail(guildIconUrl(guild, { size: 256 }) || null);
   const monthlyAnnounce = buildMonthlyTopWinnerAnnounceLines(awarded, rankedYear, rankedMonth);

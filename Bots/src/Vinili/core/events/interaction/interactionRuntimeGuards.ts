@@ -60,7 +60,7 @@ function resolveNotOwnerPanelHint(customId?) {
 function buildDeniedEmbed(gate?, controlLabel?, viewer = null, customId = "") {
   if (gate.reason === "tenant_profile_not_owner") {
     return new EmbedBuilder()
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .setTitle(`${E.VC_Lock} **Accesso negato**`)
       .setDescription(
         `${E.VC_Attention} Puoi usare solo **il tuo** pannello profilo partner. Esegui di nuovo [Personalizza](https://www.viniliecaffe.it/personalizza/) per aprirlo.`,
@@ -76,7 +76,7 @@ function buildDeniedEmbed(gate?, controlLabel?, viewer = null, customId = "") {
           ? ` Usa \`${hint.command}\` per aprirne uno tuo.`
           : " Usa solo i tuoi controlli.";
       return new EmbedBuilder()
-        .setColor("#6f4e37")
+        .setColor("#e255ff")
         .setTitle(`${E.VC_Lock} **Accesso negato**`)
         .setDescription(
           `${E.VC_Attention} Questo ${hint.label} appartiene a <@${gate.ownerId}>.${reopen}`,

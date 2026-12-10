@@ -96,9 +96,9 @@ export function Hero() {
         className="absolute inset-0 -z-10"
         style={{
           background: [
-            "radial-gradient(ellipse 100% 80% at 70% 45%, rgba(217,154,91,0.12), transparent 60%)",
-            "radial-gradient(ellipse 70% 60% at 15% 50%, rgba(14,9,6,0.35), transparent 55%)",
-            "linear-gradient(to bottom, rgba(14,9,6,0.35) 0%, rgba(14,9,6,0.28) 45%, rgba(14,9,6,0.55) 82%, var(--color-espresso) 100%)",
+            "radial-gradient(ellipse 100% 80% at 70% 45%, rgba(226, 85, 255,0.12), transparent 60%)",
+            "radial-gradient(ellipse 70% 60% at 15% 50%, rgba(11, 6, 23,0.35), transparent 55%)",
+            "linear-gradient(to bottom, rgba(11, 6, 23,0.35) 0%, rgba(11, 6, 23,0.28) 45%, rgba(11, 6, 23,0.55) 82%, var(--color-espresso) 100%)",
           ].join(", "),
         }}
       />
@@ -108,7 +108,7 @@ export function Hero() {
           {EMBERS.map((e, i) => (
             <motion.span
               key={i}
-              className="absolute bottom-0 rounded-full bg-ember shadow-[0_0_12px_3px_rgba(240,180,110,0.55)]"
+              className="absolute bottom-0 rounded-full bg-ember shadow-[0_0_12px_3px_rgba(95, 230, 255,0.55)]"
               style={{ left: e.left, width: e.size, height: e.size }}
               initial={{ transform: "translate3d(0px, 0px, 0px)", opacity: 0 }}
               animate={{ transform: `translate3d(${e.drift}px, -95vh, 0px)`, opacity: [0, 0.85, 0.85, 0] }}
@@ -127,7 +127,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease }}
-            className="inline-flex items-center gap-2 rounded-full bg-crema/10 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.25em] text-sand shadow-[inset_0_1px_0_rgba(244,233,216,0.08)] ring-1 ring-sand/30 backdrop-blur-md"
+            className="inline-flex items-center gap-2 rounded-full bg-crema/10 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.25em] text-sand shadow-[inset_0_1px_0_rgba(243, 236, 255,0.08)] ring-1 ring-sand/30 backdrop-blur-md"
           >
             <Sparkles className="size-3.5 text-ember" /> {t("home.badgeLead")}{" "}
             <RotatingText words={t("home.badgeWords").split("|")} className="text-ember" />
@@ -145,8 +145,8 @@ export function Hero() {
             </span>
             {/* Sfumatura come sempre; spazio sopra e sotto dentro il riquadro (compensato coi margini negativi):
                 il testo sfumato si vede solo dentro il riquadro, e su Safari l'accento di «è» usciva tagliato. */}
-            <GradientText className="-mb-[0.1em] -mt-[0.18em] block whitespace-nowrap pb-[0.1em] pr-[0.08em] pt-[0.18em] text-[min(6rem,18.5cqw)] text-crema drop-shadow-[0_2px_24px_rgba(217,154,91,0.2)]">
-              Vinili <span className="italic">&amp;</span> Caffè
+            <GradientText className="-mb-[0.1em] -mt-[0.18em] block whitespace-nowrap pb-[0.1em] pr-[0.08em] pt-[0.18em] text-[min(6rem,18.5cqw)] text-crema drop-shadow-[0_2px_24px_rgba(226, 85, 255,0.2)]">
+              Vinili
             </GradientText>
           </motion.h1>
 

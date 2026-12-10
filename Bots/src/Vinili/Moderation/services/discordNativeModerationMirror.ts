@@ -268,10 +268,53 @@ async function mirrorTimeoutFromMemberUpdate(oldMember?, newMember?) {
   });
 }
 
+/**
+ * mutedRoleMirror1: ruolo Muted messo/tolto a mano da uno staffer (senza timeout Discord)
+ * → stesso DM, avviso in #sanzioni e caso in modlogs di +mute (permanente) / +unmute.
+ * Se a mettere/togliere il ruolo è il bot (comandi, ripristini dopo un timeout…) non fa niente.
+ */
+async function mirrorMutedRoleFromMemberUpdate(oldMember?, newMember?) {
+  if (!oldMember || !newMember?.guild || !newMember?.user || newMember.user.bot) return;
+  if (!isViniliFullFeatureGuild(newMember.guild.id)) return;
+  const mutedRoleId = String(IDs.roles?.Muted || "").trim();
+  if (!mutedRoleId) return;
+  const had = Boolean(oldMember.roles?.cache?.has?.(mutedRoleId));
+  const has = Boolean(newMember.roles?.cache?.has?.(mutedRoleId));
+  if (had === has) return;
+  /* con un timeout Discord in corso è un +mute / timeout: ci pensa mirrorTimeoutFromMemberUpdate */
+  if (Number(newMember.communicationDisabledUntilTimestamp || 0) > Date.now()) return;
+  if (Number(oldMember.communicationDisabledUntilTimestamp || 0) > Date.now()) return;
+
+  const action = has ? "mute" : "unmute";
+  /* il registro di Discord arriva con un attimo di ritardo */
+  await new Promise((r) => setTimeout(r, 1500));
+  const audit = await fetchRecentAuditEntry(newMember.guild, AuditLogEvent.MemberRoleUpdate, (item?) => {
+    if (String(item?.target?.id || "") !== String(newMember.id)) return false;
+    const key = has ? "$add" : "$remove";
+    const changes = Array.isArray(item?.changes) ? item.changes : [];
+    return changes.some(
+      (c?) => String(c?.key || "") === key && (Array.isArray(c?.new) ? c.new : []).some((r?) => String(r?.id || "") === mutedRoleId),
+    );
+  }, 20, 60_000);
+  /* senza registro non sappiamo chi è stato: meglio non inventare un caso */
+  if (!audit?.executor || audit.executor.bot) return;
+
+  await mirrorNativeModeration({
+    guild: newMember.guild,
+    user: newMember.user,
+    action,
+    reason: String(audit.reason || "").trim(),
+    executor: audit.executor,
+    durationMs: null,
+    durationText: action === "mute" ? "sempre" : "",
+  });
+}
+
 export = {
   markBotModerationAction,
   consumeBotModerationAction,
   mirrorNativeModeration,
   mirrorTimeoutFromMemberUpdate,
+  mirrorMutedRoleFromMemberUpdate,
   isSoftbanReason,
 };

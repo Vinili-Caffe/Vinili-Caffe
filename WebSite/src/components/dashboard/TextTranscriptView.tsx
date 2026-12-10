@@ -205,7 +205,7 @@ function MessageRow({ m, prev, fix, avatarUrl }: { m: TextMessage; prev?: TextMe
         {m.content ? <DiscordContent text={fix(m.content)} className="text-[0.95rem] leading-relaxed" /> : null}
         {m.embeds.map((e, j) => (
           <div key={j} className="mt-1.5 flex max-w-xl overflow-hidden rounded bg-[#2b2d31]">
-            <span className="w-1 shrink-0 bg-[#d49150]" aria-hidden />
+            <span className="w-1 shrink-0 bg-[#e255ff]" aria-hidden />
             <div className="min-w-0 flex-1 space-y-1.5 px-3 py-2.5">
               {e.title ? <DiscordContent text={fix(e.title)} className="font-semibold text-white" /> : null}
               {e.description ? <DiscordContent text={fix(e.description)} className="text-sm leading-relaxed" /> : null}

@@ -1,6 +1,6 @@
 /**
  * Coda Mongo gateway → worker (boost recovery, activity/EXP ticks, markov reply).
- * Un solo consumer (bot-workers / vinyls-markov) evita race rilevanti.
+ * Un solo consumer (bot-workers / vinili-markov) evita race rilevanti.
  */
 const mongoose = require("mongoose") as typeof import("mongoose");
 

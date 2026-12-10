@@ -207,6 +207,12 @@ export = {
           await purgeRepostsOfDeletedSource(msg.guild, msg.channelId || msg.channel?.id, msg.id).catch(() => null);
         }
       })().catch(() => null);
+      void (async () => {
+        const { forgetMarkovMessages } = require("../../Community/services/markovMessageCollectorService") as typeof import("../../Community/services/markovMessageCollectorService");
+        await forgetMarkovMessages(messages, client || messages.first()?.client);
+      })().catch((err?) => {
+        global.logger?.warn?.("[messageDeleteBulk] markov forget:", err?.message || err);
+      });
       const guildProbe = messages.first()?.guild;
       if (guildProbe?.id && !isViniliFullFeatureGuild(guildProbe.id)) return;
       const meaningful = messages.filter((msg?) => isMeaningfulDeletedMessage(msg));

@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 // classi scritte per intero qui, così Tailwind le genera
-const HIGHLIGHT = ["outline-2", "outline-offset-4", "outline-ember", "shadow-[0_0_40px_-6px_rgba(240,180,110,0.75)]"];
+const HIGHLIGHT = ["outline-2", "outline-offset-4", "outline-ember", "shadow-[0_0_40px_-6px_rgba(95, 230, 255,0.75)]"];
 const WAIT_MS = 16_000;
 
 /** Elemento indicato dall'indirizzo: #id, oppure data-deeplink="…" (più chiavi separate da spazio). */

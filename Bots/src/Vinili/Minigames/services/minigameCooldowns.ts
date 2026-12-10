@@ -1,14 +1,14 @@
 /**
  * Minigiochi: freni contro lo spam di risposte.
  * - Risposta sbagliata → per qualche secondo quella persona non può riprovare (vale per tutti i minigiochi,
- *   normali e speciali; vero/falso 5 s come il quiz patente, gli altri 3 s).
+ *   normali e speciali; vero/falso e quiz a più opzioni 5 s come il quiz patente, gli altri 3 s).
  * - Impiccato e indovina il numero: modalità lenta di Discord (5 s) sul canale finché la partita è aperta;
  *   a fine partita si rimette com'era (salvato su Mongo, quindi anche dopo un riavvio).
  */
 const { getBotState, setBotState } = require("../../../shared/botState/botStateStore") as typeof import("../../../shared/botState/botStateStore");
 
 const WRONG_COOLDOWN_MS = 3000;
-const WRONG_COOLDOWN_TRUE_FALSE_MS = 5000;
+const WRONG_COOLDOWN_CHOICE_MS = 5000;
 const SLOWMODE_SECONDS = 5;
 const SLOWMODE_TYPES = new Set(["hangman", "guessNumber"]);
 const SLOWMODE_KEY = (channelId: string) => `minigameSlowmodePrev.${channelId}`;
@@ -24,8 +24,15 @@ function cooldownKey(message?) {
   return ch && uid ? `${ch}:${uid}` : "";
 }
 
-function isTrueFalseGame(game?) {
-  return typeof game?.answer === "boolean";
+/** Vero/falso o quiz a opzioni (patente multipla, Star Wars MC, emoji mancante, …). */
+function isChoiceQuizGame(game?) {
+  if (!game) return false;
+  if (typeof game.answer === "boolean") return true;
+  if (String(game.questionType || "") === "multiple") return true;
+  if (String(game.kind || "") === "mc") return true;
+  if (String(game.type || "") === "halloweenMissingEmoji") return true;
+  const opts = Array.isArray(game.options) ? game.options : Array.isArray(game.choices) ? game.choices : null;
+  return Boolean(opts && opts.length >= 2 && Number.isFinite(game.correctIndex));
 }
 
 /** Dopo una risposta sbagliata: blocca per qualche secondo i nuovi tentativi di quella persona. */
@@ -39,7 +46,7 @@ function markMinigameWrongAnswer(message?, game?) {
       g = activeGames.get(String(message.channelId || ""));
     } catch (_) {}
   }
-  const ms = isTrueFalseGame(g) ? WRONG_COOLDOWN_TRUE_FALSE_MS : WRONG_COOLDOWN_MS;
+  const ms = isChoiceQuizGame(g) ? WRONG_COOLDOWN_CHOICE_MS : WRONG_COOLDOWN_MS;
   wrongUntil.set(key, Date.now() + ms);
   if (wrongUntil.size > 2000) {
     const now = Date.now();

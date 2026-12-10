@@ -3,11 +3,18 @@ const path = require("path") as typeof import("path");
 const { readSnapshotWithMeta, writeSnapshotWithMeta } = require("../../recovery/snapshotStore") as typeof import("../../recovery/snapshotStore");
 const { registerShutdownFlush, armShutdownCheckpoint } = require("../../recovery/shutdownCheckpoint") as typeof import("../../recovery/shutdownCheckpoint");
 
+/* ttsSnapshotPerBot1: un file per processo (Vinili / Console / Groove scrivevano tutti lo stesso file:
+   uno cancellava la coda dell'altro, o al riavvio un bot riprendeva la coda di un altro → letture doppie) */
+const TTS_SNAPSHOT_PROC = String(process.env.name || process.env.pm_id || "").replace(/[^\w.-]+/g, "_");
 const TTS_QUEUE_SNAPSHOT_PATH = process.env.TTS_QUEUE_SNAPSHOT_PATH
   ? path.resolve(String(process.env.TTS_QUEUE_SNAPSHOT_PATH))
-  : path.join(__dirname, "..", "..", "..", "Vinili", "Data", "ttsQueueSnapshot.json");
+  : path.join(
+      __dirname, "..", "..", "..", "Vinili", "Data",
+      TTS_SNAPSHOT_PROC ? `ttsQueueSnapshot.${TTS_SNAPSHOT_PROC}.json` : "ttsQueueSnapshot.json",
+    );
 const TTS_QUEUE_SNAPSHOT_INTERVAL_MS = 15000;
 const TTS_QUEUE_MAX_PERSISTED_ITEMS = 300;
+const TTS_QUEUE_MAX_AGE_MS = 15 * 60 * 1000;
 
 function serializeTtsQueueItem(item?) {
   const text = String(item?.text || "").trim();
@@ -38,7 +45,7 @@ function persistTtsQueueSnapshotNow() {
       walPath: `${TTS_QUEUE_SNAPSHOT_PATH}.wal`,
       key: "vinyls_tts_queue",
       version: 1,
-      payload: { queues },
+      payload: { queues, savedAt: Date.now() },
     });
   } catch (err) {
     global.logger?.warn?.("[TTS] queue snapshot persist failed:", err?.message || err);
@@ -53,6 +60,9 @@ function readTtsQueueSnapshotRaw() {
     version: 1,
     fallback: { queues: {} },
   });
+  /* coda salvata troppo vecchia (bot spento a lungo): leggerla ora non ha senso, si legge solo il catchup */
+  const savedAt = Number(raw?.savedAt || 0);
+  if (savedAt && Date.now() - savedAt > TTS_QUEUE_MAX_AGE_MS) return {};
   return raw?.queues && typeof raw.queues === "object" ? raw.queues : {};
 }
 

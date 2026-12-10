@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-media-mute"
+description = "Enables the media_mute command without any pre-configured scope."
+commands.allow = ["media_mute"]
+
+[[permission]]
+identifier = "deny-media-mute"
+description = "Denies the media_mute command without any pre-configured scope."
+commands.deny = ["media_mute"]

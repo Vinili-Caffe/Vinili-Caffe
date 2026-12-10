@@ -1,7 +1,7 @@
 const { PermissionsBitField } = require("discord.js") as typeof import("discord.js");
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 
-const COUNTER_PREFIX = "༄☕︲Members: ";
+const COUNTER_PREFIX = "༄💿︲Members: ";
 const primaryTimers = new Map();
 const secondaryTimers = new Map();
 

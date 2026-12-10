@@ -50,13 +50,13 @@ function Candle({ className }: { className?: string }) {
   return (
     <span className={cn("relative block h-24 w-8", className)} aria-hidden>
       <motion.span
-        className="absolute bottom-[3.6rem] left-1/2 h-7 w-3.5 -translate-x-1/2 rounded-[50%_50%_45%_45%/60%_60%_40%_40%] bg-[radial-gradient(circle_at_50%_70%,#fff3c4,#f0b46e_45%,#d9631f_80%)] blur-[0.5px]"
+        className="absolute bottom-[3.6rem] left-1/2 h-7 w-3.5 -translate-x-1/2 rounded-[50%_50%_45%_45%/60%_60%_40%_40%] bg-[radial-gradient(circle_at_50%_70%,#f3ecff,#5fe6ff_45%,#d9631f_80%)] blur-[0.5px]"
         animate={reduce ? undefined : { scaleY: [1, 1.12, 0.94, 1.06, 1], scaleX: [1, 0.92, 1.05, 0.96, 1], rotate: [0, -2, 1.5, -1, 0] }}
         transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
         style={{ transformOrigin: "50% 100%" }}
       />
       <span className="absolute bottom-[3.5rem] left-1/2 h-1.5 w-px -translate-x-1/2 bg-black/70" />
-      <span className="absolute bottom-0 left-1/2 h-14 w-6 -translate-x-1/2 rounded-t-sm bg-gradient-to-b from-[#f4e9d8] to-[#c9b89c]" />
+      <span className="absolute bottom-0 left-1/2 h-14 w-6 -translate-x-1/2 rounded-t-sm bg-gradient-to-b from-[#f3ecff] to-[#b7a3e6]" />
     </span>
   );
 }
@@ -337,7 +337,7 @@ export function PropositiBoard() {
 
   return (
     <div className="relative mx-auto max-w-6xl px-6 pb-20">
-      <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 h-[40rem] bg-[radial-gradient(ellipse_at_50%_20%,rgba(240,180,110,0.14),transparent_60%)]" />
+      <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 h-[40rem] bg-[radial-gradient(ellipse_at_50%_20%,rgba(95, 230, 255,0.14),transparent_60%)]" />
 
       <Bgm />
 
@@ -374,7 +374,7 @@ export function PropositiBoard() {
         <section className="mx-auto mt-10 max-w-2xl">
           <div className="flex items-end justify-center gap-6">
             <Candle className="hidden sm:block" />
-            <div className="relative w-full rounded-sm bg-[#ece0c8] p-6 text-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,1)] sm:p-8">
+            <div className="relative w-full rounded-sm bg-[#ece4ff] p-6 text-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,1)] sm:p-8">
               <p className="flex items-center gap-2 font-display text-2xl font-bold">
                 <Sparkles className="size-5" /> {t("propositi.writeTitle")}
               </p>
@@ -411,7 +411,7 @@ export function PropositiBoard() {
                 onFocus={() => !token && ready && setNote({ ok: false, text: t("propositi.loginToSend") })}
                 rows={5}
                 placeholder={t("propositi.placeholder")}
-                className="mt-4 w-full resize-y border-b border-ink/20 bg-[repeating-linear-gradient(transparent,transparent_31px,rgba(80,50,30,0.15)_31px,rgba(80,50,30,0.15)_32px)] bg-transparent font-display text-xl leading-8 outline-none placeholder:text-ink/35"
+                className="mt-4 w-full resize-y border-b border-ink/20 bg-[repeating-linear-gradient(transparent,transparent_31px,rgba(60, 30, 110,0.15)_31px,rgba(60, 30, 110,0.15)_32px)] bg-transparent font-display text-xl leading-8 outline-none placeholder:text-ink/35"
               />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">

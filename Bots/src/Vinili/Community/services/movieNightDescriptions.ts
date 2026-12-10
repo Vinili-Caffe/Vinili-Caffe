@@ -364,9 +364,8 @@ async function fetchItalianMovieDescription(title?) {
     return out;
   }
 
-  try {
-    global.logger?.warn?.("[movieNight] description fallback for title:", rawTitle);
-  } catch (_) {}
+  /* nessuna descrizione trovata: si usa quella generica, senza log (non è un errore) */
+  void rawTitle;
   return FALLBACK_MOVIE_DESCRIPTION;
 }
 

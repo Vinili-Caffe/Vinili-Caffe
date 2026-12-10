@@ -1,7 +1,7 @@
 const mongoose = require("mongoose") as typeof import("mongoose");
 const {
   loadDotEnv,
-  loadVinylsConfig,
+  loadViniliConfig,
   resolveMongoUrl,
   resolveDiscordToken,
   installConsoleLogger,
@@ -32,7 +32,7 @@ async function main() {
       });
   }
 
-  const config = loadVinylsConfig();
+  const config = loadViniliConfig();
   const client = await createSiteApiRestClient(config, token, {
     warmAllGuilds: false,
   });

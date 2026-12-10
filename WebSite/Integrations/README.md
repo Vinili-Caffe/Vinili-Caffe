@@ -9,8 +9,8 @@ File: `premid/websites/V/Vinili & Caffè/` (`metadata.json`, `presence.ts`, `tsc
 
 Provarla:
 1. Installa l'estensione PreMiD e l'app per il computer (premid.app).
-2. Clona `https://github.com/PreMiD/Activities`, `npm install`, copia la cartella `websites/V/Vinili & Caffè`.
-3. `npx pmd dev "Vinili & Caffè"`, attiva «Activity Developer Mode» nell'estensione e apri il sito.
+2. Clona `https://github.com/PreMiD/Activities`, `npm install`, copia la cartella `websites/V/Vinili`.
+3. `npx pmd dev "Vinili"`, attiva «Activity Developer Mode» nell'estensione e apri il sito.
 
 Pubblicarla: pull request su `PreMiD/Activities` con la cartella. Il nome mostrato su Discord («Sta giocando a …»)
 è quello dell'applicazione Discord `1329118940110127204`. Se vuoi un nome diverso crea un'applicazione apposta

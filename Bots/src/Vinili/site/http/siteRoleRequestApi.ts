@@ -212,6 +212,9 @@ async function resolveWebsiteGuildMemberReal(client?, accessToken?) {
     try {
       const meRes = await fetchDiscordMeFast(token, 4500);
       if (!meRes.ok) {
+        if (meRes.error === "site_blacklisted") {
+          return { ok: false, status: 403, error: "site_blacklisted", message: "Il tuo account è stato bloccato dal sito." };
+        }
         if (meRes.status === 401 || meRes.error === "invalid_token") {
           return { ok: false, status: 401, error: "invalid_token", message: "Sessione Discord non valida o scaduta: effettua di nuovo il login." };
         }

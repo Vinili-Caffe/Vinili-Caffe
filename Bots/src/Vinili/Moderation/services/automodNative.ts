@@ -40,8 +40,8 @@ function ensureAutomodHotSnapshotLoaded() {
     if (now - at > maxAge) continue;
     ACTION_COOLDOWN.set(String(key), at);
   }
-  if (!global.__vinylsAutomodHotFlushRegistered) {
-    global.__vinylsAutomodHotFlushRegistered = true;
+  if (!global.__viniliAutomodHotFlushRegistered) {
+    global.__viniliAutomodHotFlushRegistered = true;
     registerShutdownFlush("vinyls_automod_hot", () => flushAutomodHotSnapshotNow());
   }
 }

@@ -14,7 +14,7 @@ const {
   isMessageAfterTranscriptionCheckpoint,
 } = require("./voiceTranscriptionCheckpoint") as typeof import("./voiceTranscriptionCheckpoint");
 const TRANSCRIBE_COLOR = 0x57f287;
-const DEFAULT_INVITE = ".gg/viniliecaffe";
+const DEFAULT_INVITE = ".gg/vinili";
 const processingMessageIds = new Set();
 const userCooldownUntil = new Map();
 const USER_COOLDOWN_MS = 8000;
@@ -213,16 +213,22 @@ async function postTranscriptionRequest({ provider, apiKey, filePath, language }
 }
 
 async function transcribeAudioFile(filePath?, language?, providerPref?) {
-  const provider = resolveTranscriptionProvider(providerPref);
-  if (!provider) {
-    throw new Error("transcription_not_configured");
-  }
-  return postTranscriptionRequest({
-    provider: provider.kind,
-    apiKey: provider.apiKey,
-    filePath,
+  /* Stesso stack dei clip / automod: locale → OpenAI → Groq. */
+  const { transcribeClipAudioFile } = require("../../Community/services/voiceClipTranscribe") as typeof import("../../Community/services/voiceClipTranscribe");
+  const out = await transcribeClipAudioFile(filePath, {
     language,
+    provider: providerPref || "auto",
   });
+  if (out?.ok) return String(out.text || "").trim();
+  if (out?.reason === "transcription_not_configured") throw new Error("transcription_not_configured");
+  if (out?.reason === "rate_limited") {
+    const err: any = new Error("transcription_rate_limited");
+    err.code = "TRANSCRIPTION_API_FAILED";
+    throw err;
+  }
+  const err: any = new Error("transcription_failed");
+  err.code = "TRANSCRIPTION_API_FAILED";
+  throw err;
 }
 
 function cleanupTempFiles(paths?) {
@@ -285,7 +291,7 @@ async function processVoiceTranscriptionMessage(message?, client?, cfg?, options
     const code = String(err?.code || err?.message || err || "");
     if (code === "transcription_not_configured" || String(err?.message) === "transcription_not_configured") {
       global.logger?.warn?.(
-        "[VOICE TRANSCRIBE] Nessuna API configurata: imposta OPENAI_API_KEY o GROQ_API_KEY nel .env",
+        "[VOICE TRANSCRIBE] Nessuna API configurata: avvia local-whisper oppure imposta GROQ_API_KEY / OPENAI_API_KEY.",
       );
     } else if (err?.code === "ATTACHMENT_GONE" || /attachment_download_failed status=404/.test(code)) {
             saveVoiceTranscriptionCheckpoint(message.channelId, message.id, message.createdTimestamp);

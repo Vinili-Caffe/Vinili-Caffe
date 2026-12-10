@@ -16,6 +16,7 @@ import { WrappedShareSheet } from "@/components/wrapped/WrappedShareSheet";
 import { WrappedRecap } from "@/components/wrapped/WrappedRecap";
 import { WrappedStorySlide } from "@/components/wrapped/WrappedStorySlide";
 import { WrappedLanding } from "@/components/wrapped/WrappedLanding";
+import { WrappedThanksVideo, hasSeenWrappedThanks, markWrappedThanksSeen } from "@/components/wrapped/WrappedThanksVideo";
 import { useFxCap } from "@/components/effects/DeviceFxProvider";
 import { useAuth } from "@/lib/auth";
 import { celebrate } from "@/lib/confetti";
@@ -73,6 +74,8 @@ export function WrappedBoard() {
   const [soundOn, setSoundOn] = useState(() => !isWrappedAudioMuted());
   /* Default sempre annuale (come prima). Mensile solo dal toggle Anno/Mese. */
   const [periodOpts, setPeriodOpts] = useState<LoadWrappedOpts>({ period: "yearly" });
+  /* video ringraziamento: bloccato solo alla prima visione completa */
+  const [thanksUnlocked, setThanksUnlocked] = useState(() => (typeof window !== "undefined" ? hasSeenWrappedThanks() : false));
   const siteMusicWasOn = useRef(false);
   const completeSent = useRef(false);
 
@@ -136,7 +139,7 @@ export function WrappedBoard() {
         return;
       }
       if (res.status === "auth") return setError("Sessione scaduta: accedi di nuovo.");
-      if (res.status === "forbidden") return setError("Devi essere nel server Discord Vinili & Caffè.");
+      if (res.status === "forbidden") return setError("Devi essere nel server Discord Vinili.");
       setError(res.message || "Errore caricamento.");
     };
 
@@ -150,13 +153,22 @@ export function WrappedBoard() {
   const fields = useMemo(() => buildFields(stories), [stories]);
   const field = fields[index] || null;
   const last = Math.max(0, fields.length - 1);
+  const onThanks = field?.key === "thanks";
+  const thanksLocked = onThanks && !thanksUnlocked;
 
   const go = useCallback(
     (d: -1 | 1) => {
-      setDir(d);
-      setIndex((i) => Math.min(last, Math.max(0, i + d)));
+      setIndex((i) => {
+        const cur = fields[i];
+        /* prima visione del video: niente avanti né indietro */
+        if (cur?.key === "thanks" && !thanksUnlocked) return i;
+        const next = Math.min(last, Math.max(0, i + d));
+        if (next === i) return i;
+        setDir(d);
+        return next;
+      });
     },
-    [last],
+    [last, fields, thanksUnlocked],
   );
 
   useEffect(() => {
@@ -178,9 +190,11 @@ export function WrappedBoard() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter") {
         e.preventDefault();
+        if (thanksLocked) return;
         go(1);
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
+        if (thanksLocked) return;
         go(-1);
       } else if (e.key === "Escape") {
         setImmersive(false);
@@ -188,7 +202,7 @@ export function WrappedBoard() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, fields.length, immersive]);
+  }, [go, fields.length, immersive, thanksLocked]);
 
   useEffect(() => {
     if (immersive && field?.celebrate) celebrate(confettiRich);
@@ -211,8 +225,32 @@ export function WrappedBoard() {
 
   useEffect(() => {
     if (!immersive || !field || !soundOn) return;
+    /* sul video di ringraziamento niente motif: ha già l'audio suo */
+    if (field.key === "thanks") return;
     void unlockWrappedAudio().then(() => playWrappedMotif(field.mood));
   }, [immersive, field?.key, soundOn, field]);
+
+  /* se si rientra nel Rewind e il video è già stato visto, resta sbloccato */
+  useEffect(() => {
+    if (!immersive) return;
+    if (hasSeenWrappedThanks()) setThanksUnlocked(true);
+  }, [immersive]);
+
+  /* prefetch del video di ringraziamento verso la fine della storia */
+  useEffect(() => {
+    if (!immersive || !fields.length) return;
+    const thanksIdx = fields.findIndex((f) => f.key === "thanks");
+    if (thanksIdx < 0 || index < thanksIdx - 2) return;
+    const local = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+    const link = document.createElement("link");
+    link.rel = "prefetch";
+    link.as = "video";
+    link.href = local ? "/images/wrapped-ringraziamento.mp4?v=thanks-overlay2" : "https://cdn.viniliecaffe.it/images/wrapped-ringraziamento.mp4?v=thanks-overlay2";
+    document.head.appendChild(link);
+    return () => {
+      link.remove();
+    };
+  }, [immersive, fields, index]);
 
   useEffect(() => {
     if (!data) return;
@@ -236,17 +274,25 @@ export function WrappedBoard() {
   /* tasto in alto: sulla schermata finale il riepilogo, altrove la schermata che stai guardando */
   const openShareHere = useCallback(() => {
     if (!data || !field) return;
+    if (field.key === "thanks") return;
     setShareSlide(field.key === "share" ? null : { card: field.card, index });
     setShareOpen(true);
   }, [data, field, index]);
 
   const onStagePointer = (e: MouseEvent<HTMLDivElement>) => {
+    if (thanksLocked || shareOpen) return;
     nudgeWrappedMusic();
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     if (x < rect.width * 0.28) go(-1);
     else go(1);
   };
+
+  const onThanksEnded = useCallback(() => {
+    setThanksUnlocked(true);
+    setDir(1);
+    setIndex((i) => Math.min(last, i + 1));
+  }, [last]);
 
   const finishLaunch = useCallback(() => {
     setIndex(0);
@@ -311,7 +357,7 @@ export function WrappedBoard() {
           onAction={startWrapped}
           periodSwitch={
             canYearly && canMonthly ? (
-              <div className="inline-flex rounded-full bg-[#f4e9d8]/10 p-1 ring-1 ring-[#f4e9d8]/15" role="group" aria-label="Periodo Rewind">
+              <div className="inline-flex rounded-full bg-[#f3ecff]/10 p-1 ring-1 ring-[#f3ecff]/15" role="group" aria-label="Periodo Rewind">
                 {([
                   ["yearly", "Anno"],
                   ["monthly", "Mese"],
@@ -323,7 +369,7 @@ export function WrappedBoard() {
                       type="button"
                       disabled={launching || on}
                       onClick={() => setPeriodOpts({ period: p })}
-                      className={on ? "rounded-full bg-[#f4e9d8] px-4 py-1.5 text-xs font-bold text-[#140d09]" : "rounded-full px-4 py-1.5 text-xs font-semibold text-[#f4e9d8]/70 transition hover:text-[#f4e9d8]"}
+                      className={on ? "rounded-full bg-[#f3ecff] px-4 py-1.5 text-xs font-bold text-[#10091f]" : "rounded-full px-4 py-1.5 text-xs font-semibold text-[#f3ecff]/70 transition hover:text-[#f3ecff]"}
                     >
                       {label}
                     </button>
@@ -346,7 +392,7 @@ export function WrappedBoard() {
               aria-hidden
             >
               <motion.div
-                className="absolute inset-0 bg-[#0e0906]"
+                className="absolute inset-0 bg-[#0b0617]"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.45, delay: 0.2, ease }}
@@ -377,7 +423,7 @@ export function WrappedBoard() {
       style={{ background: field.mood.paper, color: ink }}
       role="dialog"
       aria-modal="true"
-      aria-label="Vinili & Caffè Rewind"
+      aria-label="Vinili Rewind"
     >
       <AnimatePresence mode="sync">
         <motion.div
@@ -415,17 +461,27 @@ export function WrappedBoard() {
           <button type="button" onClick={toggleSound} className={iconBtn} style={{ background: `${ink}1a` }} aria-label={soundOn ? "Disattiva suoni" : "Attiva suoni"}>
             {soundOn ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
           </button>
-          <button type="button" onClick={openShareHere} className={iconBtn} style={{ background: `${ink}1a` }} aria-label={field.key === "share" ? "Condividi" : "Salva questa schermata come immagine"}>
-            <Share2 className="size-4" />
-          </button>
+          {field.key !== "thanks" ? (
+            <button type="button" onClick={openShareHere} className={iconBtn} style={{ background: `${ink}1a` }} aria-label={field.key === "share" ? "Condividi" : "Salva questa schermata come immagine"}>
+              <Share2 className="size-4" />
+            </button>
+          ) : null}
           <button type="button" onClick={() => setImmersive(false)} className={iconBtn} style={{ background: `${ink}1a` }} aria-label="Chiudi">
             <X className="size-4" />
           </button>
         </div>
       </div>
 
-      <div className="relative z-10 flex min-h-0 flex-1 cursor-pointer select-none flex-col" onClick={onStagePointer}>
-        <div className={cn("flex flex-1 flex-col px-6 pb-14 pt-24 sm:px-14", field.key === "share" ? "overflow-y-auto" : "justify-end sm:justify-center")}>
+      <div
+        className={cn("relative z-10 flex min-h-0 flex-1 select-none flex-col", thanksLocked ? "cursor-default" : "cursor-pointer")}
+        onClick={onStagePointer}
+      >
+        <div
+          className={cn(
+            "flex flex-1 flex-col px-6 sm:px-14",
+            field.key === "share" ? "overflow-y-auto pb-14 pt-24" : field.key === "thanks" ? "justify-center px-4 pb-6 pt-16 sm:px-10" : "justify-end pb-14 pt-24 sm:justify-center",
+          )}
+        >
           <AnimatePresence mode="wait" custom={dir}>
             <motion.div
               key={field.key}
@@ -436,7 +492,11 @@ export function WrappedBoard() {
               exit={reduce ? { opacity: 0 } : { opacity: 0, x: dir * -30, transition: { duration: 0.25, ease } }}
               transition={entranceFor(field.key, reduce).transition}
               style={{ transformPerspective: 1100 }}
-              className={cn("mx-auto w-full max-w-4xl", field.key === "share" && "my-auto text-center")}
+              className={cn(
+                "mx-auto w-full",
+                field.key === "share" && "my-auto max-w-4xl text-center",
+                field.key === "thanks" ? "max-w-5xl" : field.key !== "share" && "max-w-4xl",
+              )}
             >
               {field.key === "share" ? (
                 <WrappedRecap
@@ -448,6 +508,17 @@ export function WrappedBoard() {
                     setDir(-1);
                     setIndex(0);
                   }}
+                />
+              ) : field.key === "thanks" ? (
+                <WrappedThanksVideo
+                  locked={thanksLocked}
+                  muted={!soundOn}
+                  onUnlock={() => {
+                    markWrappedThanksSeen();
+                    setThanksUnlocked(true);
+                  }}
+                  onEnded={onThanksEnded}
+                  onSkip={() => go(1)}
                 />
               ) : (
                 <WrappedStorySlide card={field.card} mood={field.mood} data={data} />
@@ -465,7 +536,7 @@ export function WrappedBoard() {
             Tocca per andare avanti →
           </motion.p>
         ) : null}
-        {field.key !== "share" ? (
+        {field.key !== "share" && field.key !== "thanks" ? (
           <motion.button
             key={`snap-${field.key}`}
             type="button"

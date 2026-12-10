@@ -230,7 +230,7 @@ function isStanzaLobbyOrRoomChannel(ch?, parentId = "") {
   /* hubSpawnUnderHub3: duo⁰¹/trio⁰¹/squad⁰¹ NON sono stanze Coffee —
      altrimenti finiscono sotto "crea una stanza" e SOPRA gli hub. */
   if (parseVoiceSuffixIndex(n) > 0 && voiceHubGroupKeyFromName(n)) return false;
-  /* Coffee crea le stanze: reorder Vinyls le tiene sotto l'hub "crea una stanza". */
+  /* Coffee crea le stanze: reorder Vinili le tiene sotto l'hub "crea una stanza". */
   if (/Stanza di\s+/i.test(n) || /['’]s room$/i.test(n)) return true;
   if (parentId && String(ch.parentId || "") !== String(parentId)) return false;
   try {

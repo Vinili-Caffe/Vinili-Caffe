@@ -58,7 +58,7 @@ function buildTicketClosedEmbed(data?) {
     fields.push({ name: `${E.VC_EXP} Valutazione`, value: `${stars}${byPart}`, inline: true });
   }
 
-  const embedColor = data?.embedColor || "#6f4e37";
+  const embedColor = data?.embedColor || "#e255ff";
   const embed = new EmbedBuilder()
     .setAuthor({ name: data?.guildName || "Ticket System", iconURL: data?.guildIconURL || undefined, })
     .setTitle(`${E.VC_Ticket} Ticket Chiuso`)
@@ -195,7 +195,7 @@ async function closeTicket(targetInteraction?, motivo?, helpers?) {
           embeds: [
             new EmbedBuilder()
               .setDescription(`${E.VC_close} Il ticket verrà chiuso...`)
-              .setColor("#6f4e37"),
+              .setColor("#e255ff"),
           ],
         }).catch(() => { });
         const deleteChannelTimer = setTimeout(() => {
@@ -224,7 +224,7 @@ async function closeTicket(targetInteraction?, motivo?, helpers?) {
     }
     const storeTranscripts = ticketSettings.storeTranscripts !== false;
     const ratingEnabled = ticketSettings.ratingEnabled !== false;
-    const embedColor = "#6f4e37";
+    const embedColor = "#e255ff";
 
     let transcriptTXT = "";
     let transcriptHtmlPath = null;
@@ -428,7 +428,7 @@ async function closeOpenTicketsForGuildUser(guild?, userId?, options: Record<str
     ticketSettings = {};
   }
   const storeTranscripts = ticketSettings.storeTranscripts !== false;
-  const embedColor = "#6f4e37";
+  const embedColor = "#e255ff";
 
   const closeReason = options.closeReason || "Ticket chiuso automaticamente.";
   const closedBy = options.closedBy || client?.user?.id || null;

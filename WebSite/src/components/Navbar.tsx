@@ -44,6 +44,7 @@ import { useCloseOnScroll } from "@/lib/use-close-on-scroll";
 import { useAutoHideNav } from "@/lib/use-auto-hide-nav";
 import { readViewAs, viewAsAllowedSticky } from "@/lib/view-as";
 import { Avatar } from "@/components/Avatar";
+import { SoonLockedLabel } from "@/components/ui/Censored";
 import { SmartLink } from "./SmartLink";
 import { UserMenu } from "./UserMenu";
 import { NavNotifBell } from "./NavNotifBell";
@@ -100,7 +101,7 @@ function linkLocked(l: NavLink, highStaff: boolean, eventoNavOpen = false) {
 }
 
 function SoonNavItem({
-  label,
+  label: _label,
   soon,
   icon,
   className,
@@ -110,21 +111,9 @@ function SoonNavItem({
   icon?: ReactNode;
   className?: string;
 }) {
-  return (
-    <span
-      aria-disabled="true"
-      title={soon}
-      className={cn("flex cursor-not-allowed items-center gap-2 overflow-hidden", className)}
-    >
-      <span className="flex min-w-0 flex-1 items-center gap-2 blur-[2.5px] select-none" aria-hidden>
-        {icon}
-        <span className="truncate">{label}</span>
-      </span>
-      <span className="shrink-0 rounded-full bg-espresso/90 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.18em] text-sand ring-1 ring-sand/30">
-        {soon}
-      </span>
-    </span>
-  );
+  /* label intenzionalmente non montata: niente testo reale da ispeziona */
+  void _label;
+  return <SoonLockedLabel soon={soon} icon={icon} className={className} />;
 }
 
 function pathActive(pathname: string, href: string) {
@@ -578,20 +567,12 @@ function MobileDrawerAccount({
             <div className="grid grid-cols-2 gap-1.5">
               {links.map((l) =>
                 l.locked ? (
-                  <span
+                  <SoonLockedLabel
                     key={l.href}
-                    title={soon}
-                    aria-disabled="true"
-                    className="inline-flex cursor-not-allowed items-center gap-2 overflow-hidden rounded-xl bg-crema/5 px-3 py-2.5 text-sm font-medium text-crema/45 ring-1 ring-sand/10"
-                  >
-                    <span className="flex min-w-0 flex-1 items-center gap-2 blur-[2.5px] select-none" aria-hidden>
-                      {l.icon}
-                      <span className="truncate">{l.label}</span>
-                    </span>
-                    <span className="shrink-0 rounded-full bg-espresso/90 px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.18em] text-sand ring-1 ring-sand/30">
-                      {soon}
-                    </span>
-                  </span>
+                    soon={soon}
+                    icon={l.icon}
+                    className="rounded-xl bg-crema/5 px-3 py-2.5 text-sm font-medium ring-1 ring-sand/10"
+                  />
                 ) : (
                   <SmartLink
                     key={l.href}
@@ -1062,7 +1043,7 @@ export function Navbar() {
                                   <span
                                     className={cn(
                                       "relative inline-flex size-2 rounded-full",
-                                      dotTone === "live" ? "bg-ember" : dotTone === "new" ? "bg-[#3fbf7f]" : "bg-[#e59a3c]",
+                                      dotTone === "live" ? "bg-ember" : dotTone === "new" ? "bg-[#3fbf7f]" : "bg-[#ce38e9]",
                                     )}
                                   />
                                 </span>

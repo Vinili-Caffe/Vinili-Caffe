@@ -7,7 +7,7 @@ import { PageHero } from "@/components/PageHero";
 import { SiteShell } from "@/components/SiteShell";
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/donazioni/", title: "Donazioni", description: "Sostieni Vinili & Caffè con una donazione su PayPal: aiuta a tenere accesi i bot e a organizzare gli eventi. In cambio ricevi il ruolo Donator, VIP o VIP+." }),
+  ...pageSocialMeta({ path: "/donazioni/", title: "Donazioni", description: "Sostieni Vinili con una donazione su PayPal: aiuta a tenere accesi i bot e a organizzare gli eventi. In cambio ricevi il ruolo Donator, VIP o VIP+." }),
 };
 
 export default function DonazioniPage() {
@@ -16,7 +16,7 @@ export default function DonazioniPage() {
       <DiscordComponentEmbed
         path="/donazioni/"
         title="Donazioni"
-        description="Sostieni Vinili & Caffè con una donazione su PayPal: aiuta a tenere accesi i bot e a organizzare gli eventi. In cambio ricevi il ruolo Donator, VIP o VIP+."
+        description="Sostieni Vinili con una donazione su PayPal: aiuta a tenere accesi i bot e a organizzare gli eventi. In cambio ricevi il ruolo Donator, VIP o VIP+."
       />
       <PageHero
         icon={<Heart />}

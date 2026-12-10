@@ -32,15 +32,15 @@ function resolveFfmpegBin() {
 
 const byGuild = new Map();
 const VOLUME = Math.min(1, Math.max(0.05, Number(process.env.NATIVE_ALWAYS_ON_VOLUME || 0.7) || 0.7));
-/** Gain radio sotto il TTS (mixer PCM). */
+/** Gain radio sotto il TTS (mixer PCM): più basso = voce più udibile. */
 const DUCK_VOLUME = Math.min(
   1,
-  Math.max(0.05, Number(process.env.NATIVE_ALWAYS_ON_TTS_DUCK || 0.12) || 0.12),
+  Math.max(0.02, Number(process.env.NATIVE_ALWAYS_ON_TTS_DUCK || 0.04) || 0.04),
 );
-/** Boost voce TTS nel mix (s16le, poi clamp). */
+/** Boost voce TTS nel mix (s16le, poi clamp). Al massimo pratico sopra la radio. */
 const TTS_MIX_GAIN = Math.min(
-  2.5,
-  Math.max(1, Number(process.env.NATIVE_ALWAYS_ON_TTS_GAIN || 1.55) || 1.55),
+  4,
+  Math.max(1, Number(process.env.NATIVE_ALWAYS_ON_TTS_GAIN || 3.6) || 3.6),
 );
 const NATIVE_CHILL_FALLBACK =
   String(process.env.NATIVE_CHILL_STREAM_URL || "").trim() ||
@@ -427,15 +427,44 @@ function unduckAfterTts(guildId?) {
 
 function scheduleRestart(state?, delayMs = 1200) {
   if (state.stopping || state?.ttsMixActive) return;
-  try {
-    clearTimeout(state.restartTimer);
-  } catch (_) {}
+  /* Single-flight: non accavallare Idle + ffmpeg close (era kill/restart ogni ~2s). */
+  if (state.restartTimer) return;
+  const fails = Math.min(8, Math.max(0, Number(state.restartFails || 0)));
+  const backoff = Math.max(Number(delayMs) || 1200, 800 * Math.pow(1.6, fails));
   state.restartTimer = setTimeout(() => {
     state.restartTimer = null;
     if (state.stopping || state.ttsMixActive || byGuild.get(state.guildId) !== state) return;
     void playNextUrl(state).catch(() => {});
-  }, Math.max(400, Number(delayMs) || 1200));
+  }, Math.min(30_000, backoff));
   state.restartTimer.unref?.();
+}
+
+/** Player Idle ma ffmpeg ancora vivo (DAVE/underrun): ripristina resource, non uccidere lo stream. */
+function recoverPlayerWhileFfmpegAlive(state?) {
+  if (!state || state.stopping || state.ttsMixActive) return false;
+  const ff = state.ffmpeg;
+  const ffAlive = Boolean(ff && !ff.killed && ff.exitCode == null);
+  if (!ffAlive) return false;
+  try {
+    state.mixer?.shutdown?.();
+  } catch (_) {}
+  state.mixer = new PcmDuckMixer();
+  state.mixer.setDuckHold(Boolean(state.ttsDuckHold));
+  const resource = createAudioResource(state.mixer, {
+    inputType: StreamType.Raw,
+    inlineVolume: true,
+  });
+  try {
+    resource.volume?.setVolume(VOLUME);
+  } catch (_) {}
+  state.currentVolume = state.ttsDuckHold ? DUCK_VOLUME : VOLUME;
+  try {
+    state.player.play(resource);
+  } catch (_) {
+    return false;
+  }
+  state.restartFails = 0;
+  return true;
 }
 
 function attachFfmpegErrorCapture(ff?) {
@@ -461,6 +490,15 @@ function spawnFfmpegPcm(url?) {
     "-hide_banner",
     "-loglevel",
     "error",
+    /* Icecast live: meno buffer di probe → meno latenza percepita. */
+    "-fflags",
+    "nobuffer+discardcorrupt",
+    "-flags",
+    "low_delay",
+    "-analyzeduration",
+    "0",
+    "-probesize",
+    "32768",
     "-reconnect",
     "1",
     "-reconnect_streamed",
@@ -508,6 +546,9 @@ function spawnFfmpegTtsPcm(ttsFilePath?) {
     "-vn",
     "-dn",
     "-sn",
+    /* Pre-boost + soft limiter: TTS spesso troppo basso vs radio. */
+    "-af",
+    "volume=2.2,alimiter=limit=0.95:attack=5:release=50",
     "-f",
     "s16le",
     "-ar",
@@ -620,88 +661,103 @@ async function playTtsMixOnRadio(guildId?, ttsFilePath?) {
 
 async function playNextUrl(state?) {
   if (!state || state.stopping || state.ttsMixActive) return false;
-  const urls = state.urls || [];
-  if (!urls.length) return false;
+  if (state.playNextBusy) return false;
+  state.playNextBusy = true;
+  try {
+    const urls = state.urls || [];
+    if (!urls.length) return false;
 
-  const attempts = urls.length;
-  for (let i = 0; i < attempts; i += 1) {
-    if (state.stopping) return false;
-    const idx = (Number(state.urlIndex || 0) + i) % urls.length;
-    const url = urls[idx];
-    try {
+    const attempts = urls.length;
+    for (let i = 0; i < attempts; i += 1) {
+      if (state.stopping) return false;
+      const idx = (Number(state.urlIndex || 0) + i) % urls.length;
+      const url = urls[idx];
       try {
-        state.ffmpeg?.kill?.("SIGKILL");
-      } catch (_) {}
+        try {
+          state.ffmpeg?.kill?.("SIGKILL");
+        } catch (_) {}
+        state.ffmpeg = null;
 
-      if (!state.mixer || state.mixer.dead) {
-        state.mixer = new PcmDuckMixer();
-        state.mixer.setDuckHold(Boolean(state.ttsDuckHold));
-        const resource = createAudioResource(state.mixer, {
-          inputType: StreamType.Raw,
-          inlineVolume: true,
+        if (!state.mixer || state.mixer.dead) {
+          state.mixer = new PcmDuckMixer();
+          state.mixer.setDuckHold(Boolean(state.ttsDuckHold));
+          const resource = createAudioResource(state.mixer, {
+            inputType: StreamType.Raw,
+            inlineVolume: true,
+          });
+          try {
+            resource.volume?.setVolume(VOLUME);
+          } catch (_) {}
+          state.currentVolume = state.ttsDuckHold ? DUCK_VOLUME : VOLUME;
+          state.player.play(resource);
+        } else {
+          state.mixer.setDuckHold(Boolean(state.ttsDuckHold));
+        }
+
+        const ff = spawnFfmpegPcm(url);
+        state.ffmpeg = ff;
+        if (!ff.stdout) throw new Error("ffmpeg_no_stdout");
+
+        ff.stdout.on("data", (chunk?) => {
+          try {
+            state.mixer?.pushRadio?.(chunk);
+          } catch (_) {}
+        });
+        ff.on("close", () => {
+          if (state.stopping || state.ttsMixActive) return;
+          if (byGuild.get(state.guildId) !== state) return;
+          if (state.ffmpeg !== ff) return;
+          state.ffmpeg = null;
+          state.restartFails = Math.min(8, Number(state.restartFails || 0) + 1);
+          scheduleRestart(state, 1200);
+        });
+
+        state.urlIndex = idx;
+        state.startedAt = Date.now();
+        try {
+          await entersState(state.player, AudioPlayerStatus.Playing, 8_000);
+        } catch (err) {
+          const detail = ff._vcErr || err?.message || "not_playing";
+          throw new Error(detail);
+        }
+        state.restartFails = 0;
+        return true;
+      } catch (err) {
+        logMusic("nativeAlwaysOn url fail", {
+          guildId: state.guildId,
+          url: String(url || "").slice(0, 80),
+          err: err?.message || err,
         });
         try {
-          resource.volume?.setVolume(VOLUME);
+          state.ffmpeg?.kill?.("SIGKILL");
         } catch (_) {}
-        state.currentVolume = state.ttsDuckHold ? DUCK_VOLUME : VOLUME;
-        state.player.play(resource);
-      } else {
-        state.mixer.setDuckHold(Boolean(state.ttsDuckHold));
+        state.ffmpeg = null;
+        state.restartFails = Math.min(8, Number(state.restartFails || 0) + 1);
       }
-
-      const ff = spawnFfmpegPcm(url);
-      state.ffmpeg = ff;
-      if (!ff.stdout) throw new Error("ffmpeg_no_stdout");
-
-      ff.stdout.on("data", (chunk?) => {
-        try {
-          state.mixer?.pushRadio?.(chunk);
-        } catch (_) {}
-      });
-      ff.on("close", () => {
-        if (state.stopping || state.ttsMixActive) return;
-        if (byGuild.get(state.guildId) !== state) return;
-        scheduleRestart(state, 800);
-      });
-
-      state.urlIndex = idx;
-      state.startedAt = Date.now();
-      try {
-        await entersState(state.player, AudioPlayerStatus.Playing, 8_000);
-      } catch (err) {
-        const detail = ff._vcErr || err?.message || "not_playing";
-        throw new Error(detail);
-      }
-      return true;
-    } catch (err) {
-      logMusic("nativeAlwaysOn url fail", {
-        guildId: state.guildId,
-        url: String(url || "").slice(0, 80),
-        err: err?.message || err,
-      });
-      try {
-        state.ffmpeg?.kill?.("SIGKILL");
-      } catch (_) {}
-      state.ffmpeg = null;
     }
+    scheduleRestart(state, 5000);
+    return false;
+  } finally {
+    state.playNextBusy = false;
   }
-  scheduleRestart(state, 5000);
-  return false;
 }
 
 function bindPlayer(state?) {
   state.player.on(AudioPlayerStatus.Idle, () => {
     if (state.stopping || state.ttsMixActive) return;
-    /* Mixer non dovrebbe finire; se Idle → ricrea mixer+stream. */
+    /* Idle con ffmpeg vivo = glitch voice/DAVE: ripristina player, non ruotare URL/kill. */
+    if (recoverPlayerWhileFfmpegAlive(state)) return;
+    const livedMs = Date.now() - Number(state.startedAt || 0);
     try {
       state.mixer?.shutdown?.();
     } catch (_) {}
     state.mixer = null;
-    const livedMs = Date.now() - Number(state.startedAt || 0);
-    if (livedMs < 2500) {
+    /* Ruota URL solo se è morto subito (stream rotto), non su Idle sporadici. */
+    if (livedMs > 0 && livedMs < 2500) {
       state.urlIndex = (Number(state.urlIndex || 0) + 1) % Math.max(1, state.urls.length);
+      state.restartFails = Math.min(8, Number(state.restartFails || 0) + 1);
     }
-    scheduleRestart(state, livedMs < 2500 ? 800 : 1500);
+    scheduleRestart(state, livedMs < 2500 ? 1500 : 2500);
   });
   state.player.on("error", (err?) => {
     if (state.stopping || state.ttsMixActive) return;
@@ -709,12 +765,13 @@ function bindPlayer(state?) {
       guildId: state.guildId,
       err: err?.message || err,
     });
+    if (recoverPlayerWhileFfmpegAlive(state)) return;
     try {
       state.mixer?.shutdown?.();
     } catch (_) {}
     state.mixer = null;
-    state.urlIndex = (Number(state.urlIndex || 0) + 1) % Math.max(1, state.urls.length);
-    scheduleRestart(state, 1500);
+    state.restartFails = Math.min(8, Number(state.restartFails || 0) + 1);
+    scheduleRestart(state, 2000);
   });
 }
 
@@ -763,6 +820,8 @@ async function ensureNativeAlwaysOnRadio({ guildId, connection, urls, key, label
     ttsFfmpeg: null,
     mixer: null,
     restartTimer: null,
+    restartFails: 0,
+    playNextBusy: false,
     startedAt: 0,
     stopping: false,
     ttsDuckHold: false,

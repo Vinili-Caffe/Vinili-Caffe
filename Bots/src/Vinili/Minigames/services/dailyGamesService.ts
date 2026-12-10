@@ -65,7 +65,9 @@ export async function recordDailyResult(userId: string, game: DailyGame, day: st
   const r = await ActivityUserProfile.updateOne({ guildId, userId, [path]: { $exists: false } }, { $set: { [path]: entry } }).catch(() => null);
   /* dailyAllTime1: niente più pulizia dei giorni vecchi, servono alla classifica All-Time
      (5 voci piccole al giorno: il profilo cresce poco) */
-  return Boolean(r?.modifiedCount);
+  const wrote = Boolean(r?.modifiedCount);
+  if (wrote) void dismissDailyReminderIfComplete(userId, day).catch(() => false);
+  return wrote;
 }
 
 type DayMap = Record<string, Partial<Record<DailyGame, { p: number; s: boolean; a: number }>>>;
@@ -121,6 +123,27 @@ function fromWordleSaves(profile: any) {
     out.push({ game: "quad", day: String(g.day), solved: Boolean(g.won), attempts: guesses.length, ...(g.won ? {} : { points: 1 + taken }) });
   }
   return out;
+}
+
+/** Se oggi hai chiuso tutti i giochi del giorno, togli la notifica/push «Giochi del giorno». */
+export async function dismissDailyReminderIfComplete(userId: string, day = romeDay()) {
+  const uid = String(userId || "").trim();
+  if (!uid || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const { ActivityUserProfile } = require("../../Community/schemas/communitySchemas") as typeof import("../../Community/schemas/communitySchemas");
+  const guildId = mainGuildId();
+  const doc: any = await ActivityUserProfile.findOne({ guildId, userId: uid })
+    .select(`profile.dailyGames.${day} profile.siteWordleDaily profile.siteWordleQuadDaily`)
+    .lean()
+    .catch(() => null);
+  /* solo lettura in memoria: niente mergeWordleSaves (evita recordDailyResult → ricorsione) */
+  const games: Partial<Record<DailyGame, unknown>> = { ...(doc?.profile?.dailyGames?.[day] || {}) };
+  for (const e of fromWordleSaves(doc?.profile)) {
+    if (e.day !== day || games[e.game]) continue;
+    games[e.game] = { p: 0, s: e.solved, a: e.attempts };
+  }
+  if (!DAILY_GAMES.every((g) => Boolean(games[g]))) return false;
+  const { removeInboxItemByDedupeKey } = require("../../site/notifications/siteInAppNotificationsService") as typeof import("../../site/notifications/siteInAppNotificationsService");
+  return Boolean(await removeInboxItemByDedupeKey(uid, `wordle_reminder_${day}`).catch(() => false));
 }
 
 /** aggiunge (in memoria e nel profilo) le partite di Wordle e Quordle che mancano nel registro */

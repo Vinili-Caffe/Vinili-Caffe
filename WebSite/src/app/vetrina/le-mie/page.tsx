@@ -11,7 +11,7 @@ const MyListings = dynamic(
 );
 
 export const metadata: Metadata = {
-  ...pageSocialMeta({ path: "/vetrina/le-mie/", title: "Vetrina · Le mie schede", description: "Le tue schede nella Vetrina di Vinili & Caffè." }),
+  ...pageSocialMeta({ path: "/vetrina/le-mie/", title: "Vetrina · Le mie schede", description: "Le tue schede nella Vetrina di Vinili." }),
 };
 
 export default function Page() {
@@ -20,7 +20,7 @@ export default function Page() {
       <DiscordComponentEmbed
         path="/vetrina/le-mie/"
         title="Vetrina · Le mie schede"
-        description="Le tue schede nella Vetrina di Vinili & Caffè."
+        description="Le tue schede nella Vetrina di Vinili."
       />
       <VetrinaGate>
         <VetrinaHeader icon={<Library />} kicker="Vetrina" title="Le tue" accent="schede" text="Le tue bozze, le schede pubblicate e quelle che segui per sapere quando puoi votare o fare un bump." />

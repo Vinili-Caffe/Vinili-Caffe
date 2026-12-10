@@ -343,15 +343,33 @@ async function handleSiteEventoAvventoGet(client?, req?, res?) {
       const isToday = d.day === todayAdvent;
       const missed = isPast && !isClaimed;
       const canClaim = Boolean(auth?.userId && !isClaimed && isToday);
-      return {
+      const unlocked = d.day <= todayAdvent;
+      const base = {
         ...d,
         claimed: isClaimed,
         claimedAt: claimed[String(d.day)] || null,
         canClaim,
         missed,
-        unlocked: d.day <= todayAdvent,
+        unlocked,
         activity: activityPayloadForAdvent(d.day),
       };
+      /* Futuro: niente premio/label/cassa in chiaro (né in rete né in ispeziona). */
+      if (!access.highStaff && !unlocked) {
+        return {
+          day: d.day,
+          claimed: false,
+          claimedAt: null,
+          canClaim: false,
+          missed: false,
+          unlocked: false,
+          spoiled: true,
+          label: "",
+          crateId: null,
+          credits: null,
+          activity: null,
+        };
+      }
+      return base;
     });
 
     return res.status(200).json({
@@ -362,7 +380,7 @@ async function handleSiteEventoAvventoGet(client?, req?, res?) {
       canPreview: access.canPreview,
       days,
       wallet,
-      crateLabels: CRATE_LABELS,
+      crateLabels: access.highStaff ? CRATE_LABELS : undefined,
     });
   } catch (err) {
     global.logger?.error?.("[WEBHOOK] site-evento avvento:", err);
@@ -409,6 +427,44 @@ async function handleSiteEventoAvventoClaimPost(client?, req?, res?) {
   }
 }
 
+/** Oggi Europe/Rome come YYYY-MM-DD (per censura giorni futuri). */
+function romeTodayIsoCalendar(now = new Date()) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Rome",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    })
+      .formatToParts(now)
+      .filter((p) => p.type !== "literal")
+      .map((p) => [p.type, p.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+/** Non-HS: giorni futuri senza note/film/feature (solo flag spoiled). */
+function publicCalendarDays(highStaff?) {
+  const all = listCalendarDays() || [];
+  if (highStaff) return all;
+  const today = romeTodayIsoCalendar();
+  return all.map((row?) => {
+    const date = String(row?.date || "").trim();
+    if (!date || date <= today) return row;
+    const has =
+      Boolean(row?.note) ||
+      Boolean(row?.film) ||
+      (Array.isArray(row?.on) && row.on.length > 0) ||
+      (Array.isArray(row?.off) && row.off.length > 0);
+    return {
+      date,
+      at: row?.at,
+      advent: row?.advent,
+      spoiled: has,
+    };
+  });
+}
+
 async function handleSiteEventoCalendarGet(client?, req?, res?) {
   try {
     const auth = await resolveAuth(client, req);
@@ -416,7 +472,7 @@ async function handleSiteEventoCalendarGet(client?, req?, res?) {
     if (!requireParticipate(access, res)) return;
     return res.status(200).json({
       ok: true,
-      days: listCalendarDays(),
+      days: publicCalendarDays(access.highStaff),
       featuresNow: resolveFeatureStateNow(new Date()),
     });
   } catch (err) {
@@ -710,9 +766,36 @@ async function handleSiteEventoMinigamesGet(client?, req?, res?) {
     const auth = await resolveAuth(client, req);
     const access = accessFlags(client, auth);
     if (!requireParticipate(access, res)) return;
+    const raw = listMinigamesStatus(new Date());
+    if (access.highStaff) {
+      return res.status(200).json({ ok: true, ...raw });
+    }
+    /* Non-HS: attività non ancora aperte → stub (niente label/teaser/note in JSON). */
+    const items = (raw.items || []).map((row?) => {
+      if (row?.active && row?.implemented) return row;
+      return {
+        id: row?.id,
+        feature: row?.feature,
+        kind: row?.kind || "minigame",
+        channel: row?.channel || "site",
+        label: "",
+        teaser: "",
+        unlockNote: null,
+        unlockDate: row?.unlockDate || null,
+        adventDay: row?.adventDay ?? null,
+        href: null,
+        active: Boolean(row?.active),
+        implemented: Boolean(row?.implemented),
+        spoiled: true,
+      };
+    });
     return res.status(200).json({
       ok: true,
-      ...listMinigamesStatus(new Date()),
+      date: raw.date,
+      epoch: raw.epoch,
+      economyOn: raw.economyOn,
+      economyPhase: raw.economyPhase,
+      items,
     });
   } catch (err) {
     global.logger?.error?.("[WEBHOOK] site-evento minigames:", err);

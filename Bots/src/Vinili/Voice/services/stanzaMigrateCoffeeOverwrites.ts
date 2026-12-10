@@ -1,4 +1,4 @@
-/** One-shot: copy Caffè bot permission overwrites on stanza channels to Vinili bot. */
+/** One-shot: copy Console bot permission overwrites on stanza channels to Vinili bot. */
 const { OverwriteType } = require("discord.js") as typeof import("discord.js");
 const IDs: any = require("../../Config/ids") as typeof import("../../Config/ids");
 const { isManagedStanzaRoomChannel } = require("./stanzaVoiceRoomsService") as typeof import("./stanzaVoiceRoomsService");

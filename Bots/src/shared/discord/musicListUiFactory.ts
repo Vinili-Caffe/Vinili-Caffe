@@ -82,7 +82,7 @@ function createMusicListUi(deps?) {
     const sub = kind.subtitle ? `\n${kind.subtitle}` : "";
     const hint = "\n\n`<<` · `<` · `>` · `>>` · menu";
     const desc = `${head}${sub}\n\n${pageBody}${totalPages > 1 ? hint : ""}`.slice(0, 4096);
-    return new EmbedBuilder().setColor(0x6f4e37).setTitle(kind.title).setDescription(desc);
+    return new EmbedBuilder().setColor(0xe255ff).setTitle(kind.title).setDescription(desc);
   }
 
   function buildListComponents(kindKey?, authorId?, pageIdx?, totalPages?) {

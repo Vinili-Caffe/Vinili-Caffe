@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bot, Coffee } from "lucide-react";
+import { Bot, Orbit } from "lucide-react";
 import { BOT_FAQ_ICONS } from "@/components/dashboard/BotFaqBrowser";
 import { botFaqFor } from "@/lib/bot-faq";
 import { cn } from "@/lib/cn";
@@ -9,7 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { FaqBrowser } from "./FaqBrowser";
 
 /**
- * FAQ del sito con due schede: il server Vinili & Caffè e il bot Vinili, ognuna con le sue categorie.
+ * FAQ del sito con due schede: il server Vinili e il bot Vinili, ognuna con le sue categorie.
  * /faq/#bot apre direttamente quella del bot.
  */
 export function SiteFaq() {
@@ -47,7 +47,7 @@ export function SiteFaq() {
         <div role="tablist" aria-label="FAQ del server o del bot" className="inline-flex rounded-full bg-black/30 p-1 ring-1 ring-crema/10">
           {(
             [
-              [false, "Server", <Coffee key="s" className="size-4" aria-hidden />],
+              [false, "Server", <Orbit key="s" className="size-4" aria-hidden />],
               [true, "Il bot Vinili", <Bot key="b" className="size-4" aria-hidden />],
             ] as const
           ).map(([isBot, label, icon]) => (

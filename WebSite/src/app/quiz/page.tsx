@@ -11,7 +11,7 @@ import { pageSocialMeta } from "@/lib/og";
 /* giochi del giorno: fatto o da fare e serie combinata */
 const DailyGamesPanel = dynamic(() => import("@/components/daily/DailyGamesPanel").then((m) => m.DailyGamesPanel));
 
-const DESCRIPTION = "Tutti i quiz di Vinili & Caffè: indovina la canzone, sfida i numeri, trova la parola del giorno.";
+const DESCRIPTION = "Tutti i quiz di Vinili: indovina la canzone, sfida i numeri, trova la parola del giorno.";
 
 export const metadata: Metadata = {
   ...pageSocialMeta({ path: "/quiz/", title: "Quiz", description: DESCRIPTION }),

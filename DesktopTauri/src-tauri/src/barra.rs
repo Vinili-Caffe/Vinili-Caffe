@@ -21,7 +21,7 @@ const CIFRE: [[u8; 5]; 11] = [
     [0b000, 0b010, 0b111, 0b010, 0b000], // +
 ];
 
-/// Pallino rosso col numero delle non lette (32x32), per l'icona nella barra delle applicazioni.
+/// Pallino fucsia (colore del sito) col numero delle non lette (32x32), per l'icona nella barra delle applicazioni.
 pub fn icona_numero(n: u32) -> Image<'static> {
     let size = 32usize;
     let mut rgba = vec![0u8; size * size * 4];
@@ -36,9 +36,9 @@ pub fn icona_numero(n: u32) -> Image<'static> {
                     255
                 };
                 let i = (y * size + x) * 4;
-                rgba[i] = 0xe0;
-                rgba[i + 1] = 0x48;
-                rgba[i + 2] = 0x3a;
+                rgba[i] = 0xe2;
+                rgba[i + 1] = 0x55;
+                rgba[i + 2] = 0xff;
                 rgba[i + 3] = a;
             }
         }

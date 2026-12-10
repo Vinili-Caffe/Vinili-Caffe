@@ -85,7 +85,7 @@ const PERM_LABEL: Record<string, string> = {
 
 function emptyWelcome(): WelcomeEmbed {
   return {
-    color: "#6f4e37",
+    color: "#6b3fa0",
     title: "",
     titleUrl: null,
     description: "",
@@ -112,7 +112,7 @@ function blankSingle(channelId: string | null): TicketSingle {
     id: "",
     title: "Apri un ticket",
     content: "",
-    color: "#6f4e37",
+    color: "#6b3fa0",
     channelId,
     channelName: null,
     disabled: false,
@@ -149,7 +149,7 @@ function blankMulti(channelId: string | null): TicketMulti {
     title: "",
     titleUrl: null,
     description: "",
-    color: "#6f4e37",
+    color: "#6b3fa0",
     channelId,
     channelName: null,
     panelIds: [],
@@ -386,7 +386,7 @@ export function TicketPanels({
                 <Field label="Titolo">
                   <input name="title" value={single.title} maxLength={256} onChange={(e) => set({ title: e.target.value })} className={fieldClass} />
                 </Field>
-                <Field label="Colore della barra" hint="Esadecimale, es. #D99A5B">
+                <Field label="Colore della barra" hint="Esadecimale, es. #e255ff">
                   <div className="mt-1.5 flex items-center gap-2">
                     <span className="size-9 shrink-0 rounded-lg ring-1 ring-sand/20" style={{ background: single.color || "#5865f2" }} aria-hidden />
                     <input name="color" value={single.color} onChange={(e) => set({ color: e.target.value })} className={`${fieldClass} mt-0 font-mono`} />
@@ -825,7 +825,7 @@ export function TicketPanels({
                 <Field label="Titolo">
                   <input name="multi-title" value={multi.title} maxLength={256} onChange={(e) => set({ title: e.target.value })} className={fieldClass} />
                 </Field>
-                <Field label="Colore della barra" hint="Esadecimale, es. #D99A5B">
+                <Field label="Colore della barra" hint="Esadecimale, es. #e255ff">
                   <div className="mt-1.5 flex items-center gap-2">
                     <span className="size-9 shrink-0 rounded-lg ring-1 ring-sand/20" style={{ background: multi.color || "#5865f2" }} aria-hidden />
                     <input name="multi-color" value={multi.color} onChange={(e) => set({ color: e.target.value })} className={`${fieldClass} mt-0 font-mono`} />

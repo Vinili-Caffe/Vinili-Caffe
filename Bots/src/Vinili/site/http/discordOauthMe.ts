@@ -159,9 +159,9 @@ async function fetchDiscordOAuthMe(accessToken?, options: Record<string, any> = 
   const key = tokenCacheKey(token);
   if (!skipCache) {
     const cached = readMeCache(key);
-    if (cached) return cached;
+    if (cached) return blockSiteBlacklisted(cached, options);
     const pending = meInflight.get(key);
-    if (pending) return pending;
+    if (pending) return blockSiteBlacklisted(await pending, options);
   }
 
   const work = (async () => {
@@ -180,7 +180,20 @@ async function fetchDiscordOAuthMe(accessToken?, options: Record<string, any> = 
       if (meInflight.get(key) === work) meInflight.delete(key);
     }).catch(() => {});
   }
-  return work;
+  return blockSiteBlacklisted(await work, options);
+}
+
+/* siteUserBlacklist1: chi è bloccato dal sito riceve 403 ovunque, tranne login/boot/unban/unmute (allowBlacklisted) */
+async function blockSiteBlacklisted(out?: any, options: Record<string, any> = {}) {
+  if (!out?.ok || !out.me) return out;
+  try {
+    const { isSiteUserBlacklisted, SITE_BLACKLIST_MESSAGE } = require("./siteUserBlacklist") as typeof import("./siteUserBlacklist");
+    /* il controllo va fatto sempre: così si registra anche l'IP da cui si presenta */
+    if ((await isSiteUserBlacklisted(out.me.id)) && options.allowBlacklisted !== true) {
+      return { ok: false, status: 403, error: "site_blacklisted", message: SITE_BLACKLIST_MESSAGE, me: null };
+    }
+  } catch (_) {}
+  return out;
 }
 
 function getDiscordOAuthMeCacheStats() {

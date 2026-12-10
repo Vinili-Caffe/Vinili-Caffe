@@ -42,7 +42,7 @@ try {
   createCanvas = canvasModule.createCanvas;
   loadImage = canvasModule.loadImage;
 } catch (error) {
-  /* bot-workers usa spesso Node diverso da bots-vinyls: niente spam se non serve canvas qui */
+  /* bot-workers usa spesso Node diverso da bots-vinili: niente spam se non serve canvas qui */
   const quietWorker =
     String(process.env.MINIGAMES_WORKER || "").trim() === "1" ||
     String(process.env.BOT_SCHEDULER_WORKER || "").trim() === "1";
@@ -577,7 +577,7 @@ function buildHangmanStepThresholds(safeMax?) {
   return ts;
 }
 
-function buildHangmanImageAttachment(maskedWord?, misses = 0, maxMisses = 10, fileName = "hangman.png", headerTitle = "Impiccato") {
+function buildHangmanImageAttachment(maskedWord?, misses = 0, maxMisses = 5, fileName = "hangman.png", headerTitle = "Impiccato") {
   try {
     registerCanvasFonts(canvasModule);
     const width = 900;
@@ -588,7 +588,7 @@ function buildHangmanImageAttachment(maskedWord?, misses = 0, maxMisses = 10, fi
     fillCanvasBackground(ctx, width, height);
     fillCanvasCard(ctx, 28, 28, width - 56, height - 56, 22);
 
-    const safeMax = Math.max(3, Math.min(10, Number(maxMisses) || 10));
+    const safeMax = Math.max(3, Math.min(10, Number(maxMisses) || 5));
     const m = Math.max(0, Math.min(safeMax, Number(misses) || 0));
     const ts = buildHangmanStepThresholds(safeMax);
 
@@ -694,10 +694,10 @@ function buildHangmanImageAttachment(maskedWord?, misses = 0, maxMisses = 10, fi
     ctx.font = fontStackPrimaryOnly(44, "700");
     ctx.fillText(wordStr, wordCenterX, (contentTop + contentBottom) / 2, width - 320);
 
-    const isLost = m >= safeMax;
-    ctx.fillStyle = isLost ? CANVAS_STYLE.dangerColor : CANVAS_STYLE.mutedColor;
-    ctx.font = fontStackPrimaryOnly(28, "700");
-    ctx.fillText(`Errori: ${m}/${safeMax}`, width / 2, height - 58);
+    /* Disegno dalle lettere sbagliate condivise; il tetto vite è personale (a testa). */
+    ctx.fillStyle = CANVAS_STYLE.mutedColor;
+    ctx.font = fontStackPrimaryOnly(26, "700");
+    ctx.fillText(`Max ${safeMax} errori a testa`, width / 2, height - 58);
 
     return new AttachmentBuilder(canvas.toBuffer("image/png"), { name: fileName });
   } catch {
@@ -919,11 +919,17 @@ function buildPromptImageAttachment(title?, lines = [], fileBaseName = "minigame
       return null;
     }
   }
-  if (fileBaseName === "hangman" && Array.isArray(lines) && lines.length >= 2) {
+  if (fileBaseName === "hangman" && Array.isArray(lines) && lines.length >= 1) {
     const masked = String(lines[0] || "").trim();
-    const errMatch = String(lines[1] || "").match(/Errori:\s*(\d+)\/(\d+)/);
+    const line2 = String(lines[1] || "");
+    const errMatch = line2.match(/Errori:\s*(\d+)\/(\d+)/i);
+    const maxMatch = line2.match(/Max\s+(\d+)\s+errori/i);
     const misses = errMatch ? parseInt(errMatch[1], 10) : 0;
-    const maxMisses = errMatch ? parseInt(errMatch[2], 10) : 10;
+    const maxMisses = errMatch
+      ? parseInt(errMatch[2], 10)
+      : maxMatch
+        ? parseInt(maxMatch[1], 10)
+        : 5;
     const safeSuffix = String(fileNameSuffix || "").replace(/[^a-z0-9_-]/gi, "");
     const out = buildHangmanImageAttachment(
       masked,
@@ -1520,6 +1526,7 @@ export = {
   buildDrivingQuizPromptImage,
   buildEmojiRichPromptImageAttachment,
   buildPromptImageAttachment,
+  buildHangmanImageAttachment,
   buildRemoteGuessImageCardAttachment,
   buildAtmosphereTextCardAttachment,
   buildMathExpressionImageAttachment,

@@ -221,7 +221,7 @@ const DEFAULT_MINIGAME_SPAWN: LevelsMinigameSpawn = {
 
 const DEFAULT_MINIGAME_GAME_OPTIONS: LevelsMinigameGameOptions = {
   guessNumber: { min: 1, max: 100 },
-  hangman: { maxMisses: 10 },
+  hangman: { maxMisses: 5 },
   memoryEmoji: { displayMs: 5_000 },
   drivingQuiz: { userAnswerCooldownMs: 5_000 },
   guessPlayer: { onlyFamous: true },
@@ -1865,7 +1865,7 @@ export function LevelsPanel({
                                     </div>
                                   ) : null}
                                   {row.type === "hangman" ? (
-                                    <BigNumber label="Errori massimi" value={gameOpts.hangman.maxMisses} min={3} max={20} onChange={(v) => setGameOpts({ hangman: { maxMisses: Math.max(3, Math.floor(v || 10)) } })} />
+                                    <BigNumber label="Errori a testa" value={gameOpts.hangman.maxMisses} min={3} max={20} onChange={(v) => setGameOpts({ hangman: { maxMisses: Math.max(3, Math.floor(v || 5)) } })} />
                                   ) : null}
                                   {row.type === "memoryEmoji" ? (
                                     <BigNumber label="Secondi sequenza" value={Math.round(gameOpts.memoryEmoji.displayMs / 1000)} min={2} max={60} onChange={(v) => setGameOpts({ memoryEmoji: { displayMs: Math.max(2, Math.floor(v || 5)) * 1000 } })} suffix="sec" hint="Quanto resta visibile la sequenza." />

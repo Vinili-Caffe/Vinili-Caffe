@@ -47,23 +47,60 @@ const PROTECTED_ROLE_KEYS = [
   "Manager",
   "Founder",
 ];
-const TICK_MS = 400;
-/* Finestra più lunga = Whisper capisce meglio il contesto. */
-const WINDOW_SEC = 4.0;
-const SILENCE_END_MS = 400;
-/* Coda Groq ~3.2s: force solo su parlato continuo lungo. */
-const FORCE_CHECK_WHILE_SPEAKING_MS = 7_000;
-const COOLDOWN_CLEAN_MS = 800;
+const TICK_MS = 300;
+/* Finestra corta = meno latenza CPU (medium). */
+const WINDOW_SEC = 2.4;
+/* tetto della finestra: copre una frase intera anche se il controllo arriva in ritardo (coda STT) */
+const MAX_WINDOW_SEC = 10;
+const SILENCE_END_MS = 320;
+const FORCE_CHECK_WHILE_SPEAKING_MS = 4_000;
+const COOLDOWN_CLEAN_MS = 400;
 const COOLDOWN_HIT_MS = 90_000;
-const COOLDOWN_ERR_MS = 5_000;
-const COOLDOWN_RATE_LIMIT_MS = 3_500;
-const MIN_PCM_BYTES = PCM_SAMPLE_RATE * PCM_CHANNELS * 2 * 0.45;
-const MIN_PCM_RMS = 110;
+const COOLDOWN_ERR_MS = 3_500;
+/* Groq whisper ~20 RPM: dopo un 429 non riprovate ogni 3s o saturate la coda. */
+const COOLDOWN_RATE_LIMIT_MS = 20_000;
+const COOLDOWN_EMPTY_RETRY_MS = 500;
+const EMPTY_RETRY_MAX = 2;
+const MIN_PCM_BYTES = PCM_SAMPLE_RATE * PCM_CHANNELS * 2 * 0.35;
+const MIN_PCM_RMS = 80;
+/* Niente prompt: su Discord Whisper inventava frasi. */
+const VOICE_STT_PROMPT = "";
 const WAV_RATE = 16_000;
-const MAX_STT_IN_FLIGHT = 1;
-const GROQ_STT_MODEL = "whisper-large-v3";
+/* Free Groq 20 RPM: un solo STT automod in volo, niente raffiche. */
+const STT_IN_FLIGHT_CAP = 1;
+
+/* voiceOpenAiReserve1: con OpenAI di riserva si trascrivono 2 persone insieme (Groq pieno → OpenAI) */
+function hasOpenAiReserve() {
+  return Boolean(resolveTranscriptionProvider("openai"));
+}
+
+function sttSlotsForVoiceHumans(humanCount?) {
+  const n = Math.max(0, Math.floor(Number(humanCount) || 0));
+  if (n <= 0) return 1;
+  return Math.min(hasOpenAiReserve() ? 2 : STT_IN_FLIGHT_CAP, n);
+}
+
+/* voiceConfidence1: soglie di Whisper per "qui non stava parlando nessuno" / "sto tirando a indovinare" */
+const MAX_NO_SPEECH_PROB = 0.6;
+const MIN_AVG_LOGPROB = -1.0;
+
+/** Il pezzo di frase con la parola vietata è affidabile? (senza segmenti: sì, non si può sapere) */
+function matchIsConfident(segments?: any[] | null): { ok: boolean; info: string } {
+  if (!Array.isArray(segments) || !segments.length) return { ok: true, info: "no-segments" };
+  let hits = segments.filter((s?) => findHateSpeechMatchForVoice(String(s?.text || "")));
+  if (!hits.length) hits = segments; /* parola spezzata tra due pezzi: si guardano tutti */
+  const good = hits.some((s?) => {
+    const ns = Number(s?.no_speech_prob);
+    const lp = Number(s?.avg_logprob);
+    const speechOk = !Number.isFinite(ns) || ns <= MAX_NO_SPEECH_PROB;
+    const probOk = !Number.isFinite(lp) || lp >= MIN_AVG_LOGPROB;
+    return speechOk && probOk;
+  });
+  const s0 = hits[0] || {};
+  return { ok: good, info: `no_speech=${Number(s0.no_speech_prob).toFixed(2)} logprob=${Number(s0.avg_logprob).toFixed(2)}` };
+}
 const STT_JUNK_RE =
-  /^(?:\.{1,}|…+|grazie\.?|grazie a tutti\.?|thanks\.?|thank you\.?|il video|sottotitoli .+|music|\[.*\]|\(.*\))$/iu;
+  /^(?:\.{1,}|…+|grazie\.?|grazie a tutti\.?|thanks\.?|thank you(?: for watching)?\.?|il video|sottotitoli?.+|subscribe|music|\[.*\]|\(.*\))$/iu;
 
 const userGate = new Map();
 let transcriptionMissingLogged = false;
@@ -94,19 +131,25 @@ function getGate(userId?) {
       lastAudioSeen: 0,
       lastCheckAt: 0,
       lastTranscript: "",
+      emptyRetries: 0,
     };
     userGate.set(uid, row);
   }
   return row;
 }
 
-function isJunkTranscript(text?) {
+function isJunkTranscript(text?, durationSec?) {
   const t = String(text || "").replace(/\s+/g, " ").trim();
   if (!t) return true;
   if (t.length < 2) return true;
   if (STT_JUNK_RE.test(t)) return true;
   /* Solo punteggiatura / emoji */
   if (!/[\p{L}\p{N}]/u.test(t)) return true;
+  const words = t.split(/\s+/).filter(Boolean).length;
+  const sec = Math.max(0.01, Number(durationSec) || 0);
+  /* Frasi lunghe su audio cortissimo = allucinazione tipica. */
+  if (sec > 0 && words >= 5 && words / sec > 3.5) return true;
+  if (sec < 0.8 && words >= 6) return true;
   return false;
 }
 
@@ -142,7 +185,7 @@ function pcmBufferToWav16k(pcmBuffer?, outPath?) {
   const step = Math.max(1, Math.round(PCM_SAMPLE_RATE / WAV_RATE));
   const inSamples = Math.floor(pcm.length / 2);
   const outSamples = Math.floor(inSamples / step);
-  if (outSamples < Math.floor(WAV_RATE * 0.4)) throw new Error("silent");
+  if (outSamples < Math.floor(WAV_RATE * 0.3)) throw new Error("silent");
   const data = Buffer.alloc(outSamples * 2);
   for (let i = 0; i < outSamples; i += 1) {
     let sum = 0;
@@ -184,8 +227,28 @@ function resolveSanctionChannel(guild?) {
   return null;
 }
 
-function createBotSanctionProxy(guild?, client?, channel?) {
+function createBotSanctionProxy(guild?, client?, channel?, audio?: { buffer: Buffer; name: string } | null) {
   const me = guild?.members?.me || null;
+  /* voiceClipEvidence1: al primo messaggio della sanzione si allega l'audio della frase */
+  let audioPending = Boolean(audio?.buffer?.length);
+  const withAudio = (payload?: any) => {
+    if (!audioPending) return payload;
+    audioPending = false;
+    const file = { attachment: audio.buffer, name: audio.name };
+    if (typeof payload === "string") return { content: payload, files: [file] };
+    if (payload && typeof payload === "object") return { ...payload, files: [...(payload.files || []), file] };
+    return payload;
+  };
+  const sendChannel = channel
+    ? new Proxy(channel, {
+        get(target, prop, receiver) {
+          if (prop === "send") return (payload?: any) => target.send(withAudio(payload));
+          const v = Reflect.get(target, prop, receiver);
+          return typeof v === "function" ? v.bind(target) : v;
+        },
+      })
+    : channel;
+  channel = sendChannel;
   return {
     id: `voice-automod-${Date.now()}`,
     channel,
@@ -206,6 +269,17 @@ function createBotSanctionProxy(guild?, client?, channel?) {
       return null;
     },
   };
+}
+
+/** Audio della frase da allegare (wav 16 kHz mono: 10 s ≈ 320 KB, Discord lo riproduce direttamente). */
+async function readEvidenceAudio(wavPath: string): Promise<{ buffer: Buffer; name: string } | null> {
+  try {
+    const buffer = fs.readFileSync(wavPath);
+    if (!buffer.length) return null;
+    return { buffer, name: "frase-vocale.wav" };
+  } catch (_) {
+    return null;
+  }
 }
 
 function shouldInspectUser(gate?, lastAudioAt?, now?) {
@@ -323,7 +397,7 @@ async function ensureChillCapture(client?, guild?) {
   return true;
 }
 
-async function applyRuleSanction({ guild, client, userId, match, transcript }) {
+async function applyRuleSanction({ guild, client, userId, match, transcript, audio = null }: Record<string, any>) {
   const member =
     guild.members.cache.get(userId) ||
     (await guild.members.fetch(userId).catch(() => null));
@@ -347,14 +421,19 @@ async function applyRuleSanction({ guild, client, userId, match, transcript }) {
   const channel = resolveSanctionChannel(guild);
   if (!channel) return { ok: false, reason: "no_channel" };
 
-  const proxy = createBotSanctionProxy(guild, client, channel);
+  const proxy = createBotSanctionProxy(guild, client, channel, audio);
   await executeDynoModerationCommand(dyno.cmd, proxy, dyno.args, client);
   return { ok: true, cmd: dyno.cmd, stepIndex: resolved.stepIndex };
 }
 
-async function inspectUser({ client, guild, userId }) {
+async function inspectUser({ client, guild, userId, maxInFlight }) {
   const gate = getGate(userId);
-  if (sttInFlight >= MAX_STT_IN_FLIGHT) return;
+  const cap = Math.max(1, Math.floor(Number(maxInFlight) || 1));
+  if (sttInFlight >= cap) return;
+  if (isSttGloballyRateLimited()) {
+    gate.cooldownUntil = Date.now() + COOLDOWN_RATE_LIMIT_MS;
+    return;
+  }
   gate.inFlight = true;
   sttInFlight += 1;
   const now = Date.now();
@@ -362,13 +441,14 @@ async function inspectUser({ client, guild, userId }) {
     const member =
       guild.members.cache.get(userId) ||
       (await guild.members.fetch(userId).catch(() => null));
-    const extracted = extractVoiceCaptureUserClip(guild.id, userId, WINDOW_SEC, { minSec: 0.45 });
+    /* voiceFullUtterance1: si legge tutto il parlato dall'ultimo controllo (+ un po' di margine),
+       non solo gli ultimi 2,4 s: prima le parole all'inizio di una frase lunga non venivano mai trascritte. */
+    const prevCheckAt = Number(gate.lastCheckAt || 0);
+    const sinceCheckSec = prevCheckAt > 0 ? (now - prevCheckAt) / 1000 + 0.8 : MAX_WINDOW_SEC;
+    const windowSec = Math.min(MAX_WINDOW_SEC, Math.max(WINDOW_SEC, sinceCheckSec));
+    const extracted = extractVoiceCaptureUserClip(guild.id, userId, windowSec, { minSec: 0.45 });
     gate.lastCheckAt = now;
-    if (shouldSkipVoiceAutomodTarget(member, guild)) {
-      gate.lastAudioSeen = Math.max(Number(gate.lastAudioSeen || 0), Number(extracted?.lastAudioAt || now));
-      gate.cooldownUntil = now + COOLDOWN_HIT_MS;
-      return;
-    }
+    const protectedTarget = shouldSkipVoiceAutomodTarget(member, guild);
 
     if (!extracted?.ok) {
       /* Non avanzare lastAudioSeen: ritenta lo stesso enunciato dopo cooldown. */
@@ -386,32 +466,50 @@ async function inspectUser({ client, guild, userId }) {
     const wavPath = path.join(tmpDir, "utterance.wav");
     try {
       pcmBufferToWav16k(extracted.pcm, wavPath);
-      /* Prompt = coda trascrizione precedente (uso ufficiale Whisper, niente istruzioni). */
-      const continuity = String(gate.lastTranscript || "").replace(/\s+/g, " ").trim().slice(-240);
       const transcribed = await transcribeClipAudioFile(wavPath, {
         language: "it",
         provider: "auto",
-        model: GROQ_STT_MODEL,
-        prompt: continuity || "",
+        /* turbo: stesso tetto RPM free, meno coda / timeout slot */
+        model: "whisper-large-v3-turbo",
+        prompt: VOICE_STT_PROMPT,
+        verbose: true,
+        /* con OpenAI di riserva non si aspetta Groq: se è occupato si passa subito a OpenAI */
+        groqMaxWaitMs: hasOpenAiReserve() ? 1_500 : 8_000,
       });
       if (!transcribed?.ok || !String(transcribed.text || "").trim()) {
         if (transcribed?.reason === "rate_limited") {
-          /* ritenta stesso audio quando lo slot Groq si libera */
           gate.cooldownUntil = now + COOLDOWN_RATE_LIMIT_MS;
+          const lastLog = Number((global as any).__voiceAutomodRateLimitLogAt || 0);
+          if (Date.now() - lastLog > 60_000) {
+            (global as any).__voiceAutomodRateLimitLogAt = Date.now();
+            global.logger?.warn?.("[voiceAutomod] stt rate_limited", String(userId));
+          }
           return;
         }
-        gate.lastAudioSeen = Math.max(Number(gate.lastAudioSeen || 0), audioAt);
-        gate.cooldownUntil = now + COOLDOWN_CLEAN_MS;
+        gate.emptyRetries = Number(gate.emptyRetries || 0) + 1;
+        if (gate.emptyRetries >= EMPTY_RETRY_MAX) {
+          gate.lastAudioSeen = Math.max(Number(gate.lastAudioSeen || 0), audioAt);
+          gate.emptyRetries = 0;
+          gate.cooldownUntil = now + COOLDOWN_CLEAN_MS;
+        } else {
+          gate.cooldownUntil = now + COOLDOWN_EMPTY_RETRY_MS;
+        }
         return;
       }
       const text = String(transcribed.text || "").replace(/\s+/g, " ").trim();
-      gate.lastAudioSeen = Math.max(Number(gate.lastAudioSeen || 0), audioAt);
-      if (isJunkTranscript(text)) {
-        gate.cooldownUntil = now + COOLDOWN_CLEAN_MS;
+      /* Se Whisper ha solo echoato il prompt, tratta come vuoto. */
+      if (/^conversazione in italiano\.?$/iu.test(text)) {
+        gate.emptyRetries = Number(gate.emptyRetries || 0) + 1;
+        if (gate.emptyRetries >= EMPTY_RETRY_MAX) {
+          gate.lastAudioSeen = Math.max(Number(gate.lastAudioSeen || 0), audioAt);
+          gate.emptyRetries = 0;
+        }
+        gate.cooldownUntil = now + COOLDOWN_EMPTY_RETRY_MS;
         return;
       }
-      /* Evita echo del prompt di continuità. */
-      if (continuity && text.toLowerCase() === continuity.toLowerCase()) {
+      gate.emptyRetries = 0;
+      gate.lastAudioSeen = Math.max(Number(gate.lastAudioSeen || 0), audioAt);
+      if (isJunkTranscript(text, extracted.durationSec)) {
         gate.cooldownUntil = now + COOLDOWN_CLEAN_MS;
         return;
       }
@@ -421,13 +519,44 @@ async function inspectUser({ client, guild, userId }) {
         gate.cooldownUntil = now + COOLDOWN_CLEAN_MS;
         return;
       }
+      /* voiceConfidence1: il pezzo con la parola è audio "vuoto" o Whisper sta tirando a indovinare → niente */
+      const conf = matchIsConfident((transcribed as any).segments);
+      if (!conf.ok) {
+        gate.cooldownUntil = now + COOLDOWN_CLEAN_MS;
+        return;
+      }
+      /* voiceDoubleCheck1: stesso audio riascoltato dal modello più preciso; si sanziona solo se sente anche lui la parola */
+      const second = await transcribeClipAudioFile(wavPath, {
+        language: "it",
+        provider: "auto",
+        model: "whisper-large-v3",
+        prompt: VOICE_STT_PROMPT,
+        verbose: true,
+      }).catch(() => null);
+      const secondText = String(second?.text || "").replace(/\s+/g, " ").trim();
+      if (second?.ok && secondText) {
+        const secondMatch = findHateSpeechMatchForVoice(secondText);
+        if (!secondMatch || !matchIsConfident((second as any).segments).ok) {
+          gate.cooldownUntil = now + COOLDOWN_CLEAN_MS;
+          return;
+        }
+      }
+      /* secondo ascolto non disponibile (Groq e OpenAI pieni): vale il primo */
+      if (protectedTarget) {
+        /* Staff/exempt: ascolta ma non sanziona */
+        gate.cooldownUntil = now + COOLDOWN_HIT_MS;
+        return;
+      }
       const out = await applyRuleSanction({
         guild,
         client,
         userId,
         match,
         transcript: text,
+        audio: await readEvidenceAudio(wavPath),
       });
+      /* niente log dei mute riusciti (la prova è nel canale sanzioni, con l'audio); solo se la sanzione fallisce */
+      if (!out?.ok) global.logger?.warn?.("[voiceAutomod] sanzione non applicata:", String(userId), out?.reason || "fail");
       gate.cooldownUntil = now + (out?.ok ? COOLDOWN_HIT_MS : COOLDOWN_ERR_MS);
     } finally {
       rmDirSafe(tmpDir);
@@ -445,7 +574,7 @@ async function tick(client?) {
   if (!resolveTranscriptionProvider("auto")) {
     if (!transcriptionMissingLogged) {
       transcriptionMissingLogged = true;
-      global.logger?.warn?.("[voiceAutomod] STT non configurato (GROQ_API_KEY / OPENAI_API_KEY): skip.");
+      global.logger?.warn?.("[voiceAutomod] STT non configurato (local-whisper / GROQ / OPENAI): skip.");
     }
     return;
   }
@@ -468,24 +597,38 @@ async function tick(client?) {
     (await guild.channels.fetch(targetVoiceChannelId()).catch(() => null));
   if (!chill?.isVoiceBased?.()) return;
   const humansInChill = chillHumanIds(chill);
+  const maxInFlight = sttSlotsForVoiceHumans(humansInChill.size);
 
   const now = Date.now();
-  /* Chi ha parlato per ultimo prima: con più voci non si resta bloccati sul primo. */
-  const ranked = [...(snap.users || [])]
-    .map((row?) => ({
-      userId: String(row?.userId || "").trim(),
-      lastAudioAt: Number(row?.lastAudioAt || 0),
-    }))
-    .filter((row?) => row.userId && humansInChill.has(row.userId))
-    .sort((a?, b?) => b.lastAudioAt - a.lastAudioAt);
+  /* Candidati pronti (fine enunciato / force). Fairness: chi aspetta da più tempo prima. */
+  const candidates = [...(snap.users || [])]
+    .map((row?) => {
+      const userId = String(row?.userId || "").trim();
+      const lastAudioAt = Number(row?.lastAudioAt || 0);
+      if (!userId || !humansInChill.has(userId)) return null;
+      const gate = getGate(userId);
+      if (!shouldInspectUser(gate, lastAudioAt, now)) return null;
+      const member = guild.members.cache.get(userId);
+      const protectedTarget = shouldSkipVoiceAutomodTarget(member, guild);
+      return {
+        userId,
+        lastAudioAt,
+        lastCheckAt: Number(gate.lastCheckAt || 0),
+        protectedTarget: !!protectedTarget,
+      };
+    })
+    .filter(Boolean)
+    .sort((a?, b?) => {
+      /* Membri normali prima: staff exempt non deve saturare Whisper. */
+      if (a.protectedTarget !== b.protectedTarget) return a.protectedTarget ? 1 : -1;
+      const wait = a.lastCheckAt - b.lastCheckAt;
+      if (wait !== 0) return wait;
+      return b.lastAudioAt - a.lastAudioAt;
+    });
 
-  /* Una sola coda STT: prende il parlato più recente a fine frase. */
-  for (const row of ranked) {
-    if (sttInFlight >= MAX_STT_IN_FLIGHT) break;
-    const gate = getGate(row.userId);
-    if (!shouldInspectUser(gate, row.lastAudioAt, now)) continue;
-    void inspectUser({ client, guild, userId: row.userId });
-    break;
+  for (const row of candidates) {
+    if (sttInFlight >= maxInFlight) break;
+    void inspectUser({ client, guild, userId: row.userId, maxInFlight });
   }
 }
 

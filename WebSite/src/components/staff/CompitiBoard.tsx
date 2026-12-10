@@ -472,7 +472,7 @@ export function CompitiBoard() {
             className="absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/40 to-transparent"
             aria-hidden
           />
-          <span className="scheme-dark flex min-h-[22rem] flex-col justify-between bg-gradient-to-br from-[#6a442c] via-[#4a2e1c] to-[#2a1810] p-8 sm:min-h-[26rem] sm:p-10">
+          <span className="scheme-dark flex min-h-[22rem] flex-col justify-between bg-gradient-to-br from-[#432c6a] via-[#2d1c4a] to-[#1a102a] p-8 sm:min-h-[26rem] sm:p-10">
             <span className="inline-flex w-fit rounded-full bg-crema/10 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-sand/80 ring-1 ring-sand/20">
               Staff
             </span>
@@ -659,7 +659,7 @@ export function CompitiBoard() {
         </aside>
 
         {/* Foglia (pagina destra) */}
-        <section className="relative min-h-[28rem] bg-gradient-to-br from-[#f3e6d2]/[0.07] to-transparent p-4 sm:p-6">
+        <section className="relative min-h-[28rem] bg-gradient-to-br from-[#ded1f4]/[0.07] to-transparent p-4 sm:p-6">
           <AnimatePresence mode="wait" custom={flipDir}>
             <motion.div
               key={`${hs ? hsEntry?.weekKey : task?.id}-${pageIndex}`}

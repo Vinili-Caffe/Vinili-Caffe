@@ -59,7 +59,7 @@ export function MusicQuizHub() {
           aria-hidden
           animate={{ rotate: 360 }}
           transition={{ repeat: Infinity, ease: "linear", duration: 30 }}
-          className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-[repeating-radial-gradient(circle,#0b0705_0_1.5px,#2a1c14_1.5px_3px)] opacity-60 ring-1 ring-sand/10"
+          className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-[repeating-radial-gradient(circle,#0b0705_0_1.5px,#22133f_1.5px_3px)] opacity-60 ring-1 ring-sand/10"
         >
           <span className="absolute inset-[36%] rounded-full bg-gradient-to-br from-caramel to-ember" />
         </motion.div>

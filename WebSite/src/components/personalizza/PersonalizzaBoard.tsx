@@ -147,7 +147,7 @@ export function PersonalizzaBoard() {
     return (
       <div className="mx-auto max-w-lg px-6 pb-24">
         <Reveal>
-          <div className="rounded-3xl bg-gradient-to-b from-caramel/15 to-roast p-8 text-center ring-1 ring-caramel/40 shadow-[0_30px_80px_-30px_rgba(212,145,80,0.4)]">
+          <div className="rounded-3xl bg-gradient-to-b from-caramel/15 to-roast p-8 text-center ring-1 ring-caramel/40 shadow-[0_30px_80px_-30px_rgba(226, 85, 255,0.4)]">
             <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-caramel/15 text-ember ring-1 ring-caramel/25">
               <Disc3 className="size-6" />
             </span>
@@ -209,7 +209,7 @@ export function PersonalizzaBoard() {
                   className={cn(
                     "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:text-sm",
                     on
-                      ? "bg-caramel text-ink shadow-[0_8px_24px_-12px_rgba(217,154,91,0.8)]"
+                      ? "bg-caramel text-ink shadow-[0_8px_24px_-12px_rgba(226, 85, 255,0.8)]"
                       : "bg-crema/[0.04] text-crema/65 ring-1 ring-sand/10 hover:text-crema hover:ring-sand/25",
                   )}
                 >
@@ -224,7 +224,7 @@ export function PersonalizzaBoard() {
 
       {outsider ? (
         <div className="rounded-2xl bg-caramel/10 px-4 py-3 text-sm text-crema/80 ring-1 ring-caramel/25">
-          Non sei nel server di Vinili & Caffè, ma da qui puoi comunque impostare il compleanno, che vale in tutti i server dove c&apos;è il bot, e la privacy per ognuno dei tuoi server. Rank card, ruoli e reazioni invece funzionano solo sul server principale.
+          Non sei nel server di Vinili, ma da qui puoi comunque impostare il compleanno, che vale in tutti i server dove c&apos;è il bot, e la privacy per ognuno dei tuoi server. Rank card, ruoli e reazioni invece funzionano solo sul server principale.
         </div>
       ) : error ? (
         <div className="rounded-2xl bg-caramel/10 px-4 py-3 text-sm text-crema/80 ring-1 ring-caramel/25">{error}</div>

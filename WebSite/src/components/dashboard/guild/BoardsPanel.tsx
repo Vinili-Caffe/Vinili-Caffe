@@ -70,7 +70,7 @@ const KIND_META: Record<
     title: "Quote",
     hint: "Citazioni dei messaggi con +quote, pubblicate come immagine.",
     icon: MessageSquareQuote,
-    accent: "#e8a964",
+    accent: "#d85fed",
     channelKey: "quoteChannelId",
     placeholders: [
       { token: "{prefix}", hint: "prefisso comandi" },
@@ -121,7 +121,7 @@ const KIND_META: Record<
     title: "Skullboard",
     hint: "I messaggi che ricevono abbastanza 💀 finiscono in bacheca.",
     icon: Skull,
-    accent: "#d9d4cc",
+    accent: "#cbb8ed",
     channelKey: "skullChannelId",
     placeholders: [
       { token: "{channel}", hint: "canale skullboard" },
@@ -137,7 +137,7 @@ const KINDS: BoardKindId[] = ["quote", "repost", "clip", "skull"];
 /* ───────────────────────── messaggi: predefiniti, esempio, anteprima ───────────────────────── */
 
 /** colori degli embed come li manda il bot */
-const KIND_COLOR: Record<BoardKindId, string> = { quote: "#826bc2", repost: "#826bc2", clip: "#826bc2", skull: "#6f4e37" };
+const KIND_COLOR: Record<BoardKindId, string> = { quote: "#826bc2", repost: "#826bc2", clip: "#826bc2", skull: "#6b3fa0" };
 
 /* menzioni d esempio: nelle anteprime appaiono come su Discord (@Mario, #bacheca) */
 const SAMPLE_IDS = { mario: "100000000000000001", luigi: "100000000000000002", channel: "100000000000000003" };

@@ -164,13 +164,13 @@ export function VolumeKnob({
       <div
         aria-hidden
         className={cn(
-          "absolute inset-[5px] rounded-full bg-[conic-gradient(#3a3330,#1a1512,#4a413b,#16120f,#3a3330)] shadow-[0_3px_8px_-2px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,240,220,0.18)] ring-1 ring-black/60",
+          "absolute inset-[5px] rounded-full bg-[conic-gradient(#3a3330,#140e1e,#4a413b,#110c19,#3a3330)] shadow-[0_3px_8px_-2px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(245, 238, 255,0.18)] ring-1 ring-black/60",
           live == null && "transition-transform duration-150 ease-out",
         )}
         style={{ transform: `rotate(${angleFor(shown)}deg)` }}
       >
-        <span className="absolute inset-[22%] rounded-full bg-[radial-gradient(circle_at_35%_30%,#4a403a,#1d1815)] ring-1 ring-black/50" />
-        <span className="absolute left-1/2 top-[3px] h-[7px] w-[2px] -translate-x-1/2 rounded-full bg-crema shadow-[0_0_4px_rgba(244,233,216,0.6)]" />
+        <span className="absolute inset-[22%] rounded-full bg-[radial-gradient(circle_at_35%_30%,#3c2b59,#171022)] ring-1 ring-black/50" />
+        <span className="absolute left-1/2 top-[3px] h-[7px] w-[2px] -translate-x-1/2 rounded-full bg-crema shadow-[0_0_4px_rgba(243, 236, 255,0.6)]" />
       </div>
     </div>
   );

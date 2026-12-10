@@ -83,7 +83,7 @@ function createCommandUsageLogger(IDs?, options: Record<string, any> = {}) {
       memberDisplayName(userLike) || String(user || "").trim() || String(userId || "unknown");
     const userFieldIcon = options.userFieldIcon || E.member_role_icon;
     const embed = new EmbedBuilder()
-      .setColor("#6f4e37")
+      .setColor("#e255ff")
       .setAuthor({
         name: `${displayName} ha usato un comando.`,
         iconURL: embedThumbnailAvatarUrl(userLike || { id: userId }, { size: 64 }),

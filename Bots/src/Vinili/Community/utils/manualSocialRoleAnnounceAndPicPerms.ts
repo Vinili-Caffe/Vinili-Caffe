@@ -157,7 +157,7 @@ async function wasSelfieVerifiedRoleAddedByHumanStaff(guild?, targetUserId?, add
 function buildSelfieVerifiedGuildedStyleEmbed(member?, roleId?, title?) {
   const avatarUrl = guildMemberDisplayAvatarUrlDynamic(member, { size: 256 });
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setAuthor({
       name: accountUsername(member),
       iconURL: avatarUrl,
@@ -281,7 +281,7 @@ async function sendFollowerRoleAnnounce(member?, channel?) {
   if (!followerId || !channel?.isTextBased?.()) return false;
   if (await tryDashboardRoleAnnounce(member, followerId, channel.id)) return true;
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setAuthor({ name: accountUsername(member), iconURL: guildMemberDisplayAvatarUrlDynamic(member, { size: 256 }) || undefined })
     .setTitle(`Nuovx Follower ${E.VC_StarPink}`)
     .setThumbnail(guildMemberDisplayAvatarUrlDynamic(member, { size: 256 }) || null)
@@ -291,7 +291,7 @@ async function sendFollowerRoleAnnounce(member?, channel?) {
       `${E.VC_Infinity} - Permesso di allegare immagini e link in chat`,
       `${E.VC_HeartWhite} - Permesso di cambiare il nickname`,
       "",
-      `${E.VC_Arrow} Seguici su [Instagram](https://instagram.com/viniliecaffe) e su [TikTok](https://tiktok.com/@viniliecaffe).`,
+      `${E.VC_Arrow} Seguici su [Instagram](https://instagram.com/vinili.ds) e su [TikTok](https://tiktok.com/@vinili.ds).`,
     ].join("\n"))
     .setFooter({ text: "Grazie per il tuo supporto!" });
   applyPronounGenderToEmbedForMember(embed, member);
@@ -304,7 +304,7 @@ async function sendSocialSupporterRoleAnnounce(member?, channel?) {
   if (!socialSupId || !channel?.isTextBased?.()) return false;
   if (await tryDashboardRoleAnnounce(member, socialSupId, channel.id)) return true;
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setAuthor({ name: accountUsername(member), iconURL: guildMemberDisplayAvatarUrlDynamic(member, { size: 256 }) || undefined })
     .setTitle(`Nuovx Supporter ${E.VC_StarPink}`)
     .setThumbnail(guildMemberDisplayAvatarUrlDynamic(member, { size: 256 }) || null)
@@ -314,7 +314,7 @@ async function sendSocialSupporterRoleAnnounce(member?, channel?) {
       `${E.VC_Infinity} - Permesso di allegare immagini e link in chat`,
       `${E.VC_HeartWhite} - Permesso di cambiare il nickname`,
       "",
-      `${E.VC_Arrow} Metti \`.gg/viniliecaffe\`, \`discord.gg/viniliecaffe\` o \`viniliecaffe.it\` nella tua bio.`,
+      `${E.VC_Arrow} Metti \`.gg/vinili\`, \`discord.gg/vinili\` o \`viniliecaffe.it\` nella tua bio.`,
     ].join("\n"))
     .setFooter({ text: "Grazie per il tuo supporto!" });
   applyPronounGenderToEmbedForMember(embed, member);

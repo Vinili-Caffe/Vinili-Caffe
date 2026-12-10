@@ -2,11 +2,24 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CalendarDays, Check, Eye, Globe, Hash, Info, Minus, MousePointerClick, Newspaper, Percent, Plus, Radio, Ticket, Users, Wallet } from "lucide-react";
+import { CalendarDays, Check, Clapperboard, Eye, Globe, Hash, Info, Minus, MousePointerClick, Newspaper, Percent, Plus, Radio, Sparkles, Ticket, Users, Wallet } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
 import { RichText } from "@/components/RichText";
 import { SmartLink } from "@/components/SmartLink";
-import { BLOG, CHANNEL, EVENTS, EXTRA_PING, REQUIREMENTS, SPONSOR_PAYPAL, WEBSITE, eur } from "@/lib/sponsor";
+import {
+  BLOG,
+  CHANNEL,
+  EVENTS,
+  EXTRA_EVERYONE,
+  REQUIREMENTS,
+  SPONSOR_PAYPAL,
+  USER_PING_PERM,
+  USER_PING_TEMP,
+  WEBSITE,
+  eur,
+  type EventPack,
+  type SponsorDuration,
+} from "@/lib/sponsor";
 import { loadSiteAnalytics, type SiteAnalytics } from "@/lib/siteAnalytics";
 import { page } from "@/lib/site";
 import { cn } from "@/lib/cn";
@@ -20,7 +33,7 @@ const KINDS: { id: Kind; title: string; short: string; badge: string; text: stri
   { id: "channel", title: CHANNEL.title, short: "Canale privato", badge: CHANNEL.badge, text: CHANNEL.text, icon: <Hash /> },
   { id: "blog", title: BLOG.title, short: "Blog", badge: BLOG.badge, text: BLOG.text, icon: <Newspaper /> },
   { id: "website", title: WEBSITE.title, short: WEBSITE.title, badge: WEBSITE.badge, text: WEBSITE.text, icon: <Globe /> },
-  { id: "events", title: EVENTS.title, short: EVENTS.title, badge: EVENTS.badge, text: EVENTS.text, icon: <Radio /> },
+  { id: "events", title: EVENTS.title, short: "Passaggi", badge: EVENTS.badge, text: EVENTS.text, icon: <Radio /> },
 ];
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -50,15 +63,53 @@ function Stepper({ value, set, min = 0, max = 5 }: { value: number; set: (n: num
   );
 }
 
+/** Interruttore acceso/spento: aggiunge il prezzo al preventivo. */
+function Toggle({ on, set, label }: { on: boolean; set: (v: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={() => set(!on)}
+      className={cn(
+        "relative inline-flex h-9 w-16 shrink-0 items-center rounded-full p-1 ring-1 transition-[background-color,box-shadow] duration-300",
+        on
+          ? "bg-gradient-to-r from-caramel to-ember ring-caramel/50 shadow-[0_0_22px_-6px_rgba(226,85,255,0.75)]"
+          : "bg-crema/6 ring-sand/20 hover:bg-crema/10",
+      )}
+    >
+      <motion.span
+        layout
+        transition={{ type: "spring", stiffness: 520, damping: 32 }}
+        className={cn(
+          "grid size-7 place-items-center rounded-full shadow-md",
+          on ? "ml-auto bg-white text-caramel" : "bg-crema/80 text-espresso/60",
+        )}
+      >
+        {on ? <Check className="size-4" strokeWidth={3} /> : <Plus className="size-3.5" />}
+      </motion.span>
+    </button>
+  );
+}
+
 const fmt = (n: number) => n.toLocaleString("it-IT");
+
+function durationLabel(d: SponsorDuration) {
+  return d.label;
+}
+
+function packLabel(p: EventPack) {
+  return p.label;
+}
 
 /** Il preventivo: scegli formato, durata e ping, il totale si aggiorna come uno scontrino. */
 export function SponsorBoard() {
   const [kind, setKind] = useState<Kind>("channel");
-  const [days, setDays] = useState(7);
-  const [pings, setPings] = useState<1 | 2>(1);
-  const [extra, setExtra] = useState(0);
-  const [passes, setPasses] = useState(1);
+  const [durationId, setDurationId] = useState("7");
+  const [packId, setPackId] = useState("1");
+  const [extraEveryone, setExtraEveryone] = useState(0);
+  const [newUserPing, setNewUserPing] = useState(false);
   const [analytics, setAnalytics] = useState<SiteAnalytics | null>(null);
   const promo = usePromo();
 
@@ -70,24 +121,50 @@ export function SponsorBoard() {
     };
   }, []);
 
+  const durations = kind === "channel" ? CHANNEL.durations : kind === "blog" ? BLOG.durations : WEBSITE.durations;
+  const duration = durations.find((d) => d.id === durationId) || durations[0]!;
+  const pack = EVENTS.packs.find((p) => p.id === packId) || EVENTS.packs[0]!;
+  /* negli eventi i ping extra valgono solo con l'evento stagionale */
+  const allowPings = kind === "channel" || kind === "blog" || (kind === "events" && pack.id === "season");
+  /** Ping nuovo utente permanente (€10) solo con durata permanente (canale/blog). */
+  const newUserPermanent = (kind === "channel" || kind === "blog") && duration.id === "perm";
+  const newUserUnit = newUserPermanent ? USER_PING_PERM : USER_PING_TEMP;
+
   const lines: { label: string; price: number }[] = [];
   if (kind === "channel") {
-    const d = CHANNEL.durations.find((x) => x.days === days)!;
-    lines.push({ label: `Canale privato · ${days} giorni · ${pings} ping @everyone`, price: pings === 1 ? d.ping1 : d.ping2 });
+    lines.push({
+      label: `Canale privato · ${durationLabel(duration)} · 1 ping @everyone`,
+      price: duration.price,
+    });
   } else if (kind === "blog") {
-    const d = BLOG.durations.find((x) => x.days === days)!;
-    lines.push({ label: `Post nel blog · ${days} giorni · ${pings} ping @everyone`, price: pings === 1 ? d.ping1 : d.ping2 });
+    lines.push({
+      label: `Post nel blog · ${durationLabel(duration)} · 1 ping @everyone`,
+      price: duration.price,
+    });
   } else if (kind === "website") {
-    const d = WEBSITE.durations.find((x) => x.days === days)!;
-    lines.push({ label: `Vetrina sul sito + annuncio · ${days} giorni`, price: d.price });
+    lines.push({
+      label: `Vetrina sul sito · ${durationLabel(duration)}`,
+      price: duration.price,
+    });
   } else {
-    lines.push({ label: `Passaggio promozionale ×${passes}`, price: EVENTS.price * passes });
+    lines.push({
+      label: `Passaggio · ${packLabel(pack)} · ${pack.scope}`,
+      price: pack.price,
+    });
   }
-  if ((kind === "channel" || kind === "blog" || kind === "website") && extra > 0) lines.push({ label: `Ping @everyone aggiuntivi ×${extra}`, price: EXTRA_PING * extra });
+  if (allowPings && extraEveryone > 0) {
+    lines.push({ label: `Ping @everyone aggiuntivi ×${extraEveryone}`, price: EXTRA_EVERYONE * extraEveryone });
+  }
+  if (allowPings && newUserPing) {
+    lines.push({
+      label: "Ping nuovo utente",
+      price: newUserUnit,
+    });
+  }
+
   const subtotal = lines.reduce((s, l) => s + l.price, 0);
   const total = promoPrice(subtotal, promo);
 
-  // Senza sessioni (fonte incompleta): mostriamo visitatori + pagine/giorno
   const byVisitor = analytics?.sessions == null;
   const pps = analytics?.pagesPerSession ?? (analytics ? analytics.pageViews / Math.max(1, (byVisitor ? analytics.users : analytics.sessions) || 1) : 0);
   const audience = [
@@ -104,11 +181,10 @@ export function SponsorBoard() {
         <PromoBanner />
       </Reveal>
 
-      {/* intro + requisiti */}
       <Reveal>
         <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
           <div className="rounded-3xl bg-gradient-to-br from-mocha/70 to-roast p-7 ring-1 ring-sand/15">
-            <p className="font-display text-2xl font-semibold leading-snug">Con una sponsorizzazione presenti il tuo server ai membri di Vinili & Caffè, in cambio di un compenso.</p>
+            <p className="font-display text-2xl font-semibold leading-snug">Con una sponsorizzazione presenti il tuo server ai membri di Vinili, in cambio di un compenso.</p>
             <p className="mt-3 text-crema/60">Hai quattro spazi a disposizione: un canale tutto tuo, un post nel blog del server, il sito e le attività in vocale con la community.</p>
           </div>
           <div className="rounded-3xl bg-gradient-to-b from-caramel/[0.12] via-roast/90 to-roast p-7 ring-1 ring-sand/15">
@@ -127,7 +203,6 @@ export function SponsorBoard() {
         </div>
       </Reveal>
 
-      {/* configuratore */}
       <section>
         <Reveal className="mb-10 text-center">
           <p className="font-script text-4xl text-caramel">Il listino</p>
@@ -145,10 +220,16 @@ export function SponsorBoard() {
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    onClick={() => (setKind(k.id), setExtra(0))}
+                    onClick={() => {
+                      setKind(k.id);
+                      setExtraEveryone(0);
+                      setNewUserPing(false);
+                      if (k.id !== "events") setDurationId("7");
+                      else setPackId("1");
+                    }}
                     className={cn(
                       "relative flex flex-col rounded-2xl p-3 text-left ring-1 transition-[transform,background-color,box-shadow,opacity] duration-200 ease-out sm:rounded-3xl sm:p-5",
-                      on ? "bg-gradient-to-b from-caramel/15 to-roast shadow-[0_20px_50px_-25px_rgba(212,145,80,0.6)] ring-caramel/60" : "bg-roast/70 ring-sand/12 hover:ring-sand/30",
+                      on ? "bg-gradient-to-b from-caramel/15 to-roast shadow-[0_20px_50px_-25px_rgba(226, 85, 255,0.6)] ring-caramel/60" : "bg-roast/70 ring-sand/12 hover:ring-sand/30",
                     )}
                   >
                     <span className="flex items-center justify-between">
@@ -180,44 +261,137 @@ export function SponsorBoard() {
                     <div>
                       <p className="mb-2.5 text-sm font-semibold text-crema/60">Durata</p>
                       <div className="flex flex-wrap gap-2">
-                        {[7, 14, 30].map((d) => (
-                          <Chip key={d} active={days === d} onClick={() => setDays(d)}>
-                            {d} giorni
+                        {durations.map((d) => (
+                          <Chip
+                            key={d.id}
+                            active={durationId === d.id}
+                            onClick={() => {
+                              setDurationId(d.id);
+                              /* passando da permanente a una durata a tempo, azzera i ping nuovo utente (prezzo diverso) */
+                              if (d.id !== "perm" && durationId === "perm") setNewUserPing(false);
+                            }}
+                          >
+                            {d.label}
                           </Chip>
                         ))}
                       </div>
+                      {(kind === "channel" || kind === "blog") && (
+                        <p className="mt-2 text-xs text-crema/45">Include 1 ping @everyone.</p>
+                      )}
+                      {kind === "website" && (
+                        <p className="mt-2 text-xs text-crema/45">Niente ping e niente annunci sul server.</p>
+                      )}
                     </div>
-                    {(kind === "channel" || kind === "blog") && (
-                      <div>
-                        <p className="mb-2.5 text-sm font-semibold text-crema/60">Ping @everyone inclusi</p>
-                        <div className="flex flex-wrap gap-2">
-                          {([1, 2] as const).map((n) => (
-                            <Chip key={n} active={pings === n} onClick={() => setPings(n)}>
-                              ×{n} ping
-                            </Chip>
-                          ))}
+                    {allowPings && (
+                      <>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <p className="text-sm font-semibold text-crema/60">
+                            Ping @everyone aggiuntivi <span className="font-normal text-crema/40">· <PromoInline value={EXTRA_EVERYONE} /> l&apos;uno</span>
+                          </p>
+                          <Stepper value={extraEveryone} set={setExtraEveryone} />
                         </div>
-                      </div>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <p className="text-sm font-semibold text-crema/60">
+                            Ping nuovo utente <span className="font-normal text-crema/40">· <PromoInline value={newUserUnit} /></span>
+                          </p>
+                          <Toggle on={newUserPing} set={setNewUserPing} label="Ping nuovo utente" />
+                        </div>
+                      </>
                     )}
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <p className="text-sm font-semibold text-crema/60">
-                        Ping @everyone aggiuntivi <span className="font-normal text-crema/40">· <PromoInline value={EXTRA_PING} /> l&apos;uno</span>
-                      </p>
-                      <Stepper value={extra} set={setExtra} />
-                    </div>
                   </>
                 ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sm font-semibold text-crema/60">
-                      Passaggi promozionali <span className="font-normal text-crema/40">· <PromoInline value={EVENTS.price} /> l&apos;uno</span>
-                    </p>
-                    <Stepper value={passes} set={(n) => setPasses(Math.max(1, n))} min={1} />
-                  </div>
+                  <>
+                    <div>
+                      <p className="mb-2.5 text-sm font-semibold text-crema/60">Pacchetto</p>
+                      <div className="flex flex-wrap gap-2">
+                        {EVENTS.packs.map((p) => (
+                          <Chip key={p.id} active={packId === p.id} onClick={() => setPackId(p.id)}>
+                            {p.label} · <PromoInline value={p.price} />
+                          </Chip>
+                        ))}
+                      </div>
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.div
+                          key={pack.id === "season" ? "season" : "film"}
+                          initial={{ opacity: 0, y: 8, filter: "blur(4px)" }}
+                          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                          exit={{ opacity: 0, y: -6, filter: "blur(4px)" }}
+                          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                          className={cn(
+                            "relative mt-4 overflow-hidden rounded-2xl p-4 ring-1",
+                            pack.id === "season"
+                              ? "bg-gradient-to-br from-caramel/15 via-espresso/40 to-ember/10 ring-caramel/30"
+                              : "bg-gradient-to-br from-ember/10 via-espresso/40 to-espresso/20 ring-ember/20",
+                          )}
+                        >
+                          <div
+                            aria-hidden
+                            className={cn(
+                              "pointer-events-none absolute -right-10 -top-12 size-36 rounded-full blur-3xl",
+                              pack.id === "season" ? "bg-caramel/25" : "bg-ember/20",
+                            )}
+                          />
+                          <div className="relative flex items-start gap-3.5">
+                            <span
+                              className={cn(
+                                "grid size-11 shrink-0 place-items-center rounded-xl ring-1",
+                                pack.id === "season"
+                                  ? "bg-caramel/15 text-caramel ring-caramel/30 shadow-[0_0_24px_-6px_rgba(226,85,255,0.6)]"
+                                  : "bg-ember/10 text-ember ring-ember/25 shadow-[0_0_24px_-8px_rgba(95,230,255,0.55)]",
+                              )}
+                            >
+                              {pack.id === "season" ? <Sparkles className="size-5" /> : <Clapperboard className="size-5" />}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-crema">
+                                {pack.id === "season" ? "Per tutto l’evento stagionale" : "Durante le serate film"}
+                              </p>
+                              <div className="mt-2 flex flex-wrap gap-1.5">
+                                {(pack.id === "season"
+                                  ? ["Evento Discord + serate film", "Circa 3 mesi", "Annuncio e ping @everyone"]
+                                  : [pack.count === 1 ? "1 passaggio" : `${pack.count} passaggi`]
+                                ).map((t) => (
+                                  <span key={t} className="inline-flex items-center gap-1 rounded-full bg-crema/[0.06] px-2.5 py-1 text-xs text-crema/70 ring-1 ring-sand/15">
+                                    <Check className="size-3 text-caramel" />
+                                    {t}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        </motion.div>
+                      </AnimatePresence>
+                    </div>
+                    <AnimatePresence initial={false}>
+                      {pack.id === "season" && (
+                        <motion.div
+                          key="extra-evento"
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                          className="space-y-6 overflow-hidden"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-sm font-semibold text-crema/60">
+                              Ping @everyone aggiuntivi <span className="font-normal text-crema/40">· <PromoInline value={EXTRA_EVERYONE} /> l&apos;uno</span>
+                            </p>
+                            <Stepper value={extraEveryone} set={setExtraEveryone} />
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-sm font-semibold text-crema/60">
+                              Ping nuovo utente <span className="font-normal text-crema/40">· <PromoInline value={USER_PING_TEMP} /></span>
+                            </p>
+                            <Toggle on={newUserPing} set={setNewUserPing} label="Ping nuovo utente" />
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </>
                 )}
               </motion.div>
             </AnimatePresence>
 
-            {/* listino completo: card impilate, prezzi in tabella (niente 3 colonne storte) */}
             <Disclosure
               className="rounded-3xl bg-crema/[0.03] ring-1 ring-sand/10"
               titleClassName="px-5 py-4 text-crema/70 hover:text-crema sm:px-6"
@@ -229,20 +403,26 @@ export function SponsorBoard() {
                     <Hash className="size-4 text-caramel" />
                     <p className="text-sm font-semibold text-crema">{CHANNEL.title}</p>
                   </div>
-                  <div className="px-4 py-1 text-sm lining-nums">
-                    <div className="grid grid-cols-[1fr_6.5rem_6.5rem] gap-x-2 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-crema/35">
-                      <span>Durata</span>
-                      <span className="text-right">×1 ping</span>
-                      <span className="text-right">×2 ping</span>
-                    </div>
+                  <ul className="divide-y divide-sand/8 px-4 text-sm lining-nums">
                     {CHANNEL.durations.map((d) => (
-                      <div key={d.days} className="grid grid-cols-[1fr_6.5rem_6.5rem] gap-x-2 border-t border-sand/8 py-2.5">
-                        <span className="text-crema/75">{d.days} giorni</span>
-                        <span className="text-right"><PromoInline value={d.ping1} className="font-semibold text-sand" /></span>
-                        <span className="text-right"><PromoInline value={d.ping2} className="font-semibold text-sand" /></span>
-                      </div>
+                      <li key={d.id} className="flex items-center justify-between gap-4 py-2.5">
+                        <span className="text-crema/75">{d.label} <span className="text-crema/40">· 1 @everyone</span></span>
+                        <PromoInline value={d.price} className="font-semibold text-sand" />
+                      </li>
                     ))}
-                  </div>
+                    <li className="flex items-center justify-between gap-4 py-2.5">
+                      <span className="text-crema/75">Ping @everyone aggiuntivo</span>
+                      <PromoInline value={EXTRA_EVERYONE} className="font-semibold text-sand" />
+                    </li>
+                    <li className="flex items-center justify-between gap-4 py-2.5">
+                      <span className="text-crema/75">Ping nuovo utente <span className="text-crema/40">· durata a tempo</span></span>
+                      <PromoInline value={USER_PING_TEMP} className="font-semibold text-sand" />
+                    </li>
+                    <li className="flex items-center justify-between gap-4 py-2.5">
+                      <span className="text-crema/75">Ping nuovo utente <span className="text-crema/40">· durata Permanente</span></span>
+                      <PromoInline value={USER_PING_PERM} className="font-semibold text-sand" />
+                    </li>
+                  </ul>
                 </div>
 
                 <div className="overflow-hidden rounded-2xl bg-espresso/40 ring-1 ring-sand/10">
@@ -250,20 +430,26 @@ export function SponsorBoard() {
                     <Newspaper className="size-4 text-caramel" />
                     <p className="text-sm font-semibold text-crema">{BLOG.title}</p>
                   </div>
-                  <div className="px-4 py-1 text-sm lining-nums">
-                    <div className="grid grid-cols-[1fr_6.5rem_6.5rem] gap-x-2 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-crema/35">
-                      <span>Durata</span>
-                      <span className="text-right">×1 ping</span>
-                      <span className="text-right">×2 ping</span>
-                    </div>
+                  <ul className="divide-y divide-sand/8 px-4 text-sm lining-nums">
                     {BLOG.durations.map((d) => (
-                      <div key={d.days} className="grid grid-cols-[1fr_6.5rem_6.5rem] gap-x-2 border-t border-sand/8 py-2.5">
-                        <span className="text-crema/75">{d.days} giorni</span>
-                        <span className="text-right"><PromoInline value={d.ping1} className="font-semibold text-sand" /></span>
-                        <span className="text-right"><PromoInline value={d.ping2} className="font-semibold text-sand" /></span>
-                      </div>
+                      <li key={d.id} className="flex items-center justify-between gap-4 py-2.5">
+                        <span className="text-crema/75">{d.label} <span className="text-crema/40">· 1 @everyone</span></span>
+                        <PromoInline value={d.price} className="font-semibold text-sand" />
+                      </li>
                     ))}
-                  </div>
+                    <li className="flex items-center justify-between gap-4 py-2.5">
+                      <span className="text-crema/75">Ping @everyone aggiuntivo</span>
+                      <PromoInline value={EXTRA_EVERYONE} className="font-semibold text-sand" />
+                    </li>
+                    <li className="flex items-center justify-between gap-4 py-2.5">
+                      <span className="text-crema/75">Ping nuovo utente <span className="text-crema/40">· durata a tempo</span></span>
+                      <PromoInline value={USER_PING_TEMP} className="font-semibold text-sand" />
+                    </li>
+                    <li className="flex items-center justify-between gap-4 py-2.5">
+                      <span className="text-crema/75">Ping nuovo utente <span className="text-crema/40">· durata Permanente</span></span>
+                      <PromoInline value={USER_PING_PERM} className="font-semibold text-sand" />
+                    </li>
+                  </ul>
                 </div>
 
                 <div className="overflow-hidden rounded-2xl bg-espresso/40 ring-1 ring-sand/10">
@@ -273,11 +459,12 @@ export function SponsorBoard() {
                   </div>
                   <ul className="divide-y divide-sand/8 px-4 text-sm lining-nums">
                     {WEBSITE.durations.map((d) => (
-                      <li key={d.days} className="flex items-center justify-between gap-4 py-2.5">
-                        <span className="text-crema/75">{d.days} giorni</span>
+                      <li key={d.id} className="flex items-center justify-between gap-4 py-2.5">
+                        <span className="text-crema/75">{d.label}</span>
                         <PromoInline value={d.price} className="font-semibold text-sand" />
                       </li>
                     ))}
+                    <li className="py-2.5 text-xs text-crema/45">Niente ping e niente annunci sul server.</li>
                   </ul>
                 </div>
 
@@ -287,13 +474,22 @@ export function SponsorBoard() {
                     <p className="text-sm font-semibold text-crema">{EVENTS.title}</p>
                   </div>
                   <ul className="divide-y divide-sand/8 px-4 text-sm lining-nums">
+                    {EVENTS.packs.map((p) => (
+                      <li key={p.id} className="flex items-start justify-between gap-4 py-2.5">
+                        <span className="min-w-0 text-crema/75">
+                          {p.label}
+                          <span className="mt-0.5 block text-xs text-crema/40">{p.scope}</span>
+                        </span>
+                        <PromoInline value={p.price} className="shrink-0 font-semibold text-sand" />
+                      </li>
+                    ))}
                     <li className="flex items-center justify-between gap-4 py-2.5">
-                      <span className="text-crema/75">Passaggio promozionale</span>
-                      <PromoInline value={EVENTS.price} className="font-semibold text-sand" />
+                      <span className="text-crema/75">Ping @everyone aggiuntivo <span className="text-crema/40">· con l’evento stagionale</span></span>
+                      <PromoInline value={EXTRA_EVERYONE} className="font-semibold text-sand" />
                     </li>
                     <li className="flex items-center justify-between gap-4 py-2.5">
-                      <span className="text-crema/75">Ping @everyone aggiuntivo</span>
-                      <PromoInline value={EXTRA_PING} className="font-semibold text-sand" />
+                      <span className="text-crema/75">Ping nuovo utente <span className="text-crema/40">· con l’evento stagionale</span></span>
+                      <PromoInline value={USER_PING_TEMP} className="font-semibold text-sand" />
                     </li>
                   </ul>
                 </div>
@@ -301,7 +497,6 @@ export function SponsorBoard() {
             </Disclosure>
           </div>
 
-          {/* lo scontrino: carta e inchiostro fissi, uguale nei due temi */}
           <div className="lg:sticky lg:top-28 lg:self-start">
             <div className="relative rounded-t-3xl bg-paper px-7 pb-8 pt-7 font-mono text-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
               {promo && (
@@ -311,12 +506,12 @@ export function SponsorBoard() {
                   whileInView={{ scale: 1, opacity: 1, rotate: 14 }}
                   viewport={{ once: true }}
                   transition={{ type: "spring", stiffness: 500, damping: 20, delay: 0.4 }}
-                  className="absolute -right-2 top-16 rounded-lg border-[3px] border-[#b5502a] px-2.5 py-1 font-display text-sm font-black uppercase tracking-widest text-[#b5502a] opacity-80 mix-blend-multiply"
+                  className="absolute -right-2 top-16 rounded-lg border-[3px] border-[#ae16c9] px-2.5 py-1 font-display text-sm font-black uppercase tracking-widest text-[#ae16c9] opacity-80 mix-blend-multiply"
                 >
                   {promo.name} -{promo.percent}%
                 </motion.span>
               )}
-              <p className="text-center font-display text-2xl font-bold uppercase tracking-[0.04em]">VINILI & CAFFÈ</p>
+              <p className="text-center font-display text-2xl font-bold uppercase tracking-[0.04em]">VINILI</p>
               <p className="text-center text-[0.7rem] uppercase tracking-[0.3em] text-ink/50">preventivo sponsor</p>
               <div className="my-5 border-t-2 border-dashed border-ink/20" />
               <ul className="space-y-3 text-sm">
@@ -330,13 +525,13 @@ export function SponsorBoard() {
                 </AnimatePresence>
               </ul>
               {promo && (
-                <div className="mt-3 flex justify-between gap-4 text-sm font-semibold text-[#b5502a]">
+                <div className="mt-3 flex justify-between gap-4 text-sm font-semibold text-[#ae16c9]">
                   <span>Sconto {promo.name} -{promo.percent}%</span>
                   <span className="shrink-0 lining-nums">-{eur(subtotal - total)}</span>
                 </div>
               )}
               <div className="my-5 border-t-2 border-dashed border-ink/20" />
-              {promo && <p className="-mb-1 text-right text-sm text-ink/45 line-through decoration-[#b5502a] decoration-2 lining-nums">{eur(subtotal)}</p>}
+              {promo && <p className="-mb-1 text-right text-sm text-ink/45 line-through decoration-[#ae16c9] decoration-2 lining-nums">{eur(subtotal)}</p>}
               <div className="flex items-end justify-between">
                 <span className="text-sm font-bold uppercase tracking-widest">Totale</span>
                 <motion.span key={total} initial={{ scale: 1.15 }} animate={{ scale: 1 }} className="font-display text-4xl font-bold lining-nums">
@@ -345,13 +540,12 @@ export function SponsorBoard() {
               </div>
               <p className="mt-4 text-[0.7rem] leading-relaxed text-ink/50">Prima di pagare apri un ticket con l’High Staff: lì decidete insieme il tipo di sponsorizzazione, le date e i dettagli.</p>
             </div>
-            {/* bordo strappato */}
             <div className="h-3 bg-[linear-gradient(135deg,var(--color-paper)_33%,transparent_33%),linear-gradient(225deg,var(--color-paper)_33%,transparent_33%)] bg-[length:16px_12px] bg-repeat-x" />
 
             <div className="mt-6 grid gap-3">
               <SmartLink
                 href={page("/tickets/")}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-caramel to-ember px-6 py-3.5 font-semibold text-ink shadow-[0_12px_30px_-10px_rgba(232,160,90,0.7)] transition-[transform,filter,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.97]"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-caramel to-ember px-6 py-3.5 font-semibold text-ink shadow-[0_12px_30px_-10px_rgba(226, 85, 255,0.7)] transition-[transform,filter,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.97]"
               >
                 <Ticket className="size-4" /> Apri un ticket High Staff
               </SmartLink>
@@ -363,7 +557,6 @@ export function SponsorBoard() {
         </div>
       </section>
 
-      {/* traffico vero del sito (Google Analytics), per la vetrina "Sito web" */}
       <section>
         <Reveal className="mb-8">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-caramel">Vetrina sul sito · {(analytics?.label || "periodo recente").toLowerCase()}</p>

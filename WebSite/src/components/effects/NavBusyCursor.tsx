@@ -14,6 +14,8 @@ function mainContentReady(): boolean {
 }
 
 function releaseRouteHold() {
+  /* Soft404 sta facendo hard reload: non alzare il sipario sulla schermata 404. */
+  if (typeof window !== "undefined" && window.__vc404HardNav) return;
   const root = document.documentElement;
   root.classList.remove("vc-interaction-hold");
   root.classList.remove("vc-route-hold");

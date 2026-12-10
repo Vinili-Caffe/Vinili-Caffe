@@ -409,7 +409,7 @@ async function listViewerPmGuilds(client?, accessToken?) {
     }
     byId.set(mainGuildId, {
       id: mainGuildId,
-      name: name || "Vinili & Caffè",
+      name: name || "Vinili",
       iconUrl,
       isMain: true,
       isPm: false,

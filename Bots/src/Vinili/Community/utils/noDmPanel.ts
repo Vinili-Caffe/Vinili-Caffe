@@ -32,7 +32,7 @@ function buildPanelEmbed(prefs?) {
   ].join("\n");
 
   return new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle(`${E.VC_Announce} Preferenze DM`)
     .setDescription(desc)
     .setFooter({ text: footerText });
@@ -102,7 +102,7 @@ async function handleNoDmPanelInteraction(interaction?) {
       .update({
         embeds: [
           new EmbedBuilder()
-            .setColor("#6f4e37")
+            .setColor("#e255ff")
             .setTitle(`${E.success} Preferenze DM salvate`)
             .setDescription(
               `${E.VC_InactiveStatus} Le tue preferenze sono state aggiornate con successo. Usa [Personalizza](https://www.viniliecaffe.it/personalizza/) per modificarle in futuro.`,

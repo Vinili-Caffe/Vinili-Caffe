@@ -116,7 +116,7 @@ async function postTopggStatsDigestIfConfigured(client?) {
 
   const fields = pickTopggStatsFields(data);
   const embed = new EmbedBuilder()
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTitle("Top.gg — statistiche e recensioni")
     .setDescription(
       [

@@ -120,7 +120,7 @@ export = {
     const joinedTs = Math.floor((member.joinedTimestamp || Date.now()) / 1000);
 
     const embed = new EmbedBuilder()
-      .setColor(member.displayHexColor && member.displayHexColor !== "#000000" ? member.displayHexColor : "#6f4e37")
+      .setColor(member.displayHexColor && member.displayHexColor !== "#000000" ? member.displayHexColor : "#e255ff")
       .setTitle(`Who is ${memberDisplayName(member)}?`)
       .setThumbnail(guildMemberDisplayAvatarUrlDynamic(member, { size: 256 }) || null)
       .setDescription(

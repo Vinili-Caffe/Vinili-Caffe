@@ -210,7 +210,7 @@ async function buildThankYouEmbed({
   if (hasThankYouEmbedContent(custom)) {
     const fields = resolveThankYouEmbedEditorValues(custom, guild?.id);
     const embed = new EmbedBuilder();
-    const color = parseEmbedColorInput(fields.color) || "#6f4e37";
+    const color = parseEmbedColorInput(fields.color) || "#e255ff";
     embed.setColor(color);
 
     const title = fields.title
@@ -291,7 +291,7 @@ async function buildThankYouEmbed({
     .setTitle(`**${E.partneredserverowner} __PARTNER EFFETTUATA__**`)
     .setDescription(defaultResolved.description)
     .setFooter({ text: serverName || "Server", iconURL: serverIcon || undefined })
-    .setColor("#6f4e37")
+    .setColor("#e255ff")
     .setTimestamp()
     .setThumbnail(guildIconUrl(guild, { size: 256 }) || undefined);
 

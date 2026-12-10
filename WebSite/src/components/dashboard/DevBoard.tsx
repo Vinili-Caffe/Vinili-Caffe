@@ -221,7 +221,7 @@ function OwnerCard({ token, userId }: { token: string; userId: string }) {
   const accent = u.accentColor ? `#${u.accentColor.toString(16).padStart(6, "0")}` : null;
   return (
     <div className="overflow-hidden rounded-xl bg-[#232428] ring-1 ring-sand/10">
-      <div className="relative h-14" style={{ background: accent || "linear-gradient(135deg, #3a2a1f, #6b4a2e)" }}>
+      <div className="relative h-14" style={{ background: accent || "linear-gradient(135deg, #281d3c, #442e6b)" }}>
         {u.bannerUrl ? (
            
           <img src={u.bannerUrl} alt="" className="absolute inset-0 size-full object-cover" />

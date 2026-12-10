@@ -65,7 +65,7 @@ async function putBachecaMedia(kind?, itemId?, fileName?, buffer?: Buffer, conte
 async function mirrorUrlToBacheca(kind?, itemId?, url?, name?) {
   const src = String(url || "").trim();
   if (!src || !/^https?:\/\//i.test(src)) return src;
-  if (/cdn\.viniliecaffe\.it/i.test(src)) return src;
+  if (/cdn\.(vinili|viniliecaffe)\.it/i.test(src)) return src;
   try {
     const res = await fetch(src, { signal: AbortSignal.timeout(20_000) });
     if (!res.ok) return src;

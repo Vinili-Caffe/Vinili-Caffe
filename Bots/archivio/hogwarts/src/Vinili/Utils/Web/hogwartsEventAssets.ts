@@ -10,9 +10,9 @@ function hogwartsImageDirs() {
   const envDir = String(process.env.VC_HOGWARTS_IMG_DIR || "").trim();
   if (envDir) dirs.push(path.resolve(envDir));
   dirs.push(HOGWARTS_IMG_DIR);
-  const vinylsRoot = path.resolve(__dirname, "../..");
-  dirs.push(path.join(vinylsRoot, "Assets", "evento-hogwarts"));
-  dirs.push(path.join(vinylsRoot, "assets", "evento-hogwarts"));
+  const viniliRoot = path.resolve(__dirname, "../..");
+  dirs.push(path.join(viniliRoot, "Assets", "evento-hogwarts"));
+  dirs.push(path.join(viniliRoot, "assets", "evento-hogwarts"));
   const cwd = path.resolve(process.cwd());
   dirs.push(path.join(cwd, "Vinili", "Assets", "evento-hogwarts"));
   dirs.push(path.join(cwd, "Vinili", "assets", "evento-hogwarts"));

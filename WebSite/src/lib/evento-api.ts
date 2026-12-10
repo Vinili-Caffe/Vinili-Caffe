@@ -242,6 +242,8 @@ export type EventoCalendarDayRow = {
   off?: string[];
   economyPhase?: number | null;
   epoch?: string;
+  /** Giorno futuro: dettagli omessi dall’API (c’è attività ma non leggibile). */
+  spoiled?: boolean;
 };
 
 export async function fetchEventoCalendar(token?: string | null): Promise<{

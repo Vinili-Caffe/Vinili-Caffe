@@ -8,8 +8,8 @@ import { useEffect, useRef } from "react";
  */
 export function useMediaSession({
   title,
-  artist = "Vinili & Caffè",
-  artwork = "/pwa-icon-512.png?v=20261201icon1",
+  artist = "Vinili",
+  artwork = "/pwa-icon-512.png?v=20261210vinili1",
   playing,
   onPlay,
   onPause,
@@ -40,12 +40,12 @@ export function useMediaSession({
     const ms = navigator.mediaSession;
     try {
       ms.metadata = new MediaMetadata({
-        title: title || "Vinili & Caffè",
+        title: title || "Vinili",
         artist,
-        album: "Vinili & Caffè",
+        album: "Vinili",
         artwork: [
           { src: artwork, sizes: "512x512", type: "image/png" },
-          { src: "/pwa-icon-192.png?v=20261201icon1", sizes: "192x192", type: "image/png" },
+          { src: "/pwa-icon-192.png?v=20261210vinili1", sizes: "192x192", type: "image/png" },
         ],
       });
     } catch {

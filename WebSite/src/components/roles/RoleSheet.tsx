@@ -99,7 +99,7 @@ export function RoleSheet({
           <motion.div initial={{ rotate: -40, scale: 0.8 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 120, damping: 14 }}>
             <RoleDisc role={role} className="mx-auto size-44 text-3xl" eager />
           </motion.div>
-          <h2 className="mt-5 text-center font-display text-3xl font-semibold" style={{ color: `color-mix(in oklab, ${role.roleColor} 45%, #f4e9d8)` }}>
+          <h2 className="mt-5 text-center font-display text-3xl font-semibold" style={{ color: `color-mix(in oklab, ${role.roleColor} 45%, #f3ecff)` }}>
             {cleanRoleName(role.roleName)}
           </h2>
           <p className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-crema/55">
@@ -159,7 +159,7 @@ export function RoleSheet({
                     type="button"
                     onClick={send}
                     disabled={busy || reason.trim().length < REASON_MIN}
-                    className="inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-caramel to-[#b9773f] px-4 py-2 text-sm font-semibold text-ink disabled:opacity-40"
+                    className="inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-caramel to-[#c119df] px-4 py-2 text-sm font-semibold text-ink disabled:opacity-40"
                   >
                     {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Invia
                   </button>

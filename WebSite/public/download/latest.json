@@ -1,11 +1,11 @@
 {
-  "version": "0.5.5",
-  "notes": "Schermo intero con F11 e dai video; condividendo su Discord la finestra dell'app ora si sente anche l'audio",
-  "pub_date": "2026-12-05T23:27:02.635Z",
+  "version": "0.6.0",
+  "notes": "Vinili 0.6.0\n\n• Nuovo nome e nuovo look: l'app ora si chiama Vinili, con i colori viola e neon del sito\n• Icone, menu della barra, mini lettore e schermata di avvio rifatti\n• L'aggiornamento toglie da solo la vecchia «Vinili & Caffè» (accesso e preferenze restano)",
+  "pub_date": "2026-12-10T10:12:52.995Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUVhkSzF5eXFDMzBnTHorMEJXbFpzL2M5SWFuZkhZSE1TeDNGaW40eTJpM0RtZFphOGZDMG1zVlkrcEpkRnJXTUFFRlEvaE5qUlBEb2xtN1RmSU54aHdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NTEyMTMzCWZpbGU6VmluaWxpICYgQ2FmZsOoXzAuNS41X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjUuNQo3MitRVjRyY2szam4wU0c1TGV0eUE2Qy9BM0tDQTk4eUdmRVV0bkVwNzRMS3Z3ZUFHc1hFeHlBTGlidmhnKzB6bXZWTHZNSzVxZkliM3FGWDg5d3dBQT09Cg==",
-      "url": "https://www.viniliecaffe.it/download/Vinili-e-Caffe_0.5.5_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUVMzU0w2QTlhSWpjcFAyQWVYYzUrbWVqMFZEQisrL2RVSHVld2F5b0xyVEhUdnhKNTN0REZ0Zm9VcTljbVBybnliZnNsR0ljTFdMMDl1UW14VFNFUUF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODk3NTU2CWZpbGU6VmluaWxpXzAuNi4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjYuMApqaUhicHRrQlduZzJUQXg0OTJ4dTBBZkN0Z1FmSDNWRjdFYUhwT2RJK0w3Z1FvZTZsQnVnTE5BQVpEUEh3MnZrMmtDa3BqTUhMZjJQSXRNWnV0U2pBQT09Cg==",
+      "url": "https://www.viniliecaffe.it/download/Vinili_0.6.0_x64-setup.exe"
     }
   }
 }

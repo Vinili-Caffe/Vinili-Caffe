@@ -750,7 +750,7 @@ function mainSeedConfig() {
       enabled: true,
       title,
       description: ["{user}, `hai sbloccato:`", ...lines].join("\n"),
-      color: "#6f4e37",
+      color: "#e255ff",
       authorName: "{username}",
       authorIconUrl: "{avatar}",
       thumbnailUrl: "{avatar}",
@@ -852,12 +852,12 @@ function mainSeedConfig() {
     nuovxRule("Supporter (bio)", supporterRole, `Nuovx Supporter ${e("VC_StarPink")}`, [
       ...unlockPicNick,
       "",
-      `${e("VC_Arrow")} Metti \`.gg/viniliecaffe\`, \`discord.gg/viniliecaffe\` o \`viniliecaffe.it\` nella tua bio.`,
+      `${e("VC_Arrow")} Metti \`.gg/vinili\`, \`discord.gg/vinili\` o \`viniliecaffe.it\` nella tua bio.`,
     ]),
     nuovxRule("Nuovx Follower", followerRole, `Nuovx Follower ${e("VC_StarPink")}`, [
       ...unlockPicNick,
       "",
-      `${e("VC_Arrow")} Seguici su [Instagram](https://instagram.com/viniliecaffe) e su [TikTok](https://tiktok.com/@viniliecaffe).`,
+      `${e("VC_Arrow")} Seguici su [Instagram](https://instagram.com/vinili.ds) e su [TikTok](https://tiktok.com/@vinili.ds).`,
     ]),
     nuovxRule("Nuovx Verified he/him", verificato, `Nuovx Verified ʰᵉᐟʰⁱᵐ ${e("VC_StarPink")}`, [...unlockPicNick, "", perksSite], verifiedImage),
     nuovxRule("Nuovx Verified she/her", verificata, `Nuovx Verified ˢʰᵉᐟʰᵉʳ ${e("VC_StarPink")}`, [...unlockPicNick, "", perksSite], verifiedImage),

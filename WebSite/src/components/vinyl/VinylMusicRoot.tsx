@@ -9,6 +9,8 @@ import { sitePathname } from "@/lib/locale-path";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MusicDock } from "@/components/MusicDock";
+import { isDesktopApp } from "@/lib/desktop-app";
+import { isSearchCrawlerClient } from "@/lib/search-crawler";
 import { loadYtApi, resolveVinylYt, type YtPlayer } from "@/lib/youtube-player";
 import {
   getVinylMusicApi,
@@ -23,6 +25,25 @@ import {
 } from "@/lib/vinyl-music-store";
 import { subscribeSerataMuteBgm } from "@/lib/serata-mute-bgm";
 import { listenSocialPhoneOpen } from "@/lib/social-phone-open";
+
+function ensureYoutubePreconnect() {
+  if (typeof document === "undefined") return;
+  if (document.getElementById("vc-yt-preconnect")) return;
+  const mark = document.createElement("meta");
+  mark.id = "vc-yt-preconnect";
+  document.head.appendChild(mark);
+  for (const [rel, href] of [
+    ["preconnect", "https://www.youtube.com"],
+    ["preconnect", "https://www.youtube-nocookie.com"],
+    ["dns-prefetch", "https://s.ytimg.com"],
+    ["dns-prefetch", "https://i.ytimg.com"],
+  ] as const) {
+    const l = document.createElement("link");
+    l.rel = rel;
+    l.href = href;
+    document.head.appendChild(l);
+  }
+}
 
 function pathSuppressesSiteMusic(pathname: string) {
   const p = String(pathname || "").replace(/\/+$/, "") || "/";
@@ -68,6 +89,11 @@ export function VinylMusicRoot() {
   const trackTitle = resolveVinylYt().title;
 
   useEffect(() => listenSocialPhoneOpen(setPhoneOpen), []);
+  useEffect(() => {
+    /* Crawler: niente iframe YT (GSC lo prendeva come video da indicizzare sulle pagine quiz). */
+    if (isSearchCrawlerClient()) return;
+    ensureYoutubePreconnect();
+  }, []);
 
   useEffect(() => {
     volumeRef.current = volume;
@@ -141,6 +167,7 @@ export function VinylMusicRoot() {
   }, []);
 
   const ensureYt = useCallback(() => {
+    if (isSearchCrawlerClient()) return;
     if (yt.current || booting.current) return;
     const shell = host.current;
     if (!shell) return;
@@ -384,22 +411,25 @@ export function VinylMusicRoot() {
     }
     /* wantPlay: carica subito solo se rete/media ok; altrimenti al primo Play (gesto). */
     if (saved.wantPlay && !saveData && online && mediaHeavy) ensureYt();
-    /* Warm: solo gesto utente — niente timer (YT iframe pesa anche in pausa su Chromium/Gecko/Tauri). */
+    /* Warm: solo browser — nell'app WebView2 l'iframe YT a riposo mangia CPU/disk anche in pausa. */
     const timers: number[] = [];
     let armed = false;
+    const skipWarm = isDesktopApp();
     const warm = () => {
-      if (saveData || !online || !mediaHeavy || yt.current || booting.current) return;
+      if (skipWarm || saveData || !online || !mediaHeavy || yt.current || booting.current) return;
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       ensureYt();
     };
     const armWarm = () => {
-      if (armed || saved.wantPlay) return;
+      if (skipWarm || armed || saved.wantPlay) return;
       armed = true;
       timers.push(window.setTimeout(warm, 300));
     };
     const onIntent = () => armWarm();
-    window.addEventListener("pointerdown", onIntent, { once: true, passive: true });
-    window.addEventListener("keydown", onIntent, { once: true });
+    if (!skipWarm) {
+      window.addEventListener("pointerdown", onIntent, { once: true, passive: true });
+      window.addEventListener("keydown", onIntent, { once: true });
+    }
     return () => {
       for (const id of timers) window.clearTimeout(id);
       window.removeEventListener("pointerdown", onIntent);
