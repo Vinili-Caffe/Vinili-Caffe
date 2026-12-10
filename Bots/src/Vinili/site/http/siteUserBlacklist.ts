@@ -8,6 +8,7 @@ const { AsyncLocalStorage } = require("async_hooks") as typeof import("async_hoo
 const { getBotState, setBotState } = require("../../../shared/botState/botStateStore") as typeof import("../../../shared/botState/botStateStore");
 const { isMongoReady } = require("../../../shared/db/mongoConnect") as typeof import("../../../shared/db/mongoConnect");
 const { isPrivateOrLocalIp } = require("../../../shared/http/publicUrlGuard") as typeof import("../../../shared/http/publicUrlGuard");
+const { clientIpFromRequest } = require("./siteVisitorIp") as typeof import("./siteVisitorIp");
 
 const BOT_STATE_KEY = "siteUserBlacklist.v1";
 const CACHE_TTL_MS = 30_000;
@@ -55,15 +56,9 @@ async function isSiteUserBlacklisted(userId?: unknown): Promise<boolean> {
   return hit;
 }
 
-/* IP vero del visitatore: header di Cloudflare solo se la richiesta arriva da nginx locale */
+/* IP vero del visitatore. x-vinili-ip non batte cf-connecting-ip: è un header che il client può falsificare. */
 function clientIp(req?: any): string {
-  const remote = String(req?.socket?.remoteAddress || "").trim();
-  if (remote && isPrivateOrLocalIp(remote)) {
-    const h = (k: string) => String(req.headers?.[k] || "").split(",")[0].trim();
-    const ip = h("x-vinili-ip") || h("cf-connecting-ip") || h("x-real-ip") || h("x-forwarded-for");
-    if (ip && ip !== "127.0.0.1" && ip !== "::1") return ip;
-  }
-  return remote;
+  return clientIpFromRequest(req);
 }
 
 function maskIp(ip: string): string {
