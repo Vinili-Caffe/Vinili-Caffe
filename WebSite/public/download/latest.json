@@ -1,11 +1,11 @@
 {
-  "version": "0.6.1",
-  "notes": "Vinili 0.6.1\n\n• L’app si apre sul nuovo indirizzo www.vinili.xyz\n• Sistemati piccoli dettagli del nuovo look",
-  "pub_date": "2026-12-11T21:23:38.189Z",
+  "version": "0.6.2",
+  "notes": "Logo nel vinile del menu e dominio vinili.xyz",
+  "pub_date": "2026-12-12T10:33:02.903Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUVlhZ1ZFd2U2MWw5ZjExVVkrM0tycWNVSk0vaW1vdG5kdm1HRy9kdnNsYzkxUUZpb0l0bXpMV3Z4OVQ2Mnk5SW1aT1FEdjc2Z1gwc28rK0pyR1A3RXdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDIzNjIxCWZpbGU6VmluaWxpXzAuNi4xX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjYuMQpJUk1GVGRWZ0V4b2lBN051V3NCU0Y5b1RUWGxQeUZ0SW9TeDBUWGZwU3IvclJEVitRQzUrTjFEOW0rQ1dVMnE2NkJKdnZaMkZDbjVVTEtLQm10Z3VBdz09Cg==",
-      "url": "https://www.vinili.xyz/download/Vinili_0.6.1_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUVRTKzNUNmExbFF5eHFGSFNnUlYzUUJ1ZUQrUmIyczE5eWFHdGhsUmh4VWFhbjdOWjJZVGpYZlU2WjVDbVRMNkN1N3ZYMXYySW0yYW5wZ2NRVHJVWmdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDcxNTcwCWZpbGU6VmluaWxpXzAuNi4yX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjYuMgpuUm4zVm1VeWJUNkhtQVNyMWxsUiszZDNFVWplbURiWi8rQjFYc0RKYjJyd2Mrc3F5d0dWRVJXR3VSZXRVdFVrMWsvSm5aR3ZFYXEyZWdDaTIxcC9BUT09Cg==",
+      "url": "https://www.vinili.xyz/download/Vinili_0.6.2_x64-setup.exe"
     }
   }
 }

@@ -7,10 +7,11 @@
   ],
   "remote": {
     "urls": [
-      "https://www.viniliecaffe.it/*",
-      "https://viniliecaffe.it/*",
       "https://www.vinili.xyz/*",
       "https://vinili.xyz/*",
+      "https://beta.vinili.xyz/*",
+      "https://www.viniliecaffe.it/*",
+      "https://viniliecaffe.it/*",
       "https://www.vinili.it/*",
       "https://vinili.it/*"
     ]

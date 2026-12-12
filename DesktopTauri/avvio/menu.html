@@ -137,7 +137,9 @@
         position: absolute;
         inset: 30%;
         border-radius: 50%;
-        background: var(--sabbia) center / cover;
+        /* senza brano: logo Vinili sul rosa; con copertina: cover (vedi JS) */
+        background: var(--sabbia) center / 68% no-repeat
+          url("https://www.vinili.xyz/logo-disco.webp?v=20261210vinili");
         box-shadow: 0 0 0 1.5px var(--sabbia);
       }
       @keyframes gira {
@@ -605,7 +607,10 @@
           el.appendChild(sp);
           requestAnimationFrame(misuraBrano);
         }
-        $("cop").style.backgroundImage = m.copertina ? `url("${m.copertina.replace(/"/g, "")}")` : "";
+        const logo = "https://www.vinili.xyz/logo-disco.webp?v=20261210vinili";
+        const cop = m.copertina && /^https:\/\//.test(m.copertina) ? m.copertina.replace(/"/g, "") : "";
+        $("cop").style.backgroundImage = `url("${cop || logo}")`;
+        $("cop").style.backgroundSize = cop ? "cover" : "68%";
         $("play").innerHTML = m.suona ? PAUSA : PLAY;
         $("gruppi").innerHTML = "";
         for (const g of s.gruppi) {

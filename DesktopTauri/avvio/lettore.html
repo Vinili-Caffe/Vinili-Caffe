@@ -302,7 +302,9 @@
         document.getElementById("artista").textContent = c ? s.artista || "Vinili" : "Avvia la musica dal sito";
         document.body.classList.toggle("suona", !!s.suona);
         playBtn.innerHTML = s.suona ? ICO.pausa : ICO.play;
-        if (s.copertina && /^https:\/\//.test(s.copertina)) document.getElementById("cop").src = s.copertina;
+        const logo = "https://www.vinili.xyz/pwa-icon-192.png?v=20261210vinyls1";
+        document.getElementById("cop").src =
+          s.copertina && /^https:\/\//.test(s.copertina) ? s.copertina : logo;
       }
       playBtn.addEventListener("click", (e) => {
         e.stopPropagation();
