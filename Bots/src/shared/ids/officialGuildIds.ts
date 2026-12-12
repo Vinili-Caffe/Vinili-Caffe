@@ -412,6 +412,10 @@ const ids: Record<string, any> = {
     MyServer: "315926021457051650",
     ActivityRank: "534589798267224065",
   },
+  /* Automod: webhook non in lista → messaggio cancellato (solo ID, mai il token). */
+  webhooks: {
+    whitelist: ["1581027522357760091"],
+  },
   emojis: {
     loadingAnimatedId: meta?.emojis?.loadingAnimatedId || null,
     loadingFallbackId: meta?.emojis?.loadingFallbackId || null,

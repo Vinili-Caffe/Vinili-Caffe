@@ -137,7 +137,7 @@ export = {
           opponentName: economyUsername(targetUser),
         });
         await warmupRpsPanel();
-        const notice = `<:VC_Info:1482526956703580372> **${session.playerName}** sfida **${session.opponentName}** per **${formatGaleoni(session.bet)}** ciascuno.\n${targetUser}, accetta o rifiuta entro 90 secondi.`;
+        const notice = `<:V_Info:1482526956703580372> **${session.playerName}** sfida **${session.opponentName}** per **${formatGaleoni(session.bet)}** ciascuno.\n${targetUser}, accetta o rifiuta entro 90 secondi.`;
         const sent = await post(msg, {
           payload: await buildRpsGuiPayload(session, access.cfg, notice, false, false),
           session,

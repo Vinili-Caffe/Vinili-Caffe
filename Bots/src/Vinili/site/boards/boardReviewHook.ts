@@ -39,11 +39,11 @@ function schedaUrl(doc?) {
   const slug = String(doc?.boardSlug || doc?.slug || "").trim();
   const id = String(doc?._id || doc?.id || "").trim();
   return slug
-    ? `https://www.viniliecaffe.it/vetrina/scheda/?slug=${encodeURIComponent(slug)}`
-    : `https://www.viniliecaffe.it/vetrina/scheda/?id=${encodeURIComponent(id)}`;
+    ? `https://www.vinili.xyz/vetrina/scheda/?slug=${encodeURIComponent(slug)}`
+    : `https://www.vinili.xyz/vetrina/scheda/?id=${encodeURIComponent(id)}`;
 }
 
-function defaultDraft(link = "https://www.viniliecaffe.it/vetrina/") {
+function defaultDraft(link = "https://www.vinili.xyz/vetrina/") {
   /* Stesso layout di announceServerReview (recensioni sito sul main). */
   return T.normalizeDraft({
     content: "{user}",
@@ -58,7 +58,7 @@ function defaultDraft(link = "https://www.viniliecaffe.it/vetrina/") {
       authorName: "{username}",
       authorIconUrl: "{avatar}",
       timestamp: true,
-      footerText: "viniliecaffe.it · Feedback community",
+      footerText: "vinili.xyz · Feedback community",
       fields: [
         { name: "Valutazione", value: "{stars}", inline: true },
         { name: "Inviata", value: "{sent}", inline: true },
@@ -151,7 +151,7 @@ async function userVarsFor(client?, guild?, userId?: string, extra: Record<strin
 function withListingLink(draft?, link = "") {
   const d = T.normalizeDraft(draft);
   if (!link) return d;
-  if (d.embed?.url === "" || d.embed?.url === "https://www.viniliecaffe.it/vetrina/") d.embed.url = link;
+  if (d.embed?.url === "" || d.embed?.url === "https://www.vinili.xyz/vetrina/") d.embed.url = link;
   if (d.buttons.length) d.buttons = d.buttons.map((b) => ({ ...b, url: b.url || link }));
   return d;
 }

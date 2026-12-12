@@ -370,7 +370,8 @@ async function handleSiteWebTicketsCreatePost(client?, req?, res?) {
   }
   const hasImages = Array.isArray(req.body?.images) && req.body.images.length > 0;
   if (!content && !hasImages) {
-      }
+    return res.status(400).json({ ok: false, error: "empty", message: "Scrivi un messaggio o allega uno screen." });
+  }
 
   const openCount = await SiteWebTicket.countDocuments({
     guildId,
@@ -417,6 +418,33 @@ async function handleSiteWebTicketsCreatePost(client?, req?, res?) {
     }
   }
 
+  const { normalizeShopOrderFromBody } = require("./webTicketShopOrder") as typeof import("./webTicketShopOrder");
+  const shopOrderFields: any = normalizeShopOrderFromBody(req.body) || {};
+  if (shopOrderFields.shopOrderKind === "donazione") {
+    try {
+      const { giftRequiredFor, giftBlockedForRecipient } = require("../shop/shopPayments") as typeof import("../shop/shopPayments");
+      const { getPurchasedDonationTier } = require("../../Community/utils/donationPurchaseStore") as typeof import("../../Community/utils/donationPurchaseStore");
+      const purchased = await getPurchasedDonationTier(guildId, actor.userId).catch(() => null);
+      if (giftRequiredFor(purchased, shopOrderFields.shopOrderTier) && !shopOrderFields.shopOrderGiftUserId) {
+        return res.status(400).json({
+          ok: false,
+          error: "gift_required",
+          message: "Hai già acquistato questo pacchetto (o uno superiore): scegli a chi regalarlo.",
+        });
+      }
+      if (shopOrderFields.shopOrderGiftUserId) {
+        const giftPurchased = await getPurchasedDonationTier(guildId, shopOrderFields.shopOrderGiftUserId).catch(() => null);
+        if (giftBlockedForRecipient(giftPurchased, shopOrderFields.shopOrderTier)) {
+          return res.status(400).json({
+            ok: false,
+            error: "gift_already_purchased",
+            message: "Quella persona ha già acquistato questo pacchetto (o uno superiore). Scegline un’altra.",
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
   const ticketNumber = await nextWebTicketNumber(guildId);
   const authorName = displayNameForMember(actor.member);
   const authorAvatarUrl = avatarForMember(actor.member);
@@ -434,9 +462,23 @@ async function handleSiteWebTicketsCreatePost(client?, req?, res?) {
     lastMessagePreview: previewFromContent(content, 0),
     lastAuthorKind: "user",
     messageCount: 0,
+    ...shopOrderFields,
   });
 
   const imageUrls = await saveTicketImages(String(ticket._id), req.body?.images);
+  /* Sponsor: una delle immagini allegate è il logo/banner dell'annuncio */
+  if (ticket.shopOrderSponsor && ticket.shopOrderSponsor.imageIndex != null) {
+    const img = imageUrls[Number(ticket.shopOrderSponsor.imageIndex)] || "";
+    ticket.shopOrderSponsor = { ...ticket.shopOrderSponsor, imageUrl: img };
+    ticket.markModified?.("shopOrderSponsor");
+  }
+  /* Ripiego «ho pagato ma non arriva»: collega l'ordine con importo unico (l'email può ancora confermarlo) */
+  if (req.body?.shopOrder?.orderId && ticket.shopOrderKind) {
+    try {
+      const { linkOrderToTicket } = require("../shop/shopPayments") as typeof import("../shop/shopPayments");
+      await linkOrderToTicket(req.body.shopOrder.orderId, actor.userId, ticket);
+    } catch (_) {}
+  }
   const messagesOut = [];
   if (content || imageUrls.length) {
     const userRole = resolveCommunityRoleForMember(actor.member);
@@ -463,10 +505,11 @@ async function handleSiteWebTicketsCreatePost(client?, req?, res?) {
     ticket.lastAuthorKind = "system";
   }
 
-  const welcome = await createSystemMessage(
-    ticket,
-    `Ticket #${ticketNumber} aperto · ${CATEGORY_LABELS[category] || category}. Lo staff risponderà da qui.`,
-  );
+  const shopPending = String(ticket.shopOrderStatus || "") === "pending";
+  const welcomeText = shopPending
+    ? `Ordine **${ticket.shopOrderLabel || "acquisto"}** ricevuto (ticket #${ticketNumber}). Lo staff controlla il pagamento e ti risponde qui: appena è confermato ${ticket.shopOrderKind === "sponsor" ? "la tua sponsor parte da sola" : "ricevi subito il ruolo"}.`
+    : `Ticket #${ticketNumber} aperto · ${CATEGORY_LABELS[category] || category}. Lo staff risponderà da qui.`;
+  const welcome = await createSystemMessage(ticket, welcomeText);
   if (!content && !imageUrls.length) {
     ticket.messageCount = Math.max(1, Number(ticket.messageCount) || 0);
   }
@@ -657,6 +700,7 @@ export = {
   handleSiteWebTicketsCommandsGet,
   handleSiteWebTicketsListGet,
   handleSiteWebTicketsCreatePost,
+  handleSiteWebTicketsShopOrderConfirmPost: require("./webTicketShopOrder").handleSiteWebTicketsShopOrderConfirmPost,
   handleSiteWebTicketsDetailGet,
   handleSiteWebTicketsMessagePost,
   handleSiteWebTicketsMessagePatch,

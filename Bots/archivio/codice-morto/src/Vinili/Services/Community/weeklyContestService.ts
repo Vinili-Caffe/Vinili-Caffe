@@ -138,9 +138,9 @@ const INFO_CHANNEL_ID = String(IDs.channels?.info || "").trim();
 
 const MEMBER_ROLE_ID = String(IDs.roles?.Member || "").trim();
 const TROPHY_LABELS_BONUS = [
-  "<:VC_Podio1:1482694399283433582>",
-  "<:VC_Podio2:1482694424411635712>",
-  "<:VC_Podio3:1482694450806259744>",
+  "<:V_Podio1:1482694399283433582>",
+  "<:V_Podio2:1482694424411635712>",
+  "<:V_Podio3:1482694450806259744>",
 ];
 
 const PRIZE_ROLE_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -724,7 +724,7 @@ async function handleWeeklyContestVoteButton(interaction?) {
   const hostAuthorId = String(interaction.message.author?.id || "");
   if (!botId || hostAuthorId !== botId) {
     await safeEditReply(interaction, {
-      content: "<:VC_Attention:1482534443632558151> Pulsante non valido per questo messaggio.",
+      content: "<:V_Attention:1482534443632558151> Pulsante non valido per questo messaggio.",
       flags: MessageFlags.Ephemeral,
     }).catch(() => {});
     return true;
@@ -733,7 +733,7 @@ async function handleWeeklyContestVoteButton(interaction?) {
   const hostMessageId = String(interaction.message.id || "");
   if (hostMessageId !== parsed.messageId) {
     await safeEditReply(interaction, {
-      content: "<:VC_Attention:1482534443632558151> Pulsante non valido per questo messaggio.",
+      content: "<:V_Attention:1482534443632558151> Pulsante non valido per questo messaggio.",
       flags: MessageFlags.Ephemeral,
     }).catch(() => {});
     return true;
@@ -751,7 +751,7 @@ async function handleWeeklyContestVoteButton(interaction?) {
   const voterId = String(interaction.user.id);
   if (!isValidGuildUserId(guildId, voterId)) {
     await safeEditReply(interaction, {
-      content: "<:VC_Attention:1482534443632558151> Richiesta non valida.",
+      content: "<:V_Attention:1482534443632558151> Richiesta non valida.",
       flags: MessageFlags.Ephemeral,
     }).catch(() => {});
     return true;
@@ -770,7 +770,7 @@ async function handleWeeklyContestVoteButton(interaction?) {
   if (String(submission.userId || "").trim() === voterId) {
     await safeEditReply(interaction, {
       content:
-        `<:VC_Attention:1482534443632558151> **Non puoi votare per te stesso:** non si possono dare o togliere voti sul **proprio** ${CONTEST_SUBMISSION_KIND_LABEL}.`,
+        `<:V_Attention:1482534443632558151> **Non puoi votare per te stesso:** non si possono dare o togliere voti sul **proprio** ${CONTEST_SUBMISSION_KIND_LABEL}.`,
       flags: MessageFlags.Ephemeral,
     }).catch(() => {});
     return true;
@@ -860,7 +860,7 @@ async function handleWeeklyContestVoteButton(interaction?) {
   } catch (err) {
     global.logger?.error?.("[WEEKLY_CONTEST] vote button:", err?.message || err);
     await safeEditReply(interaction, {
-      content: "<:VC_Attention:1482534443632558151> Errore durante il voto. Riprova tra poco.",
+      content: "<:V_Attention:1482534443632558151> Errore durante il voto. Riprova tra poco.",
       flags: MessageFlags.Ephemeral,
     }).catch(() => {});
     return true;
@@ -884,7 +884,7 @@ async function handleWeeklyContestSubmissionMessage(message?, client?) {
       const warn = await message.channel
         .send({
           content:
-            `${message.author} <:VC_Attention:1482534443632558151> **Contest sfondi:** possono inviare uno sfondo i membri e, tra lo staff, solo chi ha **Helper** o **Mod**. Non possono partecipare **Admin**, **High Staff** e **Founder**; chi ha solo il ruolo **Staff** senza Helper/Mod non può inviare.`,
+            `${message.author} <:V_Attention:1482534443632558151> **Contest sfondi:** possono inviare uno sfondo i membri e, tra lo staff, solo chi ha **Helper** o **Mod**. Non possono partecipare **Admin**, **High Staff** e **Founder**; chi ha solo il ruolo **Staff** senza Helper/Mod non può inviare.`,
           allowedMentions: { users: [message.author.id] },
         })
         .catch(() => null);
@@ -897,7 +897,7 @@ async function handleWeeklyContestSubmissionMessage(message?, client?) {
       const warn = await message.channel
         .send({
           content:
-            `${message.author} <:VC_Attention:1482534443632558151> **Contest outfit:** possono inviare una foto i membri; tra lo staff possono partecipare **Admin**, **Helper** e **Mod**. Non può partecipare **Founder**; chi ha solo il ruolo **Staff** senza Admin/Helper/Mod non può inviare.`,
+            `${message.author} <:V_Attention:1482534443632558151> **Contest outfit:** possono inviare una foto i membri; tra lo staff possono partecipare **Admin**, **Helper** e **Mod**. Non può partecipare **Founder**; chi ha solo il ruolo **Staff** senza Admin/Helper/Mod non può inviare.`,
           allowedMentions: { users: [message.author.id] },
         })
         .catch(() => null);
@@ -1097,7 +1097,7 @@ function mergeContestBonusHourlyRows(rawRows?, activityDayKey?) {
 function formatDailyBonusRankLine(index?, userId?, expWindow?) {
   const medal = TROPHY_LABELS_BONUS[index] || "[#]";
   const n = Math.max(0, Math.floor(Number(expWindow || 0)));
-  return `${medal} <@${userId}> <a:VC_Arrow:1482706699365257397> **${n}** exp`;
+  return `${medal} <@${userId}> <a:V_Arrow:1482706699365257397> **${n}** exp`;
 }
 
 async function sendContestDailyBonusAnnounce(client, guild, { activityDayKey, todayKey, winners }) {
@@ -1110,17 +1110,17 @@ async function sendContestDailyBonusAnnounce(client, guild, { activityDayKey, to
     return false;
   }
   const lines = winners.map((w?, i?) => formatDailyBonusRankLine(i, w.userId, w.expWindow));
-  const infoLine = `<:VC_Leaderboard:1482534806314287387> // I più attivi di oggi.`;
+  const infoLine = `<:V_Leaderboard:1482534806314287387> // I più attivi di oggi.`;
   const embed = new EmbedBuilder()
     .setColor("#6f4e37")
     .setDescription(
       [
         infoLine,
         "",
-        `<a:VC_HeartsPink:1468685897389052008> • **Top 3 attività:**`,
+        `<a:V_HeartsPink:1468685897389052008> • **Top 3 attività:**`,
         ...lines,
         "",
-        `<a:VC_Winner:1482535294757507255> Avete **+1 voto** extra potete spenderlo **in qualsiasi giorno** del contest fino alla fine.`,
+        `<a:V_Winner:1482535294757507255> Avete **+1 voto** extra potete spenderlo **in qualsiasi giorno** del contest fino alla fine.`,
       ].join("\n"),
     )
     .setThumbnail(guildIconUrl(guild, { size: 256 }) || null);
@@ -1129,12 +1129,12 @@ async function sendContestDailyBonusAnnounce(client, guild, { activityDayKey, to
         new ButtonBuilder()
           .setLabel("Sfondi Mobile")
           .setStyle(ButtonStyle.Link)
-          .setEmoji("<:VC_FrogCute:1331620415185096746>")
+          .setEmoji("<:V_FrogCute:1331620415185096746>")
           .setURL(`https://discord.com/channels/${guild.id}/${CHANNEL_MOBILE_ID}`),
         new ButtonBuilder()
           .setLabel("Sfondi PC")
           .setStyle(ButtonStyle.Link)
-          .setEmoji("<:VC_FrogJuice:1331620486517358613>")
+          .setEmoji("<:V_FrogJuice:1331620486517358613>")
           .setURL(`https://discord.com/channels/${guild.id}/${CHANNEL_PC_ID}`),
       )
     : new ActionRowBuilder().addComponents(
@@ -2081,9 +2081,9 @@ function startWeeklyContestCron(client?) {
 const EVENTO_SFONDI_CLASSIFICA_BTN_PREFIX = "evtSfondiLb:";
 
 function sfondiRankLabel(index?) {
-  if (index === 0) return "<:VC_Podio1:1482694399283433582>";
-  if (index === 1) return "<:VC_Podio2:1482694424411635712>";
-  if (index === 2) return "<:VC_Podio3:1482694450806259744>";
+  if (index === 0) return "<:V_Podio1:1482694399283433582>";
+  if (index === 1) return "<:V_Podio2:1482694424411635712>";
+  if (index === 2) return "<:V_Podio3:1482694450806259744>";
   return `${index + 1}°`;
 }
 
@@ -2320,31 +2320,31 @@ async function removeContestSubmissionAndStripVotesForMessage(guildId?, eventKey
 
 async function handleContestDisegniSqualifica(interaction?, client?) {
   if (!interaction?.isMessageContextMenuCommand?.()) {
-    return { ok: false, message: "<:VC_Attention:1482534443632558151> Comando non valido." };
+    return { ok: false, message: "<:V_Attention:1482534443632558151> Comando non valido." };
   }
   if (!IS_DISEGNI_CONTEST) {
     return {
       ok: false,
       message:
-        "<:VC_Attention:1482534443632558151> **Squalifica** è disponibile solo con il profilo contest **disegni/outfit** attivo sul bot.",
+        "<:V_Attention:1482534443632558151> **Squalifica** è disponibile solo con il profilo contest **disegni/outfit** attivo sul bot.",
     };
   }
   if (!interaction.guild || String(interaction.guild.id) !== contestGuildId()) {
-    return { ok: false, message: "<:VC_Attention:1482534443632558151> Usa questo comando nel server principale." };
+    return { ok: false, message: "<:V_Attention:1482534443632558151> Usa questo comando nel server principale." };
   }
   const target = interaction.targetMessage;
   if (!target?.id || !target.channelId) {
-    return { ok: false, message: "<:VC_Attention:1482534443632558151> Messaggio non valido." };
+    return { ok: false, message: "<:V_Attention:1482534443632558151> Messaggio non valido." };
   }
   if (!isContestActiveNow() && !isOutfitSubmissionBypassChannel(target.channelId)) {
-    return { ok: false, message: "<:VC_Attention:1482534443632558151> Il contest non è attivo in questo momento." };
+    return { ok: false, message: "<:V_Attention:1482534443632558151> Il contest non è attivo in questo momento." };
   }
   const botId = String(client?.user?.id || "");
   if (!botId || String(target.author?.id || "") !== botId) {
     return {
       ok: false,
       message:
-        "<:VC_Attention:1482534443632558151> Puoi squalificare solo i messaggi **bot** del contest (post con i pulsanti di voto).",
+        "<:V_Attention:1482534443632558151> Puoi squalificare solo i messaggi **bot** del contest (post con i pulsanti di voto).",
     };
   }
   const allowedDisqualifyChannelIds = new Set(
@@ -2357,8 +2357,8 @@ async function handleContestDisegniSqualifica(interaction?, client?) {
     return {
       ok: false,
       message: IS_SINGLE_OUTFIT_FLOW
-        ? "<:VC_Attention:1482534443632558151> Il messaggio deve essere nel canale **contest outfit**."
-        : "<:VC_Attention:1482534443632558151> Il messaggio deve essere nel canale **contest disegni**.",
+        ? "<:V_Attention:1482534443632558151> Il messaggio deve essere nel canale **contest outfit**."
+        : "<:V_Attention:1482534443632558151> Il messaggio deve essere nel canale **contest disegni**.",
     };
   }
 
@@ -2370,7 +2370,7 @@ async function handleContestDisegniSqualifica(interaction?, client?) {
     return {
       ok: false,
       message:
-        "<:VC_Attention:1482534443632558151> Questo messaggio non risulta una **submission** registrata nel contest attuale.",
+        "<:V_Attention:1482534443632558151> Questo messaggio non risulta una **submission** registrata nel contest attuale.",
     };
   }
 
@@ -2385,7 +2385,7 @@ async function handleContestDisegniSqualifica(interaction?, client?) {
   if (!okDb) {
     return {
       ok: false,
-      message: "<:VC_Attention:1482534443632558151> Impossibile aggiornare i dati del contest (database). Riprova.",
+      message: "<:V_Attention:1482534443632558151> Impossibile aggiornare i dati del contest (database). Riprova.",
     };
   }
 

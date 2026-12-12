@@ -19,8 +19,8 @@ export const ACTIVITY_URL_MAPPINGS = [
   { prefix: "/dzimg", target: "cdn-images.dzcdn.net" },
   { prefix: "/dzimg2", target: "e-cdns-images.dzcdn.net" },
   { prefix: "/discordcdn", target: "cdn.discordapp.com" },
-  { prefix: "/vcapi", target: "api.viniliecaffe.it" },
-  { prefix: "/vccdn", target: "cdn.viniliecaffe.it" },
+  { prefix: "/vcapi", target: "api.vinili.xyz" },
+  { prefix: "/vccdn", target: "cdn.vinili.xyz" },
   /* fallback se qualche hotlink flagcdn resta nel codice; le bandiere UI usano /flags/ same-origin */
   { prefix: "/flagcdn", target: "flagcdn.com" },
   { prefix: "/qrserver", target: "api.qrserver.com" },
@@ -390,7 +390,7 @@ function startPresenceBridge(sdk: Sdk) {
           ...(p.state ? { state: p.state.slice(0, 128) } : {}),
           ...(p.startedAt ? { timestamps: { start: Math.floor(p.startedAt) } } : {}),
           assets: {
-            large_image: p.image && /^https:\/\//.test(p.image) ? mapUrl(p.image) : mapUrl("https://cdn.viniliecaffe.it/images/logo-disco.png"),
+            large_image: p.image && /^https:\/\//.test(p.image) ? mapUrl(p.image) : mapUrl("https://cdn.vinili.xyz/images/logo-disco.png"),
             large_text: p.imageText || "Vinili",
           },
         }

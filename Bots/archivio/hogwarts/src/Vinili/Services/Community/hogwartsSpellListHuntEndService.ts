@@ -34,9 +34,9 @@ function botStateKey(eventKey?) {
 }
 
 function rankEmoji(index?) {
-  if (index === 0) return "<:VC_Podio1:1482694399283433582>";
-  if (index === 1) return "<:VC_Podio2:1482694424411635712>";
-  if (index === 2) return "<:VC_Podio3:1482694450806259744>";
+  if (index === 0) return "<:V_Podio1:1482694399283433582>";
+  if (index === 1) return "<:V_Podio2:1482694424411635712>";
+  if (index === 2) return "<:V_Podio3:1482694450806259744>";
   return `${index + 1}°`;
 }
 
@@ -255,13 +255,13 @@ async function buildLeaderboardEmbed(client?, guild?, ranking?, eventKey?, stats
   if (topWins > 0 && podium.length < PODIUM_SIZE) {
     extras.push(
       "",
-      "<a:VC_Arrow:1482706699365257397> Podio premi non assegnato: servono **3 case diverse** con almeno un turno vinto e **2 maghi** per casata.",
+      "<a:V_Arrow:1482706699365257397> Podio premi non assegnato: servono **3 case diverse** con almeno un turno vinto e **2 maghi** per casata.",
     );
   }
 
   return new EmbedBuilder()
     .setColor(0xd4af37)
-    .setTitle("<a:VC_Events:1482706144953897223> Caccia alle liste — Classifica finale")
+    .setTitle("<a:V_Events:1482706144953897223> Caccia alle liste — Classifica finale")
     .setDescription([intro, "", ...lines, ...extras].join("\n").trim())
     .setFooter({
       text: `${normalizeId(eventKey) || "hogwarts_spell_list_hunt"} · ${stats.totalWonRounds} vittorie su ${stats.totalRounds} turni conclusi`,
@@ -298,8 +298,8 @@ async function publishSpellListHuntHouseLeaderboard(client?) {
   const content = [
     ping,
     podium.length >= PODIUM_SIZE
-      ? "<a:VC_Events:1482706144953897223> L'evento **Caccia alle liste** è terminato. Classifica e **premi podio** assegnati:"
-      : "<a:VC_Events:1482706144953897223> L'evento **Caccia alle liste** è terminato. Ecco la classifica delle case:",
+      ? "<a:V_Events:1482706144953897223> L'evento **Caccia alle liste** è terminato. Classifica e **premi podio** assegnati:"
+      : "<a:V_Events:1482706144953897223> L'evento **Caccia alle liste** è terminato. Ecco la classifica delle case:",
   ]
     .filter(Boolean)
     .join("\n");

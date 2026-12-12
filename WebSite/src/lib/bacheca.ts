@@ -102,7 +102,7 @@ export function removeBacheca(token: string, id: string) {
 }
 
 export function bachecaShareUrl(id: string) {
-  return `https://www.viniliecaffe.it/bacheca/?p=${encodeURIComponent(id)}`;
+  return `https://www.vinili.xyz/bacheca/?p=${encodeURIComponent(id)}`;
 }
 
 /** Chi può togliere il contenuto dal muro (il server ricontrolla comunque). High staff: qualsiasi. */

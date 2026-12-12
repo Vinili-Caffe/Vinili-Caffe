@@ -183,19 +183,19 @@ function buildReportEmbed({ closingPeriod, buckets, eventCfg, guild }) {
     .setTitle(`Attività per casa`)
     .setDescription(
       [
-        `<:VC_Leaderboard:1482534806314287387> Riepilogo delle **ultime 2 settimane** per casa.`,
+        `<:V_Leaderboard:1482534806314287387> Riepilogo delle **ultime 2 settimane** per casa.`,
         "",
-        "<a:VC_HeartsPink:1468685897389052008> **Casa con più membri attivi**",
+        "<a:V_HeartsPink:1468685897389052008> **Casa con più membri attivi**",
         `• Chat testuale: ${formatHouseWinner(chatMembers.houseId, chatMembers.value, "membri", eventCfg)}`,
         `• Chat vocale: ${formatHouseWinner(vocMembers.houseId, vocMembers.value, "membri", eventCfg)}`,
         `• Minigames: ${formatHouseWinner(mgMembers.houseId, mgMembers.value, "membri", eventCfg)}`,
         "",
-        "<a:VC_HeartsBlue:1468686100045369404> **Casa con volume più alto**",
+        "<a:V_HeartsBlue:1468686100045369404> **Casa con volume più alto**",
         `• Messaggi: ${formatHouseWinner(chatVol.houseId, chatVol.value, "messaggi", eventCfg)}`,
         `• Ore vocali: ${vocVol.houseId && vocVol.value > 0 ? `**${houseLabel(vocVol.houseId, eventCfg)}** (${formatVoiceHours(vocVol.value)})` : "—"}`,
         `• Minigames vinti: ${formatHouseWinner(mgVol.houseId, mgVol.value, "pt", eventCfg)}`,
         "",
-        "<a:VC_Events:1482706144953897223> **MVP per casa**",
+        "<a:V_Events:1482706144953897223> **MVP per casa**",
         ...mvpLines,
       ].join("\n"),
     )
@@ -265,9 +265,9 @@ async function publishHogwartsHouseActivityReport(client?, options: Record<strin
   const spanText = shortWeek ? "in questa settimana" : "nelle ultime 2 settimane";
   const payload = {
     content: `
-<a:VC_Winner:1482535294757507255> **Report attività casate**.
+<a:V_Winner:1482535294757507255> **Report attività casate**.
 
-<a:VC_Arrow:1482706699365257397> Ecco quale casa è stata più attiva ${spanText} e chi ha spinto di più per ogni casa.
+<a:V_Arrow:1482706699365257397> Ecco quale casa è stata più attiva ${spanText} e chi ha spinto di più per ogni casa.
 _ _`,
     embeds: [embed],
   };

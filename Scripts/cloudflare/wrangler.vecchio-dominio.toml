@@ -1,4 +1,4 @@
-# Rinvio dal vecchio dominio viniliecaffe.it a www.vinili.it (vedi vecchio-dominio-worker.mjs).
+# Rinvio dal vecchio dominio viniliecaffe.it a www.vinili.xyz (vedi vecchio-dominio-worker.mjs).
 # Pubblicazione (solo con l'ok): npx wrangler deploy -c Scripts/cloudflare/wrangler.vecchio-dominio.toml
 name = "vinili-vecchio-dominio"
 main = "vecchio-dominio-worker.mjs"

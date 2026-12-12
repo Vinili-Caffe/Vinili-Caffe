@@ -276,11 +276,11 @@ function normalizeChaosGameId(game?) {
 function formatPrizeLines(c?, { firstSlot, boostType, boostScope }: any = {}) {
   const lines = [
     `**${formatGaleoni(c.rewardGaleoni)}**`,
-    `<a:VC_Winner:1482535294757507255> **${c.rewardHousePoints} punti casa** (con multi animale / boost attivi)`,
+    `<a:V_Winner:1482535294757507255> **${c.rewardHousePoints} punti casa** (con multi animale / boost attivi)`,
   ];
   if (firstSlot) {
     lines.push(
-      `<a:VC_Events:1482706144953897223> **Bonus 1° minigioco dell'ora:** boost **2× ${boostTypeLabelIt(boostType)} ${boostScopeLabelIt(boostScope)}** per **1 ora** (si somma agli altri)`,
+      `<a:V_Events:1482706144953897223> **Bonus 1° minigioco dell'ora:** boost **2× ${boostTypeLabelIt(boostType)} ${boostScopeLabelIt(boostScope)}** per **1 ora** (si somma agli altri)`,
     );
   }
   return lines;
@@ -735,7 +735,7 @@ async function spawnForbiddenSection(client?, guild?, c?, meta?) {
   const bookCount = bookIds.length;
   const embed = new EmbedBuilder()
     .setColor(0xd4af37)
-    .setTitle("<a:VC_Events:1482706144953897223> Sezione proibita — round lampo!")
+    .setTitle("<a:V_Events:1482706144953897223> Sezione proibita — round lampo!")
     .setDescription(
       [
         "La **Sezione proibita** è di nuovo aperta: cerca e raccogli i **libri proibiti** nascosti sul **sito** viniliecaffe.it.",
@@ -743,7 +743,7 @@ async function spawnForbiddenSection(client?, guild?, c?, meta?) {
         `Hai **${Math.round(c.activeDurationMs / 60000)} minuti**. Vince **il primo** mago che completa tutti i libri.`,
         "",
         `Sul sito ci sono **${bookCount} libri proibiti** da trovare.`,
-        "<a:VC_Alert:1482706673176150077> **Non** ti diciamo su quali pagine sono: arriverà un **indizio** a metà tempo.",
+        "<a:V_Alert:1482706673176150077> **Non** ti diciamo su quali pagine sono: arriverà un **indizio** a metà tempo.",
         "",
         "**Premi:**",
         ...prizeLines,
@@ -910,13 +910,13 @@ async function tryAutoWinFinaleChaosForbidden(client, { guildId, userId, houseId
   const consBit = consLabels.length ? ` · ${consLabels.join(", ")}` : "";
   const ptsLine =
     mult > 1 && awardedPts > 0
-      ? `<a:VC_Winner:1482535294757507255> **${awardedPts} punti casa** (base ${c.rewardHousePoints} ×${mult}${petBit}${consBit})`
-      : `<a:VC_Winner:1482535294757507255> **${awardedPts || c.rewardHousePoints} punti casa**${
+      ? `<a:V_Winner:1482535294757507255> **${awardedPts} punti casa** (base ${c.rewardHousePoints} ×${mult}${petBit}${consBit})`
+      : `<a:V_Winner:1482535294757507255> **${awardedPts || c.rewardHousePoints} punti casa**${
           awardedPts > 0 ? " (multi animale / boost se attivi)" : ""
         }`;
   const embed = new EmbedBuilder()
     .setColor(0xd4af37)
-    .setTitle("<a:VC_Events:1482706144953897223> Sezione proibita — vittoria!")
+    .setTitle("<a:V_Events:1482706144953897223> Sezione proibita — vittoria!")
     .setDescription(
       [
         `<@${uid}> (**${houseMeta?.label || hid}**) ha completato tutti i libri proibiti!`,
@@ -924,7 +924,7 @@ async function tryAutoWinFinaleChaosForbidden(client, { guildId, userId, houseId
         `**${formatGaleoni(c.rewardGaleoni)}**`,
         ptsLine,
         fc.firstSlot
-          ? `<a:VC_Events:1482706144953897223> Boost attivo: **${buildBoostLine(fc.boostType, fc.boostScope)}**`
+          ? `<a:V_Events:1482706144953897223> Boost attivo: **${buildBoostLine(fc.boostType, fc.boostScope)}**`
           : "",
       ]
         .filter(Boolean)
@@ -994,10 +994,10 @@ async function maybeHintOrExpireForbidden(client?, guild?, c?, nowMs = Date.now(
       });
       const embed = new EmbedBuilder()
         .setColor(0xd4af37)
-        .setTitle("<a:VC_Events:1482706144953897223> Sezione proibita — tempo scaduto")
+        .setTitle("<a:V_Events:1482706144953897223> Sezione proibita — tempo scaduto")
         .setDescription(
           [
-            "<a:VC_Alert:1482706673176150077> Tempo scaduto: nessuno ha completato tutti i libri sul sito in tempo.",
+            "<a:V_Alert:1482706673176150077> Tempo scaduto: nessuno ha completato tutti i libri sul sito in tempo.",
             "",
             "In questo round i premi erano:",
             ...prizeLines,
@@ -1031,7 +1031,7 @@ async function maybeHintOrExpireForbidden(client?, guild?, c?, nowMs = Date.now(
       .join("\n");
     const embed = new EmbedBuilder()
       .setColor(0xd4af37)
-      .setTitle("<a:VC_Events:1482706144953897223> Sezione proibita — indizio!")
+      .setTitle("<a:V_Events:1482706144953897223> Sezione proibita — indizio!")
       .setDescription(
         [
           "Metà tempo: ecco **dove** cercare i libri ancora nascosti sul **sito**.",
@@ -1039,7 +1039,7 @@ async function maybeHintOrExpireForbidden(client?, guild?, c?, nowMs = Date.now(
           "**Indizio (libro → pagina):**",
           books || "—",
           "",
-          `<a:VC_pixeltime:1482535344103620771> Restano circa **${remainingMin} minuti**.`,
+          `<a:V_pixeltime:1482535344103620771> Restano circa **${remainingMin} minuti**.`,
         ].join("\n"),
       )
       .setTimestamp();

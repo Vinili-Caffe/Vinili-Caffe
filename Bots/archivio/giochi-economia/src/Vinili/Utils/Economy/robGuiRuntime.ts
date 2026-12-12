@@ -117,7 +117,7 @@ function buildRows(session?, panelClosed = false) {
   }
   row.push(
     new ButtonBuilder().setCustomId(controlId("hit", ownerId)).setLabel("Colpo").setEmoji("🥷").setStyle(ButtonStyle.Success).setDisabled(locked || done || softBlocked),
-    new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:VC_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(panelClosed),
+    new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:V_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(panelClosed),
   );
   return [new ActionRowBuilder().addComponents(...row)];
 }
@@ -523,8 +523,8 @@ function formatRobNotice(result?, targetName?, modeHint = null) {
       : `🏆 Colpo riuscito su **${targetName}**: **+${formatAmt(result.amount)}**.`;
   }
   return result.bank
-    ? `<a:VC_Cross:1482532424570376253> Allarme alla ${targetName}! Multa: **${formatAmt(result.penalty || 0)}**.`
-    : `<a:VC_Cross:1482532424570376253> Beccato su **${targetName}**! Multa: **${formatAmt(result.penalty || 0)}**.`;
+    ? `<a:V_Cross:1482532424570376253> Allarme alla ${targetName}! Multa: **${formatAmt(result.penalty || 0)}**.`
+    : `<a:V_Cross:1482532424570376253> Beccato su **${targetName}**! Multa: **${formatAmt(result.penalty || 0)}**.`;
 }
 
 async function preflightRobAttempt(client?, messageLike?, session?, cfg?) {

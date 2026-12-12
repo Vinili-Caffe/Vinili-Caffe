@@ -32,9 +32,9 @@ function warnTwitchLive(label?, err?) {
 function parentHosts() {
   // Twitch embed: parent = hostname della pagina (www, beta, apex, locale).
   return [
-    "www.viniliecaffe.it",
-    "viniliecaffe.it",
-    "beta.viniliecaffe.it",
+    "www.vinili.xyz",
+    "vinili.xyz",
+    "beta.vinili.xyz",
     "localhost",
     "127.0.0.1",
   ];

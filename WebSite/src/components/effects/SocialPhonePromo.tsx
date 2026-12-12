@@ -48,7 +48,7 @@ type Cta = {
 const CHANNELS: Channel[] = [
   { id: "instagram", href: "https://www.instagram.com/vinili.ds/", label: "Instagram", handle: "@vinili.ds" },
   { id: "tiktok", href: "https://www.tiktok.com/@vinili.ds", label: "TikTok", handle: "@vinili.ds" },
-  { id: "site", href: `${SITE_ORIGIN}/`, label: "Sito", handle: "viniliecaffe.it" },
+  { id: "site", href: `${SITE_ORIGIN}/`, label: "Sito", handle: "vinili.xyz" },
 ];
 
 const CTAS: Cta[] = [
@@ -277,7 +277,7 @@ function ScreenSite() {
         </div>
       </div>
       <div className="relative z-10 pb-3 pt-1 text-center text-[0.4rem] uppercase tracking-[0.2em] text-[#b7a3e6]/45">
-        viniliecaffe.it
+        vinili.xyz
       </div>
     </div>
   );

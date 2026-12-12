@@ -81,6 +81,10 @@ export function recoverFromAssetLoadFailure(target: EventTarget | null) {
 export function isCssShellBroken() {
   try {
     if (document.readyState !== "complete") return false;
+    /* le variabili del tema ci sono → la grafica è applicata. Un foglio di una pagina nuova ancora
+       in caricamento (link.sheet vuoto per un attimo) non deve far ricaricare tutto. */
+    const themed = String(getComputedStyle(document.documentElement).getPropertyValue("--color-espresso") || "").trim();
+    if (themed) return false;
     const links = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((node) => {
       const href = String((node as HTMLLinkElement).href || "");
       return href.includes("/_next/static/") || href.includes("/_next/static/css/");
@@ -97,11 +101,8 @@ export function isCssShellBroken() {
 
 /** bfcache / freeze iOS: reload duro preservando stash notifica (KEEP_CACHES). */
 export function recoverPwaShellIfBroken(reason: "bfcache" | "css" | "resume" = "css") {
-  if (reason === "bfcache") {
-    if (!canAutoRecoverStaleChunk(45_000)) return false;
-    void hardReload(undefined, "ritorno dalla cache del browser");
-    return true;
-  }
+  /* Prima il ritorno dalla cache del browser (Indietro/Avanti, app riaperta) ricaricava SEMPRE la pagina:
+     era una delle ricariche «da sola». Ora si ricarica solo se la grafica è davvero persa. */
   if (!isCssShellBroken()) return false;
   if (!canAutoRecoverStaleChunk(45_000)) return false;
   void hardReload(undefined, `grafica persa (${reason})`);

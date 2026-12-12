@@ -477,10 +477,10 @@ async function removeChannelOnlyOrphanCompito(guild?, member?, messageId?, chann
     actor,
     member.user,
     "<:cancel:1461730653677551691> **__VALUTAZIONE POSITIVA RIMOSSA__**",
-    `<:VC_reason:1478517122929004544> A __${member.user.username || member.displayName || "staffer"}__ è stata **rimossa** una _Valutazione Positiva!_`,
+    `<:V_reason:1478517122929004544> A __${member.user.username || member.displayName || "staffer"}__ è stata **rimossa** una _Valutazione Positiva!_`,
     PURGE_REASON,
-    "<:VC_update:1478721333096349817> __Valutazioni Positive Totali__",
-    `<:VC_OnlineStatus:1482527088912240650> Messaggio duplicato rimosso dal log (orphan).`,
+    "<:V_update:1478721333096349817> __Valutazioni Positive Totali__",
+    `<:V_OnlineStatus:1482527088912240650> Messaggio duplicato rimosso dal log (orphan).`,
   );
   const edited = await message.edit({ content: "", embeds: [embed], components: [] }).catch(() => null);
   if (!edited) return { ok: false, skipped: "edit_failed" };

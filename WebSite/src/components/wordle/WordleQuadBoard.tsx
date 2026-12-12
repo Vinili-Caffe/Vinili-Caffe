@@ -168,7 +168,7 @@ export function WordleQuadBoard({ initial }: Props) {
           wordLen: WORD_LEN,
           maxAttempts: QUAD_MAX_ATTEMPTS,
           boardCount: QUAD_BOARDS,
-          playUrl: "https://www.viniliecaffe.it/wordle/quattro/",
+          playUrl: "https://www.vinili.xyz/wordle/quattro/",
         };
       }
       if (today.lockedLang) bootLang = today.lockedLang;

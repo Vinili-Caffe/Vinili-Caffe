@@ -19,7 +19,7 @@ function buildGuessNumberEmbed(min?, max?, rewardExp?, durationMs?, imageName = 
       [
         `${E.VC_EXP} Indovina un numero tra **${min}** e **${max}** per ottenere **${rewardExp} exp**.`,
         `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per indovinarlo!`,
-        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
       ].join("\n"),
     );
   if (imageName) embed.setImage(attachmentImageRef(imageName));
@@ -35,7 +35,7 @@ function buildGuessWordEmbed(scrambled?, rewardExp?, durationMs?, imageName = nu
       [
         `${E.VC_EXP} Indovina la parola da queste lettere: **${scrambled}** per ottenere **${rewardExp} exp**.`,
         `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per indovinarla!`,
-        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
       ].join("\n"),
     );
   if (imageName) embed.setImage(attachmentImageRef(imageName));
@@ -51,7 +51,7 @@ function buildGuessFlagEmbed(flagUrl?, rewardExp?, durationMs?) {
       [
         `${E.VC_EXP} Indovina la nazione da questa bandiera per ottenere **${rewardExp} exp**.`,
         `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per indovinarla!`,
-        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
       ].join("\n"),
     )
     .setImage(flagUrl);
@@ -65,7 +65,7 @@ function buildGuessPlayerEmbed(rewardExp?, durationMs?, imageUrl?) {
     .setDescription([
       `${E.VC_EXP} Indovina il calciatore per ottenere **${rewardExp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per indovinarlo!`,
-      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"),);
   if (imageUrl) {
     embed.setImage(imageUrl);
@@ -81,7 +81,7 @@ function buildGuessSongEmbed(rewardExp?, durationMs?, artworkUrl?) {
     .setDescription([
       `${E.VC_EXP} Indovina la canzone per ottenere **${rewardExp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per indovinarla!`,
-      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"),);
   if (artworkUrl) embed.setImage(artworkUrl);
   return embed;
@@ -95,7 +95,7 @@ function buildGuessCapitalEmbed(country?, rewardExp?, durationMs?, imageUrl = nu
     .setDescription([
       `${E.VC_EXP} Indovina la capitale di **${country}** per ottenere **${rewardExp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per rispondere!`,
-      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"),
     );
   if (imageUrl) embed.setImage(imageUrl);
@@ -110,7 +110,7 @@ function buildGuessRegionCapitalEmbed(region?, rewardExp?, durationMs?, imageUrl
     .setDescription([
       `${E.VC_EXP} Indovina il capoluogo della regione **${region}** per ottenere **${rewardExp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per rispondere!`,
-      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"),
     );
   if (imageName) embed.setImage(attachmentImageRef(imageName));
@@ -126,7 +126,7 @@ function buildGuessReverseCapitalEmbed(capital?, rewardExp?, durationMs?, imageU
     .setDescription([
       `${E.VC_EXP} Indovina la nazione dalla capitale **${capital}** per ottenere **${rewardExp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per rispondere!`,
-      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"),
     );
   if (imageUrl) embed.setImage(imageUrl);
@@ -142,7 +142,7 @@ function buildFastTypeEmbed(rewardExp?, durationMs?, imageName = null) {
       [
         `${E.VC_EXP} Scrivi la frase più velocemente per ottenere **${rewardExp} exp**.`,
         `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per scrivere la frase.`,
-        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
       ].join("\n"),
     );
   if (imageName) embed.setImage(attachmentImageRef(imageName));
@@ -157,7 +157,7 @@ function buildGuessTeamEmbed(rewardExp?, durationMs?, imageUrl?) {
     .setDescription([
       `${E.VC_EXP} Indovina la squadra di calcio dal logo per ottenere **${rewardExp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per indovinare la squadra.`,
-      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"),
     );
   if (imageUrl) embed.setImage(imageUrl);
@@ -172,7 +172,7 @@ function buildGuessSingerEmbed(rewardExp?, durationMs?, imageUrl?) {
     .setDescription([
       `${E.VC_EXP} Indovina il cantante in foto per ottenere **${rewardExp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per indovinare il cantante.`,
-      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"),
     );
   if (imageUrl) embed.setImage(imageUrl);
@@ -187,7 +187,7 @@ function buildGuessAlbumEmbed(rewardExp?, durationMs?, imageUrlOrAttachment?) {
     .setDescription([
       `${E.VC_EXP} Indovina l'album dalla copertina per ottenere **${rewardExp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per indovinare l'album.`,
-      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"),
     );
   if (imageUrlOrAttachment) embed.setImage(imageUrlOrAttachment);
@@ -203,7 +203,7 @@ function buildHangmanEmbed(rewardExp?, durationMs?, imageName = null) {
       [
         `${E.VC_EXP} Scrivi una lettera o prova a indovinare la parola intera per ottenere **${rewardExp} exp**.`,
         `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per indovinare la parola!`,
-        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
       ].join("\n"),
     );
   if (imageName) embed.setImage(attachmentImageRef(imageName));
@@ -219,7 +219,7 @@ function buildItalianGkEmbed(rewardExp?, durationMs?, imageName = null) {
       [
         `${E.VC_EXP} Indovina la risposta alla domanda per ottenere **${rewardExp} exp**.`,
         `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per rispondere alla domanda.`,
-        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
       ].join("\n"),
     );
   if (imageName) embed.setImage(attachmentImageRef(imageName));
@@ -237,7 +237,7 @@ function buildStarWarsQuizEmbed(rewardExp?, durationMs?, rewardCredits = 5000, m
   }
   lines.push(
     `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per rispondere!`,
-    `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+    `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
   );
   const embed = new EmbedBuilder()
     .setColor(MINIGAME_EMBED_COLOR)
@@ -255,7 +255,7 @@ function buildGuessPlanetEmbed(rewardExp?, durationMs?, hint = null, imageName =
   if (hint) lines.push(`Hint: \`${hint}\``);
   lines.push(
     `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per indovinarlo!`,
-    `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+    `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
   );
   const embed = new EmbedBuilder()
     .setColor(MINIGAME_EMBED_COLOR)
@@ -273,7 +273,7 @@ function buildDrivingQuizEmbed(rewardExp?, durationMs?, imageName = null) {
     .setDescription([
       `${E.VC_EXP} Rispondi alla domanda per ottenere **${rewardExp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per rispondere!`,
-      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"));
     if (imageName) embed.setImage(attachmentImageRef(imageName));
     return embed;
@@ -287,7 +287,7 @@ function buildMathExpressionEmbed(rewardExp?, durationMs?, imageName = null) {
     .setDescription([
       `${E.VC_EXP} Risolvi l'espressione matematica per ottenere **${rewardExp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per rispondere!`,
-      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"),
     );
   if (imageName) embed.setImage(attachmentImageRef(imageName));
@@ -303,7 +303,7 @@ function buildFindBotEmbed(rewardExp?, durationMs?, imageName = null) {
       [
         `${E.VC_EXP} Trova il messaggio del bot tra i canali del server per ottenere **${rewardExp} exp**.`,
         `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per trovarlo!`,
-        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
       ].join("\n"),
     );
   if (imageName) embed.setImage(attachmentImageRef(imageName));
@@ -319,7 +319,7 @@ function buildFindBotButtonEmbed(rewardExp?, durationMs?, imageName = null) {
       [
         `${E.VC_EXP} Hai trovato il messaggio nascosto del bot? Reagisci con ${E.VC_Heart} per ottenere **${rewardExp} exp**.`,
         `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per reclamare il messaggio!`,
-        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
       ].join("\n"),
     );
   if (imageName) embed.setImage(attachmentImageRef(imageName));
@@ -335,7 +335,7 @@ function buildFindBotVoiceEmbed(rewardExp?, durationMs?, imageName = null) {
       [
         `${E.VC_EXP} Il bot si è nascosto in una **vocale vuota** del server per ottenere **${rewardExp} exp**.`,
         `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per trovarlo.`,
-        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
       ].join("\n"),
     );
   if (imageName) embed.setImage(attachmentImageRef(imageName));
@@ -352,7 +352,7 @@ function buildMemorySequenceEmbed(sequence?, rewardExp?, displayMs?, imageName =
       `${E.VC_EXP} Memorizza queste emoji: l'ordine giusto è **un altro**, indovinalo per ottenere **${rewardExp} exp**.`,
       "",
       `> ${E.VC_pixeltime} La sequenza sparirà tra **${seconds} secondi**.`,
-      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"),
     );
   embed.addFields({
@@ -377,7 +377,7 @@ function buildMemoryRecallEmbed(durationMs?, imageName = null, rewardExp = null)
     .setDescription([
       lead,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per rispondere!`,
-      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"));
   /* accetta nome file, attachment://… o URL (prima "attachment://attachment://…" → immagine fuori dall'embed) */
   if (imageName) {
@@ -400,7 +400,7 @@ function buildGuessYearEmbed(title?, subtitle?, rewardExp?, durationMs?, imageUr
     .setDescription([
       lead,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per rispondere!`,
-      `> ${E.VC_Winner} Guarda le tue statistiche nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"));
   if (imageUrl) embed.setImage(imageUrl);
   return embed;
@@ -414,7 +414,7 @@ function buildCompleteVerseEmbed(rewardExp?, durationMs?, imageUrl = null) {
     .setDescription([
       `${E.VC_EXP} Completa la frase per ottenere **${rewardExp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per rispondere!`,
-      `> ${E.VC_Winner} Guarda le tue statistiche nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"));
   if (imageUrl) embed.setImage(imageUrl);
   return embed;
@@ -428,7 +428,7 @@ function buildGuessEmojiEmbed(rewardExp?, durationMs?, imageUrl = null) {
     .setDescription([
       `${E.VC_EXP} Indovina cosa rappresenta l'emoji per ottenere **${rewardExp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per indovinare!`,
-      `> ${E.VC_Winner} Guarda le tue statistiche nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"));
   if (imageUrl) embed.setImage(imageUrl);
   return embed;
@@ -447,7 +447,7 @@ function buildQuoteFilmEmbed(quote?, rewardExp?, durationMs?, imageUrl = null) {
         ? `${E.VC_EXP} Leggi la citazione sull’immagine: da quale film o serie? **${exp} exp**.`
         : `${E.VC_EXP} *“${q}”* — Da quale film o serie? **${exp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per indovinare!`,
-      `> ${E.VC_Winner} Guarda le tue statistiche nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"));
   if (imageUrl) embed.setImage(imageUrl);
   return embed;
@@ -461,7 +461,7 @@ function buildCompleteProverbEmbed(rewardExp?, durationMs?, imageUrl = null) {
     .setDescription([
       `${E.VC_EXP} Completa il proverbio per ottenere **${rewardExp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per rispondere!`,
-      `> ${E.VC_Winner} Guarda le tue statistiche nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"));
   if (imageUrl) embed.setImage(imageUrl);
   return embed;
@@ -477,7 +477,7 @@ function buildSynonymAntonymEmbed(word?, kind?, rewardExp?, durationMs?, imageUr
     .setDescription([
       `${E.VC_EXP} Scrivi un **${label}** di **${word}** per ottenere **${rewardExp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per indovinare!`,
-      `> ${E.VC_Winner} Guarda le tue statistiche nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"));
   if (imageUrl) embed.setImage(imageUrl);
   return embed;
@@ -495,7 +495,7 @@ function buildGuessCityEmbed(landmark?, rewardExp?, durationMs?, imageUrl = null
         ? `${E.VC_EXP} Guarda la foto e indovina la **città** per **${rewardExp} exp**.`
         : `${E.VC_EXP} Indovina dove si trova **${place || "questo luogo"}** per ottenere **${rewardExp} exp**.`,
       `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per indovinare!`,
-      `> ${E.VC_Winner} Guarda le tue statistiche nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+      `> ${E.VC_Winner} Guarda le tue statistiche nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
     ].join("\n"));
   if (imageUrl) embed.setImage(imageUrl);
   return embed;
@@ -515,14 +515,14 @@ function buildTreasureHuntStartEmbed(decoyDisplay?, winnerDisplay?, durationMs?,
         ? [
             `${E.VC_EXP} Guarda l’immagine: trova la reaction giusta sui messaggi per **${exp} exp**.`,
             `${E.VC_pixeltime} Hai circa **${minutes} min** prima che la caccia finisca.`,
-            `> ${E.VC_Winner} Statistiche nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+            `> ${E.VC_Winner} Statistiche nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
           ].join("\n")
         : [
             `${E.VC_EXP} Sui prossimi messaggi metterò ${decoy} per ottenere **${exp} exp**.`,
             `${E.VC_Flame} Su **uno solo** comparirà ${winner}: trovalo e cliccaci sopra per primo!`,
             "",
             `${E.VC_pixeltime} Hai circa **${minutes} min** prima che la caccia finisca.`,
-            `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+            `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
           ].join("\n"),
     );
   // solo filename stringa reale — un number (es. rewardExp passato per errore) faceva fallire tutto l'invio

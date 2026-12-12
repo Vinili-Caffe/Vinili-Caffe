@@ -1,7 +1,7 @@
 /**
  * Boot sincrono (head): ripristina l’ultima pagina PWA da vc-pwa-resume.
  * Allineato a WebSite/js/vc-pwa-resume-boot.js + maybeRestoreFromHome (landing).
- * Marker: pwaResumeReact1
+ * Marker: pwaResumeReact1 + resumeFast1 (home coperta mentre decide, niente «home e poi salto») + resumeFast1 (home coperta mentre decide, niente «home e poi salto»)
  */
 export const PWA_RESUME_BOOT = `(function(){try{
 if(window.__vcPwaResumeBoot)return;window.__vcPwaResumeBoot=1;
@@ -18,7 +18,7 @@ try{var oq=String(location.search||"");if(isOauthQuery(oq)){window.__vcOauthCall
 function mq(m){try{return!!(window.matchMedia&&window.matchMedia("(display-mode: "+m+")").matches)}catch(e){return false}}
 function isPwa(){if(mq("standalone")||mq("fullscreen")||mq("minimal-ui")||mq("window-controls-overlay"))return true;try{return!!navigator.standalone}catch(e){return false}}
 function wasShell(){if(isPwa())return true;try{return localStorage.getItem(SHELL_KEY)==="1"}catch(e){return false}}
-function markShell(){if(!isPwa())return;try{localStorage.setItem(SHELL_KEY,"1");localStorage.setItem("vc_pwa_installed_v1","1")}catch(e){}}
+function markShell(){if(!isPwa())return;try{if(sessionStorage.getItem("vc-pwa-cold-app-id")==="vinili-caffe-react1")return;localStorage.setItem(SHELL_KEY,"1");localStorage.setItem("vc_pwa_installed_v2","1")}catch(e){}}
 
 function stripApp(){try{var s=String(location.search||"");if(!/[?&]app=/.test(s))return;var p=new URLSearchParams(s.charAt(0)==="?"?s.slice(1):s);var app=String(p.get("app")||"").trim();if(!app)return;try{window.__vcPwaColdApp=true;window.__vcPwaColdAppAt=Date.now();sessionStorage.setItem("vc-pwa-cold-app",String(Date.now()));sessionStorage.setItem("vc-pwa-cold-app-id",app)}catch(eF){window.__vcPwaColdApp=true}p.delete("app");var qs=p.toString();var next=(location.pathname||"/")+(qs?"?"+qs:"")+(location.hash||"");if(typeof history.replaceState==="function")history.replaceState(history.state,"",next)}catch(eS){}}
 
@@ -28,7 +28,7 @@ function safePath(path){var raw=String(path||"");if(!raw||raw.charAt(0)!=="/")re
 
 function wantHome(){try{if(sessionStorage.getItem(WANT_HOME_KEY)==="1")return true}catch(e){}try{var raw=localStorage.getItem(WANT_HOME_KEY);if(!raw)return false;var d=null;try{d=JSON.parse(raw)}catch(eP){}var at=Number(d&&d.t)||0;return!at||Date.now()-at<60000}catch(e2){return false}}
 
-function isColdHome(){try{var ia=Number(sessionStorage.getItem("vc-pwa-inapp-nav")||"0")||0;if(ia>0&&Date.now()-ia<15000){sessionStorage.removeItem("vc-pwa-inapp-nav");return false}}catch(eI){}try{if(window.__vcPwaColdApp)return true;var coldAt=Number(sessionStorage.getItem("vc-pwa-cold-app")||"0")||0;if(coldAt>0&&Date.now()-coldAt<20000)return true}catch(eC){}try{if(/[?&]app=/.test(String(location.search||"")))return true}catch(e){}try{var nav=performance.getEntriesByType&&performance.getEntriesByType("navigation");if(nav&&nav[0]&&nav[0].type==="reload")return false}catch(eN){}try{if(document.referrer){var ref=new URL(document.referrer);var h=String(ref.hostname||"").toLowerCase();if(h==="viniliecaffe.it"||h==="www.viniliecaffe.it"||h===location.hostname)return false}}catch(eR){}return isPwa()}
+function isColdHome(){try{var ia=Number(sessionStorage.getItem("vc-pwa-inapp-nav")||"0")||0;if(ia>0&&Date.now()-ia<15000){sessionStorage.removeItem("vc-pwa-inapp-nav");return false}}catch(eI){}try{if(window.__vcPwaColdApp)return true;var coldAt=Number(sessionStorage.getItem("vc-pwa-cold-app")||"0")||0;if(coldAt>0&&Date.now()-coldAt<20000)return true}catch(eC){}try{if(/[?&]app=/.test(String(location.search||"")))return true}catch(e){}try{var nav=performance.getEntriesByType&&performance.getEntriesByType("navigation");if(nav&&nav[0]&&nav[0].type==="reload")return false}catch(eN){}try{if(document.referrer){var ref=new URL(document.referrer);var h=String(ref.hostname||"").toLowerCase();if(h==="vinili.xyz"||h==="www.vinili.xyz"||h==="vinili.xyz"||h==="www.vinili.xyz"||h===location.hostname)return false}}catch(eR){}return isPwa()}
 
 function pathOnly(p){return String(p||"/").split("?")[0].split("#")[0].replace(/\\/+$/,"")||"/"}
 
@@ -56,10 +56,17 @@ if(!dest||pathOnly(dest)==="/")return;
 /* pushClickNavIos5: aspetta __vcNotifNavReady (boot notif async) prima del resume. */
 try{sessionStorage.setItem(UI_RESTORE_KEY,"1");window.__vcPwaResumePending=1;window.__vcPwaResumeCandidate=dest}catch(eF){}
 try{document.documentElement.style.background="#0b0617"}catch(eBg){}
+/* resumeFast1: mentre si decide, la home resta coperta dallo sfondo dell'app (prima si vedeva la home
+   e poi la pagina «si ricaricava» sull'ultima visitata). Se alla fine si resta qui, si scopre subito. */
+var HOLD_ID="vc-pwa-resume-hold";
+try{var hs=document.createElement("style");hs.id=HOLD_ID;hs.textContent="html{background:#0b0617!important}body{visibility:hidden!important}";(document.head||document.documentElement).appendChild(hs)}catch(eH){}
+function unhold(){try{var h=document.getElementById(HOLD_ID);if(h)h.remove()}catch(eU){}}
+/* cintura: mai più di 3 s coperta */
+setTimeout(unhold,3000);
 function tryResume(attempt){
   try{
-    if(window.__vcPwaResumeSkip||window.__vcNotifNavDone)return;
-    if(sessionStorage.getItem("vc-notif-pending-nav"))return;
+    if(window.__vcPwaResumeSkip||window.__vcNotifNavDone){unhold();return}
+    if(sessionStorage.getItem("vc-notif-pending-nav")){unhold();return}
   }catch(eSkip){}
   /* max ~2.5s: boot notif ritenta lo stash (pushClickNavIos7) */
   if(!window.__vcNotifNavReady&&attempt<50){
@@ -67,7 +74,7 @@ function tryResume(attempt){
     return;
   }
   var hereNow=pathOnly(location.pathname||"/");
-  if(hereNow!=="/")return;
+  if(hereNow!=="/"){unhold();return}
   try{location.replace(dest)}catch(eNav){try{location.href=dest}catch(e2){}}
 }
 setTimeout(function(){tryResume(0)},40);

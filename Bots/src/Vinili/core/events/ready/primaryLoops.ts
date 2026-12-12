@@ -105,6 +105,11 @@ function startPrimaryLoops(client?, engagementTick?) {
       const { startBumpVotesLoop } = require("../../../../MultiGuild/services/bumpVotesRuntime") as typeof import("../../../../MultiGuild/services/bumpVotesRuntime");
       startBumpVotesLoop(client);
     }],
+    ["[VOTE ROLE EXPIRY] Failed to start loop", () => {
+      if (skipExternalWorkerLoop("BOT_SCHEDULER")) return;
+      const { startVoteRoleExpiryLoop } = require("../../../Community/services/communityOpsVoteRole") as typeof import("../../../Community/services/communityOpsVoteRole");
+      startVoteRoleExpiryLoop(client);
+    }],
     ["[ANNUNCI] Failed to seed main role drafts", async () => {
       const IDs = require("../../../Config/ids") as typeof import("../../../Config/ids");
       const { ensureMainSeed } = require("../../../../MultiGuild/services/announcementsRuntime") as typeof import("../../../../MultiGuild/services/announcementsRuntime");
@@ -255,6 +260,21 @@ function startPrimaryLoops(client?, engagementTick?) {
         const timer = setInterval(tick, 5 * 60 * 1000);
         if (typeof timer.unref === "function") timer.unref();
         client._partnerManagerTimedPerksInterval = timer;
+      },
+    ],
+    [
+      "[SPONSOR] Failed to start loop",
+      () => {
+        if (skipExternalWorkerLoop("BOT_SCHEDULER")) return;
+        const { sweepSponsorCampaigns } = require("../../../site/sponsor/sponsorCampaigns") as typeof import("../../../site/sponsor/sponsorCampaigns");
+        const tick = () => sweepSponsorCampaigns(client).catch(() => { });
+        void tick();
+        /* ogni minuto: i ping programmati partono all'ora giusta */
+        const timer = setInterval(tick, 60 * 1000);
+        if (typeof timer.unref === "function") timer.unref();
+        /* Email PayPal → conferma automatica degli ordini (solo se PAYPAL_IMAP_* è impostato) */
+        const { startPaypalMailWatcher } = require("../../../site/shop/paypalMailWatcher") as typeof import("../../../site/shop/paypalMailWatcher");
+        startPaypalMailWatcher(client);
       },
     ],
     ["[DISCADIA VOTE QUEUE] Failed to start loop", () => {

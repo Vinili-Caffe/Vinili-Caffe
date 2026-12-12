@@ -1,11 +1,11 @@
 {
-  "version": "0.6.0",
-  "notes": "Vinili 0.6.0\n\n• Nuovo nome e nuovo look: l'app ora si chiama Vinili, con i colori viola e neon del sito\n• Icone, menu della barra, mini lettore e schermata di avvio rifatti\n• L'aggiornamento toglie da solo la vecchia «Vinili & Caffè» (accesso e preferenze restano)",
-  "pub_date": "2026-12-10T10:12:52.995Z",
+  "version": "0.6.1",
+  "notes": "Vinili 0.6.1\n\n• L’app si apre sul nuovo indirizzo www.vinili.xyz\n• Sistemati piccoli dettagli del nuovo look",
+  "pub_date": "2026-12-11T21:23:38.189Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUVMzU0w2QTlhSWpjcFAyQWVYYzUrbWVqMFZEQisrL2RVSHVld2F5b0xyVEhUdnhKNTN0REZ0Zm9VcTljbVBybnliZnNsR0ljTFdMMDl1UW14VFNFUUF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODk3NTU2CWZpbGU6VmluaWxpXzAuNi4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjYuMApqaUhicHRrQlduZzJUQXg0OTJ4dTBBZkN0Z1FmSDNWRjdFYUhwT2RJK0w3Z1FvZTZsQnVnTE5BQVpEUEh3MnZrMmtDa3BqTUhMZjJQSXRNWnV0U2pBQT09Cg==",
-      "url": "https://www.viniliecaffe.it/download/Vinili_0.6.0_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYnoyRS9ZY3VNUVlhZ1ZFd2U2MWw5ZjExVVkrM0tycWNVSk0vaW1vdG5kdm1HRy9kdnNsYzkxUUZpb0l0bXpMV3Z4OVQ2Mnk5SW1aT1FEdjc2Z1gwc28rK0pyR1A3RXdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDIzNjIxCWZpbGU6VmluaWxpXzAuNi4xX3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjYuMQpJUk1GVGRWZ0V4b2lBN051V3NCU0Y5b1RUWGxQeUZ0SW9TeDBUWGZwU3IvclJEVitRQzUrTjFEOW0rQ1dVMnE2NkJKdnZaMkZDbjVVTEtLQm10Z3VBdz09Cg==",
+      "url": "https://www.vinili.xyz/download/Vinili_0.6.1_x64-setup.exe"
     }
   }
 }

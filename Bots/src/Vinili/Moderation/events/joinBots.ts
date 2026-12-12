@@ -379,8 +379,8 @@ async function fetchRecentBotAddEntry(guild?, botId?) {
 async function isVerifiedBot(user?) {
   if (!user?.bot) return false;
   let flags = user.flags || null;
-  if (!flags && typeof user.fetchFlags === "function") {
-    flags = await user.fetchFlags().catch(() => null);
+  if (!flags && typeof user.fetch === "function") {
+    flags = (await user.fetch().catch(() => null))?.flags || user.flags || null;
   }
   return Boolean(flags?.has?.(UserFlagsBitField.Flags.VerifiedBot));
 }

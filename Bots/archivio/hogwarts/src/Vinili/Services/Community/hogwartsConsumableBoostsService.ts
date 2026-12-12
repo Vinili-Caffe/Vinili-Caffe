@@ -372,7 +372,7 @@ function buildShopLinkRow(client?) {
       .setStyle(ButtonStyle.Link)
       .setURL(url)
       .setLabel("Apri lo shop")
-      .setEmoji("<:VC_FrogCute:1331620415185096746>"),
+      .setEmoji("<:V_FrogCute:1331620415185096746>"),
   );
 }
 
@@ -464,8 +464,8 @@ function buildConsumableBoostEmbed({
     .setTitle(isExpire ? `${String(item.name || "Boost")} — scaduto` : String(item.name || "Boost"))
     .setDescription(
       isExpire
-        ? `<a:VC_pixeltime:1482535344103620771> Il boost di **${buyer}**${houseTag ? ` (${houseTag})` : ""} è **terminato**.`
-        : `<a:VC_Events:1482706144953897223> **${buyer}**${houseTag ? ` (${houseTag})` : ""} ha attivato questo boost!`,
+        ? `<a:V_pixeltime:1482535344103620771> Il boost di **${buyer}**${houseTag ? ` (${houseTag})` : ""} è **terminato**.`
+        : `<a:V_Events:1482706144953897223> **${buyer}**${houseTag ? ` (${houseTag})` : ""} ha attivato questo boost!`,
     )
     .addFields(
       { name: "Vantaggio", value: isExpire ? `~~**${advantage}**~~` : `**${advantage}**`, inline: true },

@@ -18,6 +18,7 @@ function buildTwinClipCommand(opts: { sourceBot: "coffee" | "groove"; brandColor
 
   return {
     name: "clip",
+    folder: "Community" as string,
     allowEmptyArgs: true,
     async execute(message?, args?) {
       if (!message?.guild) {

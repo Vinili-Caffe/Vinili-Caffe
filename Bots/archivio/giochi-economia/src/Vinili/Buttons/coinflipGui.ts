@@ -29,12 +29,12 @@ async function execute(interaction?, client?) {
   const parsed = parseCoinflipGuiCustomId(interaction.customId);
   if (!parsed) return false;
   if (String(interaction.user?.id || "") !== parsed.ownerId) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Questo pannello non è tuo.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Questo pannello non è tuo.");
     return true;
   }
   const session = await getSession(interaction.message?.id, interaction.guild?.id, parsed.ownerId);
   if (!session) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+testaocroce`.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+testaocroce`.");
     return true;
   }
   const cfg = economyConfig(client);
@@ -70,7 +70,7 @@ async function execute(interaction?, client?) {
       controlId: (action?, ownerId?) => `coinflip_gui:${action}:${ownerId}`,
       balance,
       canAdjust: !session.panelAnimating,
-      denyMessage: "<a:VC_Cross:1482532424570376253> Attendi la fine del lancio.",
+      denyMessage: "<a:V_Cross:1482532424570376253> Attendi la fine del lancio.",
     })
   ) {
     return true;
@@ -78,7 +78,7 @@ async function execute(interaction?, client?) {
 
   if (parsed.action === "minus" || parsed.action === "plus") {
     if (session.panelAnimating) {
-      await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Attendi la fine del lancio.");
+      await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Attendi la fine del lancio.");
       return true;
     }
     if (!interaction.deferred && !interaction.replied) await interaction.deferUpdate().catch(() => {});
@@ -91,8 +91,8 @@ async function execute(interaction?, client?) {
     session.lastResult = null;
     setSession(interaction.message.id, session);
     const notice = parsed.action === "minus"
-      ? "<a:VC_Verified:1482532479637127188> Puntata abbassata."
-      : "<a:VC_Verified:1482532479637127188> Puntata aumentata.";
+      ? "<a:V_Verified:1482532479637127188> Puntata abbassata."
+      : "<a:V_Verified:1482532479637127188> Puntata aumentata.";
     const payload = await buildCoinflipGuiPayload(session, cfg, notice, false, false, balance);
     await interaction.message?.edit?.(payload).catch(() => {});
     return true;
@@ -111,7 +111,7 @@ async function execute(interaction?, client?) {
 
   if (parsed.action === "testa" || parsed.action === "croce") {
     if (session.panelAnimating) {
-      await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Attendi la fine del lancio.");
+      await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Attendi la fine del lancio.");
       return true;
     }
     if (!interaction.deferred && !interaction.replied) await interaction.deferUpdate().catch(() => {});

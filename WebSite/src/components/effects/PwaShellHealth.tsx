@@ -34,7 +34,7 @@ export function PwaShellHealth() {
 
     const onShow = (ev: PageTransitionEvent) => {
       if (ev.persisted) {
-        check("bfcache");
+        window.setTimeout(() => check("bfcache"), 400);
         return;
       }
       /* piccolo delay: i fogli stile possono riattaccarsi al resume */

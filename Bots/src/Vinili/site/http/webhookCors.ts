@@ -106,7 +106,9 @@ function createSiteCandidatureCorsMiddleware(candidatureCorsAllowlist?) {
       pathStr.startsWith("/webhooks/site-staff-pm-actions") ||
       pathStr.startsWith("/webhooks/site-staff-tickets") ||
       pathStr.startsWith("/webhooks/site-staff-seratafilm") ||
-      pathStr.startsWith("/webhooks/site-staff-guide");
+      pathStr.startsWith("/webhooks/site-staff-guide") ||
+      pathStr.startsWith("/webhooks/site-staff-referral") ||
+      pathStr.startsWith("/webhooks/site-referral");
     const isSiteHogwartsSorting = pathStr.startsWith("/webhooks/site-hogwarts-sorting");
     const isSiteCustomProfile = pathStr.startsWith("/webhooks/site-custom-profile");
     const isSiteProfileExtras = pathStr.startsWith("/webhooks/site-profile-extras");

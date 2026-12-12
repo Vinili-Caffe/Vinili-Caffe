@@ -17,8 +17,8 @@ const OFFLINE_ASSETS = [OFFLINE_URL, "/favicon.ico", "/favicon-32.png"];
 /* La destinazione del clic sopravvive all'avvio della PWA (lib/pwa-notif-nav-boot.ts la legge). */
 const NAV_CACHE = "vc-notif-pending-v1";
 const NAV_REQ = "/__vc_notif_pending";
-const STILL_ICON = "https://www.viniliecaffe.it/images/push-icon-192.png";
-const STILL_BADGE = "https://www.viniliecaffe.it/images/push-badge-96.png";
+const STILL_ICON = "https://www.vinili.xyz/images/push-icon-192.png";
+const STILL_BADGE = "https://www.vinili.xyz/images/push-badge-96.png";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -261,7 +261,7 @@ function clickTarget(notification) {
   if (!raw || raw === "/" || /\/\?app=/i.test(raw)) raw = "/notifications/";
   try {
     const u = new URL(raw, self.location.origin);
-    if (/^(?:www\.)?(?:vinili|viniliecaffe)\.it$/i.test(u.hostname)) {
+    if (/^(?:www\.)?(?:vinili|viniliecaffe)\.(?:it|xyz)$/i.test(u.hostname)) {
       u.protocol = "https:";
       u.hostname = self.location.hostname;
     }

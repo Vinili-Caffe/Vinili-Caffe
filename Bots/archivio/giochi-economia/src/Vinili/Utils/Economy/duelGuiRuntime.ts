@@ -314,7 +314,7 @@ async function buildDuelPayload(client?, guild?, session?, left?, right?, outcom
     ? [
         new ActionRowBuilder().addComponents(
           new ButtonBuilder().setCustomId(controlId("accept", ownerId)).setLabel("Accetta duello").setEmoji("⚔️").setStyle(ButtonStyle.Success).setDisabled(disabled),
-          new ButtonBuilder().setCustomId(controlId("decline", ownerId)).setLabel("Rifiuta").setEmoji("<a:VC_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(disabled),
+          new ButtonBuilder().setCustomId(controlId("decline", ownerId)).setLabel("Rifiuta").setEmoji("<a:V_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(disabled),
           new ButtonBuilder().setCustomId(controlId("cancel", ownerId)).setLabel("Annulla").setStyle(ButtonStyle.Secondary).setDisabled(disabled),
         ),
       ]
@@ -390,7 +390,7 @@ async function buildInvitePayload(client?, guild?, session?, ownerFighter?, noti
     ? [
         new ActionRowBuilder().addComponents(
           new ButtonBuilder().setCustomId(controlId("accept", session.ownerId)).setLabel("Accetta duello").setEmoji("⚔️").setStyle(ButtonStyle.Success),
-          new ButtonBuilder().setCustomId(controlId("decline", session.ownerId)).setLabel("Rifiuta").setEmoji("<a:VC_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger),
+          new ButtonBuilder().setCustomId(controlId("decline", session.ownerId)).setLabel("Rifiuta").setEmoji("<a:V_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger),
           new ButtonBuilder().setCustomId(controlId("cancel", session.ownerId)).setLabel("Annulla").setStyle(ButtonStyle.Secondary),
         ),
       ]

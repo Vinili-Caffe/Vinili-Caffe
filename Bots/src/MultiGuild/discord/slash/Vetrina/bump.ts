@@ -4,11 +4,11 @@
  */
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js") as typeof import("discord.js");
 
-const SITE = "https://www.viniliecaffe.it";
+const SITE = "https://www.vinili.xyz";
 const VETRINA = `${SITE}/vetrina/`;
 /** Immagine grande del messaggio quando il server non ha un banner. */
 /* ?v= così Discord non tiene in cache il banner brand vecchio (caffè) */
-const FALLBACK_IMAGE = "https://cdn.viniliecaffe.it/images/vetrina-bump-banner-vinili.jpg?v=20261210";
+const FALLBACK_IMAGE = "https://cdn.vinili.xyz/images/vetrina-bump-banner-vinili.jpg?v=20261210";
 const COLOR = 0xe255ff;
 const COLOR_WAIT = 0xe255ff;
 

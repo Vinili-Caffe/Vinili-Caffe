@@ -340,13 +340,22 @@ async function handleMovieNightStageClose(stageInstance?, opts: Record<string, a
       global.logger?.warn?.("[MOVIE NIGHT] SW serata film LB hook:", err?.message || err);
     }
 
+    /* fine serata: ringraziamento agli sponsor della serata con il loro link */
+    let endContent = buildMovieNightEndAnnouncementMessage(title, {
+      starWarsFilmNight: Boolean(swLb?.ok && swLb?.rankedCombined?.length),
+      lb: swLb || undefined,
+      formatCombinedRankingLines,
+      noShowPenaltyLines,
+    });
+    try {
+      const { withFilmNightSponsor } = require("../../site/sponsor/sponsorCampaigns") as typeof import("../../site/sponsor/sponsorCampaigns");
+      const { getRomeSaturdayKeyForWeek } = require("./movieNightSchedule") as typeof import("./movieNightSchedule");
+      /* dopo mezzanotte resta la serata del sabato */
+      const nightKey = getRomeSaturdayKeyForWeek(new Date((opts.now || new Date()).getTime() - 6 * 60 * 60 * 1000));
+      endContent = await withFilmNightSponsor(client, endContent, nightKey, { assign: false, withLink: true });
+    } catch (_) {}
     const message = await channel.send({
-      content: buildMovieNightEndAnnouncementMessage(title, {
-        starWarsFilmNight: Boolean(swLb?.ok && swLb?.rankedCombined?.length),
-        lb: swLb || undefined,
-        formatCombinedRankingLines,
-        noShowPenaltyLines,
-      }),
+      content: endContent,
       embeds: [],
       allowedMentions: {
         roles: [SERATA_FILM_ROLE_ID].filter(Boolean),

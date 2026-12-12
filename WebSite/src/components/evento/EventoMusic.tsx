@@ -367,7 +367,7 @@ export function EventoMusic() {
           loop: 1,
           playlist: track.id,
           start: Math.floor(resumeAt),
-          origin: typeof window !== "undefined" ? window.location.origin : "https://www.viniliecaffe.it",
+          origin: typeof window !== "undefined" ? window.location.origin : "https://www.vinili.xyz",
         },
         events: {
           onReady: (e) => {

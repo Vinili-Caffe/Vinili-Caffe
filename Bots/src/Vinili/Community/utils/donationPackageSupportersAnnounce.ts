@@ -5,6 +5,7 @@ const { getGuildChannelCached, getGuildMemberCached } = require("../../../shared
 const { wasRoleRestoredByMuteMirror } = require("../../Moderation/services/mutedMirrorRoleService") as typeof import("../../Moderation/services/mutedMirrorRoleService");
 const { MENTION_RESPONSE_PERK_LINE_DISCORD } = require("./mentionResponseAccessUtils") as typeof import("./mentionResponseAccessUtils");
 const { collectRecentRoleAddsFromAudit } = require("./supportersChannelEmbedRecoveryUtils") as typeof import("./supportersChannelEmbedRecoveryUtils");
+const { recordDonationPackageGrant } = require("./donationPurchaseStore") as typeof import("./donationPurchaseStore");
 
 const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
 const TIER_RANK = { donator: 1, vip: 2, vipPlus: 3 };
@@ -85,13 +86,13 @@ function buildDonationPackageEmbed(tier?, member?, isPurchase = false) {
       `${E.pinkstar} Permesso di mandare **sticker ed emoji** di altri server\n` +
       `${E.reddiamond} Bypass dei requisiti nei **giveaway**\n` +
       `${E.moon} Permesso di cambiare il tuo **nickname**\n` +
-      `${E.blueflash} Sblocchi i **COLORI PLUS** in [Personalizza](https://www.viniliecaffe.it/personalizza/)\n` +
+      `${E.blueflash} Sblocchi i **COLORI PLUS** in [Personalizza](https://www.vinili.xyz/personalizza/)\n` +
       `${E.reddiamond} Sblocchi i comandi \`+quote\` e \`+repost\` (gestione dal profilo sul sito)\n` +
       `${E.exp} X4 EXP boost\n` +
       "\n" +
       `${E.flyingnitroboost} Tutto lo **staff** ti _ringrazia_ per averci __supportato__.\n` +
       "\n" +
-      `${E.VC_Link} Trovate tutti i vantaggi del nostro server sul nostro sito [viniliecaffe.it](<https://viniliecaffe.it>)!`;
+      `${E.VC_Link} Trovate tutti i vantaggi del nostro server sul nostro sito [vinili.xyz](<https://vinili.xyz>)!`;
   } else if (tier === "vip") {
     perkBlock =
       `${heading}\n` +
@@ -106,10 +107,11 @@ function buildDonationPackageEmbed(tier?, member?, isPurchase = false) {
       `${MENTION_RESPONSE_PERK_LINE_DISCORD}\n` +
       `${E.VC_Color} Possibilità di creare un ruolo **custom** con colore **GRADIENTE** scelto da te\n` +
       `${E.exp} X5 EXP boost\n` +
+      `${E.pinkstar} **−25%** su donazioni e sponsor a tempo determinato\n` +
       "\n" +
       `${E.flyingnitroboost} Tutto lo **staff** ti _ringrazia_ per averci __supportato__.\n` +
       "\n" +
-      `${E.VC_Link} Trovate tutti i vantaggi del nostro server sul nostro sito [viniliecaffe.it](<https://viniliecaffe.it>)!`;
+      `${E.VC_Link} Trovate tutti i vantaggi del nostro server sul nostro sito [vinili.xyz](<https://vinili.xyz>)!`;
   } else {
     perkBlock =
       `${heading}\n` +
@@ -124,10 +126,11 @@ function buildDonationPackageEmbed(tier?, member?, isPurchase = false) {
       `${E.VC_CrownYellow} Aggiungi reazioni al messaggio quando ti @menzionano in chat (max. 5)\n` +
       `${MENTION_RESPONSE_PERK_LINE_DISCORD}\n` +
       `${E.exp} X6 EXP boost\n` +
+      `${E.pinkstar} **−35%** su donazioni e sponsor a tempo determinato\n` +
       "\n" +
       `${E.flyingnitroboost} Tutto lo **staff** ti _ringrazia_ per averci __supportato__.\n` +
       "\n" +
-      `${E.VC_Link} Trovate tutti i vantaggi del nostro server sul nostro sito [viniliecaffe.it](<https://viniliecaffe.it>)!`;
+      `${E.VC_Link} Trovate tutti i vantaggi del nostro server sul nostro sito [vinili.xyz](<https://vinili.xyz>)!`;
   }
 
   return new EmbedBuilder()
@@ -189,6 +192,13 @@ async function flushDonationPackageAnnounce(key?) {
 
   const roleId = ROLE_ID_BY_TIER[tier];
   const isPurchase = await resolveRoleAddWasManualPurchase(guild, userId, roleId, guild.client);
+  await recordDonationPackageGrant(guild.id, userId, tier, isPurchase);
+  if (isPurchase) {
+    try {
+      const { tryRecordReferralSaleFromPending } = require("../../site/staff/siteStaffReferralApi") as typeof import("../../site/staff/siteStaffReferralApi");
+      void tryRecordReferralSaleFromPending(guild.client, userId, tier).catch(() => null);
+    } catch (_) {}
+  }
 
   const roleIdForDash = ROLE_ID_BY_TIER[tier];
   try {
@@ -247,6 +257,13 @@ async function sendDonationPackageAnnounceNow(member?, tier?, opts: Record<strin
       roleId,
       member.client || opts.client,
     );
+  }
+  await recordDonationPackageGrant(member.guild.id, member.id, tier, isPurchase);
+  if (isPurchase) {
+    try {
+      const { tryRecordReferralSaleFromPending } = require("../../site/staff/siteStaffReferralApi") as typeof import("../../site/staff/siteStaffReferralApi");
+      void tryRecordReferralSaleFromPending(member.client || opts.client, member.id, tier).catch(() => null);
+    } catch (_) {}
   }
   try {
     const A = require("../../../MultiGuild/services/announcementsRuntime") as typeof import("../../../MultiGuild/services/announcementsRuntime");
@@ -369,4 +386,7 @@ async function maybeAnnounceDonationPackageInSupporters(oldMember?, newMember?) 
 export = {
   maybeAnnounceDonationPackageInSupporters,
   recoverDonationPackageAnnouncesOnStartup,
+  sendDonationPackageAnnounceNow,
+  buildDonationPackageEmbed,
+  ROLE_ID_BY_TIER,
 };

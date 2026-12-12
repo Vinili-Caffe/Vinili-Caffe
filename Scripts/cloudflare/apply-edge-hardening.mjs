@@ -4,13 +4,13 @@
  *
  * Env richiesti:
  *   CF_API_TOKEN   — token con Zone Cache / Firewall / Bot Management / Rate Limiting
- *   CF_ZONE_ID     — zone id di viniliecaffe.it (opzionale se CF_ZONE_NAME)
- *   CF_ZONE_NAME   — default viniliecaffe.it
+ *   CF_ZONE_ID     — zone id di vinili.xyz (opzionale se CF_ZONE_NAME)
+ *   CF_ZONE_NAME   — default vinili.xyz
  *
  * Uso:
  *   CF_API_TOKEN=... node Scripts/cloudflare/apply-edge-hardening.mjs
  */
-const ZONE_NAME = String(process.env.CF_ZONE_NAME || "viniliecaffe.it").trim();
+const ZONE_NAME = String(process.env.CF_ZONE_NAME || "vinili.xyz").trim();
 const TOKEN = String(process.env.CF_API_TOKEN || process.env.CLOUDFLARE_API_TOKEN || "").trim();
 const ZONE_ID_ENV = String(process.env.CF_ZONE_ID || process.env.CLOUDFLARE_ZONE_ID || "").trim();
 
@@ -66,7 +66,7 @@ async function upsertCacheRules(zoneId) {
       ref: "vc_cache_cdn_media",
       description: "Vinili: cache media CDN/R2",
       expression:
-        '(http.host eq "cdn.viniliecaffe.it") or (http.request.uri.path matches "^/images/") or (http.request.uri.path matches "\\.(png|jpe?g|webp|gif|svg|ico|woff2?)$")',
+        '(http.host eq "cdn.vinili.xyz") or (http.request.uri.path matches "^/images/") or (http.request.uri.path matches "\\.(png|jpe?g|webp|gif|svg|ico|woff2?)$")',
       action: "set_cache_settings",
       action_parameters: {
         cache: true,
@@ -78,7 +78,7 @@ async function upsertCacheRules(zoneId) {
       ref: "vc_bypass_api_auth",
       description: "Vinili: no-cache API autenticata / webhook mutanti",
       expression:
-        '(http.host eq "api.viniliecaffe.it" and http.request.method ne "GET") or (http.request.uri.path contains "/webhooks/site-staff-")',
+        '(http.host eq "api.vinili.xyz" and http.request.method ne "GET") or (http.request.uri.path contains "/webhooks/site-staff-")',
       action: "set_cache_settings",
       action_parameters: { cache: false },
     },
@@ -126,7 +126,7 @@ async function upsertRateLimitRules(zoneId) {
     const rule = {
       ref: "vc_rl_api_webhooks",
       description: "Vinili: rate limit webhook site-api",
-      expression: '(http.host eq "api.viniliecaffe.it" and http.request.uri.path contains "/webhooks/")',
+      expression: '(http.host eq "api.vinili.xyz" and http.request.uri.path contains "/webhooks/")',
       action: "block",
       ratelimit: {
         characteristics: ["cf.colo.id", "ip.src"],

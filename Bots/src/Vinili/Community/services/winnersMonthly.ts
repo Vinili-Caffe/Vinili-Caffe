@@ -160,7 +160,7 @@ async function publishMonthlyActivityWinners(client?, options: Record<string, an
     : [buildEmptyLine("voti del mese scorso")];
   const monthlyRewardRows = buildMonthlyTopPrizeEmbedLines(displayTopCombined, rankedYear, rankedMonth);
   const embedDescLines = [
-    `${E.VC_Leaderboard} // **${monthNameLabel}** — I vantaggi che avete sbloccato sono sul [nostro sito](https://viniliecaffe.it/perks)`,
+    `${E.VC_Leaderboard} // **${monthNameLabel}** — I vantaggi che avete sbloccato sono sul [nostro sito](https://vinili.xyz/perks)`,
     "",
     `${E.VC_HeartsPink} • **Classifica mensile EXP totale:**`,
     ...combinedRows,
@@ -191,7 +191,7 @@ async function publishMonthlyActivityWinners(client?, options: Record<string, an
       .setLabel("Vota")
       .setStyle(ButtonStyle.Link)
       .setEmoji(E.VC_Vote)
-      .setURL("https://www.viniliecaffe.it/vote"),
+      .setURL("https://www.vinili.xyz/vote"),
   );
   if (!options.skipDiscordSends && channel) {
     const introLine = `${E.VC_Winner} Ciao a tutti! Annunciamo i vincitori del mese.`;

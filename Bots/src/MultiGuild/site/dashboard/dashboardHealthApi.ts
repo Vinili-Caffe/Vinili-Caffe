@@ -182,7 +182,7 @@ async function getDashboardHealth(client?, accessToken?, guildId?) {
         area: "ticket",
         level: "info",
         title: "Ticket sul sito",
-        detail: "Sul server Vinili i ticket si gestiscono da viniliecaffe.it/tickets, non con il modulo Discord della dashboard.",
+        detail: "Sul server Vinili i ticket si gestiscono da vinili.xyz/tickets, non con il modulo Discord della dashboard.",
         fix: null,
       });
     }

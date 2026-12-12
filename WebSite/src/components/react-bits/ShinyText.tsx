@@ -27,6 +27,8 @@ export function ShinyText({
   const inView = useInViewFx(ref, { rootMargin: "12% 0px", threshold: 0.01 });
   const style = {
     "--shiny-speed": `${speed}s`,
+    /* ~20 passi al secondo per metà giro: il riflesso resta, ma la pagina si ridisegna 20 volte al secondo invece di 60 */
+    "--vc-shiny-steps": String(Math.max(8, Math.round(speed * 10))),
     backgroundImage: `linear-gradient(110deg, ${color} 0%, ${color} 38%, ${shine} 50%, ${color} 62%, ${color} 100%)`,
     backgroundSize: "220% 100%",
   } as CSSProperties;
@@ -37,6 +39,8 @@ export function ShinyText({
       className={cn(
         "inline-block bg-clip-text text-transparent [-webkit-background-clip:text] [-webkit-text-fill-color:transparent]",
         inView ? "animate-vc-shiny" : "animate-none",
+        /* lo scorrimento del gradiente dentro il testo non passa dalla scheda video: ogni passo è un ridisegno */
+        "[animation-timing-function:steps(var(--vc-shiny-steps))]",
         /* Firefox: il testo ritagliato sul gradiente non passa dalla scheda video e va ridipinto a ogni passo;
            a scatti fitti (~12 al secondo) il riflesso resta, ma la pagina non si blocca */
         "supports-[-moz-appearance:none]:[animation-timing-function:steps(20)]",

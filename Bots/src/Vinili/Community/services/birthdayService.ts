@@ -47,7 +47,7 @@ function joinMentionsNicely(mentions?) {
   return `${mentions.slice(0, -1).join(", ")} e ${mentions[mentions.length - 1]}`;
 }
 
-const BIRTHDAY_PERSONALIZZA_URL = "https://www.viniliecaffe.it/personalizza/";
+const BIRTHDAY_PERSONALIZZA_URL = "https://www.vinili.xyz/personalizza/";
 const BIRTHDAY_CTA =
   `${E.VC_Arrow} Vuoi festeggiare anche tu? Aggiungi il compleanno su ${BIRTHDAY_PERSONALIZZA_URL} — il giorno del tuo compleanno ricevi un **multi EXP ×2** per tutta la giornata.`;
 

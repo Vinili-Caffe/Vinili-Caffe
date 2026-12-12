@@ -412,7 +412,7 @@ async function eraseUserGdprData({ guildId, userId, client, dryRun = false }) {
     site,
     notes: [
       "I casi moderazione e i pagamenti non vengono cancellati automaticamente.",
-      "Storico partnership (staff.partnerActions) e progressi [Personalizza](https://www.viniliecaffe.it/personalizza/) pm restano conservati.",
+      "Storico partnership (staff.partnerActions) e progressi [Personalizza](https://www.vinili.xyz/personalizza/) pm restano conservati.",
       "Con guildId impostato, i profili ActivityUser degli altri server non vengono toccati.",
       "I transcript ticket su disco non vengono eliminati: solo il testo descrizione nel DB viene oscurato.",
       "Messaggi Discord e dati account Discord restano su Discord.",

@@ -25,9 +25,9 @@ const {
 const DEFAULT_ACCENT_INT =
   normalizeEmbedColorInt(TENANT_EMBED_COLOR) || LEGACY_VINILI_EMBED_COLOR_INT || 0xe255ff;
 const SITE_CAFFE_ACCENT_INT = LEGACY_VINILI_EMBED_COLOR_INT || 0xe255ff;
-const SITE_LOGO_URL = "https://www.viniliecaffe.it/images/og-server-icon.gif?v=20261025ogGif1";
+const SITE_LOGO_URL = "https://www.vinili.xyz/images/og-server-icon.gif?v=20261025ogGif1";
 const SITE_DISCORD_INVITE = "https://discord.gg/vinili";
-const SITE_ORIGIN = "https://www.viniliecaffe.it";
+const SITE_ORIGIN = "https://www.vinili.xyz";
 
 function resolvePageAccentColorInt(guildId?, override?) {
   const fromOverride = normalizeEmbedColorInt(override);

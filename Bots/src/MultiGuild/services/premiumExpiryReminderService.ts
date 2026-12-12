@@ -30,11 +30,11 @@ function resolveSiteOrigin() {
     process.env.WEBSITE_PUBLIC_ORIGIN ||
       process.env.SITE_URL ||
       process.env.VC_SITE_URL ||
-      "https://www.viniliecaffe.it",
+      "https://www.vinili.xyz",
   )
     .trim()
     .replace(/\/+$/, "");
-  return raw || "https://www.viniliecaffe.it";
+  return raw || "https://www.vinili.xyz";
 }
 
 function dashboardPremiumUrl(guildId?) {

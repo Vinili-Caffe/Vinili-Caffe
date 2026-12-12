@@ -15,7 +15,8 @@ const {
   memberHasSerataEventRoleAccess,
 } = require("../../Staff/utils/serataFilmAttendanceUtils") as typeof import("../../Staff/utils/serataFilmAttendanceUtils");
 /* Pagina serata film: staff full (non soli PM/Blogger) + chi ha il ruolo commemorativo dell'evento in corso. */
-const HIGH_STAFF_ACCESS_ROLE_IDS = [IDs.roles?.Founder, IDs.roles?.Admin, IDs.roles?.HighStaff, IDs.roles?.Director]
+/* il Director non è High Staff: entra come staff (PROFILE_FULL) */
+const HIGH_STAFF_ACCESS_ROLE_IDS = [IDs.roles?.Founder, IDs.roles?.Admin, IDs.roles?.HighStaff]
   .map((id?) => String(id || "").trim())
   .filter(Boolean);
 
@@ -141,9 +142,12 @@ function buildFilmStreamUrl(userId?) {
   return `/webhooks/site-seratafilm-film?st=${encodeURIComponent(st)}`;
 }
 
-/** Default CDN; override: VC_SERATAFILM_FILM_URL (http/s) o VC_SERATAFILM_FILM_FILE (path locale). */
+/**
+ * Default CDN. Finché cdn.vinili.xyz non è attivo (NS/R2), resta il dominio vecchio R2.
+ * Override: VC_SERATAFILM_FILM_URL (http/s) o VC_SERATAFILM_FILM_FILE (path locale).
+ */
 const DEFAULT_SERATAFILM_LINK_FILM =
-  "https://cdn.viniliecaffe.it/images/seratafilm/una-nuova-speranza.mp4";
+  "https://cdn.vinili.xyz/images/seratafilm/limpero-colpisce-ancora.mp4";
 
 function readSeratafilmLinkFilm() {
   const envUrl = String(process.env.VC_SERATAFILM_FILM_URL || "").trim();
@@ -200,34 +204,53 @@ function cachedFilmReady(url?) {
   return "";
 }
 
-function ensureFilmCached(url?) {
+function filmUrlFallbacks(url?) {
   const u = String(url || "").trim();
-  const name = filmCacheName(u);
-  if (!name || filmDownload || cachedFilmReady(u)) return;
+  if (!u) return [];
+  const out = [u];
+  if (/cdn\.vinili\.xyz/i.test(u)) out.push(u.replace(/cdn\.vinili\.xyz/gi, "cdn.viniliecaffe.it"));
+  if (/cdn\.viniliecaffe\.it/i.test(u)) out.push(u.replace(/cdn\.viniliecaffe\.it/gi, "cdn.vinili.xyz"));
+  return [...new Set(out)];
+}
+
+function ensureFilmCached(url?) {
+  const primary = String(url || "").trim();
+  const name = filmCacheName(primary);
+  if (!name || filmDownload || cachedFilmReady(primary)) return;
   filmDownload = (async () => {
     const full = path.join(FILM_CACHE_DIR, name);
     const tmp = `${full}.part`;
+    const candidates = filmUrlFallbacks(primary);
+    let lastErr: any = null;
     try {
       fs.mkdirSync(FILM_CACHE_DIR, { recursive: true });
       /* con curl: il controllo anti-robot del CDN a volte rifiuta le richieste di Node dal server */
       const { execFile } = require("child_process") as typeof import("child_process");
-      await new Promise<void>((ok, ko) =>
-        execFile("curl", ["-sSfL", "-A", "ViniliSerataFilmCache/1", "-o", tmp, u], { timeout: 60 * 60 * 1000 }, (err) =>
-          err ? ko(err) : ok(),
-        ),
-      );
-      const size = fs.statSync(tmp).size;
-      const head = await fetch(u, { method: "HEAD", headers: { "User-Agent": "ViniliSerataFilmCache/1" } }).catch(() => null);
-      const expected = Number(head?.headers?.get("content-length") || 0);
-      if (expected && expected !== size) throw new Error(`incompleto ${size}/${expected}`);
-      if (size < 1024 * 1024) throw new Error(`file troppo piccolo (${size})`);
-      fs.renameSync(tmp, full);
-      fs.writeFileSync(`${full}.ok`, JSON.stringify({ size, url: u, at: new Date().toISOString() }));
-      /* tieni solo il film attuale */
-      for (const f of fs.readdirSync(FILM_CACHE_DIR)) {
-        if (f !== name && f !== `${name}.ok`) fs.rmSync(path.join(FILM_CACHE_DIR, f), { force: true });
+      for (const u of candidates) {
+        try {
+          await new Promise<void>((ok, ko) =>
+            execFile("curl", ["-sSfL", "-A", "ViniliSerataFilmCache/1", "-o", tmp, u], { timeout: 60 * 60 * 1000 }, (err) =>
+              err ? ko(err) : ok(),
+            ),
+          );
+          const size = fs.statSync(tmp).size;
+          const head = await fetch(u, { method: "HEAD", headers: { "User-Agent": "ViniliSerataFilmCache/1" } }).catch(() => null);
+          const expected = Number(head?.headers?.get("content-length") || 0);
+          if (expected && expected !== size) throw new Error(`incompleto ${size}/${expected}`);
+          if (size < 1024 * 1024) throw new Error(`file troppo piccolo (${size})`);
+          fs.renameSync(tmp, full);
+          fs.writeFileSync(`${full}.ok`, JSON.stringify({ size, url: u, at: new Date().toISOString() }));
+          for (const f of fs.readdirSync(FILM_CACHE_DIR)) {
+            if (f !== name && f !== `${name}.ok`) fs.rmSync(path.join(FILM_CACHE_DIR, f), { force: true });
+          }
+          console.log(`[SERATAFILM] film copiato sul server: ${name} (${Math.round(size / 1048576)} MB) da ${u}`);
+          return;
+        } catch (err) {
+          lastErr = err;
+          fs.rmSync(tmp, { force: true });
+        }
       }
-      console.log(`[SERATAFILM] film copiato sul server: ${name} (${Math.round(size / 1048576)} MB)`);
+      throw lastErr || new Error("copia film fallita");
     } catch (err) {
       fs.rmSync(tmp, { force: true });
       global.logger?.warn?.("[SERATAFILM] copia del film non riuscita:", (err as any)?.message || err);

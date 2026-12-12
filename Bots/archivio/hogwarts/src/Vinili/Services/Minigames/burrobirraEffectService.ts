@@ -372,17 +372,17 @@ function buildDisclaimerEmbed(endAtMs?) {
   const endSec = Math.floor(Number(endAtMs) / 1000);
   return new EmbedBuilder()
     .setColor("#c9a227")
-    .setTitle("<a:VC_Beer:1448687940560490547> EFFETTO BURROBIRRA")
+    .setTitle("<a:V_Beer:1448687940560490547> EFFETTO BURROBIRRA")
     .setDescription(
       [
-        "<a:VC_Alert:1482706673176150077> **Attenzione:** l'aria di Hogwarts sa di **Burrobirra**!",
+        "<a:V_Alert:1482706673176150077> **Attenzione:** l'aria di Hogwarts sa di **Burrobirra**!",
         "",
-        "<a:VC_catRAVE:1506009917906227200> Per effetto della burrobirra tutti sembrano **ubriachi**: per un po' i **minigame** diventeranno **strani**.",
-        "> <a:VC_catdemon:1505995179738403017> Frasi confuse, immagini capovolte, reaction **esca** e **vincente** che si scambiano….",
+        "<a:V_catRAVE:1506009917906227200> Per effetto della burrobirra tutti sembrano **ubriachi**: per un po' i **minigame** diventeranno **strani**.",
+        "> <a:V_catdemon:1505995179738403017> Frasi confuse, immagini capovolte, reaction **esca** e **vincente** che si scambiano….",
         "",
-        endSec > 0 ? `<a:VC_pixeltime:1482535344103620771> L'effetto termina <t:${endSec}:R>.` : "<a:VC_pixeltime:1482535344103620771> L'effetto dura ancora un po'.",
+        endSec > 0 ? `<a:V_pixeltime:1482535344103620771> L'effetto termina <t:${endSec}:R>.` : "<a:V_pixeltime:1482535344103620771> L'effetto dura ancora un po'.",
         "",
-        "*Buona fortuna — servirà.* <a:VC_Beer:1448687940560490547>",
+        "*Buona fortuna — servirà.* <a:V_Beer:1448687940560490547>",
       ].join("\n"),
     )
     .setImage(BURROBIRRA_EMBED_IMAGE_URL);
@@ -391,9 +391,9 @@ function buildDisclaimerEmbed(endAtMs?) {
 function buildEndEmbed() {
   return new EmbedBuilder()
     .setColor("#6f4e37")
-    .setTitle("<a:VC_Beer:1448687940560490547> Effetto Burrobirra terminato")
+    .setTitle("<a:V_Beer:1448687940560490547> Effetto Burrobirra terminato")
     .setDescription(
-      "<a:VC_pixeltime:1482535344103620771> La Burrobirra ha smesso di fare effetto. I minigame tornano **normali**… più o meno.",
+      "<a:V_pixeltime:1482535344103620771> La Burrobirra ha smesso di fare effetto. I minigame tornano **normali**… più o meno.",
     )
     .setImage(BURROBIRRA_EMBED_IMAGE_URL);
 }

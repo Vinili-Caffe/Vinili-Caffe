@@ -134,7 +134,7 @@ async function seedFromServer(guildId: string, listingDoc?): Promise<Partial<Vot
 function voteUrlOf(doc?) {
   const slug = String(doc?.boardSlug || doc?.slug || "").trim();
   const id = String(doc?._id || doc?.id || "").trim();
-  return slug ? `https://www.viniliecaffe.it/vetrina/vota/?slug=${encodeURIComponent(slug)}` : `https://www.viniliecaffe.it/vetrina/vota/?id=${encodeURIComponent(id)}`;
+  return slug ? `https://www.vinili.xyz/vetrina/vota/?slug=${encodeURIComponent(slug)}` : `https://www.vinili.xyz/vetrina/vota/?id=${encodeURIComponent(id)}`;
 }
 
 /**

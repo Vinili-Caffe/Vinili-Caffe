@@ -80,22 +80,22 @@ function buildStartEmbed(houseId?, endAtMs?, inHouseChannel = false) {
   const endSec = Math.floor(Number(endAtMs) / 1000);
   const lines = inHouseChannel
     ? [
-      "<a:VC_Alert:1482706673176150077> **Attenzione:** nella sala comune di **" + label + "** aleggia **Burrobirra**!",
+      "<a:V_Alert:1482706673176150077> **Attenzione:** nella sala comune di **" + label + "** aleggia **Burrobirra**!",
       "",
-      "<a:VC_catRAVE:1506009917906227200> I **minigame di casata** diventeranno **strani** per un po'.",
-      "> <a:VC_catdemon:1505995179738403017> Frasi confuse, immagini capovolte, reaction **esca** e **vincente** che si scambiano….",
+      "<a:V_catRAVE:1506009917906227200> I **minigame di casata** diventeranno **strani** per un po'.",
+      "> <a:V_catdemon:1505995179738403017> Frasi confuse, immagini capovolte, reaction **esca** e **vincente** che si scambiano….",
     ]
     : [
-      "<a:VC_Alert:1482706673176150077> **Attenzione:** l'effetto **Burrobirra** colpisce **" + label + "**!",
+      "<a:V_Alert:1482706673176150077> **Attenzione:** l'effetto **Burrobirra** colpisce **" + label + "**!",
       "",
-      "<a:VC_catRAVE:1506009917906227200> Per un po' i **minigame nella sala comune di " + label + "** diventeranno **strani**.",
-      "> <a:VC_catdemon:1505995179738403017> Frasi confuse, immagini capovolte, reaction **esca** e **vincente** che si scambiano….",
+      "<a:V_catRAVE:1506009917906227200> Per un po' i **minigame nella sala comune di " + label + "** diventeranno **strani**.",
+      "> <a:V_catdemon:1505995179738403017> Frasi confuse, immagini capovolte, reaction **esca** e **vincente** che si scambiano….",
     ];
-  if (endSec > 0) lines.push("", `<a:VC_pixeltime:1482535344103620771> L'effetto termina <t:${endSec}:R>.`);
+  if (endSec > 0) lines.push("", `<a:V_pixeltime:1482535344103620771> L'effetto termina <t:${endSec}:R>.`);
   return new EmbedBuilder()
     .setColor(meta?.primary || "#c9a227")
-    .setTitle("<a:VC_Beer:1448687940560490547> Burrobirra in casata")
-    .setDescription([...lines, "", "*Buona fortuna — servirà.* <a:VC_Beer:1448687940560490547>"].join("\n"))
+    .setTitle("<a:V_Beer:1448687940560490547> Burrobirra in casata")
+    .setDescription([...lines, "", "*Buona fortuna — servirà.* <a:V_Beer:1448687940560490547>"].join("\n"))
     .setImage(BURROBIRRA_EMBED_IMAGE_URL);
 }
 
@@ -103,11 +103,11 @@ function buildEndEmbed(houseId?, inHouseChannel = false) {
   const label = houseLabel(houseId);
   return new EmbedBuilder()
     .setColor("#6f4e37")
-    .setTitle("<a:VC_Beer:1448687940560490547> Burrobirra in casata terminata")
+    .setTitle("<a:V_Beer:1448687940560490547> Burrobirra in casata terminata")
     .setDescription(
       inHouseChannel
-        ? `<a:VC_pixeltime:1482535344103620771> La Burrobirra ha smesso di fare effetto nella sala comune di **${label}**.`
-        : `<a:VC_pixeltime:1482535344103620771> L'effetto Burrobirra su **${label}** è terminato.`,
+        ? `<a:V_pixeltime:1482535344103620771> La Burrobirra ha smesso di fare effetto nella sala comune di **${label}**.`
+        : `<a:V_pixeltime:1482535344103620771> L'effetto Burrobirra su **${label}** è terminato.`,
     )
     .setImage(BURROBIRRA_EMBED_IMAGE_URL);
 }

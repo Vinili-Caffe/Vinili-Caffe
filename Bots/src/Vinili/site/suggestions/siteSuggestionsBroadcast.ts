@@ -381,6 +381,20 @@ function broadcastSiteEventoWalletChanged(userId?, extras: Record<string, any> =
   notifyExternalSiteRealtime(payload);
 }
 
+/* Pagina staff «Vendite»: ordini, sponsor, VIP o referral cambiati → il sito ricarica da solo.
+   Niente dati nel messaggio: solo il tipo (i dati li legge l'API con i permessi giusti). */
+let salesChangedTimer: ReturnType<typeof setTimeout> | null = null;
+function broadcastSiteSalesChanged() {
+  if (salesChangedTimer) return;
+  salesChangedTimer = setTimeout(() => {
+    salesChangedTimer = null;
+    const payload = { type: "sales_changed", at: new Date().toISOString() };
+    broadcastSiteRealtime(payload);
+    notifyExternalSiteRealtime(payload);
+  }, 400);
+  salesChangedTimer.unref?.();
+}
+
 function broadcastSiteWebTicketsEvent(payload?) {
   if (!payload || typeof payload !== "object") return;
   const body = { ...payload };
@@ -461,6 +475,7 @@ export = {
   broadcastSiteSerataChanged,
   broadcastSiteEventoWalletChanged,
   broadcastSiteWebTicketsEvent,
+  broadcastSiteSalesChanged,
   broadcastSiteMemberLeft,
   invalidateLeftMemberSiteCaches,
   broadcastSiteRealtime,

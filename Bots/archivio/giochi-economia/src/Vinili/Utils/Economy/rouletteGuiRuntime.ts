@@ -116,7 +116,7 @@ function buildRows(session?, cfg?, disabled = false, balance = null) {
       new ButtonBuilder()
         .setCustomId(controlId("close", ownerId))
         .setLabel("Chiudi")
-        .setEmoji("<a:VC_Cross:1482532424570376253>")
+        .setEmoji("<a:V_Cross:1482532424570376253>")
         .setStyle(ButtonStyle.Danger)
         .setDisabled(disabled),
     ),
@@ -278,7 +278,7 @@ function formatRouletteSpinNotice(result?) {
   if (!result?.ok) return "";
   const spin = result.result || {};
   if (result.win) return `🏆 È uscito **${spin.number} ${spin.color}** — hai vinto **${formatEconomyAmount(result.payout)}**.`;
-  return `<a:VC_Cross:1482532424570376253> È uscito **${spin.number} ${spin.color} (${spin.evenOdd})**.\n<a:VC_pixeltime:1482535344103620771> Puoi rigiocare quando il cooldown lo permette.`;
+  return `<a:V_Cross:1482532424570376253> È uscito **${spin.number} ${spin.color} (${spin.evenOdd})**.\n<a:V_pixeltime:1482535344103620771> Puoi rigiocare quando il cooldown lo permette.`;
 }
 
 async function buildRouletteGuiPayload(session?, cfg?, notice = "", disabled = false, animating = false, previewSpin = false, balance = null) {

@@ -80,8 +80,8 @@
       const ultima = new URLSearchParams(location.search).get("p") || "";
       const SITO =
         /^\/[A-Za-z0-9\/_.-]*$/.test(ultima) && !ultima.startsWith("//")
-          ? "https://www.viniliecaffe.it" + ultima
-          : "https://www.viniliecaffe.it/?app=desktop";
+          ? "https://www.vinili.xyz" + ultima
+          : "https://www.vinili.xyz/?app=desktop";
       const btn = document.getElementById("riprova");
       async function prova() {
         btn.classList.add("nascosto");
@@ -90,7 +90,7 @@
         try {
           const ctrl = new AbortController();
           const t = setTimeout(() => ctrl.abort(), 8000);
-          await fetch("https://www.viniliecaffe.it/manifest.webmanifest", { mode: "no-cors", cache: "no-store", signal: ctrl.signal });
+          await fetch("https://www.vinili.xyz/manifest.webmanifest", { mode: "no-cors", cache: "no-store", signal: ctrl.signal });
           clearTimeout(t);
           location.replace(SITO);
         } catch {

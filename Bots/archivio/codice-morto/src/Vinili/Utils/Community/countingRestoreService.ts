@@ -145,7 +145,7 @@ function buildCountingRestoreRow(token?, { disabled = false } = {}) {
     new ButtonBuilder()
       .setCustomId(`${COUNTING_RESTORE_PREFIX}${token}`)
       .setLabel(disabled ? "Scaduto" : "Ripristina")
-      .setEmoji("<:VC_Vip:1482534921472835895>")
+      .setEmoji("<:V_Vip:1482534921472835895>")
       .setStyle(disabled ? ButtonStyle.Secondary : ButtonStyle.Success)
       .setDisabled(Boolean(disabled)),
   );
@@ -159,7 +159,7 @@ function buildCountingRestoredEmbed(restoredByUserId?, restoredCount?) {
   return new EmbedBuilder()
     .setColor("#4ade80")
     .setDescription(
-      `<a:VC_ThankYou:1330186319673950401> Counting ripristinato${byLine}!\n<a:VC_clap:1507868436095696976> Contatore riportato a **${count}**. Prossimo numero da scrivere: **${nextNumber}**.`,
+      `<a:V_ThankYou:1330186319673950401> Counting ripristinato${byLine}!\n<a:V_clap:1507868436095696976> Contatore riportato a **${count}**. Prossimo numero da scrivere: **${nextNumber}**.`,
     );
 }
 
@@ -441,7 +441,7 @@ async function handleCountingRestoreButton(interaction?, client?, invalidateCoun
   });
   const nextNumber = entry.lostCount + 1;
   await interaction.reply({
-    content: `<a:VC_ThankYou:1330186319673950401> Counting ripristinato a **${entry.lostCount}**. <a:VC_uaskelly:1507868393305411655> Prossimo numero: **${nextNumber}**.`,
+    content: `<a:V_ThankYou:1330186319673950401> Counting ripristinato a **${entry.lostCount}**. <a:V_uaskelly:1507868393305411655> Prossimo numero: **${nextNumber}**.`,
     flags: 1 << 6,
   }).catch(() => null);
 }

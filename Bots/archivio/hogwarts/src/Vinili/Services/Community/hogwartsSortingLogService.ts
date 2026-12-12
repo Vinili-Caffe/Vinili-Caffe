@@ -419,12 +419,12 @@ async function sendHouseSortingLogDiscord(client?, guild?, cfg?, entry?, member?
   const userMention = uid ? `<@${uid}>` : entry.username;
   const embed = new EmbedBuilder()
     .setColor(meta?.primary || "#6f4e37")
-    .setTitle("<a:VC_Events:1482706144953897223> Nuovo mago in casata")
+    .setTitle("<a:V_Events:1482706144953897223> Nuovo mago in casata")
     .setDescription(
       [
         `${userMention} è stato smistato in **${houseLabel}**!`,
         motto ? `> *${motto}*` : "",
-        `<a:VC_Calendar:1482706208149475358> ${entry.sortedAtLabel}`,
+        `<a:V_Calendar:1482706208149475358> ${entry.sortedAtLabel}`,
       ]
         .filter(Boolean)
         .join("\n"),

@@ -97,7 +97,7 @@ export = {
           opponentName: economyUsername(targetUser),
         });
         await warmupTrisPanel();
-        const notice = `<:VC_Info:1482526956703580372> **${session.playerName}** sfida **${session.opponentName}** a tris per **${formatGaleoni(session.bet)}** ciascuno.\n${targetUser}, accetta o rifiuta entro 90 secondi.`;
+        const notice = `<:V_Info:1482526956703580372> **${session.playerName}** sfida **${session.opponentName}** a tris per **${formatGaleoni(session.bet)}** ciascuno.\n${targetUser}, accetta o rifiuta entro 90 secondi.`;
         const sent = await post(msg, {
           payload: await buildTrisGuiPayload(session, access.cfg, notice, false),
           session,
@@ -122,7 +122,7 @@ export = {
           await deny(msg, started.message);
           return;
         }
-        notice = "<a:VC_Verified:1482532479637127188> Partita iniziata — scegli una casella.";
+        notice = "<a:V_Verified:1482532479637127188> Partita iniziata — scegli una casella.";
       }
       await post(msg, {
         payload: await buildTrisGuiPayload(session, access.cfg, notice, false),

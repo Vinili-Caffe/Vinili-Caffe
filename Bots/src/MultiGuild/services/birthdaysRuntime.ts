@@ -198,7 +198,7 @@ async function ensureMainSeed(guildId?) {
           `${e("creation")} Oggi è il compleanno di {users}.`,
           `${e("VC_Events")} {agetext} Tantissimi auguri!{exptext}`,
           "",
-          `${e("VC_Arrow")} Vuoi festeggiare anche tu? Aggiungi il compleanno su https://www.viniliecaffe.it/personalizza/ — il giorno del tuo compleanno ricevi un **multi EXP ×2** per tutta la giornata.`,
+          `${e("VC_Arrow")} Vuoi festeggiare anche tu? Aggiungi il compleanno su https://www.vinili.xyz/personalizza/ — il giorno del tuo compleanno ricevi un **multi EXP ×2** per tutta la giornata.`,
         ].join("\n"),
         mentionUsers: true,
         embed: { ...T.normalizeDraft({}).embed, enabled: false },

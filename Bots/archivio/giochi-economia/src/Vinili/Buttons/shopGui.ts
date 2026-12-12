@@ -25,12 +25,12 @@ async function execute(interaction?, client?) {
   const parsed = parseShopGuiCustomId(interaction.customId);
   if (!parsed) return false;
   if (String(interaction.user?.id || "") !== parsed.ownerId) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Questo shop non è tuo.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Questo shop non è tuo.");
     return true;
   }
   const session = await getSession(interaction.message?.id, interaction.guild?.id, parsed.ownerId);
   if (!session) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+shop`.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+shop`.");
     return true;
   }
   const msg = { guild: interaction.guild, member: interaction.member, author: interaction.user };

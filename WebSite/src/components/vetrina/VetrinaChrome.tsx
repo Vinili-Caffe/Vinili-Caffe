@@ -114,7 +114,7 @@ function VetrinaTopBar() {
       animate={{ y: hidden ? "-115%" : 0, opacity: 1 }}
       transition={{ duration: hidden ? 0.45 : 0.35, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        "fixed inset-x-0 top-[var(--vc-view-as-h,0px)] z-50 transition-[background-color,box-shadow,border-color,backdrop-filter] duration-500",
+        "fixed inset-x-0 top-[calc(var(--vc-titlebar-h,0px)+var(--vc-view-as-h,0px))] z-50 transition-[background-color,box-shadow,border-color,backdrop-filter] duration-500",
         scrolled
           ? cn("border-b border-sand/15 shadow-[0_12px_40px_-18px_rgba(0,0,0,0.85)]", softBlur ? "bg-roast/80 backdrop-blur-xl vc-ui-blur" : "bg-roast/95")
           : cn("border-b border-transparent bg-transparent", softBlur ? "light:bg-roast/80 light:backdrop-blur-xl light:vc-ui-blur" : "light:bg-roast/95"),
@@ -347,9 +347,8 @@ export function VetrinaHeader({
 }
 
 /**
- * Finché la vetrina è in anteprima (publicOpen=false) elenco/cerca restano high-staff.
- * Su scheda e voto qualsiasi utente loggato può entrare (segnalare / votare in test);
- * senza login resta chiusa.
+ * Finché la vetrina è in anteprima (publicOpen=false) solo high staff.
+ * (Prima scheda/voto erano aperti a chiunque loggato: tolto.)
  */
 export function VetrinaGate({ children, allowLoggedInPreview = false }: { children: ReactNode; allowLoggedInPreview?: boolean }) {
   const { ready, token } = useAuth();
@@ -363,7 +362,8 @@ export function VetrinaGate({ children, allowLoggedInPreview = false }: { childr
       /* config non raggiungibile: lascio decidere alle API (che bloccano comunque) */
       if (!cfg || cfg.publicOpen) return setState("open");
       if (!token) return setState("denied");
-      if (allowLoggedInPreview) return setState("open");
+      /* allowLoggedInPreview ignorato in anteprima: solo high staff */
+      void allowLoggedInPreview;
       const r = await loadStaffAccess(token);
       if (!alive) return;
       setState(r.ok && r.data.isHighStaff ? "open" : "denied");

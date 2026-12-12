@@ -139,7 +139,7 @@ async function postHalloweenReactLeaderboard(client?, options: Record<string, an
   });
   const msg = await channel
     .send({
-      content: "<:VC_Halloween:1558964785113206824> **Fine evento Halloween** — classifica react",
+      content: "<:V_Halloween:1558964785113206824> **Fine evento Halloween** — classifica react",
       embeds: [embed],
       allowedMentions: { parse: [] },
     })

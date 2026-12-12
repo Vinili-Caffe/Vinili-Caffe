@@ -3,7 +3,7 @@
  * Proxy dei byte CDN Discord → URL stabile sul sito, senza asset fissi in repo.
  */
 
-const FALLBACK_SITE_LOGO = "https://www.viniliecaffe.it/images/logo-disco.png";
+const FALLBACK_SITE_LOGO = "https://www.vinili.xyz/images/logo-disco.png";
 const INVITE_CODE = "vinili";
 const CACHE_TTL_MS = 60_000;
 

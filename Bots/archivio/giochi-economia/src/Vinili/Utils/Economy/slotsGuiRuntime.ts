@@ -168,7 +168,7 @@ function buildRows(session?, cfg?, disabled = false, balance = null) {
       new ButtonBuilder()
         .setCustomId(controlId("close", ownerId))
         .setLabel("Chiudi")
-        .setEmoji("<a:VC_Cross:1482532424570376253>")
+        .setEmoji("<a:V_Cross:1482532424570376253>")
         .setStyle(ButtonStyle.Danger)
         .setDisabled(disabled),
     ),
@@ -290,7 +290,7 @@ function formatSlotsSpinNotice(spinResult?) {
   if (spinResult?.win) {
     return `🏆 Hai vinto **${formatEconomyAmount(spinResult.payout)}** (accreditati subito).`;
   }
-  return "<a:VC_Cross:1482532424570376253> Giro perso.\n<a:VC_pixeltime:1482535344103620771> Puoi rigirare quando il cooldown lo permette.";
+  return "<a:V_Cross:1482532424570376253> Giro perso.\n<a:V_pixeltime:1482535344103620771> Puoi rigirare quando il cooldown lo permette.";
 }
 
 async function buildSlotsGuiPayload(session?, cfg?, notice = "", disabled = false, animating = false, balance = null) {
@@ -344,7 +344,7 @@ async function cashoutSession(client?, interaction?, session?, messageId?) {
     }
   }
   if (memBank <= 0) {
-    return { ok: false, message: "<a:VC_Cross:1482532424570376253> Non hai vincite da riscuotere in questa sessione." };
+    return { ok: false, message: "<a:V_Cross:1482532424570376253> Non hai vincite da riscuotere in questa sessione." };
   }
   const out = await cashoutSlotsBank(client, adapter, memBank);
   if (!out.ok) return out;

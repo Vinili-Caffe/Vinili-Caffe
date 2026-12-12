@@ -222,14 +222,14 @@ function sameOriginOauthRedirectFallback() {
     if (
       host === "localhost" ||
       host === "127.0.0.1" ||
-      /(^|\.)(vinili|viniliecaffe)\.it$/.test(host)
+      /(^|\.)(vinili|viniliecaffe)\.(?:it|xyz)$/.test(host)
     ) {
       return `${location.origin}/`;
     }
   } catch {
     /* ignore */
   }
-  return "https://www.viniliecaffe.it/";
+  return "https://www.vinili.xyz/";
 }
 
 async function fetchOauthMeta(): Promise<{ pkce: boolean; redirectUri: string }> {
@@ -247,7 +247,7 @@ async function fetchOauthMeta(): Promise<{ pkce: boolean; redirectUri: string }>
     try {
       const wantOrigin = location.origin;
       const gotOrigin = new URL(redirectUri).origin;
-      if (gotOrigin !== wantOrigin && /(^|\.)(vinili|viniliecaffe)\.it$/.test(location.hostname)) {
+      if (gotOrigin !== wantOrigin && /(^|\.)(vinili|viniliecaffe)\.(?:it|xyz)$/.test(location.hostname)) {
         redirectUri = fallback;
       }
     } catch {

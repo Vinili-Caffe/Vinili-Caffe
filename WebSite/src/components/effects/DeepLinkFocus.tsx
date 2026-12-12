@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 
 // classi scritte per intero qui, così Tailwind le genera
-const HIGHLIGHT = ["outline-2", "outline-offset-4", "outline-ember", "shadow-[0_0_40px_-6px_rgba(95, 230, 255,0.75)]"];
+/* niente spazi nelle classi: classList.add le rifiuta (Ops su #ancora termini) */
+const HIGHLIGHT = ["outline-2", "outline-offset-4", "outline-ember", "shadow-[0_0_40px_-6px_rgba(95,230,255,0.75)]"];
 const WAIT_MS = 16_000;
 
 /** Elemento indicato dall'indirizzo: #id, oppure data-deeplink="…" (più chiavi separate da spazio). */
@@ -84,8 +85,18 @@ function focusEl(el: HTMLElement) {
   window.setTimeout(scroll, 120);
   window.setTimeout(scroll, 420);
   window.setTimeout(scroll, 900);
-  el.classList.add(...HIGHLIGHT);
-  window.setTimeout(() => el.classList.remove(...HIGHLIGHT), 3600);
+  try {
+    el.classList.add(...HIGHLIGHT);
+    window.setTimeout(() => {
+      try {
+        el.classList.remove(...HIGHLIGHT);
+      } catch {
+        /* ignore */
+      }
+    }, 3600);
+  } catch {
+    /* class invalida → niente highlight, la pagina resta usabile */
+  }
 }
 
 /**

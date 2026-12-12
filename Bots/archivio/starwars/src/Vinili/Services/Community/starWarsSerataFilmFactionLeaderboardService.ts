@@ -35,8 +35,8 @@ const MIN_COUNT_MS = 30_000;
 const MIN_EXP_MS = 30 * 60 * 1000;
 const CREDITS_BY_RANK = Object.freeze([200_000, 100_000]);
 const PERSONAL_EXP = 5_000;
-const PODIUM = ["<:VC_Podio1:1482694399283433582>", "<:VC_Podio2:1482694424411635712>"];
-const CREDITI = "<a:VC_crediti:1567852561543733338>";
+const PODIUM = ["<:V_Podio1:1482694399283433582>", "<:V_Podio2:1482694424411635712>"];
+const CREDITI = "<a:V_crediti:1567852561543733338>";
 
 function normalizeId(v?) {
   return String(v || "").trim();

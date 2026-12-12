@@ -84,14 +84,9 @@ function mountBoardsRoutes(app?, client?, ctx: Record<string, any> = {}) {
          Segnalazioni: qualsiasi utente loggato (auth nel handler) — altrimenti in anteprima
          solo l'HS può aprire le schede e non può segnalare le proprie. */
       if (sub === "/config" || sub.startsWith("/files/") || sub.startsWith("/api/")) return next();
-      if (req.method === "GET" && (sub === "/compare" || /^\/listings\/[^/]+$/.test(sub))) return next();
-      /* Scheda/voto/segnalazioni: in anteprima OK se loggato (auth nel handler), come VetrinaGate allowLoggedInPreview. */
-      if (req.method === "GET" && /^\/listings\/[^/]+\/vote-status$/.test(sub)) return next();
-      if (
-        req.method === "POST" &&
-        (/^\/listings\/[^/]+\/(vote-session|vote-progress|vote|vote-reminder|report)$/.test(sub) ||
-          /^\/reviews\/[^/]+\/report$/.test(sub))
-      ) {
+      /* In anteprima: solo high staff. Niente bypass per voto/scheda/segnalazioni (prima passavano se loggati). */
+      if (req.method === "GET" && (sub === "/compare" || /^\/listings\/[^/]+$/.test(sub))) {
+        /* GET scheda/compare restano pubblici per embed/iframe; le azioni sotto restano gated. */
         return next();
       }
       const { boardsConfig } = require("./boardReviews") as typeof import("./boardReviews");

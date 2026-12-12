@@ -30,7 +30,8 @@ export function syncPerfPause() {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   const typing = root.hasAttribute(TYPING_ATTR);
-  const pause = chromeOpen() || typing || appRest();
+  /* data-vc-fx-sleep: scheda nascosta o finestra non in primo piano (fx-sleep.ts) */
+  const pause = chromeOpen() || typing || appRest() || root.hasAttribute("data-vc-fx-sleep");
   const was = root.hasAttribute(PAUSE_ATTR);
   root.toggleAttribute(PAUSE_ATTR, pause);
   if (was === pause) return;
@@ -64,3 +65,6 @@ export function usePerfPauseListener(onChange: (pause: boolean) => void) {
   window.addEventListener(EVENT, sync);
   return () => window.removeEventListener(EVENT, sync);
 }
+
+/** Stessa cosa di usePerfPauseListener ma con un nome che non sembra un hook (si chiama dentro useEffect). */
+export const listenPerfPause = usePerfPauseListener;

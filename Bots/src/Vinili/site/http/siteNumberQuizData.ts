@@ -25,7 +25,7 @@ export type NQCategory = {
 };
 
 /* Wikimedia chiede un contatto nel User-Agent: senza, rifiuta quasi tutto (autorizzato dal proprietario del sito) */
-const UA = "ViniliCaffeNumberQuiz/1.0 (https://www.viniliecaffe.it/quiz/numeri/; quiz game)";
+const UA = "ViniliCaffeNumberQuiz/1.0 (https://www.vinili.xyz/quiz/numeri/; quiz game)";
 const DIR = path.join(os.homedir(), ".vc-state", "number-quiz");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

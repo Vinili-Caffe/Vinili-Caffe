@@ -25,7 +25,7 @@ const LINK_CLASS =
 
 function ProseLink({ href, label }: { href: string; label: string }) {
   const resolved = href.startsWith("/") ? page(href) : href;
-  const external = /^https?:/.test(resolved) && !resolved.includes("viniliecaffe.it");
+  const external = /^https?:/.test(resolved) && !resolved.includes("vinili.xyz");
   return (
     <SmartLink href={resolved} {...(external ? { target: "_blank", rel: "noopener" } : {})} className={LINK_CLASS}>
       {label}

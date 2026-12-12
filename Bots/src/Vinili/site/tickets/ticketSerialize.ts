@@ -590,6 +590,11 @@ function serializeTicket(doc?, { includeStaffFields = false, permissions = null,
     out.partnerManagerShopRedeemAckResult = String(doc.partnerManagerShopRedeemAckResult || "").trim() || null;
     out.isPartnerManagerShopRedeem = true;
   }
+  try {
+    const { serializeShopOrderFields } = require("./webTicketShopOrder") as typeof import("./webTicketShopOrder");
+    const shop = serializeShopOrderFields(doc);
+    if (shop) Object.assign(out, shop);
+  } catch (_) {}
   if (permissions && typeof permissions === "object") {
     const nextPerms = { ...permissions };
     nextPerms.canRate = Boolean(

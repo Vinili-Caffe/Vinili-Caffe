@@ -4,7 +4,7 @@ const build_lineeguida = () =>
     "Per avere un server attivo bisogna prima di tutto avere un legame con la community. Ecco alcuni consigli per instaurare dei discorsi con i nuovi utenti ma anche con quelli anziani.\n\n" +
     "> ### Presentarsi è sempre una buona base!\n" +
     "Nel momento in cui un utente approda nel server, è buona prassi far capire cosa può fare qui con noi. Quando si unisce sa già che come topic abbiamo il chatting quindi si deve puntare a quella che si chiama **profilazione** ovvero la raccolta di dati dell'utente. Per farlo, abbiamo realizzato diversi ruoli che l'utente può prendere. Tutto questo è già possibile con l'inserimento ma, nel caso volesse cambiarli o aggiungerli (cosa su cui dovreste spingere), invece di usare il semplice \"wlc\" potete tranquillamente dire:\n" +
-    `benvenutx @tag_utente! passa in <#${IDs.channels.commands}> e https://www.viniliecaffe.it/personalizza per prenderti i colori e tanti altri ruoli <3\n\n` +
+    `benvenutx @tag_utente! passa in <#${IDs.channels.commands}> e https://www.vinili.xyz/personalizza per prenderti i colori e tanti altri ruoli <3\n\n` +
     "> ### Cerca di capire chi hai davanti!\n" +
     "Per avere attività alla base, come abbiamo detto, c'è un rapporto di fiducia con l'utente. Per creare e rafforzare quest'ultimo, nel momento in cui una persona joina nel server può essere utile:\n" +
     "- guardare la foto profilo e il banner;\n" +

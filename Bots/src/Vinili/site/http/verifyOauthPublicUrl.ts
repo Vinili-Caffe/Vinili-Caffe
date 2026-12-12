@@ -1,7 +1,7 @@
 const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 
 function resolvePublicSiteBase() {
-  return String(process.env.WEBSITE_PUBLIC_URL || "https://www.viniliecaffe.it")
+  return String(process.env.WEBSITE_PUBLIC_URL || "https://www.vinili.xyz")
     .trim()
     .replace(/\/+$/, "");
 }
@@ -34,12 +34,12 @@ function normalizeOauthRedirectUri(raw?) {
   }
 }
 
-/** Host ammessi per OAuth (www, apex, beta, viniliecaffe.it). */
+/** Host ammessi per OAuth (www, apex, beta — nuovo + legacy). */
 function defaultOauthRedirectHosts() {
   return [
-    "www.viniliecaffe.it",
-    "viniliecaffe.it",
-    "beta.viniliecaffe.it",
+    "www.vinili.xyz",
+    "vinili.xyz",
+    "beta.vinili.xyz",
     "www.viniliecaffe.it",
     "viniliecaffe.it",
     "beta.viniliecaffe.it",

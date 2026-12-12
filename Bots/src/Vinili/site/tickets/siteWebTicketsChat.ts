@@ -178,6 +178,21 @@ async function handleSiteWebTicketsMessagePost(client?, req?, res?) {
   ticket.messageCount = Math.max(0, Number(ticket.messageCount) || 0) + 1;
   await ticket.save();
 
+  if (kind === "staff" && content && !imageUrls.length) {
+    try {
+      const { maybeFulfillShopOrderFromStaffMessage } = require("./webTicketShopOrder") as typeof import("./webTicketShopOrder");
+      const fulfilled = await maybeFulfillShopOrderFromStaffMessage(client, ticket, actor, content);
+      if (fulfilled?.ok && fulfilled.ticket) {
+        /* mongoose doc già aggiornato; sync campi ordine sulla copia in scope */
+        ticket.shopOrderStatus = fulfilled.ticket.shopOrderStatus;
+        ticket.shopOrderCompletedAt = fulfilled.ticket.shopOrderCompletedAt;
+        ticket.shopOrderCompletedBy = fulfilled.ticket.shopOrderCompletedBy;
+      }
+    } catch (err) {
+      global.logger?.warn?.("[WEB TICKETS] shop order confirm phrase:", err?.message || err);
+    }
+  }
+
   const serializedTicket = serializeTicketForActor(actor, ticket, {
     isOwner: loaded.isOwner,
     isAdded: loaded.isAdded,

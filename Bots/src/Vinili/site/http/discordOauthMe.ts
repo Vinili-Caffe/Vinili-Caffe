@@ -7,7 +7,7 @@
  */
 const crypto = require("crypto") as typeof import("crypto");
 
-const DISCORD_OAUTH_UA = "DiscordBot (https://www.viniliecaffe.it, 1.0)";
+const DISCORD_OAUTH_UA = "DiscordBot (https://www.vinili.xyz, 1.0)";
 const OAUTH_ME_CACHE_TTL_MS = 90_000;
 const OAUTH_ME_NEG_TTL_MS = 12_000;
 const OAUTH_ME_CACHE_MAX = 800;

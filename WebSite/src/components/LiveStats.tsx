@@ -25,7 +25,7 @@ import { OnlineLine } from "@/components/OnlineLine";
 function userIdFromProfile(url?: string) {
   if (!url) return "";
   try {
-    const u = new URL(url, "https://www.viniliecaffe.it");
+    const u = new URL(url, "https://www.vinili.xyz");
     return String(u.searchParams.get("id") || u.searchParams.get("userId") || "").trim();
   } catch {
     return "";

@@ -16,7 +16,7 @@ const CANDY_PATH = "profile.events.halloween.candy";
 const SITE_ORIGIN = "https://www.viniliecaffe.it";
 const UNLOCK_EMBED_COLOR = 0xff7a18;
 const UNLOCK_AUTHOR_ICON = `${SITE_ORIGIN}/images/halloween/tot-knock.gif`;
-const HALLOWEEN_EMOJI_MARK = "<:VC_Halloween:1558964785113206824>";
+const HALLOWEEN_EMOJI_MARK = "<:V_Halloween:1558964785113206824>";
 
 function candyProgressBar(owned?, total?, width = 12) {
   const t = Math.max(1, Math.floor(Number(total) || 1));

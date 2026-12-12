@@ -388,7 +388,7 @@ function defaultPerksDraft() {
         "",
         `${e("flyingnitroboost")} **Grazie** per essere attivo/a su **{server}**!`,
         "",
-        `${e("VC_Link")} Dettaglio completo: [viniliecaffe.it/perks](<https://viniliecaffe.it/perks/>)`,
+        `${e("VC_Link")} Dettaglio completo: [vinili.xyz/perks](<https://vinili.xyz/perks/>)`,
       ].join("\n"),
       color: "#826bc2",
       imageUrl: "",

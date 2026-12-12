@@ -9,7 +9,7 @@ const { resolveBoardsUser } = require("./boardBanners") as typeof import("./boar
 const { BL, MAIN_GUILD_ID, featureGate, fetchGuildPreferLite } = require("./boardReviews") as typeof import("./boardReviews");
 const { listingVotesMonth } = require("./boardVotes") as typeof import("./boardVotes");
 
-const MAIN_GUILD_SITE = "https://www.viniliecaffe.it";
+const MAIN_GUILD_SITE = "https://www.vinili.xyz";
 
 async function resolveGuildBoardDefaults(client?, guildId?) {
   const gid = String(guildId || "").trim();
@@ -50,7 +50,7 @@ function viniliBotInviteUrl(client?, guildId?) {
     client_id: clientId,
     permissions: String(PermissionFlagsBits.Administrator),
     response_type: "code",
-    redirect_uri: "https://viniliecaffe.it/",
+    redirect_uri: "https://vinili.xyz/",
     integration_type: "0",
     scope: "applications.commands.permissions.update bot applications.commands guilds.join",
     prompt: "none",
@@ -241,7 +241,7 @@ async function fetchManageableGuilds(accessToken?) {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/json",
-        "User-Agent": "DiscordBot (https://www.viniliecaffe.it, 1.0)",
+        "User-Agent": "DiscordBot (https://www.vinili.xyz, 1.0)",
       },
     });
     if (res.status === 401 || res.status === 403) {

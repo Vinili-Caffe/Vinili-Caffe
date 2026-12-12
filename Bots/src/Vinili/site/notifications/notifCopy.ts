@@ -20,7 +20,7 @@ function ticketIdFromOpenUrl(openUrl?) {
   const raw = String(openUrl || "").trim();
   if (!raw) return "";
   try {
-    const u = new URL(raw, "https://www.viniliecaffe.it");
+    const u = new URL(raw, "https://www.vinili.xyz");
     const fromHash = entityIdFromHashToken(u.hash);
     if (fromHash) return fromHash;
     for (const key of ["ticketId", "ticket", "id", "suggestion"]) {

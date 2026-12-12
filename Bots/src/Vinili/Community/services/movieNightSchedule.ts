@@ -43,13 +43,13 @@ type FixedMovieNightEntry = {
   description?: string;
 };
 
-const SW_POSTER_CDN = "https://cdn.viniliecaffe.it/images/starwars/posters";
+const SW_POSTER_CDN = "https://cdn.vinili.xyz/images/starwars/posters";
 const SW_POSTER_V = "20261128sw1";
 function swPoster(slug?) {
   return `${SW_POSTER_CDN}/${String(slug || "").trim()}.jpg?v=${SW_POSTER_V}`;
 }
 
-const SERATA_POSTER_CDN = "https://cdn.viniliecaffe.it/images/seratafilm";
+const SERATA_POSTER_CDN = "https://cdn.vinili.xyz/images/seratafilm";
 const SERATA_POSTER_V = "20261118xmas1";
 function serataPoster(file?) {
   return `${SERATA_POSTER_CDN}/${String(file || "").trim()}?v=${SERATA_POSTER_V}`;

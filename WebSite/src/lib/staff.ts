@@ -49,6 +49,8 @@ export const STAFF_NAV: StaffNavItem[] = [
   { href: "/staff/guida/", label: "Guida", hint: "Manualistica staff" },
   { href: "/staff/gestione/", label: "Gestione", hint: "Pex / depex staff", needAny: ["canManage", "canManagePm"] },
   { href: "/staff/compiti/", label: "Compiti", hint: "Compiti settimanali", need: "canCompiti" },
+  /* Referral + Ordini insieme: lo staff vede il suo referral, l'High Staff anche ordini/sponsor/VIP (Director escluso) */
+  { href: "/staff/vendite/", label: "Vendite", hint: "Referral, pagamenti e sponsor", needAny: ["canCompiti", "isHighStaff", "hasStaffTrack"] },
   /* Pause: ladder + PM. Non i soli Blogger. */
   { href: "/staff/pause/", label: "Pause", hint: "Calendario pause", needAny: ["canCompiti", "isPm", "isHighStaff"] },
   {

@@ -400,7 +400,7 @@ async function handleCountingLocked(message?, client?, guildId?) {
     let failureText =
       `<:cancel:1461730653677551691> Hai sbagliato numero! Counting perso a: **${lostCount}**! Riparti scrivendo **1**.`;
     if (banOutcome?.applied) {
-      failureText += `\n<a:VC_uaskelly:1507868393305411655> Numero **molto** lontano da **${expectedNext}**: bloccato/a in questo canale fino a **${formatBanUntilRomeTime(banOutcome.banUntilMs)}**.`;
+      failureText += `\n<a:V_uaskelly:1507868393305411655> Numero **molto** lontano da **${expectedNext}**: bloccato/a in questo canale fino a **${formatBanUntilRomeTime(banOutcome.banUntilMs)}**.`;
     }
     await sendCountingFailureReply(
       message,

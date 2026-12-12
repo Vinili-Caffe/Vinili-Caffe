@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { BookOpen, CalendarDays, ChevronDown, Clapperboard, LayoutDashboard, ListChecks, LogIn, LogOut, MessageSquareText, Sparkles, UserRound, Users } from "lucide-react";
+import { BookOpen, CalendarDays, ChevronDown, Clapperboard, HandCoins, LayoutDashboard, ListChecks, LogIn, LogOut, MessageSquareText, Sparkles, UserRound, Users } from "lucide-react";
 import { loadStaffAccess, staffAccountNavFor, type StaffAccess } from "@/lib/staff";
 import { avatarUrl, displayName, useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -225,7 +225,11 @@ export function UserMenu({ className }: { className?: string }) {
                           ? ListChecks
                           : x.href.includes("/pause")
                             ? CalendarDays
-                            : BookOpen;
+                            : x.href.includes("/vendite")
+                              ? HandCoins
+                              : BookOpen;
+                  /* «Novità» su Vendite fino alla prima visita (sincronizzato sull'account) */
+                  const fresh = x.href.includes("/vendite") && navActivity.ready && !navActivity.hasVisited(x.href);
                   return (
                     <SmartLink
                       key={x.href}
@@ -234,7 +238,7 @@ export function UserMenu({ className }: { className?: string }) {
                       className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-crema/80 transition-[transform,background-color,color] duration-150 ease-out hover:bg-crema/8 hover:text-crema active:scale-[0.98]"
                     >
                       <Icon className="size-4" /> {x.label}
-                      <NavActivityBadge badge={navActivity.badgeFor(x.href)} />
+                      {fresh ? <SeasonLiveNavTag className="ml-auto" label={t("nav.new")} tone="mid" /> : <NavActivityBadge badge={navActivity.badgeFor(x.href)} />}
                     </SmartLink>
                   );
                 })}

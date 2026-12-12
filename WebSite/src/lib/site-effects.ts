@@ -131,6 +131,13 @@ export function isAlberoSeason(now = new Date()): boolean {
 /**
  * Vinili Wrapped annuale (Rome): 10 dic alle 14 → 7 gen alle 12.
  */
+/** Inizio della stagione Rewind in corso (10 dic 14:00 Roma = 13:00 UTC): serve al badge «In corso» visto/non visto. */
+export function wrappedSeasonStartMs(now = new Date()): number {
+  const { y, m } = romeParts(now);
+  const year = m === 1 ? y - 1 : y;
+  return Date.UTC(year, 11, 10, 13, 0, 0);
+}
+
 export function isWrappedYearlySeason(now = new Date()): boolean {
   const { y, m, d, h } = romeParts(now);
   if (!y || !m || !d) return false;

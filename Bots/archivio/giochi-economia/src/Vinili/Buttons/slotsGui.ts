@@ -19,7 +19,7 @@ async function updatePanel(interaction?, session?, cfg?, notice = "", disabled =
   }
   const payload = await buildSlotsGuiPayload(session, cfg, notice, disabled, animating, balance);
   await interaction.message?.edit?.(payload).catch(async () => {
-    await interaction.followUp?.({ content: "<a:VC_Cross:1482532424570376253> Non riesco ad aggiornare il pannello della slot.", flags: PRIVATE_FLAG }).catch(() => {});
+    await interaction.followUp?.({ content: "<a:V_Cross:1482532424570376253> Non riesco ad aggiornare il pannello della slot.", flags: PRIVATE_FLAG }).catch(() => {});
   });
 }
 
@@ -27,7 +27,7 @@ async function execute(interaction?, client?) {
   const parsed = parseSlotsGuiCustomId(interaction.customId);
   if (!parsed) return false;
   if (String(interaction.user?.id || "") !== parsed.ownerId) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Questa slot non è tua.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Questa slot non è tua.");
     return true;
   }
 
@@ -48,7 +48,7 @@ async function execute(interaction?, client?) {
   }
 
   if (!session) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Questa sessione slot è scaduta. Usa di nuovo `+slots`.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Questa sessione slot è scaduta. Usa di nuovo `+slots`.");
     return true;
   }
 
@@ -82,7 +82,7 @@ async function execute(interaction?, client?) {
       controlId: (action?, ownerId?) => `slots_gui:${action}:${ownerId}`,
       balance,
       canAdjust: !session.panelAnimating,
-      denyMessage: "<a:VC_pixeltime:1482535344103620771> Attendi che i rulli si fermino.",
+      denyMessage: "<a:V_pixeltime:1482535344103620771> Attendi che i rulli si fermino.",
     })
   ) {
     return true;
@@ -91,20 +91,20 @@ async function execute(interaction?, client?) {
   if (parsed.action === "minus") {
     session.bet = clampBetAmount(session.bet - step, cfg, balance);
     await setSession(interaction.message.id, session);
-    await updatePanel(interaction, session, cfg, "<a:VC_Verified:1482532479637127188> Puntata abbassata.", false, false, balance);
+    await updatePanel(interaction, session, cfg, "<a:V_Verified:1482532479637127188> Puntata abbassata.", false, false, balance);
     return true;
   }
 
   if (parsed.action === "plus") {
     session.bet = clampBetAmount(session.bet + step, cfg, balance);
     await setSession(interaction.message.id, session);
-    await updatePanel(interaction, session, cfg, "<a:VC_Verified:1482532479637127188> Puntata aumentata.", false, false, balance);
+    await updatePanel(interaction, session, cfg, "<a:V_Verified:1482532479637127188> Puntata aumentata.", false, false, balance);
     return true;
   }
 
   if (parsed.action === "spin") {
     if (session.panelAnimating) {
-      await replyPrivate(interaction, "<a:VC_pixeltime:1482535344103620771> Attendi che i rulli si fermino.");
+      await replyPrivate(interaction, "<a:V_pixeltime:1482535344103620771> Attendi che i rulli si fermino.");
       return true;
     }
     if (!interaction.deferred && !interaction.replied) {
@@ -130,7 +130,7 @@ async function execute(interaction?, client?) {
     }
     const out = await cashoutSession(client, interaction, session, interaction.message?.id);
     if (!out.ok) {
-      await interaction.followUp({ content: `<a:VC_Cross:1482532424570376253> ${out.message}`, flags: PRIVATE_FLAG }).catch(() => {});
+      await interaction.followUp({ content: `<a:V_Cross:1482532424570376253> ${out.message}`, flags: PRIVATE_FLAG }).catch(() => {});
       return true;
     }
     await updatePanel(
@@ -152,7 +152,7 @@ async function execute(interaction?, client?) {
       const out = await cashoutSession(client, interaction, session, interaction.message?.id);
       notice = out.ok
         ? `🪙 Sessione chiusa. Ho riscosso automaticamente **${out.amount} Galeoni**.`
-        : `<a:VC_Cross:1482532424570376253> Sessione chiusa, ma non sono riuscito a riscuotere: ${out.message}`;
+        : `<a:V_Cross:1482532424570376253> Sessione chiusa, ma non sono riuscito a riscuotere: ${out.message}`;
     }
     const cleared: any = deleteSession(interaction.message?.id, session);
     if (cleared && typeof cleared.then === "function") await cleared.catch(() => null);

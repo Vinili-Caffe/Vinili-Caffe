@@ -25,16 +25,16 @@ async function execute(interaction?, client?) {
   const parsed = parseIncomeGuiCustomId(interaction.customId);
   if (!parsed) return false;
   if (String(interaction.user?.id || "") !== parsed.ownerId) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Questo pannello non è tuo.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Questo pannello non è tuo.");
     return true;
   }
   const session = await getSession(interaction.message?.id, interaction.guild?.id, parsed.ownerId);
   if (!session) {
-    await replyPrivate(interaction, `<a:VC_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo \`+${parsed.incomeType}\`.`);
+    await replyPrivate(interaction, `<a:V_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo \`+${parsed.incomeType}\`.`);
     return true;
   }
   if (session.incomeType !== parsed.incomeType) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Pannello non valido.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Pannello non valido.");
     return true;
   }
 

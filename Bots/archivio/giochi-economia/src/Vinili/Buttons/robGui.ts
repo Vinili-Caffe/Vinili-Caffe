@@ -15,12 +15,12 @@ async function execute(interaction?, client?) {
   const parsed = parseRobGuiCustomId(interaction.customId);
   if (!parsed) return false;
   if (String(interaction.user?.id || "") !== parsed.ownerId) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Questo piano non è tuo.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Questo piano non è tuo.");
     return true;
   }
   const session = await getSession(interaction.message?.id, interaction.guild?.id, parsed.ownerId);
   if (!session) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+rob`.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+rob`.");
     return true;
   }
   const msg = interactionMessageAdapter(interaction);

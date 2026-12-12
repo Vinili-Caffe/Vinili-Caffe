@@ -76,6 +76,25 @@ const siteWebTicketSchema = new Schema(
         partnerManagerShopRedeemTier: { type: Number, default: null },
     partnerManagerShopRedeemAckResult: { type: String, default: null, trim: true, maxlength: 32 },
     partnerManagerShopRedeemAckAt: { type: Date, default: null },
+    /* Checkout donazioni/sponsor: conferma staff → ruolo + embed ringraziamento */
+    shopOrderKind: { type: String, default: null, trim: true, maxlength: 24 },
+    shopOrderTier: { type: String, default: null, trim: true, maxlength: 24 },
+    shopOrderLabel: { type: String, default: null, trim: true, maxlength: 120 },
+    shopOrderAmountEur: { type: Number, default: null },
+    shopOrderRefCode: { type: String, default: null, trim: true, maxlength: 32 },
+    shopOrderStatus: { type: String, default: null, trim: true, maxlength: 24 },
+    shopOrderCompletedAt: { type: Date, default: null },
+    shopOrderCompletedBy: { type: String, default: null, trim: true, maxlength: 32 },
+    /* Sponsor: cosa ha comprato + testo/link/immagine dell'annuncio (vedi webTicketShopOrder) */
+    shopOrderSponsor: { type: Schema.Types.Mixed, default: null },
+    /* Campagna sponsor creata alla conferma (SponsorCampaign._id) */
+    shopOrderCampaignId: { type: String, default: null, trim: true, maxlength: 32 },
+    shopOrderRejectReason: { type: String, default: null, trim: true, maxlength: 300 },
+    /* Ordine con importo unico (ShopPayment._id): l'email PayPal lo conferma da solo */
+    shopOrderPaymentId: { type: String, default: null, trim: true, maxlength: 32 },
+    /* Regalo: il ruolo va a questa persona invece che a chi ha pagato */
+    shopOrderGiftUserId: { type: String, default: null, trim: true, maxlength: 32 },
+    shopOrderGiftUserName: { type: String, default: null, trim: true, maxlength: 80 },
         /* sparse+null → E11000 su multi null; partial solo stringhe non vuote */
         discordImportKey: { type: String, default: null, trim: true, maxlength: 80 },
     /* ticketListDedupeSrv1: mirror import nascosto in lista (resta apribile via id diretto) */

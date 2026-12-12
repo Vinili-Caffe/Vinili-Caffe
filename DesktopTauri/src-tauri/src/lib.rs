@@ -28,6 +28,7 @@ use tauri::{
     AppHandle, Manager, UserAttentionType, WebviewUrl,
     WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
+use tauri::webview::PageLoadEvent;
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
@@ -35,7 +36,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use preferenze::{Preferenze, StatoPreferenze, GRUPPI, SCORCIATOIE, SILENZIO};
 
-const SITE: &str = "https://www.viniliecaffe.it";
+const SITE: &str = "https://www.vinili.xyz";
 const INVITO_DISCORD: &str = "https://discord.gg/vinili";
 const TRAY_ID: &str = "vc-tray";
 
@@ -58,6 +59,160 @@ static KIOSK: AtomicBool = AtomicBool::new(false);
 pub(crate) const ARGOMENTI_WEBVIEW: &str =
     "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,AudioServiceOutOfProcess";
 
+/// Barra della finestra (dalla 0.6.1): pulsanti stile macOS a sinistra (rosso chiudi, giallo riduci, verde
+/// ingrandisci), al centro solo «Vinili» col disco, trascinabile, doppio clic = ingrandisci. Vive in uno
+/// shadow DOM e imposta --vc-titlebar-h (senza padding-top sull'html: altrimenti il sito scende due volte).
+/// Su Mac i semafori sono quelli veri del sistema: qui solo lo spazio e il titolo. In serata (kiosk) e a
+/// schermo intero HTML non c'è.
+const BARRA_JS: &str = r##"
+(function () {
+  /* iframe (Windows inietta gli init script anche lì): non toccare */
+  try { if (window.top && window.top !== window) return; } catch (e) { return; }
+  if (window.__vcDesktopKiosk) return;
+  var VER = 4;
+  var H = 28;
+  var LOGO = "https://cdn.vinili.xyz/images/logo-disco.png";
+  var mac = window.__vcDesktopOs === "macos";
+  var core = function () { return window.__TAURI__ && window.__TAURI__.core; };
+  var invoke = function (cmd, args) { var c = core(); return c ? c.invoke(cmd, args || {}).catch(function () { return null; }) : Promise.resolve(null); };
+  var css = document.getElementById("vc-titlebar-css");
+  if (!css) {
+    css = document.createElement("style");
+    css.id = "vc-titlebar-css";
+    (document.head || document.documentElement).appendChild(css);
+  }
+  var setH = function (h) {
+    /* solo variabile: niente padding-top sull'html (prima abbassava due volte il sito) */
+    css.textContent = "html{--vc-titlebar-h:" + h + "px!important}";
+    try {
+      document.documentElement.style.setProperty("--vc-titlebar-h", h + "px");
+      document.documentElement.style.paddingTop = "";
+    } catch (e) {}
+  };
+  setH(H);
+  if (window.__vcTitlebarVer !== VER) {
+    window.__vcTitlebar = false;
+    window.__vcTitlebarVer = VER;
+    var vecchia = document.getElementById("vc-titlebar");
+    if (vecchia) vecchia.remove();
+  }
+  if (window.__vcTitlebar) {
+    if (window.__vcTitlebarRemount) window.__vcTitlebarRemount();
+    return;
+  }
+  window.__vcTitlebar = true;
+
+  /* icone stile macOS: × − + / ripristina */
+  var ico = {
+    chiudi: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 3.2l5.6 5.6M8.8 3.2L3.2 8.8"/></svg>',
+    riduci: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7"/></svg>',
+    ingrandisci: '<svg viewBox="0 0 12 12" aria-hidden="true"><path class="plus" d="M6 2.6v6.8M2.6 6h6.8"/><path class="back" d="M3.2 7.2V3.2H7.2M8.8 4.8v4H4.8"/></svg>'
+  };
+  var html =
+    '<style>' +
+    ':host{all:initial}' +
+    '.bar{box-sizing:border-box;height:' + H + 'px;display:flex;align-items:center;gap:10px;padding:0 12px' + (mac ? ' 0 78px' : '') + ';' +
+    'background:linear-gradient(180deg,rgba(18,9,34,.92),rgba(11,6,23,.82));backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35);' +
+    'border-bottom:1px solid rgba(226,85,255,.12);' +
+    'font:600 12px/1 system-ui,"Segoe UI",Roboto,sans-serif;color:rgba(244,236,255,.78);user-select:none;-webkit-user-select:none;position:relative;cursor:default}' +
+    '.lights{display:flex;gap:7px;align-items:center;position:relative;z-index:2;padding:4px 2px;margin:-4px 0}' +
+    '.l{all:unset;box-sizing:border-box;width:12px;height:12px;border-radius:50%;display:grid;place-items:center;cursor:default;' +
+    'position:relative;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22);' +
+    'transition:filter .12s ease,transform .12s ease,box-shadow .12s ease}' +
+    '.l:before{content:"";position:absolute;inset:-5px;border-radius:50%}' +
+    '.chiudi{background:linear-gradient(180deg,#ff746c,#ff5f57)}.riduci{background:linear-gradient(180deg,#ffd04a,#febc2e)}.ingrandisci{background:linear-gradient(180deg,#3ddc56,#28c840)}' +
+    '.l svg{width:8px;height:8px;opacity:0;transition:opacity .1s ease;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}' +
+    '.chiudi svg{stroke:#4d0000}.riduci svg{stroke:#5c3b00}.ingrandisci svg{stroke:#0b3d12}' +
+    '.ingrandisci .back{display:none}.ingrandisci .plus{display:block}' +
+    '.bar.max .ingrandisci .plus{display:none}.bar.max .ingrandisci .back{display:block}' +
+    '.lights:hover .l svg,.l:hover svg,.l:focus-visible svg{opacity:1}' +
+    '.l:hover{filter:brightness(1.08);transform:scale(1.06)}' +
+    '.l:active{filter:brightness(.86);transform:scale(.96)}' +
+    '.lights:hover .chiudi{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px rgba(255,95,87,.25),0 0 12px rgba(255,95,87,.45)}' +
+    '.lights:hover .riduci{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px rgba(254,188,46,.25),0 0 12px rgba(254,188,46,.4)}' +
+    '.lights:hover .ingrandisci{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px rgba(40,200,64,.25),0 0 12px rgba(40,200,64,.4)}' +
+    '.bar.off .l{background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.2)}' +
+    '.bar.off .l svg{opacity:0!important}' +
+    '.bar.off .lights:hover .chiudi{background:linear-gradient(180deg,#ff746c,#ff5f57)}.bar.off .lights:hover .riduci{background:linear-gradient(180deg,#ffd04a,#febc2e)}.bar.off .lights:hover .ingrandisci{background:linear-gradient(180deg,#3ddc56,#28c840)}' +
+    '.bar.off .lights:hover .l svg{opacity:1!important}' +
+    '.titolo{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;' +
+    'letter-spacing:.03em;transition:opacity .2s}' +
+    '.titolo b{font-weight:700;font-size:12px;background:linear-gradient(90deg,#f3c6ff,#e255ff 45%,#5fe6ff);-webkit-background-clip:text;background-clip:text;color:transparent}' +
+    '.logo{width:15px;height:15px;object-fit:contain;display:block;flex-shrink:0;opacity:.92;filter:drop-shadow(0 0 6px rgba(226,85,255,.35))}' +
+    '.bar.off .titolo{opacity:.5}.bar.off .logo{opacity:.55;filter:none}' +
+    '</style>' +
+    '<div class="bar" part="bar">' +
+    (mac ? '' :
+      '<div class="lights">' +
+      '<button class="l chiudi" data-a="chiudi" aria-label="Chiudi" title="Chiudi">' + ico.chiudi + '</button>' +
+      '<button class="l riduci" data-a="riduci" aria-label="Riduci a icona" title="Riduci a icona">' + ico.riduci + '</button>' +
+      '<button class="l ingrandisci" data-a="ingrandisci" aria-label="Ingrandisci" title="Ingrandisci">' + ico.ingrandisci + '</button>' +
+      '</div>') +
+    '<div class="titolo"><img class="logo" src="' + LOGO + '" alt="" width="15" height="15" decoding="async"/><b>Vinili</b></div>' +
+    '</div>';
+
+  var host = null, bar = null;
+  var mount = function () {
+    if (host && host.isConnected) return;
+    /* fuori da body: React/Next spesso svuota body e cancellava la barra */
+    var radice = document.documentElement;
+    if (!radice) return;
+    host = document.getElementById("vc-titlebar");
+    if (host && host.isConnected) {
+      bar = host.shadowRoot && host.shadowRoot.querySelector(".bar");
+      refresh();
+      return;
+    }
+    host = document.createElement("div");
+    host.id = "vc-titlebar";
+    host.setAttribute("data-vc-titlebar", "");
+    host.style.cssText = "position:fixed;top:0;left:0;right:0;height:" + H + "px;z-index:2147483646;display:block;pointer-events:auto";
+    var root = host.attachShadow({ mode: "open" });
+    root.innerHTML = html;
+    bar = root.querySelector(".bar");
+    if (bar && !document.hasFocus()) bar.classList.add("off");
+    if (bar) bar.addEventListener("mousedown", function (e) {
+      if (e.button !== 0) return;
+      var btn = e.target && e.target.closest ? e.target.closest("button") : null;
+      if (btn) return;
+      if (e.detail === 2) { invoke("finestra", { azione: "ingrandisci" }).then(refresh); return; }
+      invoke("finestra", { azione: "trascina" });
+    });
+    root.querySelectorAll("button[data-a]").forEach(function (b) {
+      b.addEventListener("mousedown", function (e) { e.stopPropagation(); });
+      b.addEventListener("click", function (e) {
+        e.preventDefault();
+        invoke("finestra", { azione: b.getAttribute("data-a") }).then(function () { setTimeout(refresh, 120); });
+      });
+    });
+    radice.appendChild(host);
+    refresh();
+  };
+  var refresh = function () {
+    if (!host) return;
+    /* Su Windows borderless is_fullscreen è spesso un falso positivo e faceva
+       sparire tutta la barra: nascondi SOLO con fullscreen HTML (video) o kiosk. */
+    var nascondi = !!document.fullscreenElement || !!window.__vcDesktopKiosk;
+    host.style.display = nascondi ? "none" : "block";
+    setH(nascondi ? 0 : H);
+    invoke("finestra_stato").then(function (s) {
+      if (!s || !bar) return;
+      bar.classList.toggle("max", !!s.massimizzata);
+    });
+  };
+  var t = null;
+  window.addEventListener("resize", function () { clearTimeout(t); t = setTimeout(refresh, 120); });
+  document.addEventListener("fullscreenchange", refresh);
+  window.addEventListener("focus", function () { if (bar) bar.classList.remove("off"); });
+  window.addEventListener("blur", function () { if (bar) bar.classList.add("off"); });
+  var tick = function () { mount(); };
+  window.__vcTitlebarRemount = tick;
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tick); else tick();
+  window.addEventListener("load", tick);
+  setInterval(tick, 800);
+})();
+"##;
+
 const BRIDGE_JS: &str = r#"
 (function () {
   if (window.vcDesktop) return;
@@ -68,7 +223,7 @@ const BRIDGE_JS: &str = r#"
       var u = new URL(href, location.href);
       if (u.protocol === "tauri:" || u.hostname === "tauri.localhost") return true;
       if (u.protocol !== "https:") return false;
-      if (/(^|\.)(vinili|viniliecaffe)\.it$/.test(u.hostname)) return true;
+      if (/(^|\.)(vinili|viniliecaffe)\.(?:it|xyz)$/.test(u.hostname)) return true;
       if (/(^|\.)discord\.com$/.test(u.hostname)) return /^\/(oauth2|login|api\/oauth2)/.test(u.pathname);
       return false;
     } catch (e) { return false; }
@@ -133,7 +288,7 @@ const BRIDGE_JS: &str = r#"
   /* Discord: la pagina in cui sei (titolo e percorso), solo sul sito */
   var lastSent = "";
   var sendPage = function () {
-    if (!/(^|\.)(vinili|viniliecaffe)\.it$/.test(location.hostname)) return;
+    if (!/(^|\.)(vinili|viniliecaffe)\.(?:it|xyz)$/.test(location.hostname)) return;
     var key = document.title + "|" + location.pathname;
     if (key === lastSent) return;
     lastSent = key;
@@ -149,7 +304,7 @@ const BRIDGE_JS: &str = r#"
   /* musica del sito: titolo, play/pausa e copertina all'app (controlli di Windows, barra, mini lettore) */
   var lastMedia = "";
   var sendMedia = function () {
-    if (!/(^|\.)(vinili|viniliecaffe)\.it$/.test(location.hostname)) return;
+    if (!/(^|\.)(vinili|viniliecaffe)\.(?:it|xyz)$/.test(location.hostname)) return;
     var ms = navigator.mediaSession;
     if (!ms) return;
     var m = ms.metadata;
@@ -200,10 +355,10 @@ const BRIDGE_JS: &str = r#"
 /// Il sito sta su due domini (quello di prima e quello nuovo, durante e dopo il trasferimento):
 /// l'app li considera entrambi «casa», così il cambio di dominio non richiede una versione nuova.
 fn dominio_nostro(h: &str) -> bool {
-    ["vinili", "viniliecaffe"].iter().any(|d| {
-        let base = format!("{d}.it");
-        h == base || h.ends_with(&format!(".{base}"))
-    })
+    /* anche .xyz: il sito ora è su www.vinili.xyz (senza, l'app apriva il sito nel browser) */
+    ["vinili.it", "viniliecaffe.it", "vinili.xyz"]
+        .iter()
+        .any(|base| h == *base || h.ends_with(&format!(".{base}")))
 }
 
 fn is_inside(u: &url::Url) -> bool {
@@ -236,6 +391,9 @@ fn riposo(app: &AppHandle, on: bool) {
 
 fn show_main(app: &AppHandle) {
     if let Some(w) = main_window(app) {
+        if !kiosk_attivo(app) {
+            let _ = w.set_fullscreen(false);
+        }
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
@@ -279,7 +437,7 @@ pub(crate) fn apri_pagina(app: &AppHandle, path: &str) {
     show_main(app);
 }
 
-/// viniliecaffe://rewind → https://www.viniliecaffe.it/rewind/
+/// viniliecaffe://rewind → https://www.vinili.xyz/rewind/
 /// viniliecaffe://azione/musica e azione/lettore: le azioni del menu col tasto destro sulla barra.
 /// viniliecaffe://share?url=…&text=… · viniliecaffe://kiosk
 fn open_deep_link(app: &AppHandle, link: &str) {
@@ -720,6 +878,45 @@ fn schermo_intero(app: AppHandle, on: Option<bool>) {
     }
 }
 
+/// Barra personalizzata (dalla 0.6.1): i tre pulsanti e il trascinamento chiamano questo.
+#[tauri::command]
+fn finestra(window: WebviewWindow, azione: String) {
+    match azione.as_str() {
+        "riduci" => {
+            let _ = window.minimize();
+        }
+        "ingrandisci" => {
+            if window.is_maximized().unwrap_or(false) {
+                let _ = window.unmaximize();
+            } else {
+                let _ = window.maximize();
+            }
+        }
+        /* come la X di sistema: passa da CloseRequested (si nasconde vicino all'orologio) */
+        "chiudi" => {
+            let _ = window.close();
+        }
+        "trascina" => {
+            let _ = window.start_dragging();
+        }
+        _ => {}
+    }
+}
+
+#[derive(serde::Serialize)]
+struct StatoFinestra {
+    massimizzata: bool,
+    schermo_intero: bool,
+}
+
+#[tauri::command]
+fn finestra_stato(window: WebviewWindow) -> StatoFinestra {
+    StatoFinestra {
+        massimizzata: window.is_maximized().unwrap_or(false),
+        schermo_intero: window.is_fullscreen().unwrap_or(false),
+    }
+}
+
 #[tauri::command]
 fn crash_precedente(app: AppHandle) -> Option<String> {
     let f = file_crash(&app)?;
@@ -1157,7 +1354,7 @@ fn gestisci_scorciatoia(app: &AppHandle, sc: &Shortcut) {
 fn sito_raggiungibile() -> bool {
     use std::net::{TcpStream, ToSocketAddrs};
     use std::time::Duration;
-    let Ok(mut addrs) = ("www.viniliecaffe.it", 443).to_socket_addrs() else {
+    let Ok(mut addrs) = ("www.vinili.xyz", 443).to_socket_addrs() else {
         return false;
     };
     let Some(addr) = addrs.next() else {
@@ -1199,6 +1396,12 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let b = WebviewWindowBuilder::new(app, "main", url);
     #[cfg(windows)]
     let b = b.additional_browser_args(ARGOMENTI_WEBVIEW);
+    /* barra personalizzata (dalla 0.6.1): niente barra di sistema, la disegna BARRA_JS.
+       Su Mac restano i semafori veri sopra il sito (titolo nascosto); su Windows/Linux finestra senza bordi. */
+    #[cfg(target_os = "macos")]
+    let b = b.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
+    #[cfg(not(target_os = "macos"))]
+    let b = b.decorations(false).shadow(true);
     let w = b
         .title("Vinili")
         .inner_size(1280.0, 820.0)
@@ -1214,6 +1417,23 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
             std::env::consts::OS,
             kiosk
         ))
+        .initialization_script(BARRA_JS)
+        /* cintura: su Windows a volte gli init script non restano sulla pagina del sito */
+        .on_page_load(|window, payload| {
+            if payload.event() != PageLoadEvent::Finished {
+                return;
+            }
+            if window.label() != "main" {
+                return;
+            }
+            let _ = window.eval(BRIDGE_JS);
+            let _ = window.eval(format!(
+                "window.__vcDesktopVersion=window.__vcDesktopVersion||{:?};window.__vcDesktopOs=window.__vcDesktopOs||{:?};",
+                window.app_handle().package_info().version.to_string(),
+                std::env::consts::OS,
+            ));
+            let _ = window.eval(BARRA_JS);
+        })
         .on_navigation(move |u| {
             if is_inside(u) {
                 return true;
@@ -1228,6 +1448,22 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
             false
         })
         .build()?;
+    /* cintura+bretelle: anche se window-state aveva salvato decorations/fullscreen */
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = w.set_decorations(false);
+    }
+    if !kiosk {
+        let _ = w.set_fullscreen(false);
+    }
+    /* ripeti la barra per un po' dopo l'avvio: Next può montare dopo Finished */
+    let ripeti = w.clone();
+    tauri::async_runtime::spawn(async move {
+        for _ in 0..20 {
+            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+            let _ = ripeti.eval(BARRA_JS);
+        }
+    });
     Ok(w)
 }
 
@@ -1244,7 +1480,17 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        /* Non ripristinare decorations né fullscreen: altrimenti resti bloccato a tutto
+           schermo / con la barra Windows sopra la nostra. */
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::all()
+                        & !tauri_plugin_window_state::StateFlags::DECORATIONS
+                        & !tauri_plugin_window_state::StateFlags::FULLSCREEN,
+                )
+                .build(),
+        )
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--nascosta"])))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -1287,7 +1533,9 @@ pub fn run() {
             menu_stato,
             menu_azione,
             menu_misura,
-            menu_chiudi
+            menu_chiudi,
+            finestra,
+            finestra_stato
         ])
         .setup(|app| {
             let handle = app.handle().clone();

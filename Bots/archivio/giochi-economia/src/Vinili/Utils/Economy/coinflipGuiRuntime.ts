@@ -67,7 +67,7 @@ function buildRows(session?, cfg?, disabled = false, balance = null) {
     new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId(controlId("testa", ownerId)).setLabel("Testa").setEmoji("👑").setStyle(ButtonStyle.Primary).setDisabled(locked),
       new ButtonBuilder().setCustomId(controlId("croce", ownerId)).setLabel("Croce").setEmoji("🪙").setStyle(ButtonStyle.Primary).setDisabled(locked),
-      new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:VC_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(disabled),
+      new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:V_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(disabled),
     ),
   ];
 }
@@ -176,7 +176,7 @@ function scheduleCoinflipIdlePanel(message?, session?, cfg?, notice = "", disabl
 function formatCoinflipNotice(result?) {
   if (!result?.ok) return "";
   if (result.win) return `🏆 **${sideLabel(result.result.player)}** — esce **${sideLabel(result.result.flip)}**. Hai vinto **${formatEconomyAmount(result.payout)}**.`;
-  return `<a:VC_Cross:1482532424570376253> **${sideLabel(result.result.player)}** — esce **${sideLabel(result.result.flip)}**. Hai perso.\n<a:VC_pixeltime:1482535344103620771> Puoi rigiocare quando il cooldown lo permette.`;
+  return `<a:V_Cross:1482532424570376253> **${sideLabel(result.result.player)}** — esce **${sideLabel(result.result.flip)}**. Hai perso.\n<a:V_pixeltime:1482535344103620771> Puoi rigiocare quando il cooldown lo permette.`;
 }
 
 async function buildCoinflipGuiPayload(session?, cfg?, notice = "", disabled = false, animating = false, balance = null) {

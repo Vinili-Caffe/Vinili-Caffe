@@ -35,7 +35,7 @@ export = {
         }
         notice = dealt.instant
           ? formatRoundNotice(dealt.result)
-          : "<a:VC_Verified:1482532479637127188> Mano in corso — Carta, Stai o Raddoppia.";
+          : "<a:V_Verified:1482532479637127188> Mano in corso — Carta, Stai o Raddoppia.";
       }
       const payload = await buildBlackjackGuiPayload(session, access.cfg, notice, false, balance);
       await post(msg, { payload, session, setSession, label: "blackjack" });

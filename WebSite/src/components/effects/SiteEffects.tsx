@@ -9,6 +9,7 @@ import { NavBusyCursor } from "./NavBusyCursor";
 import { TypingPause } from "./TypingPause";
 import { PhonePreviewMode } from "./PhonePreviewMode";
 import { ensurePwaInstallCapture } from "@/lib/pwa-install";
+import { startFxSleep } from "@/lib/fx-sleep";
 
 // Effetti "extra": all'apertura non disegnano niente, quindi si caricano dopo in un file a parte
 // (alleggerisce il codice comune a tutte le pagine).
@@ -21,6 +22,7 @@ const ClickSpark = dynamic(() => import("./ClickSpark").then((m) => m.ClickSpark
 const TypeSfx = dynamic(() => import("./TypeSfx").then((m) => m.TypeSfx), { ssr: false });
 const PullToRefresh = dynamic(() => import("./PullToRefresh").then((m) => m.PullToRefresh), { ssr: false });
 const InstallPrompt = dynamic(() => import("./InstallPrompt").then((m) => m.InstallPrompt), { ssr: false });
+const OldPwaNotice = dynamic(() => import("./OldPwaNotice").then((m) => m.OldPwaNotice), { ssr: false });
 const SocialPhonePromo = dynamic(() => import("./SocialPhonePromo").then((m) => m.SocialPhonePromo), { ssr: false });
 
 /** Effetti globali montati da SiteShell. Priorità: evento SW → Natale → Halloween. */
@@ -35,6 +37,11 @@ export function SiteEffects() {
     sync();
     const poll = window.setInterval(sync, 60_000);
     return () => window.clearInterval(poll);
+  }, []);
+
+  useEffect(() => {
+    /* effetti in pausa quando la scheda è nascosta o la finestra non è davanti */
+    startFxSleep();
   }, []);
 
   useEffect(() => {
@@ -70,6 +77,8 @@ export function SiteEffects() {
       <TypingPause />
       <SiteCursor />
       <NavBusyCursor />
+      {/* app installata dal vecchio dominio: avviso di installare quella nuova (anche con gli effetti spenti) */}
+      <OldPwaNotice />
       {fxReady ? (
         <>
           {evento ? <StarWarsFx /> : xmas ? <ChristmasFx /> : <HalloweenFx />}

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Sincronizza media pubblici → Cloudflare R2 (cdn.viniliecaffe.it).
+ * Sincronizza media pubblici → Cloudflare R2 (cdn.vinili.xyz).
  *
  * Uso:
  *   node Deploy/cdn-sync-media.mjs                  # statici locali + (opz.) VPS via SSH
@@ -10,7 +10,7 @@
  *
  * Credenziali (env o file .env nella root repo / Bots / /opt/bot/.env):
  *   VC_R2_ACCOUNT_ID  VC_R2_ACCESS_KEY_ID  VC_R2_SECRET_ACCESS_KEY
- *   VC_R2_BUCKET=vc-media  VC_PHOTOS_CDN_ORIGIN=https://cdn.viniliecaffe.it
+ *   VC_R2_BUCKET=vc-media  VC_PHOTOS_CDN_ORIGIN=https://cdn.vinili.xyz
  */
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -62,7 +62,7 @@ if (!cdn.isSiteCdnConfigured()) {
       "  VC_R2_ACCESS_KEY_ID=...\n" +
       "  VC_R2_SECRET_ACCESS_KEY=...\n" +
       "  VC_R2_BUCKET=vc-media\n" +
-      "  VC_PHOTOS_CDN_ORIGIN=https://cdn.viniliecaffe.it",
+      "  VC_PHOTOS_CDN_ORIGIN=https://cdn.vinili.xyz",
   );
   process.exit(2);
 }

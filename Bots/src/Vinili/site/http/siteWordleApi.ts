@@ -129,7 +129,7 @@ async function handleSiteWordleTodayGet(client?, req?, res?) {
       lang,
       wordLen: wordle.WORD_LEN,
       maxAttempts: wordle.MAX_ATTEMPTS,
-      playUrl: "https://www.viniliecaffe.it/wordle/",
+      playUrl: "https://www.vinili.xyz/wordle/",
       locked: false,
       lockedLang: null,
     };

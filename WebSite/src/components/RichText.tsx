@@ -33,7 +33,7 @@ export function RichText({ text }: { text: string }) {
         const m = p.match(/^\[\[([^|\]]+)\|([^\]]+)\]\]$/);
         if (m) {
           const href = m[2].startsWith("/") ? page(m[2]) : m[2];
-          const external = /^https?:/.test(href) && !href.includes("viniliecaffe.it");
+          const external = /^https?:/.test(href) && !href.includes("vinili.xyz");
           return (
             <SmartLink
               key={i}

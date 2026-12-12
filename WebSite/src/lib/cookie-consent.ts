@@ -1,6 +1,6 @@
 /** Consenso cookie + boot Google Analytics / Clarity / AdSense (stessa chiave del sito vecchio). */
 
-export const GA_MEASUREMENT_ID = "G-KPF6425N60";
+export const GA_MEASUREMENT_ID = "G-YHM2D8LSVD";
 export const CLARITY_PROJECT_ID = "zeshji2z30";
 export const ADSENSE_CLIENT_ID = "ca-pub-9933035299522072";
 export const COOKIE_CONSENT_KEY = "vc_cookie_consent";
@@ -56,7 +56,9 @@ function cookieDomainSuffix(): string {
     const h = String(window.location.hostname || "").toLowerCase();
     if (!h || h === "localhost" || h === "127.0.0.1" || h === "[::1]") return "";
     if (h.endsWith(".localhost")) return "";
-    if (h === "viniliecaffe.it" || h.endsWith(".viniliecaffe.it")) return "; Domain=.viniliecaffe.it";
+    if (h === "vinili.xyz" || h.endsWith(".vinili.xyz")) return "; Domain=.vinili.xyz";
+    if (h === "vinili.xyz" || h.endsWith(".vinili.xyz")) return "; Domain=.vinili.xyz";
+    if (h === "vinili.it" || h.endsWith(".vinili.it")) return "; Domain=.vinili.it";
   } catch {
     /* ignore */
   }
@@ -89,7 +91,7 @@ function writeConsentCookie(name: string, value: string, maxAgeSec: number) {
     const secure = String(window.location.protocol || "").toLowerCase() === "https:" ? "; Secure" : "";
     const domain = cookieDomainSuffix();
     document.cookie = `${name}=${value}; Max-Age=${maxAgeSec}; Path=/; SameSite=Lax${secure}${domain}`;
-    /* Host-only: se Domain=.viniliecaffe.it non c’era, serve anche senza Domain. */
+    /* Host-only: se Domain=.vinili.xyz non c’era, serve anche senza Domain. */
     if (domain) {
       document.cookie = `${name}=${value}; Max-Age=${maxAgeSec}; Path=/; SameSite=Lax${secure}`;
     }
@@ -120,7 +122,7 @@ export function rememberCookieConsent(choice: CookieConsentChoice): void {
   writeConsentCookie(COOKIE_CONSENT_KEY_LEGACY, "", 0);
 }
 
-/** Azzera LS/SS + cookie (anche Domain=.viniliecaffe.it). */
+/** Azzera LS/SS + cookie (anche Domain=.vinili.xyz). */
 export function clearCookieConsent(): void {
   if (typeof window === "undefined") return;
   for (const key of [COOKIE_CONSENT_KEY, COOKIE_CONSENT_KEY_LEGACY]) {

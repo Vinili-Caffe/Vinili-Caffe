@@ -65,7 +65,13 @@ async function ghostPingNewMemberOnJoin(client?, member?) {
   if (!client || !member?.user || member.user.bot) return;
   const uid = String(member.id || "").trim();
   if (!/^\d{17,22}$/.test(uid)) return;
-  for (const chId of JOIN_GHOST_PING_CHANNEL_IDS) {
+  /* + canali/post sponsor che hanno comprato il «ping nuovo utente» */
+  let sponsorIds: string[] = [];
+  try {
+    const { listNewUserPingChannelIds } = require("../../site/sponsor/sponsorCampaigns") as typeof import("../../site/sponsor/sponsorCampaigns");
+    sponsorIds = await listNewUserPingChannelIds();
+  } catch (_) {}
+  for (const chId of [...JOIN_GHOST_PING_CHANNEL_IDS, ...sponsorIds]) {
     const channel = await client.channels.fetch(chId).catch(() => null);
     await sendGhostUserPing(channel, uid);
   }

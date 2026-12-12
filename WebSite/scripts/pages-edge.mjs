@@ -17,7 +17,7 @@ const dirArg = process.argv.includes("--dir")
   ? process.argv[process.argv.indexOf("--dir") + 1]
   : "out";
 const OUT = join(SITO, dirArg);
-const API = "https://api.viniliecaffe.it";
+const API = "https://api.vinili.xyz";
 
 /** path-to-regexp-ish → sintassi _redirects (splat / :name). null = non supportato. */
 function toPagesSource(source) {

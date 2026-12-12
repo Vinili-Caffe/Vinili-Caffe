@@ -102,11 +102,11 @@ function buildPotionReminderEmbed(client?, c?) {
   const hours = Math.max(1, Math.round(Number(c.cooldownMs) / (60 * 60 * 1000)));
   const embed = new EmbedBuilder()
     .setColor(client?.config?.embedInfo || "#6f4e37")
-    .setTitle("<:VC_harrypotters:1510941833222557696> Lezione di Pozioni")
+    .setTitle("<:V_harrypotters:1510941833222557696> Lezione di Pozioni")
     .setDescription(
       [
-        `<:VC_Owlcall:1510941826176126976> Sono passate **${hours} ore**: puoi tornare in aula **Pozioni**.`,
-        "<a:VC_ThankYou:1330186319673950401> Abbina le voci richieste e guadagna Galeoni + punti casa.",
+        `<:V_Owlcall:1510941826176126976> Sono passate **${hours} ore**: puoi tornare in aula **Pozioni**.`,
+        "<a:V_ThankYou:1330186319673950401> Abbina le voci richieste e guadagna Galeoni + punti casa.",
         "<:link:1470064815899803668> Clicca sul pulsante sottostante per entrare in aula:\n",
       ].join("\n"),
     )
@@ -121,7 +121,7 @@ function buildPotionReminderEmbed(client?, c?) {
         .setStyle(ButtonStyle.Link)
         .setURL(url)
         .setLabel("Apri Pozioni")
-        .setEmoji("<:VC_FrogCute:1331620415185096746>"),
+        .setEmoji("<:V_FrogCute:1331620415185096746>"),
     ),
   ];
   return { embed, components, url };

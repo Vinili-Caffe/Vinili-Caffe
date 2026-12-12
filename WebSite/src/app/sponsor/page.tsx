@@ -4,6 +4,7 @@ import { pageSocialMeta } from "@/lib/og";
 import { Megaphone } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { SiteShell } from "@/components/SiteShell";
+import { NavActivitySeen } from "@/components/NavActivitySeen";
 import { SponsorBoard } from "@/components/sponsor/SponsorBoard";
 
 export const metadata: Metadata = {
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
 export default function SponsorPage() {
   return (
     <SiteShell>
+      <NavActivitySeen path="/sponsor" />
       <DiscordComponentEmbed
         path="/sponsor/"
         title="Sponsor"
@@ -23,7 +25,7 @@ export default function SponsorPage() {
         kicker="Collaborazioni"
         title="Metti in mostra"
         accent="il tuo server"
-        text="Scegli il tipo di sponsorizzazione e quanto deve durare: il prezzo lo vedi subito. Quando hai deciso, apri un ticket con l'High Staff e vi accordate sui dettagli."
+        text="Scegli il tipo di sponsorizzazione e quanto deve durare: il prezzo lo vedi subito. Quando hai deciso, scrivi il tuo annuncio, paghi e la sponsor parte da sola."
       />
       <SponsorBoard />
     </SiteShell>

@@ -9,6 +9,8 @@
     "urls": [
       "https://www.viniliecaffe.it/*",
       "https://viniliecaffe.it/*",
+      "https://www.vinili.xyz/*",
+      "https://vinili.xyz/*",
       "https://www.vinili.it/*",
       "https://vinili.it/*"
     ]
@@ -27,6 +29,8 @@
     "allow-crash-precedente",
     "allow-schermo-intero",
     "allow-stato-aggiornamento",
-    "allow-apri-store"
+    "allow-apri-store",
+    "allow-finestra",
+    "allow-finestra-stato"
   ]
 }

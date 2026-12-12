@@ -177,7 +177,7 @@ async function ensurePagesProject(token, accountId) {
 }
 
 async function ensureCustomDomains(token, accountId) {
-  const domains = ["www.viniliecaffe.it", "viniliecaffe.it"];
+  const domains = ["www.vinili.xyz", "vinili.xyz"];
   const list = await cfApi(token, `/accounts/${accountId}/pages/projects/${PROJECT}/domains`);
   const have = new Set((list.result || []).map((d) => String(d.name || "").toLowerCase()));
   for (const name of domains) {
@@ -198,11 +198,11 @@ async function ensureCustomDomains(token, accountId) {
 
   /* DNS: CNAME www → project.pages.dev (proxied). Apex: CNAME flattening se possibile. */
   try {
-    const zones = await cfApi(token, `/zones?name=viniliecaffe.it`);
+    const zones = await cfApi(token, `/zones?name=vinili.xyz`);
     const zoneId = zones?.result?.[0]?.id;
     if (!zoneId) return;
     const target = `${PROJECT}.pages.dev`;
-    const recs = await cfApi(token, `/zones/${zoneId}/dns_records?type=CNAME&name=www.viniliecaffe.it`);
+    const recs = await cfApi(token, `/zones/${zoneId}/dns_records?type=CNAME&name=www.vinili.xyz`);
     const www = recs?.result?.[0];
     if (www && String(www.content).toLowerCase() === target.toLowerCase()) {
       console.log("DNS www già → Pages");

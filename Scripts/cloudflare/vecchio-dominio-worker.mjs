@@ -1,10 +1,10 @@
 /**
- * Vecchio dominio → nuovo: viniliecaffe.it e www.viniliecaffe.it rimandano a www.vinili.it,
+ * Vecchio dominio → nuovo: viniliecaffe.it e www.viniliecaffe.it rimandano a www.vinili.xyz,
  * stessa pagina e stessi parametri (301 permanente, così i motori di ricerca spostano tutto).
  * api.viniliecaffe.it e cdn.viniliecaffe.it NON passano di qui: restano serviti com'erano
  * per i link già sparsi su Discord e per le app non ancora aggiornate.
  */
-const NUOVO = "www.vinili.it";
+const NUOVO = "www.vinili.xyz";
 
 export default {
   async fetch(request) {

@@ -27,6 +27,8 @@ fn main() {
             "menu_azione",
             "menu_misura",
             "menu_chiudi",
+            "finestra",
+            "finestra_stato",
         ]),
     ))
     .expect("build di Tauri");

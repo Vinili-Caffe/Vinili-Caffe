@@ -19,14 +19,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # i due Mac (chip Apple e Intel) nello stesso lavoro, uno dopo l'altro: un solo computer Mac di GitHub
+          # (con due lavori separati quello Intel restava in coda e veniva annullato → niente release, 0.6.0)
           - platform: macos-latest
-            label: mac-apple-silicon
-            args: --target aarch64-apple-darwin --bundles app,dmg
-            nome: Mac-Apple
-          - platform: macos-latest
-            label: mac-intel
-            args: --target x86_64-apple-darwin --bundles app,dmg
-            nome: Mac-Intel
+            label: mac
+            args: --bundles app,dmg
+            nome: Mac
           - platform: ubuntu-22.04
             label: linux
             args: --bundles deb,appimage
@@ -83,10 +81,15 @@ jobs:
               EXTRA_CFG+=(--config src-tauri/tauri.windows-sign.json)
             fi
             npx tauri build ${{ matrix.args }} "${EXTRA_CFG[@]}" --config '{"bundle":{"createUpdaterArtifacts":false}}'
-          elif [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-            npx tauri build ${{ matrix.args }}
+            exit 0
+          fi
+          NOUPD=()
+          [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] || NOUPD=(--config '{"bundle":{"createUpdaterArtifacts":false}}')
+          if [ "${{ matrix.label }}" = "mac" ]; then
+            npx tauri build --target aarch64-apple-darwin ${{ matrix.args }} "${NOUPD[@]}"
+            npx tauri build --target x86_64-apple-darwin ${{ matrix.args }} "${NOUPD[@]}"
           else
-            npx tauri build ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
+            npx tauri build ${{ matrix.args }} "${NOUPD[@]}"
           fi
 
       # nomi fissi (senza versione): il sito li linka sempre uguali
@@ -95,14 +98,26 @@ jobs:
         shell: bash
         run: |
           mkdir -p ../pronti
-          find src-tauri/target -path '*release/bundle/dmg/*' -name '*.dmg' -exec cp {} "../pronti/Vinili-${{ matrix.nome }}.dmg" \;
-          find src-tauri/target -path '*release/bundle/deb/*' -name '*.deb' -exec cp {} "../pronti/Vinili-${{ matrix.nome }}.deb" \;
-          find src-tauri/target -path '*release/bundle/appimage/*' -name '*.AppImage' -exec cp {} "../pronti/Vinili-${{ matrix.nome }}.AppImage" \;
-          # file per gli aggiornamenti automatici (solo se la build li ha firmati)
-          find src-tauri/target -path '*release/bundle/appimage/*' -name '*.AppImage.sig' -exec cp {} "../pronti/Vinili-${{ matrix.nome }}.AppImage.sig" \;
-          find src-tauri/target -path '*release/bundle/macos/*' -name '*.app.tar.gz' -exec cp {} "../pronti/Vinili-${{ matrix.nome }}.app.tar.gz" \;
-          find src-tauri/target -path '*release/bundle/macos/*' -name '*.app.tar.gz.sig' -exec cp {} "../pronti/Vinili-${{ matrix.nome }}.app.tar.gz.sig" \;
-          node -e '
+          # copia i file di una cartella di build (cartella, nome finale)
+          copia() {
+            local dir="$1" nome="$2"
+            find "$dir" -path '*release/bundle/dmg/*' -name '*.dmg' -exec cp {} "../pronti/Vinili-$nome.dmg" \;
+            find "$dir" -path '*release/bundle/deb/*' -name '*.deb' -exec cp {} "../pronti/Vinili-$nome.deb" \;
+            find "$dir" -path '*release/bundle/appimage/*' -name '*.AppImage' -exec cp {} "../pronti/Vinili-$nome.AppImage" \;
+            # file per gli aggiornamenti automatici (solo se la build li ha firmati)
+            find "$dir" -path '*release/bundle/appimage/*' -name '*.AppImage.sig' -exec cp {} "../pronti/Vinili-$nome.AppImage.sig" \;
+            find "$dir" -path '*release/bundle/macos/*' -name '*.app.tar.gz' -exec cp {} "../pronti/Vinili-$nome.app.tar.gz" \;
+            find "$dir" -path '*release/bundle/macos/*' -name '*.app.tar.gz.sig' -exec cp {} "../pronti/Vinili-$nome.app.tar.gz.sig" \;
+          }
+          if [ "${{ matrix.label }}" = "mac" ]; then
+            copia src-tauri/target/aarch64-apple-darwin Mac-Apple
+            copia src-tauri/target/x86_64-apple-darwin Mac-Intel
+            NOMI="Mac-Apple Mac-Intel"
+          else
+            copia src-tauri/target "${{ matrix.nome }}"
+            NOMI="${{ matrix.nome }}"
+          fi
+          for N in $NOMI; do node -e '
             const fs = require("fs");
             const nome = process.argv[1], tag = process.argv[2];
             const conf = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8"));
@@ -119,7 +134,7 @@ jobs:
             };
             fs.writeFileSync(`../pronti/latest-${piatt[0]}.json`, JSON.stringify(json, null, 2));
             console.log("aggiornamento pronto:", piatt[0]);
-          ' "${{ matrix.nome }}" "${{ github.ref_name }}"
+          ' "$N" "${{ github.ref_name }}"; done
           ls -la ../pronti
 
       - uses: actions/upload-artifact@v4
@@ -146,6 +161,6 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           name: Vinili per computer (${{ github.ref_name }})
-          body: "Installabili per Mac (chip Apple e Intel) e Linux. Per Windows: https://www.viniliecaffe.it/app/"
+          body: "Installabili per Mac (chip Apple e Intel) e Linux. Per Windows: https://www.vinili.xyz/app/"
           make_latest: true
           files: pronti/*

@@ -2,8 +2,8 @@
 
 import type { LegalDoc } from "./legal";
 
-const UPDATED_ISO = "2026-12-07";
-const UPDATED_LABEL = "7 dicembre 2026";
+const UPDATED_ISO = "2026-12-12";
+const UPDATED_LABEL = "12 dicembre 2026";
 
 export const LEGAL_PRIVACY: LegalDoc = {
   slug: "privacy",
@@ -32,7 +32,7 @@ export const LEGAL_PRIVACY: LegalDoc = {
       id: "titolare-del-trattamento",
       title: "Titolare del trattamento",
       blocks: [
-        { type: "p", text: "Il **titolare del trattamento** è **Lorenzo Antonio Corvaglia**, in qualità di gestore del progetto **Vinili**. Per esercitare i diritti o formulare richieste in materia di protezione dei dati è possibile contattare il titolare tramite i canali ufficiali della community (server Discord ufficiale e/o ticket sul sito)." },
+        { type: "p", text: "Il **titolare del trattamento** è **Lorenzo Antonio Corvaglia**, in qualità di gestore del progetto **Vinili**. Per esercitare i diritti o formulare richieste in materia di protezione dei dati è possibile contattare il titolare scrivendo a [[supporto@vinili.xyz|mailto:supporto@vinili.xyz]] oppure tramite i canali ufficiali della community (server Discord ufficiale e/o ticket sul sito)." },
         { type: "p", text: "**Server Discord di terzi.** Qualora un bot Vinili operi su un server non ufficiale, l’amministratore di tale server rimane responsabile delle scelte di configurazione e dei trattamenti tipici della community ospite. Vinili tratta i soli dati necessari al funzionamento delle funzioni del bot effettivamente attivate su quel server." },
       ],
     },
@@ -87,7 +87,7 @@ export const LEGAL_PRIVACY: LegalDoc = {
         { type: "ul", items: [
             "Token e cache OAuth, preferenza di lingua, conferma del banner cookie, chiavi push e ulteriori chiavi tecniche memorizzate in *localStorage* e/o *sessionStorage*.",
             "Log tecnici, indirizzi IP e dati di diagnostica nei limiti necessari a sicurezza e affidabilità del servizio.",
-            "**Google Analytics** (ID di misurazione `G-KPF6425N60`) per l’analisi di traffico, previo consenso.",
+            "**Google Analytics** (ID di misurazione `G-YHM2D8LSVD`) per l’analisi di traffico, previo consenso.",
             "**Microsoft Clarity** (ID progetto `zeshji2z30`) per heatmaps e analisi dell’esperienza di navigazione (ivi inclusa, ove attiva, la registrazione di sessioni), previo consenso.",
             "**Google AdSense** (publisher `ca-pub-9933035299522072`) per la visualizzazione di annunci pubblicitari e la relativa monetizzazione del sito, previo consenso.",
             "Autodichiarazione dell’età minima (conferma di avere almeno 13 anni) conservata sul server e associata all’account Discord, ai fini del controllo di accesso al sito; una copia tecnica può essere memorizzata anche in *localStorage* sul dispositivo."
@@ -189,7 +189,7 @@ export const LEGAL_PRIVACY: LegalDoc = {
       title: "Diritti dell’interessato",
       blocks: [
         { type: "p", text: "Nei limiti previsti dal GDPR, l’interessato può esercitare i diritti di **accesso**, **rettifica**, **cancellazione**, **limitazione** del trattamento, **opposizione**, **portabilità** dei dati nonché, ove il trattamento si fondi sul consenso, **revoca del consenso**, senza pregiudicare la liceità del trattamento basato sul consenso prima della revoca." },
-        { type: "p", text: "Per i dati gestiti dal sito, dall’app desktop e dai bot è possibile esportare o richiedere la cancellazione dalla pagina [[I tuoi dati|/dati/]] (accesso con Discord), ovvero contattare il titolare tramite i canali ufficiali della community." },
+        { type: "p", text: "Per i dati gestiti dal sito, dall’app desktop e dai bot è possibile esportare o richiedere la cancellazione dalla pagina [[I tuoi dati|/dati/]] (accesso con Discord), ovvero contattare il titolare scrivendo a [[supporto@vinili.xyz|mailto:supporto@vinili.xyz]] o tramite i canali ufficiali della community." },
         { type: "p", text: "Resta fermo il diritto di proporre reclamo all’**Autorità Garante per la protezione dei dati personali**." },
         { type: "cta", href: "/dati/", label: "Gestisci i tuoi dati" },
       ],
@@ -250,7 +250,7 @@ export const LEGAL_PRIVACY: LegalDoc = {
       id: "contatti-e-reclami",
       title: "Contatti e reclami",
       blocks: [
-        { type: "p", text: "Per richieste in materia di privacy o di esercizio dei diritti GDPR è possibile contattare il titolare tramite i canali ufficiali della community (Discord e/o ticket sul sito)." },
+        { type: "p", text: "Per richieste in materia di privacy o di esercizio dei diritti GDPR è possibile contattare il titolare scrivendo a [[supporto@vinili.xyz|mailto:supporto@vinili.xyz]] oppure tramite i canali ufficiali della community (Discord e/o ticket sul sito)." },
         { type: "p", text: "Resta fermo il diritto di proporre reclamo al **Garante per la protezione dei dati personali** (www.garanteprivacy.it)." },
       ],
     },
@@ -283,7 +283,7 @@ export const LEGAL_COOKIE: LegalDoc = {
         { type: "h3", text: "Misurazione e marketing (previo consenso)" },
         { type: "p", text: "Previo consenso espresso tramite il banner cookie sono utilizzati:" },
         { type: "ul", items: [
-            "**Google Analytics** (ID `G-KPF6425N60`) per l’analisi di traffico e stabilità;",
+            "**Google Analytics** (ID `G-YHM2D8LSVD`) per l’analisi di traffico e stabilità;",
             "**Microsoft Clarity** (ID progetto `zeshji2z30`) per heatmaps e analisi dell’esperienza di navigazione, ivi inclusa, ove attiva, la registrazione di sessioni;",
             "**Google AdSense** (publisher `ca-pub-9933035299522072`) per la visualizzazione di annunci e la monetizzazione del sito."
           ] },
@@ -409,7 +409,7 @@ export const LEGAL_COOKIE: LegalDoc = {
       id: "contatti",
       title: "Contatti",
       blocks: [
-        { type: "p", text: "Per richieste relative alla presente Cookie Policy è possibile contattare il titolare tramite i canali ufficiali della community (Discord e/o ticket sul sito)." },
+        { type: "p", text: "Per richieste relative alla presente Cookie Policy è possibile contattare il titolare scrivendo a [[supporto@vinili.xyz|mailto:supporto@vinili.xyz]] oppure tramite i canali ufficiali della community (Discord e/o ticket sul sito)." },
       ],
     },
   ],
@@ -554,14 +554,19 @@ export const LEGAL_TERMS: LegalDoc = {
     },
     {
       id: "donazioni-e-crediti",
-      title: "Donazioni e crediti premium",
+      title: "Donazioni, sponsor e prezzi",
       blocks: [
+        { type: "p", text: "Con il pagamento (o l’avvio del pagamento) di una donazione, di un pacchetto supporto (Donator, VIP, VIP+) o di una sponsorizzazione sul Sito o tramite i canali ufficiali, l’utente dichiara di aver letto e di accettare i presenti Termini, ivi compreso il presente articolo." },
         { type: "ul", items: [
             "Le donazioni sono volontarie e, di regola, non costituiscono acquisto di beni o servizi obbligatori.",
+            "Le sponsorizzazioni (canale, blog, sito, passaggi promozionali e relative opzioni) sono prestazioni a pagamento concordate con lo staff; i pagamenti non sono rimborsabili salvo obbligo di legge.",
             "I pagamenti sono elaborati da fornitori terzi (ad es. PayPal); si applicano altresì i relativi termini e informative.",
             "I crediti premium e gli eventuali vantaggi virtuali non hanno valore di denaro contante, non sono rimborsabili salvo obbligo di legge, e possono essere modificati o revocati in caso di abuso, errore o variazione del servizio.",
             "L’attivazione di Premium mediante crediti ha durata determinata, non prevede rinnovo automatico a pagamento e scade al termine del periodo acquistato; per la rimozione anticipata è necessario contattare lo staff.",
-            "Non è garantita la disponibilità continuativa di campagne, ricompense o vantaggi collegati alle donazioni."
+            "Non è garantita la disponibilità continuativa di campagne, ricompense o vantaggi collegati alle donazioni o alle sponsorizzazioni.",
+            "I prezzi di donazioni, pacchetti supporto e sponsorizzazioni sono variabili in base alle esigenze della community e del servizio (costi, eventi, disponibilità, promozioni, sconti legati a ruoli acquistati, ecc.) e possono essere aggiornati in qualsiasi momento.",
+            "Vinili può modificare i prezzi anche con effetto retroattivo rispetto a listini o preventivi pubblicati in precedenza sul Sito, nei limiti consentiti dalla legge; eventuali importi già pagati e confermati restano disciplinati dalle condizioni accettate al momento del pagamento, salvo diverso accordo con lo staff o obbligo di legge.",
+            "Sconti, promozioni e condizioni particolari (anche legati a ruoli VIP/VIP+ acquistati) non sono cumulabili oltre quanto indicato sul Sito e possono essere revocati o modificati."
           ] },
       ],
     },
@@ -608,7 +613,7 @@ export const LEGAL_TERMS: LegalDoc = {
       id: "contatti",
       title: "Contatti",
       blocks: [
-        { type: "p", text: "Per richieste relative ai presenti Termini di Servizio è possibile contattare Vinili tramite i canali ufficiali della community (Discord e/o ticket sul sito)." },
+        { type: "p", text: "Per richieste relative ai presenti Termini di Servizio è possibile contattare Vinili scrivendo a [[supporto@vinili.xyz|mailto:supporto@vinili.xyz]] oppure tramite i canali ufficiali della community (Discord e/o ticket sul sito)." },
       ],
     },
   ],
@@ -645,7 +650,7 @@ export const LEGAL_COPYRIGHT: LegalDoc = {
         { type: "p", text: "Chi ritenga che un contenuto reso disponibile sul Sito, nell’App o nei servizi Vinili violi diritti d’autore o altri diritti di proprietà intellettuale può richiederne la rimozione secondo la procedura che segue." },
         { type: "label", text: "Modalità di segnalazione" },
         { type: "ul", items: [
-            "**1.** Aprire un **ticket** sul Sito (categoria Supporto) indicando come oggetto **«Segnalazione copyright»**, ovvero contattare lo staff tramite i canali ufficiali Discord.",
+            "**1.** Aprire un **ticket** sul Sito (categoria Supporto) indicando come oggetto **«Segnalazione copyright»**, ovvero scrivere a [[supporto@vinili.xyz|mailto:supporto@vinili.xyz]] con lo stesso oggetto, o contattare lo staff tramite i canali ufficiali Discord.",
             "**2.** Fornire: (a) identità e recapito di posta elettronica del segnalante; (b) descrizione dell’opera protetta e, ove disponibile, prova della titolarità o della legittimazione a segnalare; (c) ubicazione del materiale contestato (URL o descrizione inequivoca); (d) motivazione della richiesta di rimozione.",
             "**3.** Una segnalazione completa consente una valutazione più tempestiva."
           ] },
@@ -660,7 +665,7 @@ export const LEGAL_COPYRIGHT: LegalDoc = {
         { type: "ul", items: [
             "**Titolare / referente:** Lorenzo Antonio Corvaglia — Vinili",
             "**Canale:** ticket sul Sito (Supporto) oppure staff del Discord ufficiale",
-            "**Pagina di riferimento:** [[viniliecaffe.it/copyright|/copyright/]]"
+            "**Pagina di riferimento:** [[vinili.xyz/copyright|/copyright/]]"
           ] },
         { type: "p", text: "I servizi sono concepiti principalmente per un pubblico italiano e soggetti alla legge italiana. Gli utenti o i titolari di diritti residenti in altre giurisdizioni possono utilizzare il medesimo canale di segnalazione: la richiesta sarà valutata alla luce della normativa applicabile e delle policy della piattaforma." },
         { type: "cta", href: "/tickets/?dmca=1", label: "Apri un ticket di segnalazione" },
@@ -679,7 +684,7 @@ export const LEGAL_COPYRIGHT: LegalDoc = {
             "Software e servizi sono forniti «così come sono», senza garanzie, nei limiti di legge."
           ] },
         { type: "p", text: "Testo integrale della licenza:" },
-        { type: "pre", text: "LICENZA PROPRIETARIA — VINILI\n=====================================\n\nCopyright (c) 2024–2026 Vinili. Tutti i diritti riservati.\n\nIl presente avviso copre l'ecosistema Vinili, incluso:\n\n  • repository, codice sorgente, script, configurazioni, asset e documentazione;\n  • sito web, dashboard e materiali correlati;\n  • app desktop ufficiale «Vinili» (Microsoft Store e altri canali ufficiali);\n  • bot Discord Vinili, Console e Groove e relativi asset/branding;\n  • server Discord ufficiale della community (brand, icone, banner,\n    emoji/sticker personalizzati e materiali creati dallo staff).\n\nCONCESSIONE\n-----------\n\nNon viene concessa alcuna licenza, esplicita o implicita, a terzi per l'uso di\nquesto software, dei contenuti del sito/app/bot o degli asset del server ufficiale,\nsalvo autorizzazione scritta dei titolari.\n\nÈ espressamente vietato, senza previa autorizzazione scritta dei titolari:\n\n  • copiare, riprodurre o duplicare codice, file, brand o asset protetti;\n  • modificare, adattare, tradurre o creare opere derivate;\n  • distribuire, pubblicare, sublicenziare o mettere a disposizione di terzi;\n  • eseguire, installare o far girare il software in ambienti non autorizzati;\n  • decompilare, disassemblare o effettuare reverse engineering, salvo dove la legge applicabile lo imponga in modo inderogabile;\n  • rimuovere o alterare avvisi di copyright o di licenza;\n  • ripubblicare o rivendere emoji, sticker, banner, loghi o materiali del server ufficiale come propri.\n\nUSO AUTORIZZATO\n---------------\n\nL'uso del codice e degli asset protetti è consentito esclusivamente al\npersonale autorizzato di Vinili, per finalità interne e operative\nconcordate dai titolari. L'uso della community (sito/app/bot/server) da parte\ndegli utenti è regolato dai Termini di Servizio e non trasferisce proprietà\nsu brand, codice o asset ufficiali.\n\nTERZE PARTI\n-----------\n\nComponenti di terze parti (librerie npm, script vendor, tool in deploy/tools),\nla piattaforma Discord e Microsoft Store restano soggetti alle rispettive\nlicenze/policy. Il presente documento non estende diritti su tali componenti.\n\nCONTENUTI UTENTE\n----------------\n\nI messaggi, media e altri contenuti pubblicati dagli utenti restano dei\nrispettivi autori, nei limiti di legge, delle policy Discord e dei Termini\ndi Servizio di Vinili.\n\nGARANZIE E RESPONSABILITÀ\n-------------------------\n\nIl software e i servizi sono forniti \"così come sono\", senza garanzie di alcun\ntipo, nei limiti consentiti dalla legge applicabile. In nessun caso i titolari\nsaranno responsabili per danni derivanti dall'uso non autorizzato o da\nqualsiasi utilizzo del materiale coperto da questa licenza, fatti salvi i\ndiritti inderogabili dell'utente.\n\nCONTATTI\n--------\n\nPer richieste di autorizzazione: contattare i titolari di Vinili\nattraverso i canali ufficiali della community (Discord e/o ticket sul sito)." },
+        { type: "pre", text: "LICENZA PROPRIETARIA — VINILI\n=====================================\n\nCopyright (c) 2024–2026 Vinili. Tutti i diritti riservati.\n\nIl presente avviso copre l'ecosistema Vinili, incluso:\n\n  • repository, codice sorgente, script, configurazioni, asset e documentazione;\n  • sito web, dashboard e materiali correlati;\n  • app desktop ufficiale «Vinili» (Microsoft Store e altri canali ufficiali);\n  • bot Discord Vinili, Console e Groove e relativi asset/branding;\n  • server Discord ufficiale della community (brand, icone, banner,\n    emoji/sticker personalizzati e materiali creati dallo staff).\n\nCONCESSIONE\n-----------\n\nNon viene concessa alcuna licenza, esplicita o implicita, a terzi per l'uso di\nquesto software, dei contenuti del sito/app/bot o degli asset del server ufficiale,\nsalvo autorizzazione scritta dei titolari.\n\nÈ espressamente vietato, senza previa autorizzazione scritta dei titolari:\n\n  • copiare, riprodurre o duplicare codice, file, brand o asset protetti;\n  • modificare, adattare, tradurre o creare opere derivate;\n  • distribuire, pubblicare, sublicenziare o mettere a disposizione di terzi;\n  • eseguire, installare o far girare il software in ambienti non autorizzati;\n  • decompilare, disassemblare o effettuare reverse engineering, salvo dove la legge applicabile lo imponga in modo inderogabile;\n  • rimuovere o alterare avvisi di copyright o di licenza;\n  • ripubblicare o rivendere emoji, sticker, banner, loghi o materiali del server ufficiale come propri.\n\nUSO AUTORIZZATO\n---------------\n\nL'uso del codice e degli asset protetti è consentito esclusivamente al\npersonale autorizzato di Vinili, per finalità interne e operative\nconcordate dai titolari. L'uso della community (sito/app/bot/server) da parte\ndegli utenti è regolato dai Termini di Servizio e non trasferisce proprietà\nsu brand, codice o asset ufficiali.\n\nTERZE PARTI\n-----------\n\nComponenti di terze parti (librerie npm, script vendor, tool in deploy/tools),\nla piattaforma Discord e Microsoft Store restano soggetti alle rispettive\nlicenze/policy. Il presente documento non estende diritti su tali componenti.\n\nCONTENUTI UTENTE\n----------------\n\nI messaggi, media e altri contenuti pubblicati dagli utenti restano dei\nrispettivi autori, nei limiti di legge, delle policy Discord e dei Termini\ndi Servizio di Vinili.\n\nGARANZIE E RESPONSABILITÀ\n-------------------------\n\nIl software e i servizi sono forniti \"così come sono\", senza garanzie di alcun\ntipo, nei limiti consentiti dalla legge applicabile. In nessun caso i titolari\nsaranno responsabili per danni derivanti dall'uso non autorizzato o da\nqualsiasi utilizzo del materiale coperto da questa licenza, fatti salvi i\ndiritti inderogabili dell'utente.\n\nCONTATTI\n--------\n\nPer richieste di autorizzazione: contattare i titolari di Vinili\nscrivendo a supporto@vinili.xyz oppure attraverso i canali ufficiali\ndella community (Discord e/o ticket sul sito)." },
       ],
     },
   ],

@@ -121,7 +121,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
       },
     )
       .setFooter({
-        text: `Puoi bloccare le future quote tramite la pagina [Personalizza](https://www.viniliecaffe.it/personalizza/) \u2022 Oggi alle ${timeStr}`,
+        text: `Puoi bloccare le future quote tramite la pagina [Personalizza](https://www.vinili.xyz/personalizza/) \u2022 Oggi alle ${timeStr}`,
       });
     if (originChannelId && originMessageId && originMessageId !== "0") {
       const originChannel = interaction.guild?.channels?.cache?.get(originChannelId) || (await interaction.guild?.channels?.fetch(originChannelId).catch((err?) => { logButtonErr(err); return null; }));
@@ -253,7 +253,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
       `${E.VC_Dot} Possibilità di mandare sticker ed emoji di altri server`,
       `${E.VC_Dot} Bypass dei requisiti nei giveaway`,
       `${E.VC_Dot} Possibilità di cambiare il tuo nickname`,
-      `${E.VC_Dot} Sblocchi i COLORI PLUS in [Personalizza](https://www.viniliecaffe.it/personalizza/) ${E.VC_New}`,
+      `${E.VC_Dot} Sblocchi i COLORI PLUS in [Personalizza](https://www.vinili.xyz/personalizza/) ${E.VC_New}`,
       `${E.VC_Dot} Sblocchi i comandi \`+quote\` e \`+repost\``,
       `${E.VC_Dot} X4 EXP boost`,
     ].join("\n");
@@ -317,7 +317,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
         "> Per riscattare eventuali premi bisognerà aprire un " + siteTicketsPageDiscordRef("HIGH STAFF") + "\n\n" +
         (discountBanner ? `${discountBanner}\n\n` : "") +
         tierLines.join("\n") +
-        `\n\n> Dal pannello [Personalizza](https://www.viniliecaffe.it/personalizza/) (High Staff): i riscatti **${autoRedeemCosts}** fanno in automatico **scalatura + premio** (CR+Voc/VIP 30 giorni). **Decorazione**, **Nitro** e **PayPal**: premio a mano.\n\n` +
+        `\n\n> Dal pannello [Personalizza](https://www.vinili.xyz/personalizza/) (High Staff): i riscatti **${autoRedeemCosts}** fanno in automatico **scalatura + premio** (CR+Voc/VIP 30 giorni). **Decorazione**, **Nitro** e **PayPal**: premio a mano.\n\n` +
         `${E.VC_Winner} Inoltre, ogni mese, il miglior <@&${IDs.roles.Staff}> riceverà un **Nitro __Boost__** come premio.\n\n` +
         `${E.flyingnitroboost} Naturalmente almeno un **boost** dovrà andare a **__Vinili__**.`,
       )
@@ -383,7 +383,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
         `${E.moon} Permesso di allegare immagini e link in chat`,
         `${E.pinkstar} Permesso di mandare emoji e adesivi di altri server`,
         `${E.sparkle} Permesso di usare le Soundboard del server`,
-        `${E.blueflash} Sblocchi i COLORI PLUS in [Personalizza](https://www.viniliecaffe.it/personalizza/) ${E.VC_New}`,
+        `${E.blueflash} Sblocchi i COLORI PLUS in [Personalizza](https://www.vinili.xyz/personalizza/) ${E.VC_New}`,
         `${E.VC_CrownYellow} Aggiungi reazioni al messaggio quando ti @menzionano in chat (max. 3)`,
         MENTION_RESPONSE_PERK_LINE_DISCORD,
         `${E.reddiamond} Sblocchi i comandi \`+quote\` e \`+repost\``,
@@ -406,8 +406,8 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
       .setColor("#e255ff")
       .setTitle(`${E.nitroboost} **__Come creare ruolo personalizzato e vocale privata__**`)
       .setDescription([
-        `Usa [Personalizza](https://www.viniliecaffe.it/personalizza/) in <#${IDs.channels.commands}> per creare e configurare il ruolo, la vocale, le reaction e la Mention Response.`,
-        `Usa [Personalizza](https://www.viniliecaffe.it/personalizza/) in <#${IDs.channels.commands}> per scegliere il colore gradiente del tuo ruolo.`,
+        `Usa [Personalizza](https://www.vinili.xyz/personalizza/) in <#${IDs.channels.commands}> per creare e configurare il ruolo, la vocale, le reaction e la Mention Response.`,
+        `Usa [Personalizza](https://www.vinili.xyz/personalizza/) in <#${IDs.channels.commands}> per scegliere il colore gradiente del tuo ruolo.`,
         "Digita \`+help\` per la lista completa dei comandi.",
       ].join("\n"));
 
@@ -426,7 +426,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
         `${E.VC_DoubleReply} Permesso di allegare link e immagini in chat`,
         `${E.VC_DoubleReply} Permesso di inviare messaggi vocali in chat`,
         `${E.VC_DoubleReply} Sblocchi i comandi \`+quote\` e \`+repost\``,
-        `${E.VC_Reply} ${E.VC_New} Nuovo colore gradiente sbloccato con [Personalizza](https://www.viniliecaffe.it/personalizza/)<@&${IDs.roles.colorUnlockLv10}>`,
+        `${E.VC_Reply} ${E.VC_New} Nuovo colore gradiente sbloccato con [Personalizza](https://www.vinili.xyz/personalizza/)<@&${IDs.roles.colorUnlockLv10}>`,
       ];
     }
     if (L === 20) {
@@ -434,7 +434,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
         role,
         "Tutte le ricompense precedenti",
         `${E.VC_DoubleReply} Possibilità di aggiungere reazioni ai messaggi in chat`,
-        `${E.VC_Reply} ${E.VC_New} Nuovo colore gradiente sbloccato con [Personalizza](https://www.viniliecaffe.it/personalizza/)<@&${IDs.roles.colorUnlockLv20}>`,
+        `${E.VC_Reply} ${E.VC_New} Nuovo colore gradiente sbloccato con [Personalizza](https://www.vinili.xyz/personalizza/)<@&${IDs.roles.colorUnlockLv20}>`,
       ];
     }
     if (L === 30) {
@@ -442,7 +442,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
         role,
         "Tutte le ricompense precedenti",
         `${E.VC_DoubleReply} Permesso di usare soundboard di altri server`,
-        `${E.VC_Reply} ${E.VC_New} Nuovo colore gradiente sbloccato con [Personalizza](https://www.viniliecaffe.it/personalizza/)<@&${IDs.roles.colorUnlockLv30}>`,
+        `${E.VC_Reply} ${E.VC_New} Nuovo colore gradiente sbloccato con [Personalizza](https://www.vinili.xyz/personalizza/)<@&${IDs.roles.colorUnlockLv30}>`,
       ];
     }
     if (L === 50) {
@@ -450,7 +450,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
         role,
         "Tutte le ricompense precedenti",
         `${E.VC_DoubleReply} Possibilità di creare un ruolo __personalizzato PERMANENTE__ e un canale vocale privato __personalizzato PERMANENTE__.`,
-        `${E.VC_Reply} ${E.VC_New} Nuovo colore gradiente sbloccato con [Personalizza](https://www.viniliecaffe.it/personalizza/)<@&${IDs.roles.colorUnlockLv50}>`,
+        `${E.VC_Reply} ${E.VC_New} Nuovo colore gradiente sbloccato con [Personalizza](https://www.vinili.xyz/personalizza/)<@&${IDs.roles.colorUnlockLv50}>`,
       ];
     }
     if (L === 70) {
@@ -459,7 +459,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
         "Tutte le ricompense precedenti",
         `${E.VC_DoubleReply} Permesso di usare sticker ed emoji di altri server`,
         `${E.VC_DoubleReply} Aggiungi reazioni al messaggio quando ti @menzionano in chat (max. 3)`,
-        `${E.VC_Reply} ${E.VC_New} Nuovo colore gradiente sbloccato con [Personalizza](https://www.viniliecaffe.it/personalizza/)<@&${IDs.roles.colorUnlockLv70}>`,
+        `${E.VC_Reply} ${E.VC_New} Nuovo colore gradiente sbloccato con [Personalizza](https://www.vinili.xyz/personalizza/)<@&${IDs.roles.colorUnlockLv70}>`,
       ];
     }
     if (L === 100) {
@@ -469,7 +469,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
         `${E.VC_DoubleReply} Bypass requisiti per le candidature`,
         `${E.VC_DoubleReply} Bonus EXP permanente +15%`,
         `${E.VC_DoubleReply} ${MENTION_RESPONSE_PERK_BODY}`,
-        `${E.VC_Reply} ${E.VC_New} Nuovo colore gradiente sbloccato con [Personalizza](https://www.viniliecaffe.it/personalizza/)<@&${IDs.roles.colorUnlockLv100}>`,
+        `${E.VC_Reply} ${E.VC_New} Nuovo colore gradiente sbloccato con [Personalizza](https://www.vinili.xyz/personalizza/)<@&${IDs.roles.colorUnlockLv100}>`,
       ];
     }
     if (L === 125) {
@@ -479,7 +479,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
         `${E.VC_DoubleReply} Bypass requisiti per i giveaway`,
         `${E.VC_DoubleReply} Bonus EXP permanente +20%`,
         `${E.VC_DoubleReply} Sblocchi il secondo custom role`,
-        `${E.VC_Reply} ${E.VC_New} Nuovo **Plus combo Black** con [Personalizza](https://www.viniliecaffe.it/personalizza/) <@&${IDs.roles.orangeBlackPlus}>`,
+        `${E.VC_Reply} ${E.VC_New} Nuovo **Plus combo Black** con [Personalizza](https://www.vinili.xyz/personalizza/) <@&${IDs.roles.orangeBlackPlus}>`,
       ];
     }
     if (L === 150) {
@@ -487,7 +487,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
         role,
         "Tutte le ricompense precedenti",
         `${E.VC_DoubleReply} Bonus EXP permanente +25%`,
-        `${E.VC_Reply} ${E.VC_New} Nuovo **Plus combo Black** con [Personalizza](https://www.viniliecaffe.it/personalizza/) <@&${IDs.roles.greenBlackPlus}>`,
+        `${E.VC_Reply} ${E.VC_New} Nuovo **Plus combo Black** con [Personalizza](https://www.vinili.xyz/personalizza/) <@&${IDs.roles.greenBlackPlus}>`,
         `${E.VC_DoubleReply} Decorazione a scelta riscattabile tramite ticket **HIGH STAFF**`,
       ];
     }
@@ -495,7 +495,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
       return [
         role,
         "Tutte le ricompense precedenti",
-        `${E.VC_Reply} ${E.VC_New} Nuovo **Plus combo Black** con [Personalizza](https://www.viniliecaffe.it/personalizza/) <@&${IDs.roles.aquaBlackPlus}>`,
+        `${E.VC_Reply} ${E.VC_New} Nuovo **Plus combo Black** con [Personalizza](https://www.vinili.xyz/personalizza/) <@&${IDs.roles.aquaBlackPlus}>`,
         `${E.VC_DoubleReply} Nitro Boost mensile riscattabile tramite ticket **HIGH STAFF**`,
       ];
     }
@@ -565,8 +565,8 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
     if (fields.length) levelEmbed.addFields(fields);
 
     const howtoEmbed = new EmbedBuilder().setColor("#e255ff").setTitle(`${E.nitroboost} **__Come creare ruolo personalizzato e vocale privata__**`).setDescription([
-      `Usa [Personalizza](https://www.viniliecaffe.it/personalizza/) in <#${IDs.channels.commands}> per creare e configurare il ruolo, la vocale, le reaction e la Mention Response.`,
-      `Usa [Personalizza](https://www.viniliecaffe.it/personalizza/) in <#${IDs.channels.commands}> per scegliere il colore gradiente del tuo ruolo.`,
+      `Usa [Personalizza](https://www.vinili.xyz/personalizza/) in <#${IDs.channels.commands}> per creare e configurare il ruolo, la vocale, le reaction e la Mention Response.`,
+      `Usa [Personalizza](https://www.vinili.xyz/personalizza/) in <#${IDs.channels.commands}> per scegliere il colore gradiente del tuo ruolo.`,
       "Digita \`+help\` per la lista completa dei comandi.",
     ].join("\n"));
 
@@ -616,7 +616,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
           name: "`FAN`",
           value: [
             `<@&${IDs.roles.Fan}>`,
-            'Ottenibile mettendo ".gg/vinili", "discord.gg/vinili" o "viniliecaffe.it" nello status del tuo profilo Discord!',
+            'Ottenibile mettendo ".gg/vinili", "discord.gg/vinili" o "vinili.xyz" nello status del tuo profilo Discord!',
             "Nello stato, non nella bio; se viene tolto o se sei offline, non ti verranno assegnati i vantaggi.",
             `${E.VC_DoubleReply} Permesso di allegare link e immagini in chat`,
             `${E.VC_Reply} Permesso di cambiare il tuo nickname`,
@@ -627,7 +627,7 @@ async function handleLegacyPanelInfoButtons(interaction?, opts: Record<string, a
           name: "`VOTER`",
           value: [
             "<@&1544830805455544360>",
-            "Ottenibile votando il server dalla [pagina Voti](<https://www.viniliecaffe.it/vote>) del sito (Discadia e Top.gg).",
+            "Ottenibile votando il server dalla [pagina Voti](<https://www.vinili.xyz/vote>) del sito (Discadia e Top.gg).",
             `${E.VC_DoubleReply} EXP casuale da 100 a 250.`,
             `${E.VC_Reply} Ruolo esclusivo per 12 o 24 ore.`,
           ].join("\n"),

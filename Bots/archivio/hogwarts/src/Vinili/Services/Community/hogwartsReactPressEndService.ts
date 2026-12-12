@@ -34,9 +34,9 @@ function botStateKey(eventKey?) {
 }
 
 function rankEmoji(index?) {
-  if (index === 0) return "<:VC_Podio1:1482694399283433582>";
-  if (index === 1) return "<:VC_Podio2:1482694424411635712>";
-  if (index === 2) return "<:VC_Podio3:1482694450806259744>";
+  if (index === 0) return "<:V_Podio1:1482694399283433582>";
+  if (index === 1) return "<:V_Podio2:1482694424411635712>";
+  if (index === 2) return "<:V_Podio3:1482694450806259744>";
   return `${index + 1}°`;
 }
 
@@ -235,10 +235,10 @@ async function buildLeaderboardEmbed(guild?, podium?, eventKey?, totalCompleted?
   }
   return new EmbedBuilder()
     .setColor(0xd4af37)
-    .setTitle("<a:VC_Events:1482706144953897223> Premi la reaction — Classifica finale")
+    .setTitle("<a:V_Events:1482706144953897223> Premi la reaction — Classifica finale")
     .setDescription(
       lines.join("\n")
-      + "\n\n<a:VC_Arrow:1482706699365257397> Podio riservato a maghi **smistati** di **case diverse**.",
+      + "\n\n<a:V_Arrow:1482706699365257397> Podio riservato a maghi **smistati** di **case diverse**.",
     )
     .setFooter({
       text: `Evento ${normalizeId(eventKey) || "premi_la_react"} · ${totalCompleted} round completati`,
@@ -281,7 +281,7 @@ async function publishPremiLaReactLeaderboard(client?) {
   const sent = await channel
     .send({
       content:
-        "<@&1536086666169684074>\n <a:VC_Events:1482706144953897223> L'evento **Premi la reaction** è terminato. Podio e premi assegnati ai maghi più veloci:",
+        "<@&1536086666169684074>\n <a:V_Events:1482706144953897223> L'evento **Premi la reaction** è terminato. Podio e premi assegnati ai maghi più veloci:",
       embeds: [embed],
       allowedMentions: { parse: [] },
     })

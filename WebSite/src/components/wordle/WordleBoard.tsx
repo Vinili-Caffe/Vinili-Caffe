@@ -199,7 +199,7 @@ export function WordleBoard({ initial }: Props) {
         lang: bootLang,
         wordLen: WORD_LEN,
         maxAttempts: MAX_ATTEMPTS,
-        playUrl: "https://www.viniliecaffe.it/wordle/",
+        playUrl: "https://www.vinili.xyz/wordle/",
       };
     }
 

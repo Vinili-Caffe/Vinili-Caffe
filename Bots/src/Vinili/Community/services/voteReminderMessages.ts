@@ -131,7 +131,7 @@ async function buildVoteReminderEmbed(client?, opts: Record<string, any> = {}) {
     .setColor(client?.config?.embedInfo || "#e255ff")
     .setDescription(description)
     .setFooter({
-      text: "DM voti: [Personalizza](https://www.viniliecaffe.it/personalizza/) → Privacy (Discadia e Top.gg separati) o Notifiche DM.",
+      text: "DM voti: [Personalizza](https://www.vinili.xyz/personalizza/) → Privacy (Discadia e Top.gg separati) o Notifiche DM.",
     });
 
   const components = [];

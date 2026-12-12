@@ -1,6 +1,6 @@
 # Vinili per computer (Tauri)
 
-L'app apre il sito vero (`www.viniliecaffe.it`) in una finestra sua e aggiunge: icona vicino all'orologio con menu
+L'app apre il sito vero (`www.vinili.xyz`) in una finestra sua e aggiunge: icona vicino all'orologio con menu
 (su Windows una finestrella nello stile del sito, `avvio/menu.html`), notifiche del computer (scelta per tipo, suoni,
 «Tra un'ora», clic → pagina giusta, icona che lampeggia), centro attività delle ultime notifiche, pallino delle non
 lette, Rich Presence su Discord (pagina o brano con copertina e avanzamento; pagine private nascoste; bottone «Apri
@@ -35,7 +35,7 @@ la CLI con `node` come sopra.
 L'eseguibile si chiama `vinili.exe` e si installa in `%LOCALAPPDATA%\Vinili`. L'installer (`src-tauri/windows/hooks.nsh`)
 toglie da solo la vecchia «Vinili & Caffè» (cartella, collegamenti, voce in «App installate») senza toccare i dati
 (accesso e preferenze restano: l'identificativo `it.viniliecaffe.desktop` non cambia). «Avvia con Windows» segue il
-nuovo percorso al primo avvio. L'app accetta entrambi i domini (`viniliecaffe.it` e `viniliecaffe.it`).
+nuovo percorso al primo avvio. L'app accetta i domini `vinili.xyz` e `vinili.xyz` (e legacy `vinili.it`).
 
 ## Microsoft Store (gratis, firma di Microsoft)
 

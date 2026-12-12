@@ -6,10 +6,8 @@ import { useSitePathname } from "@/lib/locale-path";
 import { ShieldCheck } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { SmartLink } from "@/components/SmartLink";
-import { NavActivityBadge } from "@/components/NavActivityBadge";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
-import { useNavActivityBadges } from "@/lib/nav-activity";
 import { page } from "@/lib/site";
 import {
   canAccessGestione,
@@ -84,7 +82,6 @@ export function StaffShell({
   const { ready, token } = useAuth();
   const router = useRouter();
   const pathname = useSitePathname() || "/staff/";
-  const navActivity = useNavActivityBadges();
   const [access, setAccess] = useState<StaffAccess | null>(null);
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
@@ -209,10 +206,8 @@ export function StaffShell({
                     : "bg-crema/5 text-crema/65 ring-1 ring-sand/10 hover:bg-crema/8 hover:text-crema",
                 )}
               >
-                <span className="flex items-center gap-1.5">
-                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  <NavActivityBadge badge={navActivity.badgeFor(item.href)} className="ml-0" />
-                </span>
+                {/* niente badge qui: «Nuova settimana» resta solo nel menu account */}
+                <span className="block truncate">{item.label}</span>
                 <span className="mt-0.5 hidden text-[0.65rem] font-medium text-crema/40 lg:block">{item.hint}</span>
               </SmartLink>
             );

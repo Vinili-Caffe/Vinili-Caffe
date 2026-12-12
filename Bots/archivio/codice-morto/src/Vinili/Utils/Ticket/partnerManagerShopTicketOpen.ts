@@ -35,7 +35,7 @@ async function pinFirstTicketMessage(channel?, message?) {
 async function openPartnerManagerShopTicketForMember(client?, guild?, member?, tier?) {
   const tierN = Math.floor(Number(tier) || 0);
   if (!client || !guild || !member?.user) {
-    return { ok: false, userMessage: "<a:VC_Cross:1482532424570376253> Richiesta non valida." };
+    return { ok: false, userMessage: "<a:V_Cross:1482532424570376253> Richiesta non valida." };
   }
   const interaction = { client, guild, user: member.user, member };
   return openPartnerManagerShopManualTicket(interaction, tierN);
@@ -46,15 +46,15 @@ async function openPartnerManagerShopManualTicket(interaction?, tier?) {
   const tierN = Math.floor(Number(tier) || 0);
   const pointCost = getPartnerRewardPointCost(tierN);
   if (!guild || !interaction.user) {
-    return { ok: false, userMessage: "<a:VC_Cross:1482532424570376253> Usa questo pulsante nel server." };
+    return { ok: false, userMessage: "<a:V_Cross:1482532424570376253> Usa questo pulsante nel server." };
   }
   if (tierN !== 150 && tierN !== 200 && tierN !== 250) {
-    return { ok: false, userMessage: "<a:VC_Cross:1482532424570376253> Premio non valido." };
+    return { ok: false, userMessage: "<a:V_Cross:1482532424570376253> Premio non valido." };
   }
 
   const pmRole = String(IDs.roles?.PartnerManager || "").trim();
   if (!pmRole || !interaction.member?.roles?.cache?.has(pmRole)) {
-    return { ok: false, userMessage: "<a:VC_Cross:1482532424570376253> Solo i **Partner Manager** possono aprire questo ticket." };
+    return { ok: false, userMessage: "<a:V_Cross:1482532424570376253> Solo i **Partner Manager** possono aprire questo ticket." };
   }
 
   const lean = await ActivityUserProfile.findOne({ guildId: guild.id, userId: interaction.user.id })
@@ -65,7 +65,7 @@ async function openPartnerManagerShopManualTicket(interaction?, tier?) {
   if (balance < pointCost) {
     return {
       ok: false,
-      userMessage: `<a:VC_Cross:1482532424570376253> Ti servono **${pointCost}** punti (saldo attuale: **${balance}**).`,
+      userMessage: `<a:V_Cross:1482532424570376253> Ti servono **${pointCost}** punti (saldo attuale: **${balance}**).`,
     };
   }
 
@@ -76,7 +76,7 @@ async function openPartnerManagerShopManualTicket(interaction?, tier?) {
   if (interaction.client.ticketOpenLocks.has(ticketLockKey)) {
     return {
       ok: false,
-      userMessage: "<a:VC_Cross:1482532424570376253> Sto già aprendo un ticket, attendi un attimo.",
+      userMessage: "<a:V_Cross:1482532424570376253> Sto già aprendo un ticket, attendi un attimo.",
     };
   }
 
@@ -96,8 +96,8 @@ async function openPartnerManagerShopManualTicket(interaction?, tier?) {
       ok: false,
       userMessage:
         maxOpen <= 1
-          ? `<a:VC_Cross:1482532424570376253> Hai già un ticket aperto${existing?.channelId ? `: <#${existing.channelId}>` : "."}`
-          : `<a:VC_Cross:1482532424570376253> Hai già ${openCounted.count}/${maxOpen} ticket aperti.`,
+          ? `<a:V_Cross:1482532424570376253> Hai già un ticket aperto${existing?.channelId ? `: <#${existing.channelId}>` : "."}`
+          : `<a:V_Cross:1482532424570376253> Hai già ${openCounted.count}/${maxOpen} ticket aperti.`,
     };
   }
 
@@ -106,14 +106,14 @@ async function openPartnerManagerShopManualTicket(interaction?, tier?) {
   const ROLE_PARTNERMANAGER = IDs.roles.PartnerManager;
   const panelConfig = getTicketPanelConfig("highstaff");
   if (!panelConfig || panelConfig.type !== "high") {
-    return { ok: false, userMessage: "<a:VC_Cross:1482532424570376253> Configurazione ticket non disponibile." };
+    return { ok: false, userMessage: "<a:V_Cross:1482532424570376253> Configurazione ticket non disponibile." };
   }
 
   interaction.client.ticketOpenLocks.add(ticketLockKey);
   try {
     const ticketsCategory = await createTicketsCategory(interaction, guild);
     if (!ticketsCategory) {
-      return { ok: false, userMessage: "<a:VC_Cross:1482532424570376253> Impossibile creare la categoria ticket." };
+      return { ok: false, userMessage: "<a:V_Cross:1482532424570376253> Impossibile creare la categoria ticket." };
     }
 
     let reservedTicketNumber = null;
@@ -143,21 +143,21 @@ async function openPartnerManagerShopManualTicket(interaction?, tier?) {
       .catch(() => null);
 
     if (!channel) {
-      return { ok: false, userMessage: "<a:VC_Cross:1482532424570376253> Impossibile creare il canale ticket." };
+      return { ok: false, userMessage: "<a:V_Cross:1482532424570376253> Impossibile creare il canale ticket." };
     }
 
     const rewardLabel = partnerManagerRedeemButtonLabel(tierN);
     const embed = new EmbedBuilder()
       .setColor("#6f4e37")
-      .setTitle("<:VC_Ticket:1482535175283019888> Riscatto premio · Shop Partner Manager")
+      .setTitle("<:V_Ticket:1482535175283019888> Riscatto premio · Shop Partner Manager")
       .setDescription(
         [
-          `<:VC_PartnerManager:1494286911286808576> **Partner Manager:** ${interaction.user}`,
+          `<:V_PartnerManager:1494286911286808576> **Partner Manager:** ${interaction.user}`,
           "",
-          `<:VC_reason:1478517122929004544> **Premio richiesto:** ${rewardLabel}`,
-          `<:VC_Partner:1482527213780729896> **Punti necessari:** \`${pointCost}\` (saldo attuale **${balance}**).`,
+          `<:V_reason:1478517122929004544> **Premio richiesto:** ${rewardLabel}`,
+          `<:V_Partner:1482527213780729896> **Punti necessari:** \`${pointCost}\` (saldo attuale **${balance}**).`,
           "",
-          `<a:VC_Alert:1482706673176150077> Attendi un membro dell'**High Staff** per completare la consegna del premio.`,
+          `<a:V_Alert:1482706673176150077> Attendi un membro dell'**High Staff** per completare la consegna del premio.`,
         ].join("\n"),
       );
 
@@ -219,7 +219,7 @@ async function openPartnerManagerShopManualTicket(interaction?, tier?) {
         const other = await runtimeFindOpenTicketByUser(guild.id, interaction.user.id, guild).catch(() => null);
         return {
           ok: false,
-          userMessage: `<a:VC_Cross:1482532424570376253> Hai già un ticket aperto${other?.channelId ? `: <#${other.channelId}>` : "."}.`,
+          userMessage: `<a:V_Cross:1482532424570376253> Hai già un ticket aperto${other?.channelId ? `: <#${other.channelId}>` : "."}.`,
         };
       }
       global.logger?.error?.("[partnerManagerShopTicketOpen]", err);
@@ -227,13 +227,13 @@ async function openPartnerManagerShopManualTicket(interaction?, tier?) {
 
     if (!ticketCreated) {
       await channel.delete().catch(() => {});
-      return { ok: false, userMessage: "<a:VC_Cross:1482532424570376253> Impossibile registrare il ticket. Riprova." };
+      return { ok: false, userMessage: "<a:V_Cross:1482532424570376253> Impossibile registrare il ticket. Riprova." };
     }
 
     return {
       ok: true,
       channel,
-      userMessage: `<:VC_Ticket:1482535175283019888> Ticket High Staff aperto: ${channel}`,
+      userMessage: `<:V_Ticket:1482535175283019888> Ticket High Staff aperto: ${channel}`,
     };
   } finally {
     interaction.client.ticketOpenLocks.delete(ticketLockKey);

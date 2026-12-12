@@ -1,11 +1,13 @@
-import { Heart, Info, Server, Bot, PartyPopper } from "lucide-react";
+import { Info, Server, Bot, PartyPopper } from "lucide-react";
 import { PerkList } from "@/components/perks/PerkList";
 import { Reveal } from "@/components/Reveal";
 import { RichText } from "@/components/RichText";
-import { PAYPAL, TIERS, WHERE } from "@/lib/donate";
+import { TIERS, WHERE } from "@/lib/donate";
 import { cn } from "@/lib/cn";
 import { page } from "@/lib/site";
-import { PromoBanner, PromoPrice, PromoSticker } from "@/components/promo/Promo";
+import { PromoBanner, PromoPrice, PromoSticker, SupporterDiscountBanner } from "@/components/promo/Promo";
+import { ReferralBanner } from "@/components/referral/ReferralBanner";
+import { DonatePayPalCta } from "@/components/donate/DonatePayPalCta";
 import { SmartLink } from "@/components/SmartLink";
 
 const WHERE_ICONS = [<Server key="s" />, <Bot key="b" />, <PartyPopper key="p" />];
@@ -23,6 +25,10 @@ export function DonateBoard() {
       <Reveal>
         <PromoBanner />
       </Reveal>
+      <Reveal>
+        <SupporterDiscountBanner />
+      </Reveal>
+      <ReferralBanner kind="donazioni" />
 
       <Reveal>
         <div className="grid gap-3 md:grid-cols-3">
@@ -85,27 +91,7 @@ export function DonateBoard() {
 
                   <PerkList perks={t.perks} className="relative mt-7 flex-1 border-t border-sand/10 pt-6" />
 
-                  <a
-                    href={PAYPAL}
-                    target="_blank"
-                    rel="noopener"
-                    className={cn(
-                      "relative mt-8 inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 font-semibold transition-[transform,filter,box-shadow] duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.97]",
-                      star
-                        ? "bg-gradient-to-r from-caramel to-ember text-ink shadow-[0_12px_30px_-10px_rgba(226, 85, 255,0.7)] hover:brightness-110"
-                        : "bg-crema/8 text-crema ring-1 ring-sand/25 hover:bg-crema/12",
-                    )}
-                  >
-                    <Heart className="size-4" /> {CTA[t.id] ?? t.cta}
-                  </a>
-                  <p className="relative mt-2 text-center text-xs text-crema/40">Pagamento con PayPal · donazione una tantum, senza rinnovo automatico</p>
-                  <p className="relative mt-1 text-center text-xs leading-snug text-crema/35">
-                    Il ruolo viene assegnato dallo staff dopo la conferma del pagamento su PayPal. Pagando accetti i{" "}
-                    <SmartLink href={page("/terms/")} className="font-semibold text-ember underline-offset-2 hover:underline">
-                      Termini di Servizio
-                    </SmartLink>
-                    ; le donazioni non sono rimborsabili.
-                  </p>
+                  <DonatePayPalCta role={t.role} amount={t.amount} ctaLabel={CTA[t.id] ?? t.cta} starred={star} tierId={t.id} />
                 </article>
               </Reveal>
             );
@@ -124,8 +110,12 @@ export function DonateBoard() {
           <div className="flex gap-3 rounded-3xl bg-caramel/10 p-7 text-sm leading-relaxed text-crema/80 ring-1 ring-caramel/25">
             <Info className="mt-0.5 size-5 shrink-0 text-caramel" />
             <p>
-              <strong className="text-crema">Importante:</strong> le donazioni tramite PayPal <strong className="text-crema">non sono rimborsabili</strong>. Se esci dal
-              server principale, i ruoli vengono rimossi e <strong className="text-crema">non saranno riassegnati automaticamente</strong>.
+              <strong className="text-crema">Importante:</strong> le donazioni tramite PayPal <strong className="text-crema">non sono rimborsabili</strong>. I prezzi possono
+              variare (anche retroattivamente sul listino) come spiegato nei{" "}
+              <SmartLink href={page("/terms/#donazioni-e-crediti")} className="font-semibold text-ember underline-offset-2 hover:underline">
+                Termini · Donazioni, sponsor e prezzi
+              </SmartLink>
+              . Se esci dal server principale, i ruoli vengono rimossi e <strong className="text-crema">non saranno riassegnati automaticamente</strong>.
             </p>
           </div>
         </div>

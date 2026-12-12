@@ -1,6 +1,6 @@
 [package]
 name = "vinili"
-version = "0.6.0"
+version = "0.6.1"
 description = "Vinili per computer"
 authors = ["Vinili"]
 edition = "2021"

@@ -123,9 +123,9 @@ async function processHalloweenMinigamesShowcaseForce(client?) {
                 .setTitle("Trova il fantasma 👻")
                 .setDescription(
                   [
-                    `<:VC_Halloween:1558964785113206824> Un fantasma si è nascosto in un canale del server!`,
-                    `<:VC_EXP:1482534670896730143> Chi lo trova vince **${rewardExp} exp**.`,
-                    `> <a:VC_pixeltime:1482535344103620771> Hai ${formatItalianMinutesBold(Math.max(1, Math.round(durationMs / 60000)))} per cercarlo.`,
+                    `<:V_Halloween:1558964785113206824> Un fantasma si è nascosto in un canale del server!`,
+                    `<:V_EXP:1482534670896730143> Chi lo trova vince **${rewardExp} exp**.`,
+                    `> <a:V_pixeltime:1482535344103620771> Hai ${formatItalianMinutesBold(Math.max(1, Math.round(durationMs / 60000)))} per cercarlo.`,
                   ].join("\n"),
                 );
               if (findBotAttachment) embed.setImage(`attachment://${findBotAttachment.name}`);
@@ -137,7 +137,7 @@ async function processHalloweenMinigamesShowcaseForce(client?) {
               const previewRow = new ActionRowBuilder().addComponents(
                 new ButtonBuilder()
                   .setCustomId(`minigame_findghost:preview:${Date.now()}`)
-                  .setEmoji("<:VC_Halloween:1558964785113206824>")
+                  .setEmoji("<:V_Halloween:1558964785113206824>")
                   .setLabel("Ho trovato il fantasma!")
                   .setStyle(ButtonStyle.Primary)
                   .setDisabled(true),

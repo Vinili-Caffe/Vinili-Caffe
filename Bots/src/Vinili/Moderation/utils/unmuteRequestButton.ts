@@ -1,7 +1,7 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js") as typeof import("discord.js");
 
 const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
-const UNMUTE_REQUEST_URL = "https://www.viniliecaffe.it/appelli?tipo=unmute";
+const UNMUTE_REQUEST_URL = "https://www.vinili.xyz/appelli?tipo=unmute";
 
 function buildUnmuteRequestRow() {
   return new ActionRowBuilder().addComponents(

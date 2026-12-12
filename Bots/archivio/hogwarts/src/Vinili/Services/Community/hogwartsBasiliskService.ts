@@ -479,20 +479,20 @@ function buildBasiliskMentionContent(plan?, client?) {
     const label = houseLabel(houseId);
     const roleId = client ? resolveStrikeHouseRoleId(client, houseId) : "";
     const houseTag = roleId ? `<@&${roleId}>` : `**${label}**`;
-    return `<:VC_gothsnake:1512513984283021413> ${houseTag} — **tutta la casata è pietrificata dal Basilisco.**`;
+    return `<:V_gothsnake:1512513984283021413> ${houseTag} — **tutta la casata è pietrificata dal Basilisco.**`;
   }
   if (plan?.mode === "persistent_players" || plan?.mode === "players") {
     const ids = (plan.blockedUserIds || []).map((uid?) => String(uid || "").trim()).filter(Boolean);
     if (!ids.length) return "";
     const rounds = Math.max(1, Math.floor(Number(plan.remainingMinigames) || 0));
     if (plan.mode === "persistent_players" && rounds > 1) {
-      return `<:VC_gothsnake:1512513984283021413> **Pietrificati dal Basilisco** (${rounds} minigiochi): ${ids.map((uid?) => `<@${uid}>`).join(" ")}`;
+      return `<:V_gothsnake:1512513984283021413> **Pietrificati dal Basilisco** (${rounds} minigiochi): ${ids.map((uid?) => `<@${uid}>`).join(" ")}`;
     }
-    return `<:VC_gothsnake:1512513984283021413> **Pietrificati dal Basilisco:** ${ids.map((uid?) => `<@${uid}>`).join(" ")}`;
+    return `<:V_gothsnake:1512513984283021413> **Pietrificati dal Basilisco:** ${ids.map((uid?) => `<@${uid}>`).join(" ")}`;
   }
   const ids = (plan.blockedUserIds || []).map((uid?) => String(uid || "").trim()).filter(Boolean);
   if (!ids.length) return "";
-  return `<:VC_gothsnake:1512513984283021413> **Pietrificati dal Basilisco:** ${ids.map((uid?) => `<@${uid}>`).join(" ")}`;
+  return `<:V_gothsnake:1512513984283021413> **Pietrificati dal Basilisco:** ${ids.map((uid?) => `<@${uid}>`).join(" ")}`;
 }
 
 function resolveBasiliskImageUrl() {
@@ -512,15 +512,15 @@ function buildBasiliskEmbed(plan?, cfg?, imageUrl = "") {
   const roundsLeft = Math.max(1, Math.floor(Number(plan.remainingMinigames) || plan.totalMinigames || 1));
   const title = isWholeHouse
     ? (inHouseChannel
-      ? "<:VC_gothsnake:1512513984283021413> Il Basilisco ferma la casata!"
-      : "<:VC_gothsnake:1512513984283021413> Il Basilisco pietrifica una casata!")
+      ? "<:V_gothsnake:1512513984283021413> Il Basilisco ferma la casata!"
+      : "<:V_gothsnake:1512513984283021413> Il Basilisco pietrifica una casata!")
     : isPersistent
       ? (inHouseChannel
-        ? "<:VC_gothsnake:1512513984283021413> Il Basilisco maledice la casata!"
-        : "<:VC_gothsnake:1512513984283021413> Il Basilisco scatena una maledizione!")
+        ? "<:V_gothsnake:1512513984283021413> Il Basilisco maledice la casata!"
+        : "<:V_gothsnake:1512513984283021413> Il Basilisco scatena una maledizione!")
       : (inHouseChannel
-        ? "<:VC_gothsnake:1512513984283021413> Il Basilisco colpisce la casata!"
-        : "<:VC_gothsnake:1512513984283021413> Il Basilisco colpisce la chat!");
+        ? "<:V_gothsnake:1512513984283021413> Il Basilisco colpisce la casata!"
+        : "<:V_gothsnake:1512513984283021413> Il Basilisco colpisce la chat!");
   let bodyLines;
   if (isWholeHouse) {
     bodyLines = [
@@ -684,11 +684,11 @@ function buildPersistentCurseEndEmbed(houseId?, inHouseChannel = false) {
   const meta = HOUSE_META[houseId];
   return new EmbedBuilder()
     .setColor(meta?.primary || "#1a472a")
-    .setTitle("<:VC_gothsnake:1512513984283021413> Maledizione del Basilisco terminata")
+    .setTitle("<:V_gothsnake:1512513984283021413> Maledizione del Basilisco terminata")
     .setDescription(
       inHouseChannel
-        ? `<a:VC_pixeltime:1482535344103620771> La pietrificazione sui migliori di **${label}** nella **sala comune** è **scaduta**: possono di nuovo giocare ai minigiochi di casata.`
-        : `<a:VC_pixeltime:1482535344103620771> La maledizione del Basilisco su **${label}** in **chat principale** è **terminata**: i tre più attivi tornano in gioco.`,
+        ? `<a:V_pixeltime:1482535344103620771> La pietrificazione sui migliori di **${label}** nella **sala comune** è **scaduta**: possono di nuovo giocare ai minigiochi di casata.`
+        : `<a:V_pixeltime:1482535344103620771> La maledizione del Basilisco su **${label}** in **chat principale** è **terminata**: i tre più attivi tornano in gioco.`,
     );
 }
 

@@ -1071,7 +1071,7 @@ export async function setSupportServer(token: string, id: string, serverListingI
 }
 
 /** Indirizzo pubblico dell'API delle statistiche (per gli esempi). */
-export const BOT_STATS_API_URL = "https://api.viniliecaffe.it/webhooks/site-boards/api/bots/stats";
+export const BOT_STATS_API_URL = "https://api.vinili.xyz/webhooks/site-boards/api/bots/stats";
 
 /* ── bump nel server della scheda ── */
 

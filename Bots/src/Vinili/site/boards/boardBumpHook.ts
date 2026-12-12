@@ -63,11 +63,23 @@ function stripExpFromDraft(draft?) {
   return walk(draft);
 }
 
-/** Il testo copiato da Disboard/Discadia: il nome del servizio diventa {service}. */
+const VETRINA_BANNER = "https://cdn.vinili.xyz/images/vetrina-bump-banner-vinili.jpg?v=20261210";
+
+/** Il testo copiato da Disboard/Discadia: il nome del servizio diventa {service}; banner → Vetrina. */
 function adaptFromDisboard(draft?) {
   const walk = (v: any, key = ""): any => {
-    if (typeof v === "string") return key === "url" || key.endsWith("Url") ? v : v.replace(/Disboard|Discadia/g, "{service}");
-    if (Array.isArray(v)) return v.map((x) => walk(x));
+    if (typeof v === "string") {
+      if (key === "url" || (key.endsWith("Url") && key !== "imageUrl" && key !== "thumbnailUrl")) return v;
+      if (key === "imageUrl" || /vetrina-bump-banner|disboard\.org\/images\/bot-command-image-bump|discadia-bump-banner/i.test(v)) {
+        return VETRINA_BANNER;
+      }
+      return v.replace(/Disboard|Discadia/g, "{service}");
+    }
+    if (Array.isArray(v)) {
+      /* blocco media del reminder: sempre il banner Vetrina, non quello di Disboard */
+      if (key === "urls") return v.map((u) => (typeof u === "string" && /^https?:\/\//i.test(u) ? VETRINA_BANNER : walk(u)));
+      return v.map((x) => walk(x));
+    }
     if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]));
     return v;
   };

@@ -66,7 +66,7 @@ function inboxQueueIdFromOpenUrl(openUrl?) {
   const raw = String(openUrl || "").trim();
   if (!raw) return "";
   try {
-    const u = new URL(raw, "https://www.viniliecaffe.it");
+    const u = new URL(raw, "https://www.vinili.xyz");
     const inbox = String(u.searchParams.get("inbox") || "")
       .trim()
       .toLowerCase();

@@ -20,7 +20,7 @@ const {
 
 const DOC_TYPE = SITE_DOCUMENT_TYPE.STARWARS_EVENT_STATE;
 const OWNER = "__starwars_mg__";
-const CREDITI = "<a:VC_crediti:1567852561543733338>";
+const CREDITI = "<a:V_crediti:1567852561543733338>";
 const loopState = new WeakSet();
 const claimLocks = new Set();
 /** Attacca la base: ai non smistati una sola ❌ per round (ogni messaggio in chat conta come colpo). */
@@ -424,7 +424,7 @@ function walletGuildId(client?) {
 /** Errori e non smistati: solo reazioni, nessun messaggio in chat. */
 const QUIET_REACTION_GAMES = true;
 
-const UNSORTED_MG_MSG = "<a:VC_Alert:1482706673176150077> Devi essere **smistato** nell'evento Star Wars per partecipare.";
+const UNSORTED_MG_MSG = "<a:V_Alert:1482706673176150077> Devi essere **smistato** nell'evento Star Wars per partecipare.";
 
 /** Legge factionId dal DB (wallet main, fallback guild Discord). */
 async function resolveStarWarsFactionId(client?, discordGuildId?, userId?) {
@@ -691,7 +691,7 @@ async function spawnReactGame(client?, kind?, { channelId = null, force = false 
     await playF1StartLights(channel);
 
     const { payload: malusPayload, malus } = await mergeActiveMalusIntoPayload(client, kind, {});
-    let description = `<a:VC_Events:1482706144953897223> **VIA!**\nPrimo a reagire con ${meta.emoji} vince ${formatCrateMention(meta.crate)} + **${meta.exp} exp**.`;
+    let description = `<a:V_Events:1482706144953897223> **VIA!**\nPrimo a reagire con ${meta.emoji} vince ${formatCrateMention(meta.crate)} + **${meta.exp} exp**.`;
     description = applyMalusTextToString(malus, description);
     const embed = new EmbedBuilder()
       .setColor(0x22c55e)
@@ -759,13 +759,29 @@ async function finalizeReactTimeout(client?, kind?) {
   const channel = client.channels.cache.get(channelId) || (await client.channels.fetch(channelId).catch(() => null));
   if (!channel?.messages?.fetch || !payload.messageId) return;
   const msg = await channel.messages.fetch(normalizeId(payload.messageId)).catch(() => null);
-  if (!msg?.edit) return;
+  /* I board minigiochi sono Components V2: edit con embeds classici fallisce in silenzio
+     (restava «VIA!» con 🏁 e sembrava ancora giocabile). Come i classici: messaggio nuovo + pulizia. */
   const loseEmbed = new EmbedBuilder()
     .setColor(0x6b7280)
     .setTitle(`${meta.title}`)
-    .setDescription("<a:VC_pixeltime:1482535344103620771> Tempo scaduto: nessuno ha reagito in tempo.");
+    .setDescription("<a:V_pixeltime:1482535344103620771> Tempo scaduto: nessuno ha reagito in tempo.");
   if (meta.loseImage) loseEmbed.setImage(meta.loseImage);
-  await msg.edit({ embeds: [loseEmbed] }).catch(() => null);
+  try {
+    const { sendMinigameMessage } = require(__eventCoreVinili("Minigames/services/minigameDiscord"));
+    const sent = await sendMinigameMessage(channel, { embeds: [loseEmbed] }).catch(() => null);
+    if (!sent) await channel.send({ embeds: [loseEmbed] }).catch(() => null);
+  } catch (_) {
+    await channel.send({ embeds: [loseEmbed] }).catch(() => null);
+  }
+  if (msg) {
+    await msg.reactions?.removeAll?.().catch(() => null);
+    try {
+      const { stripMessageComponents } = require(__eventCoreVinili("../shared/discord/safeMessageEdit"));
+      await stripMessageComponents(msg).catch(() => null);
+    } catch (_) {
+      /* ignore */
+    }
+  }
 }
 
 function scheduleReactTimeout(client?, kind?, durationMs = REACT_DURATION_MS) {
@@ -802,7 +818,7 @@ async function finalizeScovaTimeout(client?) {
         new EmbedBuilder()
           .setColor(0x6b7280)
           .setTitle("Scova il pianeta")
-          .setDescription("<a:VC_pixeltime:1482535344103620771> Tempo scaduto: il settore resta sconosciuto.")
+          .setDescription("<a:V_pixeltime:1482535344103620771> Tempo scaduto: il settore resta sconosciuto.")
           .setImage(SCOVA_LOSE_IMAGE),
       ],
     })
@@ -861,7 +877,7 @@ async function finalizeDeckTimeout(client?, kind?) {
   const loseEmbed = new EmbedBuilder()
     .setColor(0x6b7280)
     .setTitle(isPg ? "PG sfuggito" : "Reliquia perduta")
-    .setDescription(`<a:VC_pixeltime:1482535344103620771> Tempo scaduto: **${label}** non è stato reclamato.`);
+    .setDescription(`<a:V_pixeltime:1482535344103620771> Tempo scaduto: **${label}** non è stato reclamato.`);
   if (loseImage) loseEmbed.setImage(String(loseImage));
   await msg
     .edit({
@@ -930,14 +946,14 @@ async function finalizeConquistaTimeout(client?) {
       ? "🔵 Tempo scaduto — la **Repubblica** domina i sistemi conquistati!"
       : winner === "separatisti"
         ? "🟣 Tempo scaduto — i **Separatisti** dominano i sistemi conquistati!"
-        : "<a:VC_pixeltime:1482535344103620771> Tempo scaduto — nessun dominio sul settore.";
+        : "<a:V_pixeltime:1482535344103620771> Tempo scaduto — nessun dominio sul settore.";
   const embed = winner
     ? buildConquistaWinAnnounceEmbed({ winner, scores, winGrant })
     : new EmbedBuilder()
         .setColor(0x6b7280)
         .setTitle("Conquista il sistema")
         .setDescription(
-          `<a:VC_pixeltime:1482535344103620771> Tempo scaduto.\nSistemi: **Repubblica ${scores.repubblica}** — **Separatisti ${scores.separatisti}**`,
+          `<a:V_pixeltime:1482535344103620771> Tempo scaduto.\nSistemi: **Repubblica ${scores.repubblica}** — **Separatisti ${scores.separatisti}**`,
         )
         .setImage(CONQUISTA_LOSE_IMAGE);
   await hub.send({ content, embeds: [embed] }).catch(() => null);
@@ -1011,7 +1027,7 @@ async function finalizeHuntTimeout(client?, kind?) {
     const loseEmbed = new EmbedBuilder()
       .setColor(0x6b7280)
       .setTitle(`${meta.emoji} ${meta.title}`)
-      .setDescription("<a:VC_pixeltime:1482535344103620771> Tempo scaduto: nessuno ha trovato il messaggio nascosto.");
+      .setDescription("<a:V_pixeltime:1482535344103620771> Tempo scaduto: nessuno ha trovato il messaggio nascosto.");
     if (meta.loseImage) loseEmbed.setImage(meta.loseImage);
     await hub.send({ embeds: [loseEmbed] }).catch(() => null);
   }
@@ -1275,11 +1291,11 @@ async function handleStarWarsButton(interaction?) {
   }
   const round = await getActiveRound(kind);
   if (!round?.payload || round.payload.status !== "active") {
-    await interaction.editReply({ content: "<a:VC_Alert:1482706673176150077>Round già chiuso." }).catch(() => null);
+    await interaction.editReply({ content: "<a:V_Alert:1482706673176150077>Round già chiuso." }).catch(() => null);
     return true;
   }
   if (normalizeId(round.payload.customId) && normalizeId(round.payload.customId) !== id) {
-    await interaction.editReply({ content: "<a:VC_Alert:1482706673176150077> Questo messaggio non è più valido." }).catch(() => null);
+    await interaction.editReply({ content: "<a:V_Alert:1482706673176150077> Questo messaggio non è più valido." }).catch(() => null);
     return true;
   }
   const gate = await guardSpecialMalusAttempt(
@@ -1293,13 +1309,13 @@ async function handleStarWarsButton(interaction?) {
   );
   if (!gate.ok) {
     await setRound(kind, gate.payload).catch(() => null);
-    await interaction.editReply({ content: "<a:VC_Alert:1482706673176150077> Malus attivo: non puoi reclamare ora." }).catch(() => null);
+    await interaction.editReply({ content: "<a:V_Alert:1482706673176150077> Malus attivo: non puoi reclamare ora." }).catch(() => null);
     return true;
   }
   if (gate.payload !== round.payload) await setRound(kind, gate.payload).catch(() => null);
   const claimed = await claimRound(kind, interaction.user.id, { channel: interaction.channel });
   if (!claimed) {
-    await interaction.editReply({ content: "<a:VC_Alert:1482706673176150077> Qualcun altro è stato più veloce." }).catch(() => null);
+    await interaction.editReply({ content: "<a:V_Alert:1482706673176150077> Qualcun altro è stato più veloce." }).catch(() => null);
     return true;
   }
   clearHuntTimeout(kind);
@@ -1314,7 +1330,7 @@ async function handleStarWarsButton(interaction?) {
   });
   await interaction
     .editReply({
-      content: `<a:VC_Events:1482706144953897223> Hai vinto! +${formatCrateMention(meta.crate, 1, { open: true })} + ${meta.exp} exp + 5 ${CREDITI} (+10 alla banca della fazione)`,
+      content: `<a:V_Events:1482706144953897223> Hai vinto! +${formatCrateMention(meta.crate, 1, { open: true })} + ${meta.exp} exp + 5 ${CREDITI} (+10 alla banca della fazione)`,
     })
     .catch(() => null);
   const hubId = normalizeId(round.payload.hubChannelId || round.payload.channelId);
@@ -1432,7 +1448,7 @@ async function finalizeOrdine66Timeout(client?) {
           new EmbedBuilder()
             .setColor(0x6b7280)
             .setTitle("Ordine 66")
-            .setDescription("<a:VC_pixeltime:1482535344103620771> Tempo scaduto: il Jedi è fuggito.")
+            .setDescription("<a:V_pixeltime:1482535344103620771> Tempo scaduto: il Jedi è fuggito.")
             .setImage(ORDINE66_LOSE_IMAGE),
         ],
       })
@@ -1693,7 +1709,7 @@ async function finalizeCacciatoreTimeout(client?) {
           new EmbedBuilder()
             .setColor(0x6b7280)
             .setTitle("Cacciatore di taglie")
-            .setDescription("<a:VC_pixeltime:1482535344103620771> Tempo scaduto: il bersaglio è fuggito.")
+            .setDescription("<a:V_pixeltime:1482535344103620771> Tempo scaduto: il bersaglio è fuggito.")
             .setImage(CACCIATORE_LOSE_IMAGE),
         ],
       })
@@ -1746,7 +1762,7 @@ async function startCacciatoreTaglie(client?, { channelId = null, force = false 
   scheduleCacciatoreTimeout(client, CACCIATORE_DURATION_MS);
   const pingMsg = await pingMinigamesRole(client, channel);
   const { payload: malusPayload, malus } = await mergeActiveMalusIntoPayload(client, "cacciatore", {});
-  let cacciatoreDesc = `Un bersaglio è tra gli utenti **smistati online**… taggalo in chat per riscuotere la taglia.\nAvete **${Math.round(CACCIATORE_DURATION_MS / 60000)} minuti** per trovare l'obiettivo. Vince chi lo menziona per primo.\n\n<a:VC_Events:1482706144953897223> Premio: ${formatCrateMention("alpha", 1, { open: true })} + 100 exp + ${cacciatorePower1PrizeBlurb()}.`;
+  let cacciatoreDesc = `Un bersaglio è tra gli utenti **smistati online**… taggalo in chat per riscuotere la taglia.\nAvete **${Math.round(CACCIATORE_DURATION_MS / 60000)} minuti** per trovare l'obiettivo. Vince chi lo menziona per primo.\n\n<a:V_Events:1482706144953897223> Premio: ${formatCrateMention("alpha", 1, { open: true })} + 100 exp + ${cacciatorePower1PrizeBlurb()}.`;
   cacciatoreDesc = applyMalusTextToString(malus, cacciatoreDesc);
   const cacciatoreEmbed = new EmbedBuilder()
     .setColor(0xb45309)
@@ -2205,7 +2221,7 @@ function attaccaBaseBoardEmbed(payload?, { lastHit = null, finished = false } = 
     );
   } else if (lastHit?.winnerLabel) {
     const wl = String(lastHit.winnerLabel);
-    if (/tempo scaduto|timeout/i.test(wl)) lines.push("", "<a:VC_pixeltime:1482535344103620771> **Tempo scaduto** — nessuna base distrutta.");
+    if (/tempo scaduto|timeout/i.test(wl)) lines.push("", "<a:V_pixeltime:1482535344103620771> **Tempo scaduto** — nessuna base distrutta.");
     else if (/pareggio|draw|tie/i.test(wl)) lines.push("", "⚖️ **Pareggio** — entrambe le basi a pezzi.");
     else lines.push("", `🏆 **${wl}** distrutta!`);
   }
@@ -2314,7 +2330,7 @@ async function finalizeAttaccaTimeout(client?) {
           .setColor(0x6b7280)
           .setTitle("Attacca la base")
           .setDescription(
-            `<a:VC_pixeltime:1482535344103620771> Tempo scaduto: nessuna base è stata distrutta.\n` +
+            `<a:V_pixeltime:1482535344103620771> Tempo scaduto: nessuna base è stata distrutta.\n` +
               `**${skin.leftLabel}** ${safeHp(payload.hpYavin)}/${ATTACCA_MAX_HP} · **${skin.rightLabel}** ${safeHp(payload.hpDeathStar)}/${ATTACCA_MAX_HP}`,
           )
           .setImage(skin.vs),
@@ -2702,7 +2718,7 @@ async function finalizeConvoglioTimeout(client?) {
         new EmbedBuilder()
           .setColor(0x6b7280)
           .setTitle("Proteggi convoglio")
-          .setDescription("<a:VC_pixeltime:1482535344103620771> Tempo scaduto: il convoglio non è arrivato a destinazione.")
+          .setDescription("<a:V_pixeltime:1482535344103620771> Tempo scaduto: il convoglio non è arrivato a destinazione.")
           .setImage(CONVOGLIO_IMAGES.intercepted),
       ],
     })
@@ -2751,7 +2767,7 @@ async function handleConvoglioButtonLocked(interaction?, parts?) {
   if (!gate.ok) {
     await setRound("convoglio", gate.payload).catch(() => null);
     if (!interaction.replied && !interaction.deferred) {
-      await interaction.reply({ content: "<a:VC_Alert:1482706673176150077> Malus attivo: azione bloccata.", flags: 1 << 6 }).catch(() => null);
+      await interaction.reply({ content: "<a:V_Alert:1482706673176150077> Malus attivo: azione bloccata.", flags: 1 << 6 }).catch(() => null);
     }
     return true;
   }
@@ -3368,7 +3384,7 @@ async function handleConquistaButton(interaction?, parts?) {
     if (!gate.ok) {
       await setRound("conquista", gate.payload).catch(() => null);
       if (!interaction.replied && !interaction.deferred) {
-        await interaction.reply({ content: "<a:VC_Alert:1482706673176150077> Malus attivo: non puoi conquistare ora.", flags: 1 << 6 }).catch(() => null);
+        await interaction.reply({ content: "<a:V_Alert:1482706673176150077> Malus attivo: non puoi conquistare ora.", flags: 1 << 6 }).catch(() => null);
       }
       return true;
     }
@@ -3922,12 +3938,32 @@ async function catchUpAttaccaFromHistory(client?) {
 }
 
 async function listReactionClaimUsers(message?, emoji?, client?) {
-  if (!message?.reactions?.cache || !emoji) return [];
-  const reaction =
-    [...(message.reactions.cache.values() || [])].find((row?) => emojiNameMatches(row, emoji)) || null;
+  if (!message || !emoji) return [];
+  let msg = message;
+  try {
+    if (typeof msg.fetch === "function") {
+      const fresh = await msg.fetch().catch(() => null);
+      if (fresh) msg = fresh;
+    }
+  } catch (_) {}
+  if (!msg?.reactions?.cache) return [];
+  let reaction =
+    [...(msg.reactions.cache.values() || [])].find((row?) => emojiNameMatches(row, emoji)) || null;
+  /* cache a volte vuota anche con count>0: prova a risolvere la reazione dalla stringa emoji */
+  if (!reaction && typeof msg.reactions?.resolve === "function") {
+    reaction = msg.reactions.resolve(String(emoji).replace(/\ufe0f/g, "")) || msg.reactions.resolve(String(emoji)) || null;
+  }
   if (!reaction) return [];
-  const users = await reaction.users.fetch().catch(() => null);
-  if (!users?.size) return [];
+  let users = await reaction.users.fetch({ limit: 100 }).catch(() => null);
+  if ((!users || !users.size) && Number(reaction.count || 0) > 0) {
+    users = await reaction.users.fetch({ limit: 100 }).catch(() => null);
+  }
+  if (!users?.size) {
+    if (Number(reaction.count || 0) > 1) {
+      global.logger?.warn?.(`[SW MG] reaction ${emoji} count=${reaction.count} but users.fetch empty msg=${msg.id}`);
+    }
+    return [];
+  }
   const botId = normalizeId(client?.user?.id);
   return [...users.values()]
     .filter((u?) => u && !u.bot && normalizeId(u.id) !== botId)

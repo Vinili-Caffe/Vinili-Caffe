@@ -229,8 +229,8 @@ async function main() {
         String(process.env.WEBSITE_CANDIDATURE_CORS_ORIGIN || "").trim(),
         String(process.env.WEBSITE_PUBLIC_ORIGIN || "").trim(),
         String(process.env.WEBSITE_PUBLIC_URL || "").trim(),
-        "https://www.viniliecaffe.it",
-        "https://viniliecaffe.it",
+        "https://www.vinili.xyz",
+        "https://vinili.xyz",
       ]
         .filter(Boolean)
         .join(","),

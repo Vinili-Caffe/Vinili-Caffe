@@ -439,7 +439,7 @@ async function deleteUserQuoteEntry({ guild, quoteId, userId, forceStaff = false
             { name: "Data rimozione", value: `${dateStr} ${timeStr}`, inline: true },
           )
           .setFooter({
-            text: `Gestisci le quote dal profilo sul sito · Personalizza: https://www.viniliecaffe.it/personalizza/ · Oggi alle ${timeStr}`,
+            text: `Gestisci le quote dal profilo sul sito · Personalizza: https://www.vinili.xyz/personalizza/ · Oggi alle ${timeStr}`,
           });
         const {
           editMessageEmbedAware,

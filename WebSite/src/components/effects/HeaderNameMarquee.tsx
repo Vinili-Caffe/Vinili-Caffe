@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import type React from "react";
-import { motion } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 import { cn } from "@/lib/cn";
 
@@ -27,8 +26,11 @@ export function HeaderNameMarquee({
   const hostRef = useRef<HTMLSpanElement>(null);
   const measureRef = useRef<HTMLSpanElement>(null);
   const [marquee, setMarquee] = useState(false);
-  const [distance, setDistance] = useState(0);
   const [duration, setDuration] = useState(8);
+  /* due giri e poi ferma all'inizio del testo; riparte col mouse sopra (o al prossimo cambio pagina).
+     Una scritta che scorre per sempre teneva la pagina a 60 ridisegni al secondo. */
+  const [loops, setLoops] = useState(0);
+  const resting = loops >= 2;
 
   const lineOnSeg = underline
     ? cn(
@@ -60,7 +62,6 @@ export function HeaderNameMarquee({
         return;
       }
       const seg = Math.ceil(textW + 26);
-      setDistance(seg);
       setDuration(Math.max(6, Math.min(12, seg / 40)));
       setMarquee(true);
     };
@@ -85,6 +86,8 @@ export function HeaderNameMarquee({
       )}
       style={style}
       title={text}
+      /* col mouse sopra: un altro giro intero, poi di nuovo ferma all'inizio */
+      onMouseEnter={() => setLoops((n) => (n >= 2 ? 1 : n))}
     >
       {/* probe nascosto: misura senza truncate (altrimenti scrollWidth = clientWidth) */}
       <span
@@ -96,16 +99,21 @@ export function HeaderNameMarquee({
       </span>
 
       {marquee ? (
-        <motion.span
-          className="inline-flex"
-          animate={{ transform: ["translateX(0px)", `translateX(${-distance}px)`] }}
-          transition={{ duration, ease: "linear", repeat: Infinity }}
+        /* animazione CSS (prima Motion): stessa corsa di una copia del testo, ma la gestisce la scheda video
+           e si ferma da sola quando la scritta è nascosta (prima teneva la pagina a 60 ricalcoli al secondo) */
+        <span
+          className={cn(
+            "inline-flex w-max animate-marquee will-change-transform",
+            resting && "[animation-play-state:paused]",
+          )}
+          onAnimationIteration={() => setLoops((n) => n + 1)}
+          style={{ "--marquee-duration": `${duration}s`, "--marquee-gap": "0px" } as React.CSSProperties}
         >
           <span className={cn("inline-block shrink-0 pr-6", lineOnSeg)}>{text}</span>
           <span className={cn("inline-block shrink-0 pr-6", lineOnSeg)} aria-hidden>
             {text}
           </span>
-        </motion.span>
+        </span>
       ) : (
         <span className={cn("inline-block max-w-full", lineOnSeg, !marquee && "truncate")}>{text}</span>
       )}

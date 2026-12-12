@@ -1,7 +1,7 @@
 /* nuovo invito .gg/vinili; il vecchio .gg/viniliecaffe resta valido per chi l'ha ancora nello stato */
 const VANITY_INVITE_RE = /(?:discord\.gg|dsc\.gg|\.gg|discord\.com\/invite|discord\.me)\s*(?:\/|\\)?\s*vinili(?:ecaff[eèé])?(?![a-z0-9-])/i;
-const SITE_LINK_RE = /(?:^|[^a-z0-9-])(?:https?:\/\/)?(?:www\.)?vinili(?:ecaff[eèé])?\.it(?![a-z0-9-])(?:\/[^\s]*)?/i;
-const SUPPORTER_STATUS_LINK_HINT_IT = "`.gg/vinili`, `discord.gg/vinili` o `viniliecaffe.it`";
+const SITE_LINK_RE = /(?:^|[^a-z0-9-])(?:https?:\/\/)?(?:www\.)?vinili(?:ecaff[eèé])?\.(?:it|xyz)(?![a-z0-9-])(?:\/[^\s]*)?/i;
+const SUPPORTER_STATUS_LINK_HINT_IT = "`.gg/vinili`, `discord.gg/vinili` o `vinili.xyz`";
 function normalizeSupporterStatusText(text?) {
   return String(text || "")
     .replace(/\u2044|\u2215|\uFF0F/g, "/")

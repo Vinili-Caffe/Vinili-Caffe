@@ -1,7 +1,7 @@
 const { EmbedBuilder } = require("discord.js") as typeof import("discord.js");
 
 const SITE = "https://www.viniliecaffe.it";
-const HALLOWEEN_EMOJI = "<:VC_Halloween:1558964785113206824>";
+const HALLOWEEN_EMOJI = "<:V_Halloween:1558964785113206824>";
 const COLOR_SPAWN = 0xe85d04;
 const COLOR_HINT = 0xf59e0b;
 const COLOR_ENDED = 0x78716c;

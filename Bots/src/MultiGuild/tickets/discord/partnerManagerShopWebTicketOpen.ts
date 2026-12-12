@@ -27,7 +27,7 @@ function sitePublicOrigin() {
       return `${u.protocol}//${u.host}`;
     }
   } catch (_) {}
-  return "https://www.viniliecaffe.it";
+  return "https://www.vinili.xyz";
 }
 
 function displayNameForMember(member?) {

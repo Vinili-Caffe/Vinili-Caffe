@@ -77,7 +77,9 @@ async function isVerifiedBotExecutor(guild?, executorId?) {
     const member = guild?.members?.cache?.get(userId) || (await guild?.members?.fetch(userId).catch(() => null));
     const user = member?.user;
     if (user?.bot) {
-      const flags = user.flags || (typeof user.fetchFlags === "function" ? await user.fetchFlags().catch(() => null) : null);
+      const flags =
+        user.flags ||
+        (typeof user.fetch === "function" ? (await user.fetch().catch(() => null))?.flags : null);
       verified = Boolean(flags?.has?.(UserFlagsBitField.Flags.VerifiedBot));
     }
   } catch {

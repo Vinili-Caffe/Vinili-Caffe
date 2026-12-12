@@ -12,7 +12,7 @@ export function sizedDiscordCdn(
   const raw = String(url || "").trim();
   if (!raw) return "";
   try {
-    const u = new URL(raw, typeof location !== "undefined" ? location.origin : "https://www.viniliecaffe.it");
+    const u = new URL(raw, typeof location !== "undefined" ? location.origin : "https://www.vinili.xyz");
     const host = u.hostname.toLowerCase();
     if (!host.includes("discordapp.com") && !host.includes("discord.com")) return raw;
 

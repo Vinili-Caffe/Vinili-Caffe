@@ -171,7 +171,7 @@ function buildSelfieVerifiedGuildedStyleEmbed(member?, roleId?, title?) {
         `${E.VC_Infinity} - Permesso di allegare immagini e link in chat`,
         `${E.VC_HeartWhite} - Permesso di cambiare il nickname`,
         "",
-        `${E.VC_Arrow} Scopri i tuoi vantaggi sul nostro [sito](https://viniliecaffe.it/perks).`,
+        `${E.VC_Arrow} Scopri i tuoi vantaggi sul nostro [sito](https://vinili.xyz/perks).`,
       ].join("\n"),
     )
     .setFooter({ text: "Grazie per il tuo supporto!" })
@@ -314,7 +314,7 @@ async function sendSocialSupporterRoleAnnounce(member?, channel?) {
       `${E.VC_Infinity} - Permesso di allegare immagini e link in chat`,
       `${E.VC_HeartWhite} - Permesso di cambiare il nickname`,
       "",
-      `${E.VC_Arrow} Metti \`.gg/vinili\`, \`discord.gg/vinili\` o \`viniliecaffe.it\` nella tua bio.`,
+      `${E.VC_Arrow} Metti \`.gg/vinili\`, \`discord.gg/vinili\` o \`vinili.xyz\` nella tua bio.`,
     ].join("\n"))
     .setFooter({ text: "Grazie per il tuo supporto!" });
   applyPronounGenderToEmbedForMember(embed, member);

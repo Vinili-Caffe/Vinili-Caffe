@@ -16,7 +16,7 @@ function resolveUnbanUrl(overrideUrl?) {
   const rawBase =
     String(process.env.WEBSITE_PUBLIC_URL || "").trim() ||
     String(process.env.VC_SITE_URL || "").trim() ||
-    "https://www.viniliecaffe.it";
+    "https://www.vinili.xyz";
   const base = rawBase.replace(/\/+$/, "");
   return `${base}/unban`;
 }

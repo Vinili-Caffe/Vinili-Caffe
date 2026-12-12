@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import type { ComponentProps, MouseEvent, PointerEvent } from "react";
-import { useFxCap } from "@/components/effects/DeviceFxProvider";
+import { useEffect, useState, type ComponentProps, type MouseEvent, type PointerEvent } from "react";
+import { useDeviceFx } from "@/components/effects/DeviceFxProvider";
 import { reportSiteEvent } from "@/lib/site-report";
 import { navProbeSnapshot, startNavProbe } from "@/lib/nav-probe";
 import { stripLocale, useUrlLocale, withLocale } from "@/lib/locale-path";
@@ -37,7 +37,7 @@ function withTrailingSlash(path: string) {
 
 function pathKey(href: string) {
   try {
-    const u = new URL(href, typeof location !== "undefined" ? location.origin : "https://www.viniliecaffe.it");
+    const u = new URL(href, typeof location !== "undefined" ? location.origin : "https://www.vinili.xyz");
     /* la lingua nell'indirizzo (/en/…) non conta: è la stessa pagina */
     const p = withTrailingSlash(stripLocale(u.pathname || "/"));
     return `${p}${u.search}${u.hash}`;
@@ -75,18 +75,57 @@ function isIosInstalledApp() {
   }
 }
 
-/** I dati della pagina di destinazione sono arrivati dopo il click? (path senza lingua) */
-function pageDataArrived(destBare: string, since: number) {
+/**
+ * I dati della pagina di destinazione sono arrivati? (path senza lingua)
+ * Next 16 li chiede a pezzi (`/faq/__next.faq.__PAGE__.txt`, non solo `/faq/index.txt`) e spesso li ha già
+ * precaricati prima del clic: prima si cercava solo index.txt dopo il clic, quindi ogni cambio pagina
+ * più lento di 3,5 s (pagina pesante, PC impegnato) finiva in una ricarica completa «da sola».
+ */
+function pageDataArrived(destBare: string) {
   try {
     const path = withTrailingSlash(stripLocale(new URL(destBare, location.origin).pathname || "/"));
-    return performance.getEntriesByType("resource").some((e) => e.name.includes(`${path}index.txt`) && e.startTime >= since - 50);
+    return performance.getEntriesByType("resource").some((e) => {
+      const name = e.name.split("?")[0] || "";
+      return name.endsWith(".txt") && new URL(name).pathname.startsWith(path) && !new URL(name).pathname.slice(path.length).includes("/");
+    });
   } catch {
     return true;
   }
 }
 
+/** Dopo un fake-404 si preferisce il caricamento completo, ma solo per un po' (prima: per tutta la sessione). */
+const PREFER_HARD_MS = 10 * 60_000;
+function preferHardNav() {
+  try {
+    const at = Number(sessionStorage.getItem("vc-prefer-hard-nav") || 0);
+    return at > 1 && Date.now() - at < PREFER_HARD_MS;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Precaricamento dei link: acceso solo dopo la misura del dispositivo e poi mai più spento.
+ * Prima partiva acceso (valore di partenza), la misura lo spegneva dopo un attimo e Next annullava a metà
+ * il precaricamento dei link visibili (Wiki, Sponsor nella barra): quella pagina restava «incastrata»,
+ * il clic non faceva niente e dopo qualche secondo il sito ricaricava tutto.
+ */
+let prefetchArmed = false;
+function usePrefetchOnce() {
+  const { caps, ready } = useDeviceFx();
+  const want = ready && caps.prefetch;
+  const [on, setOn] = useState(() => prefetchArmed);
+  useEffect(() => {
+    if (want && !on) {
+      prefetchArmed = true;
+      setOn(true);
+    }
+  }, [want, on]);
+  return on;
+}
+
 export function SmartLink({ href: rawHref, onClick, onPointerDown, ...rest }: Props) {
-  const prefetch = useFxCap("prefetch");
+  const prefetch = usePrefetchOnce();
   const router = useRouter();
   const urlLocale = useUrlLocale();
   /* soft-nav Next = path italiano; href “vero” con lingua per hard load / nuova scheda */
@@ -111,6 +150,20 @@ export function SmartLink({ href: rawHref, onClick, onPointerDown, ...rest }: Pr
 
     clearSoftFallback();
 
+    /* Ancore (#articolo): soft-nav Next spesso non scrolla.
+       Hard load sul path italiano (export statico): /it/terms/ su Pages può rompersi. */
+    if (destSoft.includes("#") && !isDiscordActivity()) {
+      e.preventDefault();
+      markNavigation();
+      try {
+        sessionStorage.setItem("vc-pwa-inapp-nav", String(Date.now()));
+      } catch {
+        /* ignore */
+      }
+      location.assign(destSoft);
+      return;
+    }
+
     /* Attività Discord: un hard reload uccide READY dell'SDK (una sola handshake per iframe). */
     const inActivity = isDiscordActivity();
     if (isIosInstalledApp() && !inActivity) {
@@ -125,15 +178,14 @@ export function SmartLink({ href: rawHref, onClick, onPointerDown, ...rest }: Pr
     }
 
     /*
-     * Soft-nav Next (export statico) a volte monta NotFound su pagine vere.
-     * Home sempre hard; dopo un fake-404 in sessione, hard anche il resto.
+     * Soft-nav Next (export statico) a volte monta NotFound su pagine vere: dopo un fake-404 recente,
+     * caricamento completo (per 10 minuti). Anche la Home ora cambia pagina senza ricaricare tutto:
+     * se dovesse uscire la 404 finta, il controllo qui sotto la carica per intero.
+     * Sito aggiornato mentre la scheda era in secondo piano (pwa-health-boot): pagina intera al clic,
+     * così i file nuovi arrivano senza ricariche sotto gli occhi.
      */
-    let preferHard = destSoft === "/";
-    try {
-      preferHard = preferHard || sessionStorage.getItem("vc-prefer-hard-nav") === "1";
-    } catch {
-      /* ignore */
-    }
+    const deployStale = Boolean((window as Window & { __vcDeployStale?: number }).__vcDeployStale);
+    const preferHard = preferHardNav() || deployStale;
     if (!inActivity && preferHard) {
       e.preventDefault();
       try {
@@ -173,7 +225,7 @@ export function SmartLink({ href: rawHref, onClick, onPointerDown, ...rest }: Pr
       if (now !== fromKey) {
         if (now === destKey && document.getElementById("vc-404-title")) {
           try {
-            sessionStorage.setItem("vc-prefer-hard-nav", "1");
+            sessionStorage.setItem("vc-prefer-hard-nav", String(Date.now()));
           } catch {
             /* ignore */
           }
@@ -203,7 +255,7 @@ export function SmartLink({ href: rawHref, onClick, onPointerDown, ...rest }: Pr
         return;
       }
       /* dati della pagina mai arrivati: si carica subito la pagina invece di aspettare 12 s */
-      if (performance.now() - clickedAt > NO_DATA_FALLBACK_MS && !pageDataArrived(destSoft, clickedAt)) {
+      if (performance.now() - clickedAt > NO_DATA_FALLBACK_MS && !pageDataArrived(destSoft)) {
         reportSiteEvent("nav-reload", `dati della pagina mai arrivati dopo ${NO_DATA_FALLBACK_MS / 1000}s, carico ${destHard}`, {
           from: fromKey,
           online: navigator.onLine,
@@ -254,7 +306,8 @@ export function SmartLink({ href: rawHref, onClick, onPointerDown, ...rest }: Pr
     }
   };
 
-  return <Link href={href} prefetch={prefetch} onClick={handleClick} onPointerDown={handlePointerDown} {...rest} />;
+  /* null = comportamento normale di Next (pagine statiche: precarica tutto); false = niente */
+  return <Link href={href} prefetch={prefetch ? null : false} onClick={handleClick} onPointerDown={handlePointerDown} {...rest} />;
 }
 
 export const MotionLink = motion.create(SmartLink);

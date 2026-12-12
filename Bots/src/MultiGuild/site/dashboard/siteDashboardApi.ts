@@ -285,7 +285,7 @@ function buildBotInviteUrl(client?, guildId = null) {
     client_id: clientId,
     permissions: String(PermissionFlagsBits.Administrator),
     response_type: "code",
-    redirect_uri: "https://viniliecaffe.it/",
+    redirect_uri: "https://vinili.xyz/",
     integration_type: "0",
     scope: "applications.commands.permissions.update bot applications.commands guilds.join",
     prompt: "none",

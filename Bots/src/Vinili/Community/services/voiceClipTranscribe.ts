@@ -48,10 +48,19 @@ function sleep(ms?) {
   return new Promise((r) => setTimeout(r, Math.max(0, Number(ms) || 0)));
 }
 
-function markGroqCooldown(ms?) {
+/* Groq ha anche un tetto di secondi audio all'ora/giorno: lì l'attesa è di minuti/ore, va rispettata tutta. */
+const GROQ_MAX_COOLDOWN_MS = 3 * 60 * 60 * 1000;
+
+function markGroqCooldown(ms?, fromApi = false) {
   /* Free tier 20 RPM: dopo un 429 meglio pausare ≥15s, non 3.5s. */
-  const wait = Math.max(15_000, Math.min(90_000, Number(ms) || 20_000));
-  groqCooldownUntil = Math.max(groqCooldownUntil, Date.now() + wait);
+  const wait = Math.max(15_000, Math.min(GROQ_MAX_COOLDOWN_MS, Number(ms) || 20_000));
+  const until = Date.now() + wait;
+  /* una riga sola quando la pausa diventa lunga (non a ogni tentativo) */
+  if (fromApi && wait >= 60_000 && until > groqCooldownUntil + 60_000) {
+    const ora = new Date(until).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
+    global.logger?.warn?.(`[clip] trascrizione voce in pausa: limite Groq raggiunto, riprende alle ${ora}`);
+  }
+  groqCooldownUntil = Math.max(groqCooldownUntil, until);
 }
 
 function markLocalDown(ms?) {
@@ -59,9 +68,18 @@ function markLocalDown(ms?) {
   localDownUntil = Math.max(localDownUntil, Date.now() + wait);
 }
 
+/** «try again in 3.2s» / «7m23.5s» / «1h2m3s» / «450ms» → millisecondi. */
 function parseRetryAfterMs(body?) {
-  const m = String(body || "").match(/try again in (\d+(?:\.\d+)?)s/i);
-  if (m) return Math.ceil(Number(m[1]) * 1000) + 250;
+  const m = String(body || "").match(/try again in ((?:\d+(?:\.\d+)?h)?(?:\d+(?:\.\d+)?m(?!s))?(?:\d+(?:\.\d+)?s)?(?:\d+(?:\.\d+)?ms)?)/i);
+  if (m && m[1]) {
+    const part = (re: RegExp) => Number((m[1].match(re) || [])[1] || 0);
+    const ms =
+      part(/(\d+(?:\.\d+)?)h/i) * 3_600_000 +
+      part(/(\d+(?:\.\d+)?)m(?!s)/i) * 60_000 +
+      part(/(\d+(?:\.\d+)?)s/i) * 1_000 +
+      part(/(\d+(?:\.\d+)?)ms/i);
+    if (ms > 0) return Math.ceil(ms) + 250;
+  }
   return 3500;
 }
 
@@ -77,7 +95,9 @@ function isLocalUnavailableError(err?) {
 
 function logRateLimitOnce(detail?) {
   const now = Date.now();
-  if (now - lastRateLimitLogAt < 60_000) return;
+  /* limite Groq: lo dice già markGroqCooldown una volta sola; mentre è in pausa niente righe ripetute */
+  if (/rate[_ ]limit|groq_slot_timeout|429/i.test(String(detail || ""))) return;
+  if (now - lastRateLimitLogAt < 10 * 60_000) return;
   lastRateLimitLogAt = now;
   global.logger?.warn?.("[clip] STT rate limit:", String(detail || "").slice(0, 140));
 }
@@ -197,7 +217,7 @@ async function postTranscriptionRequest({ provider, apiKey, baseUrl, filePath, l
     if (!res.ok) {
       const body = await res.text().catch(() => "");
       if (res.status === 429 || /rate_limit/i.test(body)) {
-        markGroqCooldown(parseRetryAfterMs(body));
+        markGroqCooldown(parseRetryAfterMs(body), true);
       }
       throw new Error(body || `groq transcribe ${res.status}`);
     }

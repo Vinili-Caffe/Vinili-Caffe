@@ -4,6 +4,7 @@
  * React Bits — TrueFocus (adattato): parole a fuoco a rotazione, cornice caramel.
  */
 import { useEffect, useState } from "react";
+import { isPerfPaused } from "@/lib/perf-pause";
 import { motion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
@@ -25,7 +26,11 @@ export function TrueFocus({
 
   useEffect(() => {
     if (reduce || words.length < 2) return;
-    const id = window.setInterval(() => setI((n) => (n + 1) % words.length), intervalMs);
+    /* con la pagina «a riposo» (scheda nascosta, finestra dietro, nessuno la usa) il riquadro resta fermo */
+    const id = window.setInterval(() => {
+      if (isPerfPaused()) return;
+      setI((n) => (n + 1) % words.length);
+    }, intervalMs);
     return () => window.clearInterval(id);
   }, [reduce, words.length, intervalMs]);
 

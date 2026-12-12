@@ -47,7 +47,7 @@ export function Soft404Gate({ children }: { children: ReactNode }) {
       }
       sessionStorage.setItem("vc-404-fix-path", bare);
       sessionStorage.setItem("vc-404-fix-at", String(Date.now()));
-      sessionStorage.setItem("vc-prefer-hard-nav", "1");
+      sessionStorage.setItem("vc-prefer-hard-nav", String(Date.now()));
     } catch {
       /* ignore */
     }

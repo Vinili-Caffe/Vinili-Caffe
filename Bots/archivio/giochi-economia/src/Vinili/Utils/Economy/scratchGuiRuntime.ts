@@ -88,7 +88,7 @@ function buildRows(session?, cfg?, panelClosed = false, balance = null) {
       buildBetAmountButton(controlId("bet", ownerId), { disabled: !canAdjustBet }),
       new ButtonBuilder().setCustomId(controlId("plus", ownerId)).setLabel(`+${step}`).setStyle(canAdjustBet && session.bet < max ? ButtonStyle.Primary : ButtonStyle.Secondary).setDisabled(!canAdjustBet || session.bet >= max),
       new ButtonBuilder().setCustomId(controlId("buy", ownerId)).setLabel(done ? "Nuovo biglietto" : "Compra").setEmoji("🎫").setStyle(ButtonStyle.Success).setDisabled(locked || (!idle && !done)),
-      new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:VC_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(panelClosed),
+      new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:V_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(panelClosed),
     ),
   );
   return rows;
@@ -259,7 +259,7 @@ async function revealAll(client?, messageLike?, session?, cfg?) {
 function formatScratchNotice(result?) {
   if (!result?.ok) return "";
   if (result.win) return `🏆 Hai vinto **${formatEconomyAmount(result.payout)}** (${result.eval.max}× ${symbolLabel(result.eval.best)}).`;
-  return "<a:VC_Cross:1482532424570376253> Nessun premio: servono **3 simboli uguali**.\n<a:VC_pixeltime:1482535344103620771> Puoi comprare un altro biglietto quando il cooldown lo permette.";
+  return "<a:V_Cross:1482532424570376253> Nessun premio: servono **3 simboli uguali**.\n<a:V_pixeltime:1482535344103620771> Puoi comprare un altro biglietto quando il cooldown lo permette.";
 }
 
 export = { buildScratchGuiPayload, buyTicket, clampBet, deleteSession, economyConfig, formatScratchNotice, getSession, interactionMessageAdapter, isScratchGuiCustomId, makeSession, parseScratchGuiCustomId, refundOpenTicket, resetForNewTicket, revealAll, revealCell, scheduleScratchRevealPanel, setSession, warmupScratchPanel };

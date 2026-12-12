@@ -96,7 +96,7 @@ async function announceServerReview(client?, guild?, authorMember?, review?, rew
   const avatarUrl = userAvatarUrlDynamic(authorMember, { size: 256 }) || "";
   const stars = "⭐".repeat(normalizeRating(review.rating));
   const reviewsPageUrl = String(client?.config?.siteReviews?.pageUrl || "").trim();
-  const reviewLink = reviewsPageUrl || "https://www.viniliecaffe.it/recensioni/";
+  const reviewLink = reviewsPageUrl || "https://www.vinili.xyz/recensioni/";
   const bodyText = String(review.content || "").trim().slice(0, 900) || "—";
 
   const relativeTs = Math.floor(Date.now() / 1000);
@@ -128,7 +128,7 @@ async function announceServerReview(client?, guild?, authorMember?, review?, rew
       },
     )
     .setFooter({
-      text: "viniliecaffe.it · Feedback community",
+      text: "vinili.xyz · Feedback community",
       iconURL: userAvatarUrlDynamic(client.user, { size: 64 }) || undefined,
     })
     .setTimestamp();

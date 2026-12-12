@@ -241,8 +241,16 @@ body {
   }
 }
 .vc-reveal {
-  animation: vc-reveal-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* backwards (non both): a fine animazione lo stato finale è quello normale, così il browser libera il livello
+     grafico (con both ogni blocco comparso restava un livello in più per sempre: memoria video e lavoro a ogni fotogramma) */
+  animation: vc-reveal-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: var(--vc-reveal-delay, 0s);
+}
+/* animazioni infinite ferme se l'elemento è fuori schermo o la pagina «dorme» (src/lib/fx-sleep.ts) */
+[data-vc-fx-hold],
+[data-vc-fx-hold]::before,
+[data-vc-fx-hold]::after {
+  animation-play-state: paused !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .vc-reveal {
@@ -333,7 +341,7 @@ textarea:-webkit-autofill {
 
 /* Cursori custom: vinile = default, manina di sistema = click (la tazzina era del vecchio marchio), loading = busy */
 :root {
-  --vc-cursor-default: url("https://cdn.viniliecaffe.it/images/musicrecordspin-cursor-static.png") 12 12, auto;
+  --vc-cursor-default: url("https://cdn.vinili.xyz/images/musicrecordspin-cursor-static.png") 12 12, auto;
   --vc-cursor-pointer: pointer;
   /* vc-loading-cursor.png non è sul CDN (404 a ogni attesa): cursore di attesa del sistema finché non c'è l'immagine */
   --vc-cursor-wait: progress;

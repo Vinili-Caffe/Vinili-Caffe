@@ -156,7 +156,7 @@ async function handleSiteWordleQuadTodayGet(client?, req?, res?) {
       wordLen: wordle.WORD_LEN,
       maxAttempts: wordle.QUAD_MAX_ATTEMPTS,
       boardCount: wordle.QUAD_BOARDS,
-      playUrl: "https://www.viniliecaffe.it/wordle/quattro/",
+      playUrl: "https://www.vinili.xyz/wordle/quattro/",
       locked: false,
       lockedLang: null,
     };

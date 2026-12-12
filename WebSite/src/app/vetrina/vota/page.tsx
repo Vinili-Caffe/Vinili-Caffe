@@ -22,7 +22,7 @@ export default function Page() {
         title="Vetrina · Vota"
         description="Vota un server o un bot nella Vetrina di Vinili."
       />
-      <VetrinaGate allowLoggedInPreview>
+      <VetrinaGate>
         <VetrinaHeader icon={<ThumbsUp />} kicker="Vetrina" title="Dai il tuo" accent="voto" text="Ogni voto fa salire la scheda nell’elenco, così la trovano più persone. Ci vogliono pochi secondi." />
         <div className="pt-10">
           <VoteListing />

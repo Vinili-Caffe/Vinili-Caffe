@@ -539,6 +539,23 @@ const activityUserProfileSchema = new Schema(
         hasLink: { type: Boolean, default: false },
                 removalDueAt: { type: Date, default: null },
       },
+      /* VIP/VIP+ pagati vs regalati: sconto sponsor/donazioni solo se acquistati */
+      donationPurchase: {
+        vipAt: { type: Date, default: null },
+        vipPlusAt: { type: Date, default: null },
+        vipGifted: { type: Boolean, default: false },
+        vipPlusGifted: { type: Boolean, default: false },
+        /* Donator pagato vs regalato (niente sconto, solo per sapere chi l'ha comprato) */
+        donatorAt: { type: Date, default: null },
+        donatorGifted: { type: Boolean, default: false },
+      },
+      /* Referral staff: pending da link /r/CODICE (TTL 30g). */
+      staffReferral: {
+        code: { type: String, default: null },
+        staffUserId: { type: String, default: null },
+        at: { type: Date, default: null },
+        source: { type: String, default: null },
+      },
       countingRestoreLastDayKey: { type: String, default: null },
       countingChannelBanUntil: { type: Date, default: null },
       serverBoostAnnouncedSlotCount: { type: Number, default: null, min: 0 },

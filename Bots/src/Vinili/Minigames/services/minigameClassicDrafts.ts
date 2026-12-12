@@ -71,7 +71,7 @@ function classicSharedStartDraft() {
       description: [
         `${e("VC_EXP")} {prompt}`,
         `> ${e("VC_pixeltime")} Hai {minutesLabel} per rispondere!`,
-        `> ${e("VC_Winner")} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+        `> ${e("VC_Winner")} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
       ].join("\n"),
       color: COLOR,
       imageUrl: "{image}",
@@ -103,7 +103,7 @@ function classicSharedWinDraft() {
       color: COLOR,
       imageUrl: "",
       thumbnailUrl: "",
-      footerText: "I tuoi progressi sono nel profilo su viniliecaffe.it/profilo",
+      footerText: "I tuoi progressi sono nel profilo su vinili.xyz/profilo",
       timestamp: false,
       authorName: "",
       authorIconUrl: "",

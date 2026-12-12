@@ -16,7 +16,7 @@ const build_valutazioni = () =>
     "> Inoltre si possono ottenere delle valutazioni extra in base a alcuni ruoli:\n" +
     `${E.VC_1} **Mettendo il link vanity o il sito nello status o nella bio, o mettendo la nostra GUILD TAG**\n` +
     `${E.VC_2} **Seguendo le pagine social**\n` +
-    `${E.VC_3} **Mettendo una recensione sul [nostro sito](https://www.viniliecaffe.it/recensioni)**\n` +
+    `${E.VC_3} **Mettendo una recensione sul [nostro sito](https://www.vinili.xyz/recensioni)**\n` +
     `${E.VC_4} **Boostando il server o comprando un ruolo come Donator, VIP o VIP+** \n(${E.VC_Attention} __Attenzione: per i boost varrà anche solo con un boost, se viene trasferito verrà rimossa anche la valutazione.__ Solo per i ruoli Supporter e Follower bisogna aprire un ticket **perks** sul sito\n\n` +
     "> L'<@&" +
     IDs.roles.HighStaff +

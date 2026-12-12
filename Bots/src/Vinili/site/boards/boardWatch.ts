@@ -231,7 +231,7 @@ async function notifyFollowersVoteReady(listingId?, listingTitle?, openUrl?) {
     const { IDs } = require("../../Config/ids") as typeof import("../../Config/ids");
     const guildId = String(IDs?.guilds?.main || "").trim() || "global";
     const name = String(listingTitle || "una scheda").trim();
-    const url = String(openUrl || `https://www.viniliecaffe.it/vetrina/vota/?id=${encodeURIComponent(id)}`);
+    const url = String(openUrl || `https://www.vinili.xyz/vetrina/vota/?id=${encodeURIComponent(id)}`);
     for (const f of followers) {
       const uid = String(f.userId || "").trim();
       if (!uid) continue;
@@ -285,8 +285,8 @@ async function notifySavedSearchesForListing(listingId?) {
     const name = String(listing.title || "Una scheda").trim();
     const slug = String(listing.boardSlug || "").trim();
     const openUrl = slug
-      ? `https://www.viniliecaffe.it/vetrina/scheda/?slug=${encodeURIComponent(slug)}`
-      : `https://www.viniliecaffe.it/vetrina/scheda/?id=${encodeURIComponent(id)}`;
+      ? `https://www.vinili.xyz/vetrina/scheda/?slug=${encodeURIComponent(slug)}`
+      : `https://www.vinili.xyz/vetrina/scheda/?id=${encodeURIComponent(id)}`;
     const seen = new Set<string>();
     for (const s of searches) {
       const uid = String(s.userId || "").trim();
@@ -326,7 +326,7 @@ async function notifyFollowersBump(listingId?, listingTitle?, openUrl?) {
     const { IDs } = require("../../Config/ids") as typeof import("../../Config/ids");
     const guildId = String(IDs?.guilds?.main || "").trim() || "global";
     const name = String(listingTitle || "una scheda").trim();
-    const url = String(openUrl || `https://www.viniliecaffe.it/vetrina/scheda/?id=${encodeURIComponent(id)}`);
+    const url = String(openUrl || `https://www.vinili.xyz/vetrina/scheda/?id=${encodeURIComponent(id)}`);
     for (const f of followers) {
       const uid = String(f.userId || "").trim();
       if (!uid) continue;

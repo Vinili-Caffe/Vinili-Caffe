@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { ApiOutageBanner } from "./ApiOutageBanner";
 import { Footer } from "./Footer";
 import { Navbar } from "./Navbar";
-import { SponsorAd } from "./SponsorAd";
 import { SkipToContent } from "./SkipToContent";
 import { useDeviceFx } from "./effects/DeviceFxProvider";
 import { ScrollProgress } from "./magicui/scroll-progress";
@@ -12,11 +12,15 @@ import { EventoChromeProvider } from "./evento/EventoChrome";
 import { EVENTO_CHROME_BYPASS } from "@/lib/evento-starwars";
 import { SiteMotionRoot } from "./motion/SiteMotionRoot";
 import { isDiscordActivity } from "@/lib/discordActivity";
-import { ActivityRouteBar } from "@/components/music-quiz/ActivityRouteBar";
-import { ActivityLiveBar } from "@/components/music-quiz/ActivityLiveBar";
 import { QuizBackButton } from "./QuizBackButton";
 import { useRegisterShellChrome, type SiteShellChrome } from "./ShellRoot";
 import { useSitePathname } from "@/lib/locale-path";
+
+/* Caricati a parte (meno codice comune a tutte le pagine): il pop-up sponsor compare comunque dopo ~1 s,
+   le barre dell'Attività servono solo dentro Discord. */
+const SponsorAd = dynamic(() => import("./SponsorAd").then((m) => m.SponsorAd), { ssr: false });
+const ActivityRouteBar = dynamic(() => import("@/components/music-quiz/ActivityRouteBar").then((m) => m.ActivityRouteBar), { ssr: false });
+const ActivityLiveBar = dynamic(() => import("@/components/music-quiz/ActivityLiveBar").then((m) => m.ActivityLiveBar), { ssr: false });
 
 function RichScrollProgress() {
   const { caps } = useDeviceFx();

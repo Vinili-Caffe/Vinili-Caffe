@@ -58,7 +58,12 @@ function shortGuideLinkLabel(url?) {
       .toLowerCase();
     const path = String(u.pathname || "/");
     const q = String(u.search || "");
-    if (host === "viniliecaffe.it" || host.endsWith(".viniliecaffe.it")) {
+    if (
+      host === "vinili.xyz" ||
+      host.endsWith(".vinili.xyz") ||
+      host === "vinili.xyz" ||
+      host.endsWith(".vinili.xyz")
+    ) {
       if (/\/tickets\/?/i.test(path)) {
         return /view=staff/i.test(q) ? "Ticket staff" : "Ticket";
       }

@@ -104,7 +104,7 @@ async function sendPatronRoleAnnounce(member?, channel?) {
         `${E.VC_Dot} - Possibilità di **scrivere in gigante**`,
         "",
         `${E.VC_Arrow} Hai completato i ruoli ${prereqMentions}.`,
-        `${E.VC_Arrow} Scopri i tuoi vantaggi sul nostro [sito](https://viniliecaffe.it/perks).`,
+        `${E.VC_Arrow} Scopri i tuoi vantaggi sul nostro [sito](https://vinili.xyz/perks).`,
       ].join("\n"),
     )
     .setFooter({ text: "Grazie per il tuo supporto!" });

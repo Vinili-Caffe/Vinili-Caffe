@@ -104,7 +104,7 @@ export function VoteHookTab({ listing, token, compact = false }: { listing: Boar
       ...sampleVars(fake, {}, user),
       service,
       count: "12",
-      link: `https://www.viniliecaffe.it/vetrina/vota/?slug=${listing.slug}`,
+      link: `https://www.vinili.xyz/vetrina/vota/?slug=${listing.slug}`,
       /* EXP solo sul main: altrove i placeholder restano vuoti (e {bonus} sparisce) */
       exp: isMain ? "150" : "",
       streak: isMain ? "3" : "",

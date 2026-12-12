@@ -6,7 +6,7 @@ const { assertPublicHttpUrl } = require("../../../shared/http/publicUrlGuard") a
 /* boardsLinkCheck1: probe invite/social/sito/banner per ✓/✗ nel form */
 /* boardsLinkCheck2: Instagram/X spesso 429 anti-bot → soft ✓ se handle valido */
 /* boardsLinkSsrf1: blocca host/IP privati + redirect verso rete interna */
-const PROBE_UA = "ViniliBoardsLinkCheck/1.0 (+https://www.viniliecaffe.it)";
+const PROBE_UA = "ViniliBoardsLinkCheck/1.0 (+https://www.vinili.xyz)";
 const probeRateByUser = new Map();
 const MAX_REDIRECTS = 3;
 

@@ -17,12 +17,18 @@ const { isMongoReady } = require("../../shared/db/mongoConnect") as typeof impor
 const IDs: any = require("../../Vinili/Config/ids");
 
 /* dominio del codice in questo momento (Scripts/dominio.mjs lo porta da uno all'altro) */
-const DOMINIO = "viniliecaffe.it";
-const ALTRO = ["vinili", "viniliecaffe"].map((d) => `${d}.it`).find((d) => d !== DOMINIO) || DOMINIO;
-/* v2: anche il banner standard della Vetrina (immagine nuova)
-   v3: immagini vecchie dei reminder del bump (Disboard / Discadia) → banner nuovo */
-const MARK = `rebrandVinili.v3:${DOMINIO}`;
-const BANNER_BUMP = `https://cdn.${DOMINIO}/images/vetrina-bump-banner-vinili.jpg?v=20261210`;
+const DOMINIO = "vinili.xyz";
+/* vecchi host da portare sul dominio attuale (inclusi api./cdn. dopo cutover totale) */
+const OLD_DOMAINS = ["viniliecaffe.it", "vinili.it"].filter((d) => d !== DOMINIO);
+/* v2–v4: tentativi sui banner bump (Vetrina/caffè su Disboard) — sbagliati.
+   v5: non si toccano più le immagini dei reminder bump da qui.
+   v6: anche draft Vetrina salvati sulle schede (boardVoteHook / bump / review).
+   v7: con DOMINIO=vinili.xyz sostituisce anche viniliecaffe.it (prima restava vinili.it come «altro»).
+   v8/v9: sync Discord dei messaggi già pubblicati anche se Mongo è già aggiornato.
+   v10: anche redirect_uri URL-encoded (%2Fviniliecaffe.it).
+   v11: cutover totale — anche api./cdn.viniliecaffe.it → *.vinili.xyz. */
+/* v12: emoji custom col nome vecchio <:VC_…:id> → <:V_…:id> (sul server ora si chiamano V_). */
+const MARK = `rebrandVinili.v12:${DOMINIO}`;
 
 /* contenuti della dashboard (mappe guildId → impostazioni) */
 const KEYS = [
@@ -51,14 +57,24 @@ function fixText(s: string): string {
   t = t.replace(/tiktok\.com\/@viniliecaffe(?![\w-])/g, "tiktok.com/@vinili.ds");
   t = t.replace(/@viniliecaffe(?![\w-]|\.it\b)/g, "@vinili.ds"); /* non le email @…it */
   t = t.replace(/(?:https?:\/\/)?(?:www\.)?paypal\.(?:me|com\/paypalme)\/viniliecaffeit/g, "https://paypal.me/vinilishop");
-  if (ALTRO !== DOMINIO) t = t.replace(new RegExp(`(^|[^\\w.-])((?:www|api|cdn)\\.)?${escapeRe(ALTRO)}(?![\\w-])`, "g"), `$1$2${DOMINIO}`);
+  for (const old of OLD_DOMAINS) {
+    /* www/api/cdn/beta/apex → nuovo dominio */
+    t = t.replace(
+      new RegExp(`(^|[^\\w.-])((?:www|api|cdn|beta)\\.)?${escapeRe(old)}(?![\\w-])`, "g"),
+      `$1$2${DOMINIO}`,
+    );
+    /* redirect_uri ecc. con slash URL-encoded (%2Fviniliecaffe.it%2F) — il punto resta letterale */
+    t = t.replace(
+      new RegExp(`%2F((?:www|api|cdn|beta)\\.)?${escapeRe(old)}(?=%2F|[^\\w-]|$)`, "gi"),
+      `%2F$1${DOMINIO}`,
+    );
+  }
   /* nome: solo scritto staccato («Vinili & Caffè», «Vinili e Caffè»), mai dentro un link o un nome utente */
   t = t.replace(/\bVINILI(?:\s*(?:&amp;|&)\s*|\s+E\s+)CAFF(?:È|E)(?![\w])/g, "VINILI");
   t = t.replace(/\bVinili(?:\s*(?:&amp;|&)\s*|\s+(?:e|and)\s+)Caff(?:è|e|é)(?![\w])/gi, "Vinili");
-  t = t.replace(/\/images\/vetrina-bump-banner\.jpg/g, "/images/vetrina-bump-banner-vinili.jpg");
-  t = t.replace(/^https?:\/\/(?:images-ext-\d+\.discordapp\.net\/external\/\S*?\/)?(?:https?\/)?(?:www\.)?disboard\.org\/images\/bot-command-image-bump\S*$/, BANNER_BUMP);
-  t = t.replace(/^https?:\/\/(?:media|cdn)\.discordapp\.(?:net|com)\/attachments\/\S*?discadia-bump-banner\.png\S*$/, BANNER_BUMP);
   t = t.replace(/☕/g, "💿");
+  /* emoji del server rinominate: stesso numero, nome nuovo (Discord le mostra dal numero, ma il nome si vede passandoci sopra) */
+  t = t.replace(/<(a?):VC_([A-Za-z0-9_]+):(\d+)>/g, "<$1:V_$2:$3>");
   t = t.replace(/\*\*V&C\*\*/g, "**LP**").replace(/GUILD TAG V&C/gi, "GUILD TAG LP");
   t = t.replace(/#(6f4e37|d99a5b|8a7a5c|c4a07a|f0b46e)\b/gi, NEW_HEX);
   return t;
@@ -94,17 +110,18 @@ function officialGuildIds(): string[] {
 }
 
 /** Aggiorna su Discord i messaggi già pubblicati dalla dashboard (solo modifica, mai nuovi invii). */
-async function refreshPublishedMessages(client: any, gid: string, before: any[], after: any[]) {
+async function refreshPublishedMessages(client: any, gid: string, items: any[], { force = false, before = [] }: { force?: boolean; before?: any[] } = {}) {
   const rest = client?.rest;
   if (!rest) return 0;
   const T = require("../core/tenantCommunityTools") as typeof import("../core/tenantCommunityTools");
   const { Routes } = require("discord.js") as typeof import("discord.js");
   const { prepareComponentsV2Body } = require("../../shared/discord/safeMessageEdit") as typeof import("../../shared/discord/safeMessageEdit");
   let n = 0;
-  for (let i = 0; i < after.length; i++) {
-    const a = after[i], b = before[i];
+  for (let i = 0; i < items.length; i++) {
+    const a = items[i];
+    const b = before[i];
     if (!a?.messageId || !a?.sentChannelId || !a?.draft) continue;
-    if (JSON.stringify(a.draft) === JSON.stringify(b?.draft)) continue;
+    if (!force && JSON.stringify(a.draft) === JSON.stringify(b?.draft)) continue;
     try {
       const guild = client.guilds?.cache?.get(gid) || { name: "" };
       const body = prepareComponentsV2Body(T.buildMessageBody(a.draft, T.memberVars(guild, null)));
@@ -137,7 +154,7 @@ async function runRebrandMigration(client?: any) {
       next[gid] = value;
       keyChanged += changed;
       if (key === "multiGuildMessages.v1" && Array.isArray(before) && Array.isArray(value)) {
-        edited += await refreshPublishedMessages(client, gid, before, value).catch(() => 0);
+        edited += await refreshPublishedMessages(client, gid, value, { before }).catch(() => 0);
       }
     }
     if (keyChanged) {
@@ -145,9 +162,49 @@ async function runRebrandMigration(client?: any) {
       tot += keyChanged;
     }
   }
-  await setBotState(MARK, { at: new Date().toISOString(), campi: tot, messaggiAggiornati: edited });
-  global.logger?.info?.(`[REBRAND] contenuti dashboard aggiornati: ${tot} campi, ${edited} messaggi pubblicati modificati`);
-  return { ok: true, changed: tot, edited };
+  /* Se Mongo era già a posto (0 campi) ma i messaggi Discord sono ancora vecchi: forza sync draft → Discord. */
+  if (client?.rest && edited === 0) {
+    const map = await getBotState("multiGuildMessages.v1", null);
+    if (map && typeof map === "object") {
+      for (const gid of guilds) {
+        const items = map[gid];
+        if (!Array.isArray(items)) continue;
+        edited += await refreshPublishedMessages(client, gid, items, { force: true }).catch(() => 0);
+      }
+    }
+  }
+  /* Schede Vetrina: i draft V2 spesso tengono ancora «Vinili & Caffè» hardcoded. */
+  let listingHooks = 0;
+  try {
+    const { SiteDocument, SITE_DOCUMENT_TYPE } = require("../../Vinili/Community/schemas/communitySchemas") as typeof import("../../Vinili/Community/schemas/communitySchemas");
+    const BL = SITE_DOCUMENT_TYPE.BOARD_LISTING;
+    const rows: any[] = await SiteDocument.find({ docType: BL })
+      .select({ boardVoteHook: 1, boardBumpHook: 1, boardReviewHook: 1 })
+      .lean();
+    for (const row of rows) {
+      const $set: Record<string, any> = {};
+      let changed = 0;
+      for (const field of ["boardVoteHook", "boardBumpHook", "boardReviewHook"] as const) {
+        if (!row[field]) continue;
+        const { value, changed: n } = fixValue(row[field]);
+        if (!n) continue;
+        $set[field] = value;
+        changed += n;
+      }
+      if (!changed) continue;
+      await SiteDocument.updateOne({ _id: row._id, docType: BL }, { $set });
+      listingHooks += changed;
+      tot += changed;
+    }
+  } catch (err) {
+    global.logger?.warn?.("[REBRAND] schede vetrina:", (err as any)?.message || err);
+  }
+
+  await setBotState(MARK, { at: new Date().toISOString(), campi: tot, messaggiAggiornati: edited, listingHooks });
+  global.logger?.info?.(
+    `[REBRAND] contenuti dashboard aggiornati: ${tot} campi (di cui ${listingHooks} su schede), ${edited} messaggi pubblicati modificati`,
+  );
+  return { ok: true, changed: tot, edited, listingHooks };
 }
 
 export = { runRebrandMigration, fixText, fixValue };

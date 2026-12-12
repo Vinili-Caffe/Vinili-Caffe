@@ -91,9 +91,9 @@ function modeLabel(mode?) {
 
 function shopDmTitle(mode?, itemName?) {
   const name = String(itemName || "Oggetto").trim();
-  if (mode === "upgrade") return `<a:VC_Events:1482706144953897223> Miglioramento Emporio — ${name}`;
-  if (mode === "consumable") return `<a:VC_Events:1482706144953897223> Consumabile attivato — ${name}`;
-  return `<a:VC_Events:1482706144953897223> Acquisto Emporio — ${name}`;
+  if (mode === "upgrade") return `<a:V_Events:1482706144953897223> Miglioramento Emporio — ${name}`;
+  if (mode === "consumable") return `<a:V_Events:1482706144953897223> Consumabile attivato — ${name}`;
+  return `<a:V_Events:1482706144953897223> Acquisto Emporio — ${name}`;
 }
 
 function resolveShopPurchaseVisual(client?, cfg?, entry?) {
@@ -149,11 +149,11 @@ async function sendShopPurchaseDm(client?, guild?, cfg?, entry?, member?, option
             ? `Hai attivato **${entry.itemName}**.`
             : `Hai acquistato **${entry.itemName}**.`,
         description ? `> ${description}` : "",
-        detail ? `<:VC_Info:1482526956703580372> **Dettaglio:** ${detail}` : "",
-        `<:VC_Modifica:1478859646587633717> **Categoria:** ${entry.categoryLabel || entry.category || "—"}`,
-        entry.houseLabel ? `<:VC_Color:1482532543273238569> **Casata:** ${entry.houseLabel}` : "",
-        `<:VC_Money:1482534806314287387> **Spesa:** ${priceLine}`,
-        `<a:VC_Calendar:1482706208149475358> **Orario:** ${entry.purchasedAtLabel}`,
+        detail ? `<:V_Info:1482526956703580372> **Dettaglio:** ${detail}` : "",
+        `<:V_Modifica:1478859646587633717> **Categoria:** ${entry.categoryLabel || entry.category || "—"}`,
+        entry.houseLabel ? `<:V_Color:1482532543273238569> **Casata:** ${entry.houseLabel}` : "",
+        `<:V_Money:1482534806314287387> **Spesa:** ${priceLine}`,
+        `<a:V_Calendar:1482706208149475358> **Orario:** ${entry.purchasedAtLabel}`,
       ]
         .filter(Boolean)
         .join("\n"),
@@ -176,17 +176,17 @@ async function sendShopLogDiscord(client?, guild?, cfg?, entry?) {
   const priceLine = Number(entry.galeoniPaid || 0) > 0 ? `**${entry.galeoniPaid}** Galeoni` : "—";
   const embed = new EmbedBuilder()
     .setColor("#c9a227")
-    .setTitle("<a:VC_Events:1482706144953897223> Acquisto Emporio")
+    .setTitle("<a:V_Events:1482706144953897223> Acquisto Emporio")
     .setDescription(
       [
-        `<:VC_addperson:1485419347068588073> **Utente:** ${entry.username}`,
-        `<:VC_Info:1482526956703580372> **ID:** \`${entry.userId}\``,
-        `<a:VC_Calendar:1482706208149475358> **Orario:** ${entry.purchasedAtLabel}`,
-        `<:VC_tools:1478862265305272364> **Oggetto:** ${entry.itemName}`,
-        `<:VC_Modifica:1478859646587633717> **Categoria:** ${entry.categoryLabel}`,
-        `<:VC_Modifica:1478859646587633717> **Tipo:** ${modeLabel(entry.mode)}`,
-        `<:VC_Color:1482532543273238569> **Casata:** ${entry.houseLabel || "—"}`,
-        `<:VC_Money:1482534806314287387> **Spesa:** ${priceLine}`,
+        `<:V_addperson:1485419347068588073> **Utente:** ${entry.username}`,
+        `<:V_Info:1482526956703580372> **ID:** \`${entry.userId}\``,
+        `<a:V_Calendar:1482706208149475358> **Orario:** ${entry.purchasedAtLabel}`,
+        `<:V_tools:1478862265305272364> **Oggetto:** ${entry.itemName}`,
+        `<:V_Modifica:1478859646587633717> **Categoria:** ${entry.categoryLabel}`,
+        `<:V_Modifica:1478859646587633717> **Tipo:** ${modeLabel(entry.mode)}`,
+        `<:V_Color:1482532543273238569> **Casata:** ${entry.houseLabel || "—"}`,
+        `<:V_Money:1482534806314287387> **Spesa:** ${priceLine}`,
       ].join("\n"),
     )
     .setTimestamp(new Date(entry.purchasedAtMs || Date.now()));

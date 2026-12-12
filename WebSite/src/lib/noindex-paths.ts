@@ -21,7 +21,6 @@ export const NOINDEX_PATHS = new Set([
   "/feedback/",
   "/propositi/",
   "/albero/",
-  "/rewind/",
   "/music-quiz/crea/",
   "/music-quiz/pack/",
   "/music-quiz/party/",

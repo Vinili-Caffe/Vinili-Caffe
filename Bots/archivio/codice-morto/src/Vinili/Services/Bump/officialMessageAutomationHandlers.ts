@@ -18,7 +18,7 @@ const DEFAULT_THREAD_VOTE_REACTION = "👍";
 const DEFAULT_THREAD_VOTE_LOOKBACK_LIMIT = 100;
 const MOVIE_NIGHT_THREAD_PARENT_ID = String(IDs.channels?.eventAnnouncements || "1481660281032675510");
 const MOVIE_NIGHT_THREAD_NAME = "SERATA FILM";
-const MOVIE_NIGHT_THREAD_REACTION = "<a:VC_Vote:1482535223001485473>";
+const MOVIE_NIGHT_THREAD_REACTION = "<a:V_Vote:1482535223001485473>";
 const MOVIE_NIGHT_THREAD_DUPLICATE_LOOKBACK_MAX = 500;
 const MEDIA_BLOCK_ROLE_IDS = [IDs.roles.PicPerms].filter(Boolean);
 const processedBumpMessages = new Map();
@@ -578,8 +578,8 @@ async function processDiscadiaVote(guild?, user?, client?, options: Record<strin
     if (reward?.effectiveExp != null) {
       expValue = reward.effectiveExp;
     }
-    if (reward?.fastBonus > 0) voteRewardExtras.push("<a:VC_Flame:1482725674711126140> Risposta rapida **+" + reward.fastBonus + " exp**");
-    if (reward?.streakBonus > 0) voteRewardExtras.push("<a:VC_Flame:1482725674711126140> Streak " + reward.newStreak + " **+" + reward.streakBonus + " exp**");
+    if (reward?.fastBonus > 0) voteRewardExtras.push("<a:V_Flame:1482725674711126140> Risposta rapida **+" + reward.fastBonus + " exp**");
+    if (reward?.streakBonus > 0) voteRewardExtras.push("<a:V_Flame:1482725674711126140> Streak " + reward.newStreak + " **+" + reward.streakBonus + " exp**");
   } catch (err) {
     global.logger?.warn?.("[officialMessageAutomation] record vote error: ", err?.message || err);
   }
@@ -590,25 +590,25 @@ async function processDiscadiaVote(guild?, user?, client?, options: Record<strin
   const voteLabel = typeof resolvedVoteCount === "number" ? `${resolvedVoteCount}°` : "";
   const votePlatformLabel = voteListing === "topgg" ? "Top.gg" : "Discadia";
   const voteRoleText = VOTE_ROLE_ID
-    ? `<a:VC_Money:1482724694699278487> <a:VC_Arrow:1482706699365257397> Il ruolo <@&${VOTE_ROLE_ID}> per ${voteAgainHoursLabel}`
-    : `<a:VC_Money:1482724694699278487> <a:VC_Arrow:1482706699365257397> Reward voto assegnata per ${voteAgainHoursLabel}`;
+    ? `<a:V_Money:1482724694699278487> <a:V_Arrow:1482706699365257397> Il ruolo <@&${VOTE_ROLE_ID}> per ${voteAgainHoursLabel}`
+    : `<a:V_Money:1482724694699278487> <a:V_Arrow:1482706699365257397> Reward voto assegnata per ${voteAgainHoursLabel}`;
   const thankLine =
     voteListing === "topgg"
-      ? `<a:VC_ThankYou:1330186319673950401> Grazie ${user} per aver votato su **Top.gg**!`
-      : `<a:VC_ThankYou:1330186319673950401> Grazie ${user} per aver votato su **Discadia**!`;
+      ? `<a:V_ThankYou:1330186319673950401> Grazie ${user} per aver votato su **Top.gg**!`
+      : `<a:V_ThankYou:1330186319673950401> Grazie ${user} per aver votato su **Discadia**!`;
   const descriptionLines = [
     thankLine,
     "",
     "`Hai guadagnato:`",
-    `<:VC_EXP:1482534670896730143> <a:VC_Arrow:1482706699365257397> **${expValue} EXP** per il tuo ${voteLabel ? `**${voteLabel} voto** su **${votePlatformLabel}**` : `**voto** su **${votePlatformLabel}**`}`,
+    `<:V_EXP:1482534670896730143> <a:V_Arrow:1482706699365257397> **${expValue} EXP** per il tuo ${voteLabel ? `**${voteLabel} voto** su **${votePlatformLabel}**` : `**voto** su **${votePlatformLabel}**`}`,
     ...(voteRewardExtras.length > 0 ? voteRewardExtras : []),
     voteRoleText,
     "",
-    `<:VC_update:1478721333096349817> Vota di nuovo tra __${voteAgainHoursLabel}__ per ottenere **altri exp** dal **bottone sottostante**.`,
+    `<:V_update:1478721333096349817> Vota di nuovo tra __${voteAgainHoursLabel}__ per ottenere **altri exp** dal **bottone sottostante**.`,
   ];
   const embed = new EmbedBuilder()
     .setColor("#6f4e37")
-    .setTitle("<a:VC_Vote:1482535223001485473> **Un nuovo voto!**")
+    .setTitle("<a:V_Vote:1482535223001485473> **Un nuovo voto!**")
     .setDescription(descriptionLines.join("\n"))
     .setFooter({ text: "Ogni volta che voterai il valore dell'exp guadagnata varierà: a volte sarà più alto, altre volte più basso, mentre altre ancora uguale al precedente", }).setImage(dividerUrl);
 
@@ -619,7 +619,7 @@ async function processDiscadiaVote(guild?, user?, client?, options: Record<strin
       new ActionRowBuilder().addComponents(
         new ButtonBuilder()
           .setStyle(ButtonStyle.Link)
-          .setEmoji("<a:VC_HeartPink:1448673486603292685>")
+          .setEmoji("<a:V_HeartPink:1448673486603292685>")
           .setLabel("Vota cliccando qui")
           .setURL(linkVoteUrl),
       ),
@@ -801,16 +801,16 @@ async function handleDisboardBump(message?, client?) {
     releaseBumpDedupeKey(dedupeKey);
     throw err;
   }
-  let thanksMessage = "<a:VC_ThankYou:1330186319673950401> **__Grazie per aver `bumpato` il server!__**\n" +
-    "<:VC_HelloKittyGun:1329447880150220883> Ci __vediamo__ nuovamente tra **due ore!**\n" +
+  let thanksMessage = "<a:V_ThankYou:1330186319673950401> **__Grazie per aver `bumpato` il server!__**\n" +
+    "<:V_HelloKittyGun:1329447880150220883> Ci __vediamo__ nuovamente tra **due ore!**\n" +
     bumpMention;
   if (bumpUserId && recordResult?.previousLastBumpAt !== undefined) {
     const reward = await awardBumpVoteExp(client, message.guild, bumpUserId, "disboard", recordResult.previousLastBumpAt, disboardCooldownMs, undefined, recordResult?.previousReminderSentAt || null, recordResult?.previousLastBumpUserId || null).catch(() => null);
     if (reward?.effectiveExp != null) {
-      const parts = ["<a:VC_ThankYou:1330186319673950401> **__Grazie per aver `bumpato` il server!__**", "<:VC_EXP:1482534670896730143> **" + reward.effectiveExp + " exp** guadagnati!"];
-      if (reward.fastBonus > 0) parts.push("<a:VC_Flame:1482725674711126140> Risposta rapida +" + reward.fastBonus + " exp");
-      if (reward.streakBonus > 0) parts.push("<a:VC_Flame:1482725674711126140> Streak " + reward.newStreak + " +" + reward.streakBonus + " exp");
-      parts.push("<:VC_HelloKittyGun:1329447880150220883> Ci __vediamo__ nuovamente tra **due ore!**\n" + bumpMention);
+      const parts = ["<a:V_ThankYou:1330186319673950401> **__Grazie per aver `bumpato` il server!__**", "<:V_EXP:1482534670896730143> **" + reward.effectiveExp + " exp** guadagnati!"];
+      if (reward.fastBonus > 0) parts.push("<a:V_Flame:1482725674711126140> Risposta rapida +" + reward.fastBonus + " exp");
+      if (reward.streakBonus > 0) parts.push("<a:V_Flame:1482725674711126140> Streak " + reward.newStreak + " +" + reward.streakBonus + " exp");
+      parts.push("<:V_HelloKittyGun:1329447880150220883> Ci __vediamo__ nuovamente tra **due ore!**\n" + bumpMention);
       thanksMessage = parts.join("\n");
     }
   }
@@ -932,8 +932,8 @@ async function handleDiscadiaBump(message?, client?) {
     releaseBumpDedupeKey(dedupeKey);
     throw err;
   }
-  let thanksMessage = "<a:VC_ThankYou:1330186319673950401> **__Grazie per aver `bumpato` il server!__**\n" +
-    "<:VC_HelloKittyGun:1329447880150220883> Ci __vediamo__ nuovamente tra **24 ore!**\n" +
+  let thanksMessage = "<a:V_ThankYou:1330186319673950401> **__Grazie per aver `bumpato` il server!__**\n" +
+    "<:V_HelloKittyGun:1329447880150220883> Ci __vediamo__ nuovamente tra **24 ore!**\n" +
     bumpMention;
   if (channel?.isTextBased?.()) {
     try {

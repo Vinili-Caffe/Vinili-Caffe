@@ -6,13 +6,13 @@ import { slugRewrites } from "./scripts/locale-routes.mjs";
 // Niente banner telemetry nei log di build.
 process.env.NEXT_TELEMETRY_DISABLED = "1";
 
-// Export statico: nginx serve out/ così com'è (beta.viniliecaffe.it), niente server Node sulla VPS.
+// Export statico: nginx serve out/ così com'è (beta.vinili.xyz), niente server Node sulla VPS.
 // cacheComponents/partialPrefetching richiedono il runtime Node → non usabili con output: "export".
 // `rewrites` vale solo in `next dev` (l'export statico le ignora); serve-out.mjs fa da proxy in anteprima.
 // Solo `next dev`: in prod i webhook esterni devono battere api (trailingSlash su www li rompeva).
 async function devRewrites() {
   /* VC_DEV_API: in sviluppo si può puntare un server locale (es. http://localhost:3940) */
-  const origin = process.env.VC_DEV_API || "https://api.viniliecaffe.it";
+  const origin = process.env.VC_DEV_API || "https://api.vinili.xyz";
   return [
     ...slugRewrites().map((r) => ({ source: r.source, destination: r.destination.replace(/index.html$/, "") })),
     /* lingua nell'indirizzo (/en/faq/): stessa pagina, come in nginx */

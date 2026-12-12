@@ -8,7 +8,7 @@ import { join, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const OUT = fileURLToPath(new URL("../WebSite/out/", import.meta.url));
-const SITE_ORIGIN = "https://www.viniliecaffe.it";
+const SITE_ORIGIN = "https://www.vinili.xyz";
 const SITE_INVITE = "https://discord.gg/vinili";
 const ACCENT = 0xe255ff; /* fucsia neon del sito */
 const ACCENT_404 = 0xff5a8a;

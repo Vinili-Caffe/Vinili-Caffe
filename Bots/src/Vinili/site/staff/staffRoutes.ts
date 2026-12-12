@@ -63,6 +63,24 @@ function mountStaffRoutes(app?, client?, ctx: Record<string, any> = {}) {
   );
   app.post("/webhooks/site-staff-valtrade", (req?, res?) => handleSiteStaffValTradePost(client, req, res));
   app.get("/webhooks/site-staff-mod", (req?, res?) => handleSiteStaffModLookupGet(client, req, res));
+  const {
+    handleReferralPublicGet,
+    handleReferralBindPost,
+    handleReferralPendingGet,
+    handleReferralClearPost,
+    handleStaffReferralGet,
+    handleStaffReferralPost,
+  } = require("./siteStaffReferralApi") as typeof import("./siteStaffReferralApi");
+  app.get("/webhooks/site-referral/:code", (req?, res?) => handleReferralPublicGet(client, req, res));
+  app.post("/webhooks/site-referral/:code/bind", (req?, res?) => handleReferralBindPost(client, req, res));
+  app.get("/webhooks/site-referral-pending", (req?, res?) => handleReferralPendingGet(client, req, res));
+  app.post("/webhooks/site-referral-clear", (req?, res?) => handleReferralClearPost(client, req, res));
+  app.get("/webhooks/site-staff-referral", (req?, res?) => handleStaffReferralGet(client, req, res));
+  app.post("/webhooks/site-staff-referral", (req?, res?) => handleStaffReferralPost(client, req, res));
+  /* Ordini: checkout donazioni/sponsor, sponsor attive, VIP */
+  const { handleSiteStaffOrdersGet, handleSiteStaffOrdersPost } = require("../sponsor/siteStaffOrdersApi") as typeof import("../sponsor/siteStaffOrdersApi");
+  app.get("/webhooks/site-staff-orders", (req?, res?) => handleSiteStaffOrdersGet(client, req, res));
+  app.post("/webhooks/site-staff-orders", (req?, res?) => handleSiteStaffOrdersPost(client, req, res));
 }
 
 export = { mountStaffRoutes };

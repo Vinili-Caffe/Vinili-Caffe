@@ -435,12 +435,12 @@ export function AnnouncementsPanel({
                       {key === "fan" && data.isMainGuild ? (
                         <Field
                           label="Cosa va scritto nello status"
-                          hint="Uno per riga. Se lo status contiene uno di questi testi, il bot dà il ruolo e manda l'annuncio; se lo toglie, il ruolo va via. Vuoto = i link del server (.gg/vinili, discord.gg/vinili, viniliecaffe.it). Maiuscole e spazi non contano."
+                          hint="Uno per riga. Se lo status contiene uno di questi testi, il bot dà il ruolo e manda l'annuncio; se lo toglie, il ruolo va via. Vuoto = i link del server (.gg/vinili, discord.gg/vinili, vinili.xyz). Maiuscole e spazi non contano."
                         >
                           <textarea name="announcementspanel-textarea-440" id="announcementspanel-textarea-440"
                             rows={4}
                             value={(slot.statusTriggers || []).join("\n")}
-                            placeholder={".gg/vinili\ndiscord.gg/vinili\nviniliecaffe.it"}
+                            placeholder={".gg/vinili\ndiscord.gg/vinili\nvinili.xyz"}
                             onChange={(e) => setNamed(key, { statusTriggers: e.target.value.split("\n").map((x) => x.slice(0, 100)).slice(0, 15) })}
                             className={cn(fieldClass, "font-mono")}
                           />

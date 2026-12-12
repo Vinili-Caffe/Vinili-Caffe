@@ -432,6 +432,111 @@ async function deleteMyListing(client?, payload: Record<string, any> = {}) {
   return { ok: true, status: 200, deleted: true, listingId: id, wasStatus: status };
 }
 
+/** Schede bot: avatar/nome (+ banner) da Discord; per Vinili anche server count e comandi. */
+async function refreshMyBotListing(client?, doc?) {
+  const botId = String(doc?.boardDiscordId || "").trim();
+  if (!snowflakeOk(botId)) {
+    return { ok: false, status: 400, error: "invalid_bot", message: "ID bot non valido." };
+  }
+  const rest = client?.rest || client?._rest;
+  let user: any =
+    client?.users?.cache?.get?.(botId) || (await client?.users?.fetch?.(botId).catch(() => null));
+  if (!user && rest) {
+    try {
+      const { Routes } = require("discord.js") as typeof import("discord.js");
+      user = await rest.get(Routes.user(botId)).catch(() => null);
+    } catch (_) {
+      user = null;
+    }
+  }
+  if (!user) {
+    return {
+      ok: false,
+      status: 404,
+      error: "bot_unavailable",
+      message: "Discord non risponde o il bot non esiste. Riprova tra poco.",
+    };
+  }
+
+  let iconUrl = "";
+  if (typeof user.displayAvatarURL === "function") {
+    iconUrl = String(user.displayAvatarURL({ size: 256 }) || "");
+  } else if (user.avatar) {
+    const ext = String(user.avatar).startsWith("a_") ? "gif" : "png";
+    iconUrl = `https://cdn.discordapp.com/avatars/${botId}/${user.avatar}.${ext}?size=256`;
+  } else {
+    const idx = Number(user.discriminator) % 5;
+    iconUrl = `https://cdn.discordapp.com/embed/avatars/${Number.isFinite(idx) ? idx : 0}.png`;
+  }
+  iconUrl = preferAnimatedDiscordMediaUrl(iconUrl) || iconUrl;
+
+  let discordBanner = "";
+  if (typeof user.bannerURL === "function") {
+    discordBanner = String(user.bannerURL({ size: 1024 }) || "");
+  } else if (user.banner) {
+    const ext = String(user.banner).startsWith("a_") ? "gif" : "png";
+    discordBanner = `https://cdn.discordapp.com/banners/${botId}/${user.banner}.${ext}?size=1024`;
+  }
+  discordBanner = preferAnimatedDiscordMediaUrl(discordBanner) || discordBanner;
+
+  const title = String(user.globalName || user.username || user.global_name || doc.title || "").trim();
+  const prev = (doc.boardStats && typeof doc.boardStats === "object" && doc.boardStats) || {};
+  const $set: Record<string, any> = {
+    boardStats: { ...prev, refreshedAt: new Date().toISOString() },
+    updatedAt: new Date(),
+  };
+  if (iconUrl) $set.boardIconUrl = iconUrl;
+  if (title) $set.title = title;
+  if (discordBanner && !isUploadedBoardBannerUrl(doc.boardBannerUrl)) {
+    $set.boardBannerUrl = discordBanner;
+  }
+
+  /* Bot di Vinili: anche conteggio server e slash commands (come sync automatico). */
+  try {
+    const { mainBotAppId, MAIN_GUILD_ID } = require("./boardReviews") as typeof import("./boardReviews");
+    const { sanitizeCommands } = require("./boardBotApi") as typeof import("./boardBotApi");
+    if (botId === mainBotAppId() && rest) {
+      try {
+        const app: any = await rest.get("/applications/@me");
+        const count = Number(app?.approximate_guild_count);
+        if (Number.isFinite(count) && count > 0) {
+          $set.boardStats = {
+            ...$set.boardStats,
+            serverCount: count,
+            serverCountAt: new Date().toISOString(),
+          };
+        }
+      } catch (_) {}
+      try {
+        const globalCmds: any = await rest.get(`/applications/${botId}/commands`);
+        let guildCmds: any = [];
+        try {
+          if (MAIN_GUILD_ID) guildCmds = await rest.get(`/applications/${botId}/guilds/${MAIN_GUILD_ID}/commands`);
+        } catch (_) {}
+        const cmds = [...(Array.isArray(globalCmds) ? globalCmds : []), ...(Array.isArray(guildCmds) ? guildCmds : [])];
+        const existing = Array.isArray(doc.boardCommands) ? doc.boardCommands : [];
+        const hasRuntimeList = existing.some((c: any) => c?.type === "prefix");
+        if (cmds.length && !hasRuntimeList) {
+          $set.boardCommands = sanitizeCommands(cmds);
+        }
+      } catch (_) {}
+    }
+  } catch (_) {}
+
+  await SiteDocument.updateOne({ _id: doc._id, docType: BL }, { $set });
+  const fresh = await SiteDocument.findOne({ _id: doc._id, docType: BL }).lean();
+  let listing = serializeListing(fresh, { includeMod: true });
+  await enrichListingAuthor(client, listing);
+  emitBoardsChanged("patch", { listingId: String(doc._id), slug: String(doc.boardSlug || ""), kind: "bot" });
+  return {
+    ok: true,
+    status: 200,
+    listing,
+    refreshed: true,
+    message: "Dati Discord aggiornati.",
+  };
+}
+
 /* boardsOwnerTools1: owner forza sync Discord (nome/icona/banner/membri/tag) */
 async function refreshMyListing(client?, payload: Record<string, any> = {}) {
   const gate = featureGate(client);
@@ -445,14 +550,7 @@ async function refreshMyListing(client?, payload: Record<string, any> = {}) {
   const doc: any = await SiteDocument.findOne({ _id: id, docType: BL, userId: auth.userId }).lean();
   if (!doc) return { ok: false, status: 404, error: "not_found", message: "Scheda non trovata." };
   const kind = String(doc.boardKind || "") === "bot" ? "bot" : "server";
-  if (kind !== "server") {
-    return {
-      ok: false,
-      status: 400,
-      error: "unsupported_kind",
-      message: "Il refresh Discord è disponibile solo per le schede server.",
-    };
-  }
+  if (kind === "bot") return refreshMyBotListing(client, doc);
   const gid = String(doc.boardDiscordId || "").trim();
   if (!snowflakeOk(gid)) {
     return { ok: false, status: 400, error: "invalid_guild", message: "ID server non valido." };

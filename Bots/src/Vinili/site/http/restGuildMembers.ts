@@ -61,6 +61,8 @@ function attachGuildMembersApi(guild?, client?) {
       });
       return { user: { id: uid } };
     },
+    /* discord.js: members.search({ query, limit }) — usato da ticket/shop */
+    search: async (opts: Record<string, any> = {}) => guild.members.fetch({ query: opts?.query, limit: opts?.limit }),
     fetch: async (opts: Record<string, any> = {}) => {
       const force = opts?.force === true;
       const fetchOne = async (rawUid?) => {
@@ -111,14 +113,15 @@ function attachGuildMembersApi(guild?, client?) {
       ) {
         return fetchOne(typeof opts === "string" ? opts : opts.user || opts.id);
       }
-      /* ricerca per nome (dashboard): NON scaricare tutti i membri */
+      /* ricerca per nome (dashboard): NON scaricare tutti i membri.
+         Discord vuole URLSearchParams: un oggetto plain fa «query required». */
       const query = String(opts?.query || "").trim();
       if (query) {
         const limit = Math.max(1, Math.min(100, Math.floor(Number(opts?.limit) || 25)));
         const rest = client._rest || client.rest;
         if (!rest?.get) return asCacheMap();
         const raw = await rest.get(Routes.guildMembersSearch(guild.id), {
-          query: { query: query.slice(0, 32), limit },
+          query: new URLSearchParams({ query: query.slice(0, 32), limit: String(limit) }),
         });
         const out = asCacheMap();
         for (const rawM of Array.isArray(raw) ? raw : []) {

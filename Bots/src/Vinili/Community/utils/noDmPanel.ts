@@ -105,7 +105,7 @@ async function handleNoDmPanelInteraction(interaction?) {
             .setColor("#e255ff")
             .setTitle(`${E.success} Preferenze DM salvate`)
             .setDescription(
-              `${E.VC_InactiveStatus} Le tue preferenze sono state aggiornate con successo. Usa [Personalizza](https://www.viniliecaffe.it/personalizza/) per modificarle in futuro.`,
+              `${E.VC_InactiveStatus} Le tue preferenze sono state aggiornate con successo. Usa [Personalizza](https://www.vinili.xyz/personalizza/) per modificarle in futuro.`,
             ),
         ],
         components: [],

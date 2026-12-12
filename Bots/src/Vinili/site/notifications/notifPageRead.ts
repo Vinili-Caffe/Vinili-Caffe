@@ -8,7 +8,7 @@ const { isValidNotificationId } = require("./notifRead") as typeof import("./not
 
 function normalizeNotifPathnameServer(url?) {
   try {
-    const u = new URL(String(url || "/"), "https://viniliecaffe.it");
+    const u = new URL(String(url || "/"), "https://vinili.xyz");
     return String(u.pathname || "/").replace(/\/+$/, "") || "/";
   } catch (_) {
     return "";
@@ -17,7 +17,7 @@ function normalizeNotifPathnameServer(url?) {
 
 function pageContextFromUrlServer(pageUrl?) {
   try {
-    const u = new URL(String(pageUrl || "/"), "https://viniliecaffe.it");
+    const u = new URL(String(pageUrl || "/"), "https://vinili.xyz");
     const path = String(u.pathname || "/").replace(/\/+$/, "") || "/";
     let inbox = String(u.searchParams.get("inbox") || "")
       .trim()
@@ -83,7 +83,7 @@ function openUrlMatchesPageContextServer(openUrl?, ticketId?, ctx?) {
   let destTid = tid;
   const raw = String(openUrl || "").trim();
   try {
-    const u = new URL(raw || "/", "https://viniliecaffe.it");
+    const u = new URL(raw || "/", "https://vinili.xyz");
     destPath = String(u.pathname || "/").replace(/\/+$/, "") || "/";
     destInbox = String(u.searchParams.get("inbox") || "")
       .trim()
@@ -128,7 +128,7 @@ function openUrlMatchesPageContextServer(openUrl?, ticketId?, ctx?) {
     if (/\/staff\/pause$/i.test(ctx.path) || ctx.inbox === "pause") return true;
     if (/\/user$/i.test(ctx.path) && String(ctx.staffOpen || "") === "pause") {
       try {
-        const dest = new URL(raw || "/", "https://viniliecaffe.it");
+        const dest = new URL(raw || "/", "https://vinili.xyz");
         const destUid = String(dest.searchParams.get("id") || "").trim();
         const destPid = String(dest.searchParams.get("pauseId") || "").trim();
         const sameUser =
@@ -156,7 +156,7 @@ function openUrlMatchesPageContextServer(openUrl?, ticketId?, ctx?) {
     if (/\/staff\/resoconti$/i.test(ctx.path) || ctx.inbox === "resoconti") return true;
     if (/\/user$/i.test(ctx.path) && /^resocont/i.test(String(ctx.staffOpen || ""))) {
       try {
-        const dest = new URL(raw || "/", "https://viniliecaffe.it");
+        const dest = new URL(raw || "/", "https://vinili.xyz");
         const destUid = String(dest.searchParams.get("id") || "").trim();
         const destRid = String(dest.searchParams.get("resoId") || "").trim();
         const sameUser =
@@ -175,7 +175,7 @@ function openUrlMatchesPageContextServer(openUrl?, ticketId?, ctx?) {
     /staffopen=(pause|resocont|pm-punti)/i.test(raw)
   ) {
     try {
-      const dest = new URL(raw || "/", "https://viniliecaffe.it");
+      const dest = new URL(raw || "/", "https://vinili.xyz");
       const destOpen = String(dest.searchParams.get("staffOpen") || "")
         .trim()
         .toLowerCase();

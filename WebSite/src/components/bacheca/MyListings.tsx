@@ -300,7 +300,7 @@ export function MyListings() {
                       )}
                     </div>
                     <p className="mt-0.5 text-xs opacity-80">{item.status === "rejected" && reason ? `Motivo: ${reason}` : st.hint}</p>
-                    {item.kind === "server" && item.status !== "suspended" && (
+                    {(item.kind === "server" || item.kind === "bot") && item.status !== "suspended" && (
                       <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-current/15 pt-2.5">
                         <MiniAction
                           icon={RefreshCw}
@@ -317,22 +317,24 @@ export function MyListings() {
                             replace(r.data.listing);
                           }}
                         />
-                        <MiniAction
-                          icon={Link2}
-                          label="Nuovo invito"
-                          busy={busyId === `${item.id}:invite`}
-                          disabled={Boolean(busyId)}
-                          onClick={async () => {
-                            if (!token) return;
-                            if (!(await confirmDialog({ message: "Creare un nuovo invito permanente per questa scheda? Quello attuale verrà sostituito." }))) return;
-                            setBusyId(`${item.id}:invite`);
-                            const r = await regenerateListingInvite(token, item.id);
-                            setBusyId("");
-                            if (!r.ok) return showToast(r.message, true);
-                            showToast("Nuovo invito salvato nella scheda");
-                            if (r.data.listing) replace(r.data.listing);
-                          }}
-                        />
+                        {item.kind === "server" ? (
+                          <MiniAction
+                            icon={Link2}
+                            label="Nuovo invito"
+                            busy={busyId === `${item.id}:invite`}
+                            disabled={Boolean(busyId)}
+                            onClick={async () => {
+                              if (!token) return;
+                              if (!(await confirmDialog({ message: "Creare un nuovo invito permanente per questa scheda? Quello attuale verrà sostituito." }))) return;
+                              setBusyId(`${item.id}:invite`);
+                              const r = await regenerateListingInvite(token, item.id);
+                              setBusyId("");
+                              if (!r.ok) return showToast(r.message, true);
+                              showToast("Nuovo invito salvato nella scheda");
+                              if (r.data.listing) replace(r.data.listing);
+                            }}
+                          />
+                        ) : null}
                       </div>
                     )}
                   </div>

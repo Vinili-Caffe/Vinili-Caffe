@@ -141,7 +141,7 @@ export function TicketDesk({
           <p className="font-semibold text-crema">Ticket sul sito</p>
           <p className="mt-0.5 text-xs text-crema/60">
             Sul server Vinili i ticket non passano dal modulo Discord della dashboard: si aprono e gestiscono su{" "}
-            <span className="text-crema/80">viniliecaffe.it/tickets</span>.
+            <span className="text-crema/80">vinili.xyz/tickets</span>.
           </p>
         </div>
         <a

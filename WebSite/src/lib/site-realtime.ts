@@ -56,6 +56,8 @@ const TYPE_TO_TOPIC: Record<string, string> = {
   member_left: "live_stats",
   music_quiz_party: "music_quiz_party",
   music_quiz_changed: "music_quiz",
+  /* pagina staff «Vendite» (ordini, sponsor, VIP, referral) */
+  sales_changed: "sales",
 };
 
 function realtimeWsUrl() {
@@ -63,7 +65,7 @@ function realtimeWsUrl() {
   try {
     return `${API_ORIGIN.replace(/^http/, "ws")}/webhooks/site-realtime-ws`;
   } catch {
-    return "wss://api.viniliecaffe.it/webhooks/site-realtime-ws";
+    return "wss://api.vinili.xyz/webhooks/site-realtime-ws";
   }
 }
 

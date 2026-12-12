@@ -299,7 +299,7 @@ export function ViewAsProvider({ children }: { children: ReactNode }) {
           role="status"
           aria-live="polite"
           className={cn(
-            "fixed inset-x-0 top-0 z-[80] border-b pt-[env(safe-area-inset-top)] shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
+            "fixed inset-x-0 top-[var(--vc-titlebar-h,0px)] z-[80] border-b pt-[env(safe-area-inset-top)] shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
             active ? "border-caramel/40 bg-gradient-to-r from-[#21123a] via-roast to-[#21123a]" : "border-sand/15 bg-roast/95",
           )}
         >

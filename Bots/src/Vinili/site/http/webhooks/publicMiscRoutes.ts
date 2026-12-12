@@ -56,6 +56,29 @@ function mountPublicMiscWebhookRoutes(app?, client?) {
     app.post("/webhooks/site-user-presence/query", (req?, res?) => handleSiteUserPresenceQuery(req, res));
     app.get("/webhooks/site-user-presence/query", (req?, res?) => handleSiteUserPresenceQuery(req, res));
   }
+
+  /* Sconto VIP/VIP+ acquistati su donazioni e sponsor a tempo */
+  {
+    const { handleSiteSupporterDiscountGet } = require("../siteSupporterDiscountApi") as typeof import("../siteSupporterDiscountApi");
+    app.get("/webhooks/site-supporter-discount", (req?, res?) => handleSiteSupporterDiscountGet(client, req, res));
+  }
+
+  /* Vetrina in home: sponsor «sito» attiva */
+  {
+    const { handleSiteSponsorAdGet, handleSiteSerataSponsorGet } = require("../../sponsor/siteStaffOrdersApi") as typeof import("../../sponsor/siteStaffOrdersApi");
+    app.get("/webhooks/site-sponsor-ad", (req?, res?) => handleSiteSponsorAdGet(client, req, res));
+    /* /seratafilm: «sponsorizzata da …» */
+    app.get("/webhooks/site-seratafilm-sponsor", (req?, res?) => handleSiteSerataSponsorGet(client, req, res));
+  }
+
+  /* Ordini a prezzo pieno: conferma automatica dall'email PayPal (clic su PayPal + importo) */
+  {
+    const { handleShopOrderCreatePost, handleShopOrderGet, handleShopOrderOpenedPost, handleShopMemberSearchGet } = require("../../shop/shopPayments") as typeof import("../../shop/shopPayments");
+    app.post("/webhooks/site-shop-order", (req?, res?) => handleShopOrderCreatePost(client, req, res));
+    app.get("/webhooks/site-shop-order/:orderId", (req?, res?) => handleShopOrderGet(client, req, res));
+    app.post("/webhooks/site-shop-order/:orderId/opened", (req?, res?) => handleShopOrderOpenedPost(client, req, res));
+    app.get("/webhooks/site-shop-member-search", (req?, res?) => handleShopMemberSearchGet(client, req, res));
+  }
 }
 
 export = { mountPublicMiscWebhookRoutes };

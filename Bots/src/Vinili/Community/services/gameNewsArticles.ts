@@ -474,7 +474,7 @@ async function httpGet(url?, opts: Record<string, any> = {}) {
         timeout: HTTP_TIMEOUT_MS,
         headers: {
           /* Google News RSS: UA custom → 503; browser UA ok dalla stessa VPS. */
-          "User-Agent": isGoogleNews ? BROWSER_UA : "ViniliGameNews/1.0 (+https://viniliecaffe.it)",
+          "User-Agent": isGoogleNews ? BROWSER_UA : "ViniliGameNews/1.0 (+https://vinili.xyz)",
           Accept: isGoogleNews
             ? "application/rss+xml, application/xml, text/xml, */*;q=0.8"
             : "application/json, application/rss+xml, application/xml, text/xml, text/html;q=0.9, */*;q=0.8",

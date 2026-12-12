@@ -7,7 +7,7 @@ const IDs = require("../../Config/ids") as typeof import("../../Config/ids");
 const { putSiteCdnObject, isSiteCdnConfigured } = require("../../site/http/siteCdnMedia") as typeof import("../../site/http/siteCdnMedia");
 
 const SITE_BOARD_CHANNEL = "site";
-const SITE_ORIGIN = "https://www.viniliecaffe.it";
+const SITE_ORIGIN = "https://www.vinili.xyz";
 const MAX_MEDIA_BYTES = 25 * 1024 * 1024;
 
 /** La bacheca del sito vale solo per il server principale (BACHECA_SITE=0 la spegne e si torna al canale). */
@@ -65,7 +65,7 @@ async function putBachecaMedia(kind?, itemId?, fileName?, buffer?: Buffer, conte
 async function mirrorUrlToBacheca(kind?, itemId?, url?, name?) {
   const src = String(url || "").trim();
   if (!src || !/^https?:\/\//i.test(src)) return src;
-  if (/cdn\.(vinili|viniliecaffe)\.it/i.test(src)) return src;
+  if (/cdn\.(vinili|viniliecaffe)\.(?:it|xyz)/i.test(src)) return src;
   try {
     const res = await fetch(src, { signal: AbortSignal.timeout(20_000) });
     if (!res.ok) return src;

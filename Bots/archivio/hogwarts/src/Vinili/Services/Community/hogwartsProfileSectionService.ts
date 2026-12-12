@@ -59,7 +59,7 @@ function formatShopInventoryLines(inventory?) {
     const label = SHOP_CATEGORY_LABELS[category] || category;
     const item = inv[category];
     const name = item?.name ? `**${item.name}**` : "—";
-    lines.push(`<:VC_Dot:1482532364222595303> **${label}:** ${name}`);
+    lines.push(`<:V_Dot:1482532364222595303> **${label}:** ${name}`);
   }
   return lines;
 }
@@ -79,12 +79,12 @@ function buildHogwartsProfileHomeLines(hw?) {
     : "🏆 **Coppa:** dopo lo smistamento";
   return [
     "",
-    "<:VC_Hogwarts:1508766773837693061> **Evento Hogwarts**",
+    "<:V_Hogwarts:1508766773837693061> **Evento Hogwarts**",
     `🪙 **Galeoni:** ${hw.galeoniLabel || formatGaleoni(0)}`,
-    `<:VC_Leaderboard:1482534806314287387> **Punti personali:** ${hw.memberPointsLabel || "0 pt"}`,
+    `<:V_Leaderboard:1482534806314287387> **Punti personali:** ${hw.memberPointsLabel || "0 pt"}`,
     houseLine,
     rankLine,
-    "<:VC_Modifica:1478859646587633717> Dettagli shop e altro nel menu **Evento Hogwarts**.",
+    "<:V_Modifica:1478859646587633717> Dettagli shop e altro nel menu **Evento Hogwarts**.",
   ];
 }
 

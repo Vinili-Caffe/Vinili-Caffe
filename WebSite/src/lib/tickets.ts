@@ -58,6 +58,35 @@ export type Ticket = {
   rateableStafferName: string | null;
   createdAt: string | null;
   permissions?: Permissions;
+  shopOrderKind?: string | null;
+  shopOrderTier?: string | null;
+  shopOrderLabel?: string | null;
+  shopOrderAmountEur?: number | null;
+  shopOrderRefCode?: string | null;
+  shopOrderStatus?: string | null;
+  shopOrderCompletedAt?: string | null;
+  shopOrderRejectReason?: string | null;
+  shopOrderCampaignId?: string | null;
+  shopOrderGiftUserId?: string | null;
+  shopOrderGiftUserName?: string | null;
+  shopOrderSponsor?: ShopOrderSponsorInfo | null;
+};
+
+/** Cosa ha comprato lo sponsor + il suo annuncio (come arriva dal bot). */
+export type ShopOrderSponsorInfo = {
+  product: "channel" | "blog" | "website" | "events";
+  durationDays: number | null;
+  eventsCount: number | null;
+  extraEveryone: number;
+  pings?: (string | null)[];
+  emoji?: string;
+  newUserPing: boolean;
+  title: string;
+  text: string;
+  inviteUrl: string;
+  imageUrl: string;
+  endAt: string | null;
+  activated: boolean;
 };
 
 export type Reaction = { key: string; emoji: string; emojiId: string | null; name: string | null; animated: boolean; count: number; userIds: string[]; url: string | null };
@@ -137,17 +166,59 @@ export const loadMeta = (token: string) =>
   call<{ categories: Category[]; turnstileSiteKey?: string; turnstileRequired?: boolean }>(`${base}/meta`, token);
 export const loadDetail = (token: string, id: string) => call<Detail>(`${base}/${id}`, token);
 
+export type ShopOrderPayload = {
+  kind: "donazione" | "sponsor";
+  tier?: string | null;
+  label: string;
+  amountEur: number;
+  refCode?: string | null;
+  /** Ordine con importo unico già creato (ripiego con lo screen). */
+  orderId?: string | null;
+  /** Regalo: il ruolo va a questa persona. */
+  giftUserId?: string | null;
+  giftUserName?: string | null;
+  /** Solo sponsor: cosa ha scelto + annuncio. imageIndex = quale immagine allegata è il banner. */
+  sponsor?: {
+    product: "channel" | "blog" | "website" | "events";
+    durationDays: number | null;
+    eventsCount: number | null;
+    extraEveryone: number;
+    newUserPing: boolean;
+    /** emoji nel nome del canale/post */
+    emoji?: string;
+    /** orari dei ping @everyone (ISO), null = appena è online */
+    pings?: (string | null)[];
+    title: string;
+    text: string;
+    inviteUrl: string;
+    imageIndex: number | null;
+  } | null;
+};
+
 export const createTicket = (
   token: string,
   category: string,
   content: string,
   images: string[],
-  opts: { turnstileToken?: string } = {},
+  opts: { turnstileToken?: string; shopOrder?: ShopOrderPayload | null } = {},
 ) =>
   call<{ ticket: Ticket; messages: Message[] }>(base, token, {
     method: "POST",
     /* desktopApp: aperto dall'app per computer, che avvisa con le notifiche di Windows (lì le push del browser non ci sono) */
-    body: { category, content, images, turnstileToken: opts.turnstileToken || "", desktopApp: isDesktopApp() },
+    body: {
+      category,
+      content,
+      images,
+      turnstileToken: opts.turnstileToken || "",
+      desktopApp: isDesktopApp(),
+      ...(opts.shopOrder ? { shopOrder: opts.shopOrder } : {}),
+    },
+  });
+
+export const confirmShopOrder = (token: string, ticketId: string, opts: { reject?: boolean; reason?: string } = {}) =>
+  call<{ ticket: Ticket; message?: Message }>(`${base}/${ticketId}/shop-order/confirm`, token, {
+    method: "POST",
+    body: opts.reject ? { action: "reject", reason: opts.reason || "" } : {},
   });
 
 export const sendMessage = (token: string, id: string, content: string, images: string[], replyToId?: string) =>

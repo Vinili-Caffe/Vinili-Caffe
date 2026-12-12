@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Vinili",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "identifier": "it.viniliecaffe.desktop",
   "build": {
     "frontendDist": "../avvio"
@@ -47,7 +47,7 @@
       "icone-barra/*.ico"
     ],
     "publisher": "Vinili",
-    "homepage": "https://www.viniliecaffe.it"
+    "homepage": "https://www.vinili.xyz"
   },
   "plugins": {
     "deep-link": {
@@ -60,7 +60,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQxOENDQjYxM0Y2MUNGREIKUldUYnoyRS9ZY3VNUVNhaFlNRXRQUFJYd1dVcEROY29lUHhucXRaT3JlOXJwc3JtanZkT0tRMGoK",
       "endpoints": [
-        "https://www.viniliecaffe.it/download/latest.json"
+        "https://www.vinili.xyz/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

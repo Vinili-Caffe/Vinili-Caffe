@@ -1,9 +1,9 @@
 /**
- * Media pubblici → Cloudflare R2 (cdn.viniliecaffe.it).
+ * Media pubblici → Cloudflare R2 (cdn.vinili.xyz).
  * Env (da /opt/bot/.env o processo):
  *   VC_R2_* in .env / /opt/bot/.env
  *   VC_R2_ACCOUNT_ID, VC_R2_ACCESS_KEY_ID, VC_R2_SECRET_ACCESS_KEY
- *   VC_R2_BUCKET=vc-media  VC_PHOTOS_CDN_ORIGIN=https://cdn.viniliecaffe.it
+ *   VC_R2_BUCKET=vc-media  VC_PHOTOS_CDN_ORIGIN=https://cdn.vinili.xyz
  * Se le chiavi mancano: no-op (resta solo disco / webhook).
  */
 const crypto = require("node:crypto") as typeof import("node:crypto");
@@ -11,7 +11,7 @@ const fs = require("node:fs") as typeof import("node:fs");
 const path = require("node:path") as typeof import("node:path");
 const https = require("node:https") as typeof import("node:https");
 
-const DEFAULT_ORIGIN = "https://cdn.viniliecaffe.it";
+const DEFAULT_ORIGIN = "https://cdn.vinili.xyz";
 const DEFAULT_BUCKET = "vc-media";
 
 function env(name: string) {

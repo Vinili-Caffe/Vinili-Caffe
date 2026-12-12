@@ -1,7 +1,7 @@
 const { safeMessageReply } = require("../../../shared/discord/replyRuntime") as typeof import("../../../shared/discord/replyRuntime");
 
 const EMOJI_DENY = "<:vegax:1443934876440068179>";
-const EMOJI_GAMBLE_DENY = "<a:VC_Cross:1482532424570376253>";
+const EMOJI_GAMBLE_DENY = "<a:V_Cross:1482532424570376253>";
 
 function replyOptions() {
   return { allowedMentions: { repliedUser: false } };

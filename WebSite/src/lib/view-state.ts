@@ -323,7 +323,7 @@ export function forceScrollTop() {
 /** Path confrontabile con lo SW (trailing slash + search + hash). */
 export function notifPathKey(href = ""): string {
   try {
-    const u = new URL(String(href || ""), typeof location !== "undefined" ? location.origin : "https://www.viniliecaffe.it");
+    const u = new URL(String(href || ""), typeof location !== "undefined" ? location.origin : "https://www.vinili.xyz");
     if (typeof location !== "undefined" && u.origin !== location.origin) return "";
     let p = u.pathname || "/";
     if (p !== "/" && !p.endsWith("/")) p += "/";

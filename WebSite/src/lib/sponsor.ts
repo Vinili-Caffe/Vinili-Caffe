@@ -49,7 +49,7 @@ export const BLOG = {
 export const WEBSITE = {
   title: "Sito web",
   badge: "Novità",
-  text: "Il tuo progetto in vetrina sul sito. Senza ping e senza annunci sul server.",
+  text: "Il tuo progetto in un pop-up che esce in tutte le pagine del sito. Senza ping e senza annunci sul server.",
   durations: [
     { id: "7", days: 7, label: "7 giorni", price: 5 },
     { id: "14", days: 14, label: "14 giorni", price: 10 },
@@ -61,7 +61,7 @@ export const WEBSITE = {
 export const EVENTS = {
   title: "Passaggi promozionali",
   badge: "Eventi",
-  text: "Sponsor in vocale: pubblicità singole solo nelle serate film, oppure per tutta la durata di un evento stagionale (Discord + serate film, circa 3 mesi).",
+  text: "Pubblicità in vocale alle serate film, oppure per tutta la durata di un evento stagionale (~3 mesi).",
   packs: [
     { id: "1", count: 1, label: "1 pubblicità", scope: "Solo serata film", price: 2.5 },
     { id: "3", count: 3, label: "3 pubblicità", scope: "Solo serate film", price: 5 },

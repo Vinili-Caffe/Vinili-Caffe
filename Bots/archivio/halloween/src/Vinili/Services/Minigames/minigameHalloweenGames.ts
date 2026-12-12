@@ -82,9 +82,9 @@ async function startHalloweenFindGhostGame(client?, cfg?) {
     .setTitle("Trova il fantasma 👻")
     .setDescription(
       [
-        `<:VC_Halloween:1558964785113206824> Un fantasma si è nascosto in un canale del server!`,
-        `<:VC_EXP:1482534670896730143> Chi lo trova vince **${rewardExp} exp**.`,
-        `> <a:VC_pixeltime:1482535344103620771> Hai ${formatItalianMinutesBold(Math.max(1, Math.round(durationMs / 60000)))} per cercarlo.`,
+        `<:V_Halloween:1558964785113206824> Un fantasma si è nascosto in un canale del server!`,
+        `<:V_EXP:1482534670896730143> Chi lo trova vince **${rewardExp} exp**.`,
+        `> <a:V_pixeltime:1482535344103620771> Hai ${formatItalianMinutesBold(Math.max(1, Math.round(durationMs / 60000)))} per cercarlo.`,
       ].join("\n"),
     );
   if (findBotAttachment) findBotEmbed.setImage(`attachment://${findBotAttachment.name}`);
@@ -93,7 +93,7 @@ async function startHalloweenFindGhostGame(client?, cfg?) {
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(customId)
-      .setEmoji("<:VC_Halloween:1558964785113206824>")
+      .setEmoji("<:V_Halloween:1558964785113206824>")
       .setLabel("Ho trovato il fantasma!")
       .setStyle(ButtonStyle.Primary),
   );
@@ -150,13 +150,13 @@ async function startHalloweenMissingEmojiGame(client?, cfg?) {
     .setTitle("Quale emoji manca? 🎃")
     .setDescription(
       [
-        `<:VC_Halloween:1558964785113206824> Sequenza: **${pick.display}**`,
+        `<:V_Halloween:1558964785113206824> Sequenza: **${pick.display}**`,
         "",
         `Scegli tra queste (scrivi l'emoji):`,
         choicesLine,
         "",
         `Chi indovina vince **${rewardExp} exp**.`,
-        `> <a:VC_pixeltime:1482535344103620771> Hai ${formatItalianMinutesBold(minutes)}.`,
+        `> <a:V_pixeltime:1482535344103620771> Hai ${formatItalianMinutesBold(minutes)}.`,
       ].join("\n"),
     );
   const gameMessage = await sendMinigameMessage(channel, { embeds: [embed] }).catch(() => null);
@@ -205,7 +205,7 @@ async function startHalloweenCountBatsGame(client?, cfg?) {
       [
         `${pick.display}`,
         `Quanti 🦇 ci sono? Scrivi il numero per vincere **${rewardExp} exp**.`,
-        `> <a:VC_pixeltime:1482535344103620771> Hai ${formatItalianMinutesBold(minutes)}.`,
+        `> <a:V_pixeltime:1482535344103620771> Hai ${formatItalianMinutesBold(minutes)}.`,
       ].join("\n"),
     );
   const gameMessage = await sendMinigameMessage(channel, { embeds: [embed] }).catch(() => null);

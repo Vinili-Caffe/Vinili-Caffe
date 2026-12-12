@@ -117,7 +117,7 @@ function buildRows(session?, panelClosed = false) {
   rows.push(
     new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId(controlId("refresh", ownerId, targetId)).setLabel("Aggiorna").setEmoji("🔄").setStyle(ButtonStyle.Secondary).setDisabled(locked),
-      new ButtonBuilder().setCustomId(controlId("close", ownerId, targetId)).setLabel("Chiudi").setEmoji("<a:VC_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(locked),
+      new ButtonBuilder().setCustomId(controlId("close", ownerId, targetId)).setLabel("Chiudi").setEmoji("<a:V_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(locked),
     ),
   );
   return rows;

@@ -1100,9 +1100,9 @@ async function cashoutSlotsBank(client?, message?, amount?) {
   const access = await assertEconomyAccess(message, client);
   if (!access.ok) return { ok: false, message: access.message };
   const value = Math.max(0, Math.floor(Number(amount) || 0));
-  if (!value) return { ok: false, message: "<a:VC_Cross:1482532424570376253> Non hai vincite da riscuotere in questa sessione." };
+  if (!value) return { ok: false, message: "<a:V_Cross:1482532424570376253> Non hai vincite da riscuotere in questa sessione." };
   const paid = await payout(client, message, "slots", value, "slots: riscossione sessione");
-  if (!paid?.ok) return { ok: false, message: "<a:VC_Cross:1482532424570376253> Non sono riuscito ad accreditare la vincita. Riprova." };
+  if (!paid?.ok) return { ok: false, message: "<a:V_Cross:1482532424570376253> Non sono riuscito ad accreditare la vincita. Riprova." };
   return { ok: true, paid, amount: value };
 }
 

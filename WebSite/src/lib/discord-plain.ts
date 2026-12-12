@@ -1,6 +1,6 @@
 /**
  * Testo Discord → plain per toast / UI che non renderizzano markdown né emoji custom.
- * Es. `<:VC_x:123> **Festival** attivo` → `Festival attivo`
+ * Es. `<:V_x:123> **Festival** attivo` → `Festival attivo`
  */
 export function discordPlainText(raw: string): string {
   return String(raw || "")

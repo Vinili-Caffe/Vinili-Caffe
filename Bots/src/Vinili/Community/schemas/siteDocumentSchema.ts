@@ -55,6 +55,10 @@ const SITE_DOCUMENT_TYPE = Object.freeze({
     MUSIC_QUIZ_SCORE: "music_quiz_score",
     /** Music Quiz: party/stream room. */
     MUSIC_QUIZ_PARTY: "music_quiz_party",
+    /** Codice referral staff (userId = staff, boardSlug = code). */
+    STAFF_REFERRAL_CODE: "staff_referral_code",
+    /** Vendita attribuita a uno staffer (donazione/sponsor). */
+    STAFF_REFERRAL_SALE: "staff_referral_sale",
 });
 
 const siteSuggestionCommentSchema = new Schema(
@@ -578,6 +582,42 @@ siteDocumentSchema.index(
   {
     name: "xmas_tree_ornament_guild_updated",
     partialFilterExpression: { docType: SITE_DOC.XMAS_TREE_ORNAMENT },
+  },
+);
+siteDocumentSchema.index(
+  { docType: 1, boardSlug: 1 },
+  {
+    unique: true,
+    name: "staff_referral_code_slug_unique",
+    partialFilterExpression: {
+      docType: SITE_DOC.STAFF_REFERRAL_CODE,
+      boardSlug: { $type: "string", $gt: "" },
+    },
+  },
+);
+siteDocumentSchema.index(
+  { docType: 1, userId: 1 },
+  {
+    unique: true,
+    name: "staff_referral_code_user_unique",
+    partialFilterExpression: {
+      docType: SITE_DOC.STAFF_REFERRAL_CODE,
+      userId: { $type: "string", $gt: "" },
+    },
+  },
+);
+siteDocumentSchema.index(
+  { docType: 1, userId: 1, createdAt: -1 },
+  {
+    name: "staff_referral_sale_staff_created",
+    partialFilterExpression: { docType: SITE_DOC.STAFF_REFERRAL_SALE },
+  },
+);
+siteDocumentSchema.index(
+  { docType: 1, requesterId: 1, planKey: 1, createdAt: -1 },
+  {
+    name: "staff_referral_sale_buyer_kind",
+    partialFilterExpression: { docType: SITE_DOC.STAFF_REFERRAL_SALE },
   },
 );
 

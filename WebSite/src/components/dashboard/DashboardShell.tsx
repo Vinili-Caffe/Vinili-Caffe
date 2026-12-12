@@ -1053,7 +1053,7 @@ export function DashboardShell({
           Prima si nascondeva cambiando questo spazio e tutta la pagina saltava di lato (CLS nel log del sito).
         */}
         <div className="relative transition-[padding] duration-300 ease-out [:root[data-dash-pin]_&]:lg:pl-64">
-          <header className="sticky top-[var(--vc-view-as-h,0px)] z-30 flex h-14 items-center gap-3 border-b border-sand/10 bg-espresso/85 px-4 backdrop-blur-md sm:px-6">
+          <header className="sticky top-[calc(var(--vc-titlebar-h,0px)+var(--vc-view-as-h,0px))] z-30 flex h-14 items-center gap-3 border-b border-sand/10 bg-espresso/85 px-4 backdrop-blur-md sm:px-6">
             <button
               type="button"
               onClick={() => setOpen(true)}

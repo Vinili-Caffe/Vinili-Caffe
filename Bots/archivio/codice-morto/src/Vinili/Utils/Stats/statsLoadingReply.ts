@@ -6,7 +6,7 @@ function buildStatsLoadingEmbed(title?, lookbackDays?) {
   return new EmbedBuilder()
     .setColor("#6f4e37")
     .setTitle(String(title || "Statistiche"))
-    .setDescription(`<a:VC_pixeltime:1482535344103620771> Caricamento ultimi **${days}** giorni…`);
+    .setDescription(`<a:V_pixeltime:1482535344103620771> Caricamento ultimi **${days}** giorni…`);
 }
 
 async function replyStatsLoadingThenEdit(message, { title, lookbackDays, buildPayload, deliverPayload }) {

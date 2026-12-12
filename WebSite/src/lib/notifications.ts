@@ -368,7 +368,7 @@ export function timeAgoNotif(atMs: number, now = Date.now()): string {
 export function resolveDestUrl(dest: string): string {
   const u = String(dest || "").trim();
   if (!u) return "";
-  const origin = typeof location !== "undefined" ? location.origin : "https://www.viniliecaffe.it";
+  const origin = typeof location !== "undefined" ? location.origin : "https://www.vinili.xyz";
   try {
     const parsed = new URL(u, origin);
     // notifFeedbackDeep1: path senza slash finale (/feedback#id) → redirect e hash perso
@@ -384,7 +384,7 @@ export function shouldOpenInNewTab(href: string, kind: string): boolean {
   const k = String(kind || "").toLowerCase();
   if (k !== "vote" && k !== "vote_reminder") return false;
   try {
-    const host = new URL(href, typeof location !== "undefined" ? location.origin : "https://www.viniliecaffe.it").hostname.toLowerCase();
+    const host = new URL(href, typeof location !== "undefined" ? location.origin : "https://www.vinili.xyz").hostname.toLowerCase();
     return host.includes("top.gg") || host.includes("discadia.com");
   } catch {
     return false;

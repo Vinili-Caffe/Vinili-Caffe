@@ -9,7 +9,7 @@ const { MENTION_RESPONSE_PERK_LINE_DISCORD } = require("./mentionResponseAccessU
 const { E } = require("../../../shared/emojis/emojiCatalog") as typeof import("../../../shared/emojis/emojiCatalog");
 const MAIN_GUILD_ID = String(IDs.guilds?.main || "");
 const SUPPORTERS_CHANNEL_ID = IDs.channels?.supporters;
-const PERKS_PAGE_URL = "https://viniliecaffe.it/perks/";
+const PERKS_PAGE_URL = "https://vinili.xyz/perks/";
 const LEVEL_MILESTONE_MAP = new Map([
   [10, IDs.roles.Level10],
   [20, IDs.roles.Level20],
@@ -31,34 +31,34 @@ function buildPerkBlockLines(level?) {
       `${E.pinkstar} Permesso di **allegare link e immagini** in chat`,
       `${E.VC_Money} Permesso di inviare **messaggi vocali** in chat`,
       `${E.reddiamond} Sblocchi i comandi **\`+quote\`** e **\`+repost\`** (gestione dal profilo sul sito)`,
-      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.viniliecaffe.it/personalizza/) <@&${IDs.roles.colorUnlockLv10}>`,
+      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.vinili.xyz/personalizza/) <@&${IDs.roles.colorUnlockLv10}>`,
     );
   } else if (L === 20) {
     lines.push(
       `${E.sparkle} Tutte le ricompense dei livelli precedenti`,
       `${E.pinkstar} Possibilità di **aggiungere reazioni** ai messaggi in chat`,
-      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.viniliecaffe.it/personalizza/) <@&${IDs.roles.colorUnlockLv20}>`,
+      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.vinili.xyz/personalizza/) <@&${IDs.roles.colorUnlockLv20}>`,
     );
   } else if (L === 30) {
     lines.push(
       `${E.sparkle} Tutte le ricompense dei livelli precedenti`,
       `${E.VC_NewsExclamation} Permesso di usare le **Soundboard di altri server**`,
       `${E.VC_Money} Cooldown comandi del bot **30s → 15s**`,
-      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.viniliecaffe.it/personalizza/) <@&${IDs.roles.colorUnlockLv30}>`,
+      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.vinili.xyz/personalizza/) <@&${IDs.roles.colorUnlockLv30}>`,
     );
   } else if (L === 50) {
     lines.push(
       `${E.sparkle} Tutte le ricompense dei livelli precedenti`,
-      `${E.VC_Winner} Possibilità di creare un ruolo custom e un canale vocale privato custom tramite la pagina [Personalizza](https://www.viniliecaffe.it/personalizza/)`,
+      `${E.VC_Winner} Possibilità di creare un ruolo custom e un canale vocale privato custom tramite la pagina [Personalizza](https://www.vinili.xyz/personalizza/)`,
       `${E.VC_Money} Cooldown comandi del bot **30s → 5s**`,
-      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.viniliecaffe.it/personalizza/) <@&${IDs.roles.colorUnlockLv50}>`,
+      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.vinili.xyz/personalizza/) <@&${IDs.roles.colorUnlockLv50}>`,
     );
   } else if (L === 70) {
     lines.push(
       `${E.sparkle} Tutte le ricompense dei livelli precedenti`,
       `${E.pinkstar} **Sticker ed emoji** di altri server`,
       `${E.VC_CrownYellow} **Reazioni** quando ti @menzionano in chat (max. **3**)`,
-      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.viniliecaffe.it/personalizza/) <@&${IDs.roles.colorUnlockLv70}>`,
+      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.vinili.xyz/personalizza/) <@&${IDs.roles.colorUnlockLv70}>`,
     );
   } else if (L === 100) {
     lines.push(
@@ -67,28 +67,28 @@ function buildPerkBlockLines(level?) {
       `${E.blueflash} **Bypass requisiti** delle candidature`,
       `${E.exp} Bonus **EXP permanente +15%**`,
       MENTION_RESPONSE_PERK_LINE_DISCORD,
-      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.viniliecaffe.it/personalizza/) <@&${IDs.roles.colorUnlockLv100}>`,
+      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.vinili.xyz/personalizza/) <@&${IDs.roles.colorUnlockLv100}>`,
     );
   } else if (L === 125) {
     lines.push(
       `${E.sparkle} Tutte le ricompense dei livelli precedenti`,
       `${E.VC_Winner} **Bypass requisiti** dei giveaway`,
       `${E.exp} Bonus **EXP permanente +20%**`,
-      `${E.VC_Winner} Possibilità di creare un secondo ruolo custom tramite la pagina [Personalizza](https://www.viniliecaffe.it/personalizza/)`,
-      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.viniliecaffe.it/personalizza/) <@&${IDs.roles.orangeBlackPlus}>`,
+      `${E.VC_Winner} Possibilità di creare un secondo ruolo custom tramite la pagina [Personalizza](https://www.vinili.xyz/personalizza/)`,
+      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.vinili.xyz/personalizza/) <@&${IDs.roles.orangeBlackPlus}>`,
     );
   } else if (L === 150) {
     lines.push(
       `${E.sparkle} Tutte le ricompense dei livelli precedenti`,
       `${E.exp} Bonus **EXP permanente +25%**`,
       `${E.VC_Winner} **Decorazione a scelta** riscattabile tramite ${siteTicketsPageDiscordRef("HIGH STAFF")}`,
-      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.viniliecaffe.it/personalizza/) <@&${IDs.roles.greenBlackPlus}>`,
+      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.vinili.xyz/personalizza/) <@&${IDs.roles.greenBlackPlus}>`,
     );
   } else if (L === 200) {
     lines.push(
       `${E.sparkle} Tutte le ricompense dei livelli precedenti`,
       `${E.VC_NewsExclamation} **Nitro Boost mensile** riscattabile tramite ${siteTicketsPageDiscordRef("HIGH STAFF")}`,
-      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.viniliecaffe.it/personalizza/) <@&${IDs.roles.aquaBlackPlus}>`,
+      `${E.VC_Color} Nuovo **colore gradiente** con [Personalizza](https://www.vinili.xyz/personalizza/) <@&${IDs.roles.aquaBlackPlus}>`,
     );
   }
   return lines;
@@ -110,7 +110,7 @@ async function buildLevelMilestoneSupportersEmbed(member?, level?, roleId?) {
     "\n" +
     `${E.flyingnitroboost} **Grazie** per essere attivo/a su **Vinili**!\n` +
     "\n" +
-    `${E.VC_Link} Dettaglio completo: [viniliecaffe.it/perks](<${PERKS_PAGE_URL}>)`;
+    `${E.VC_Link} Dettaglio completo: [vinili.xyz/perks](<${PERKS_PAGE_URL}>)`;
   return new EmbedBuilder()
     .setAuthor({ name: accountUsername(member), iconURL: avatarUrl || undefined })
     .setDescription(description)

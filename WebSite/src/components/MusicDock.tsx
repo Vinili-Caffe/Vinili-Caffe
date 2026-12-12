@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Music, Pause, PictureInPicture2, Play, Volume1, Volume2, VolumeX } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { ChevronDown, Music, Pause, PictureInPicture2, Play, Volume1, Volume2, VolumeX } from "lucide-react";
 import { VolumeKnob } from "@/components/ui/VolumeKnob";
 import { cn } from "@/lib/cn";
 import { listenChromeOpen } from "@/lib/chrome-open";
@@ -51,6 +52,11 @@ export function MusicDock({
   const wrap = useRef<HTMLDivElement>(null);
   const [chromeOpen, setChromeOpen] = useState(false);
   const [panel, setPanel] = useState(false);
+  /* computer: pillola piccola; si apre passandoci sopra, resta aperta col clic */
+  const [hoverOpen, setHoverOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const hoverTimer = useRef<number | null>(null);
+  const deskOpen = pinned || hoverOpen;
   const [mutedUi, setMutedUi] = useState(false);
   const volBeforeMute = useRef(volume > 0 ? volume : 0.5);
   const pastHero = usePastHero();
@@ -138,7 +144,21 @@ export function MusicDock({
     return () => document.removeEventListener("pointerdown", close, true);
   }, [panel]);
 
+  useEffect(() => () => {
+    if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
+  }, []);
+
   if (chromeOpen) return null;
+
+  const hoverIn = () => {
+    if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = null;
+    setHoverOpen(true);
+  };
+  const hoverOut = () => {
+    if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = window.setTimeout(() => setHoverOpen(false), 350);
+  };
 
   const volPct = Math.round(Math.min(1, Math.max(0, volume)) * 100);
   const seekPct = Math.round(Math.min(1, Math.max(0, seek)) * 1000);
@@ -171,6 +191,21 @@ export function MusicDock({
             )}
           >
             <PictureInPicture2 className="size-3.5" />
+          </button>
+        ) : null}
+        {pinned ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setPinned(false);
+              setHoverOpen(false);
+            }}
+            aria-label="Rimpicciolisci il lettore"
+            title="Rimpicciolisci"
+            className="order-last hidden size-7 shrink-0 items-center justify-center rounded-full text-crema/55 transition hover:bg-crema/8 hover:text-crema md:inline-flex"
+          >
+            <ChevronDown className="size-3.5" />
           </button>
         ) : null}
         <div className="min-w-0 flex-1">
@@ -251,7 +286,7 @@ export function MusicDock({
         "fixed right-3 z-[60] sm:right-4",
         BOTTOM,
         /* Desktop: pannello; mobile: colonna allineata a destra (FAB) */
-        "flex w-[min(15rem,calc(100vw-1.5rem))] flex-col items-stretch md:block",
+        "flex w-[min(15rem,calc(100vw-1.5rem))] flex-col items-stretch md:block md:w-auto",
         "max-md:w-auto max-md:items-end max-md:gap-2",
         "transition-[opacity,transform] duration-300 ease-out",
         pastHero
@@ -262,8 +297,67 @@ export function MusicDock({
       role="region"
       aria-label="Lettore musica"
     >
-      {/* Desktop: sempre aperto */}
-      <div className="hidden md:block">{panelBody}</div>
+      {/* Desktop: pillola compatta; aperta al passaggio del mouse o fissata col clic */}
+      <div
+        className="hidden md:flex md:justify-end"
+        onPointerEnter={(e) => e.pointerType === "mouse" && hoverIn()}
+        onPointerLeave={(e) => e.pointerType === "mouse" && hoverOut()}
+        onFocusCapture={hoverIn}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) hoverOut();
+        }}
+      >
+        <AnimatePresence mode="popLayout" initial={false}>
+          {deskOpen ? (
+            <motion.div
+              key="aperto"
+              className="w-[15rem] origin-bottom-right"
+              initial={{ opacity: 0, scale: 0.92, y: 6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, y: 6 }}
+              transition={{ type: "spring", stiffness: 420, damping: 32 }}
+              onClick={(e) => {
+                /* clic su una parte vuota del pannello: resta aperto */
+                if (!(e.target as HTMLElement).closest("button,input,[role=slider]")) setPinned(true);
+              }}
+            >
+              {panelBody}
+            </motion.div>
+          ) : (
+            <motion.div
+              key="pillola"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ type: "spring", stiffness: 420, damping: 32 }}
+              className={cn(
+                "flex max-w-[11rem] origin-bottom-right items-center gap-2 rounded-full bg-espresso/95 py-1 pl-1 pr-3 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.85)] ring-1 ring-sand/20",
+                on && "shadow-[0_0_18px_-4px_rgba(226,85,255,0.55)] ring-caramel/40",
+              )}
+            >
+              <button
+                type="button"
+                onClick={onToggle}
+                aria-pressed={on}
+                aria-label={on ? "Pausa" : "Play"}
+                className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-caramel text-ink transition hover:brightness-105 active:scale-[0.97]"
+              >
+                {on ? <Pause className="size-3 fill-current" /> : <Play className="size-3 fill-current pl-px" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPinned(true)}
+                aria-expanded={false}
+                aria-label={`Apri il lettore: ${label}`}
+                title={label}
+                className="min-w-0 truncate text-left text-[0.72rem] font-medium text-crema/80 transition hover:text-crema"
+              >
+                {label}
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Mobile: pannello solo se aperto */}
       {panel ? <div className="w-[min(15rem,calc(100vw-1.5rem))] md:hidden">{panelBody}</div> : null}

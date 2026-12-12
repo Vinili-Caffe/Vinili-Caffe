@@ -266,10 +266,10 @@ function buildListEmbed(pair?, slot?, roundId?) {
   const spells = isA ? pair.spellsA : pair.spellsB;
   return new EmbedBuilder()
     .setColor(0x2b1a10)
-    .setTitle(`<:VC_emoji:1485419161168511036> ${title}`)
+    .setTitle(`<:V_emoji:1485419161168511036> ${title}`)
     .setDescription(
       [
-        "<a:VC_Events:1482706144953897223> **Lista della Sezione Proibita**.",
+        "<a:V_Events:1482706144953897223> **Lista della Sezione Proibita**.",
         "",
         formatSpellListBody(spells),
         "",
@@ -370,13 +370,13 @@ function spellListAlreadyFoundReply(otherListOpen = true) {
   const tail = otherListOpen
     ? " Cerca **l'altra lista** in un altro canale del server."
     : "";
-  return `<a:VC_Alert:1482706673176150077> Questa lista \u00e8 gi\u00e0 stata trovata da un altro mago.${tail}`;
+  return `<a:V_Alert:1482706673176150077> Questa lista \u00e8 gi\u00e0 stata trovata da un altro mago.${tail}`;
 }
 
 function spellListCrossHouseReply(client?, houseId?, otherHouse?) {
   const label = houseLabel(houseId, client);
   const otherLabel = houseLabel(otherHouse, client);
-  return `<a:VC_Alert:1482706673176150077> Liste trovate da **case diverse** (**${label}** e **${otherLabel}**). Il turno **resta aperto**: un compagno di casata pu\u00f2 riprendere lo slot sbagliato, oppure si attende la scadenza.`;
+  return `<a:V_Alert:1482706673176150077> Liste trovate da **case diverse** (**${label}** e **${otherLabel}**). Il turno **resta aperto**: un compagno di casata pu\u00f2 riprendere lo slot sbagliato, oppure si attende la scadenza.`;
 }
 
 async function announceInChat(client?, guild?, c?, text?, embeds = []) {
@@ -558,14 +558,14 @@ async function finalizeHouseWin(client?, guild?, c?, doc?, houseId?, claimA?, cl
   );
   const label = houseLabel(houseId, client);
   const rewardLines = [];
-  if (pts > 0) rewardLines.push(`<a:VC_Winner:1482535294757507255> ${formatSpellListHousePointsAward(pts, award)} alla ${label}.`);
+  if (pts > 0) rewardLines.push(`<a:V_Winner:1482535294757507255> ${formatSpellListHousePointsAward(pts, award)} alla ${label}.`);
   const galeoniLines = formatSpellListGaleoniLine(galeoniAward.payouts);
   if (galeoniLines) {
     rewardLines.push("", "**Galeoni ai due maghi:**", galeoniLines);
   }
   const embed = new EmbedBuilder()
     .setColor(0xd4af37)
-    .setTitle("<a:VC_Events:1482706144953897223> Caccia alle liste — Vittoria!")
+    .setTitle("<a:V_Events:1482706144953897223> Caccia alle liste — Vittoria!")
     .setDescription(
       [
         `La **${label}** ha trovato **entrambe** le liste con due maghi diversi:`,
@@ -627,14 +627,14 @@ async function finalizeChaosSpellListWin(client?, guild?, c?, doc?, houseId?, wi
   const consBit = consLabels.length ? ` · ${consLabels.join(", ")}` : "";
   const ptsLine =
     mult > 1 && awardedPts > 0
-      ? `<a:VC_Winner:1482535294757507255> **${awardedPts} punti casa** (base ${rewardHousePoints} ×${mult}${petBit}${consBit})`
-      : `<a:VC_Winner:1482535294757507255> **${awardedPts || rewardHousePoints} punti casa**${
+      ? `<a:V_Winner:1482535294757507255> **${awardedPts} punti casa** (base ${rewardHousePoints} ×${mult}${petBit}${consBit})`
+      : `<a:V_Winner:1482535294757507255> **${awardedPts || rewardHousePoints} punti casa**${
           awardedPts > 0 ? " (multi animale / boost se attivi)" : ""
         }`;
   const label = houseLabel(houseId, client);
   const embed = new EmbedBuilder()
     .setColor(0xd4af37)
-    .setTitle("<a:VC_Events:1482706144953897223> Caccia alle liste — vittoria!")
+    .setTitle("<a:V_Events:1482706144953897223> Caccia alle liste — vittoria!")
     .setDescription(
       [
         `<@${uid}> (**${label}**) ha trovato **entrambe** le liste!`,
@@ -642,7 +642,7 @@ async function finalizeChaosSpellListWin(client?, guild?, c?, doc?, houseId?, wi
         `**${formatGaleoni(rewardGaleoni)}**`,
         ptsLine,
         fc.firstSlot
-          ? `<a:VC_Events:1482706144953897223> Boost attivo: **${formatChaosBoostLine(fc.boostType, fc.boostScope)}**`
+          ? `<a:V_Events:1482706144953897223> Boost attivo: **${formatChaosBoostLine(fc.boostType, fc.boostScope)}**`
           : "",
       ]
         .filter(Boolean)
@@ -709,7 +709,7 @@ async function spawnRound(client?, guild?, c?, parts?) {
   }
   const intro = new EmbedBuilder()
     .setColor(0xd4af37)
-    .setTitle("<a:VC_Events:1482706144953897223> Caccia alle liste \u2014 Sezione Proibita")
+    .setTitle("<a:V_Events:1482706144953897223> Caccia alle liste \u2014 Sezione Proibita")
     .setDescription(
       [
         "Sono state nascoste **due liste di incantesimi** della Sezione Proibita in **due canali** del server.",
@@ -842,7 +842,7 @@ async function spawnFinaleChaosSpellListHunt(client?, guild?, opts: Record<strin
   const boostScope = normalizeId(opts.boostScope) || "personal";
   const intro = new EmbedBuilder()
     .setColor(0xd4af37)
-    .setTitle("<a:VC_Events:1482706144953897223> Finale Chaos — Caccia alle liste")
+    .setTitle("<a:V_Events:1482706144953897223> Finale Chaos — Caccia alle liste")
     .setDescription(
       [
         "Sono state nascoste **due liste di incantesimi** in **due canali** del server.",
@@ -855,7 +855,7 @@ async function spawnFinaleChaosSpellListHunt(client?, guild?, opts: Record<strin
           ? `Bonus 1° slot: boost **${formatChaosBoostLine(boostType, boostScope)}** per 1 ora.`
           : "",
         "",
-        `<a:VC_pixeltime:1482535344103620771> Hai **${Math.max(1, Math.round(durationMs / 60000))} minuti**.`,
+        `<a:V_pixeltime:1482535344103620771> Hai **${Math.max(1, Math.round(durationMs / 60000))} minuti**.`,
       ]
         .filter(Boolean)
         .join("\n"),
@@ -923,8 +923,8 @@ async function expireRound(client?, guild?, c?, doc?) {
     guild,
     announceCfgForDoc(c, doc),
     isChaos
-      ? `<a:VC_Alert:1482706673176150077> **Caccia alle liste** — tempo scaduto senza vincitore.`
-      : `<a:VC_Alert:1482706673176150077> **Caccia alle liste** — turno **${doc.rawWebhook?.roundLabel || ""}** scaduto senza vittoria di casata.`,
+      ? `<a:V_Alert:1482706673176150077> **Caccia alle liste** — tempo scaduto senza vincitore.`
+      : `<a:V_Alert:1482706673176150077> **Caccia alle liste** — turno **${doc.rawWebhook?.roundLabel || ""}** scaduto senza vittoria di casata.`,
   );
   await deleteSpawnedListMessages(guild, doc, "Turno scaduto");
 }
@@ -963,10 +963,10 @@ async function announceSpellListHint(client?, guild?, c?, doc?) {
   const isChaos = Boolean(doc.rawWebhook?.finaleChaos);
   const lines = [
     isChaos
-      ? `<:VC_Owlcall:1510941826176126976> Nessuno ha ancora trovato **entrambe** le liste.`
-      : `<:VC_Owlcall:1510941826176126976> Nessuna casata ha ancora completato entrambe le liste del turno **${doc.rawWebhook?.roundLabel || ""}**.`,
+      ? `<:V_Owlcall:1510941826176126976> Nessuno ha ancora trovato **entrambe** le liste.`
+      : `<:V_Owlcall:1510941826176126976> Nessuna casata ha ancora completato entrambe le liste del turno **${doc.rawWebhook?.roundLabel || ""}**.`,
     "",
-    `<:VC_Dobby:1510941838138413146> **Indizio:** le liste sono in ${chA} e ${chB}.`,
+    `<:V_Dobby:1510941838138413146> **Indizio:** le liste sono in ${chA} e ${chB}.`,
   ];
   if (claims.a?.userId || claims.b?.userId) {
     lines.push(
@@ -976,10 +976,10 @@ async function announceSpellListHint(client?, guild?, c?, doc?) {
         : "Una o entrambe le liste sono già state segnalate: serve un **secondo mago della stessa casa** per chiudere il turno.",
     );
   }
-  lines.push("", `<a:VC_pixeltime:1482535344103620771> Restano circa **${remainingMin} minuti**.`);
+  lines.push("", `<a:V_pixeltime:1482535344103620771> Restano circa **${remainingMin} minuti**.`);
   const embed = new EmbedBuilder()
     .setColor(0xd4af37)
-    .setTitle("<a:VC_Events:1482706144953897223> Caccia alle liste — indizio!")
+    .setTitle("<a:V_Events:1482706144953897223> Caccia alle liste — indizio!")
     .setDescription(lines.join("\n"))
     .setTimestamp();
   const sent = await announceInChat(client, guild, announceCfgForDoc(c, doc), "", [embed]);
@@ -1049,21 +1049,21 @@ async function handleSpellListHuntButton(interaction?, client?) {
   }
   if (!doc || doc.status !== "active") {
     await interaction
-      .reply({ content: "<a:VC_Alert:1482706673176150077> Questo turno non \u00e8 pi\u00f9 attivo.", flags: 1 << 6 })
+      .reply({ content: "<a:V_Alert:1482706673176150077> Questo turno non \u00e8 pi\u00f9 attivo.", flags: 1 << 6 })
       .catch(() => null);
     return true;
   }
   const exp = doc.rawWebhook?.expiresAt ? new Date(doc.rawWebhook.expiresAt).getTime() : 0;
   if (Number.isFinite(exp) && Date.now() > exp) {
     await interaction
-      .reply({ content: "<a:VC_Alert:1482706673176150077> Il tempo per questo turno \u00e8 scaduto.", flags: 1 << 6 })
+      .reply({ content: "<a:V_Alert:1482706673176150077> Il tempo per questo turno \u00e8 scaduto.", flags: 1 << 6 })
       .catch(() => null);
     return true;
   }
   const member = interaction.member || (await getGuildMemberCached(interaction.guild, uid).catch(() => null));
   if (await isUserHighStaffExcludedFromHogwartsEvent(client, uid, member)) {
     await interaction
-      .reply({ content: "<a:VC_Alert:1482706673176150077> Non puoi partecipare a questo evento.", flags: 1 << 6 })
+      .reply({ content: "<a:V_Alert:1482706673176150077> Non puoi partecipare a questo evento.", flags: 1 << 6 })
       .catch(() => null);
     return true;
   }
@@ -1072,7 +1072,7 @@ async function handleSpellListHuntButton(interaction?, client?) {
   if (!houseId) {
     await interaction
       .reply({
-        content: "<a:VC_Alert:1482706673176150077> Completa lo **smistamento** per segnalare una lista.",
+        content: "<a:V_Alert:1482706673176150077> Completa lo **smistamento** per segnalare una lista.",
         flags: 1 << 6,
       })
       .catch(() => null);
@@ -1090,7 +1090,7 @@ async function handleSpellListHuntButton(interaction?, client?) {
   if (isChaos) {
     if (slotClaim?.userId && normalizeId(slotClaim.userId) === uid) {
       await interaction
-        .reply({ content: "<a:VC_Alert:1482706673176150077> Hai gi\u00e0 segnalato questa lista.", ...ephemeral })
+        .reply({ content: "<a:V_Alert:1482706673176150077> Hai gi\u00e0 segnalato questa lista.", ...ephemeral })
         .catch(() => null);
       return true;
     }
@@ -1105,7 +1105,7 @@ async function handleSpellListHuntButton(interaction?, client?) {
       await interaction
         .reply({
           content:
-            "<a:VC_Alert:1482706673176150077> Un altro mago ha appena preso questa lista. Riprova subito o cerca l'altra.",
+            "<a:V_Alert:1482706673176150077> Un altro mago ha appena preso questa lista. Riprova subito o cerca l'altra.",
           ...ephemeral,
         })
         .catch(() => null);
@@ -1119,8 +1119,8 @@ async function handleSpellListHuntButton(interaction?, client?) {
       await interaction
         .reply({
           content: stoleSlot
-            ? `<a:VC_Events:1482706144953897223> Hai **ripreso** questa lista (**${label}**)! Ora trova **l'altra lista** tu stesso per vincere.`
-            : `<a:VC_Events:1482706144953897223> Lista segnalata! Ora trova **l'altra lista** tu stesso per vincere (**${label}**).`,
+            ? `<a:V_Events:1482706144953897223> Hai **ripreso** questa lista (**${label}**)! Ora trova **l'altra lista** tu stesso per vincere.`
+            : `<a:V_Events:1482706144953897223> Lista segnalata! Ora trova **l'altra lista** tu stesso per vincere (**${label}**).`,
           ...ephemeral,
         })
         .catch(() => null);
@@ -1130,8 +1130,8 @@ async function handleSpellListHuntButton(interaction?, client?) {
       await interaction
         .reply({
           content: stoleSlot
-            ? `<a:VC_Events:1482706144953897223> Hai preso questa lista, ma l'altra \u00e8 di un altro mago. **Trovala e riprendila** per chiudere il turno (**${label}**).`
-            : `<a:VC_Events:1482706144953897223> Lista segnalata, ma l'altra \u00e8 di un altro mago. **Trovala e riprendila** per vincere (**${label}**).`,
+            ? `<a:V_Events:1482706144953897223> Hai preso questa lista, ma l'altra \u00e8 di un altro mago. **Trovala e riprendila** per chiudere il turno (**${label}**).`
+            : `<a:V_Events:1482706144953897223> Lista segnalata, ma l'altra \u00e8 di un altro mago. **Trovala e riprendila** per vincere (**${label}**).`,
           ...ephemeral,
         })
         .catch(() => null);
@@ -1141,8 +1141,8 @@ async function handleSpellListHuntButton(interaction?, client?) {
     await interaction
       .reply({
         content: stoleSlot
-          ? `<a:VC_Events:1482706144953897223> **Hai ripreso la seconda lista!** Vittoria Finale Chaos per la **${label}**.`
-          : `<a:VC_Events:1482706144953897223> **Hai trovato entrambe le liste!** Vittoria Finale Chaos per la **${label}**.`,
+          ? `<a:V_Events:1482706144953897223> **Hai ripreso la seconda lista!** Vittoria Finale Chaos per la **${label}**.`
+          : `<a:V_Events:1482706144953897223> **Hai trovato entrambe le liste!** Vittoria Finale Chaos per la **${label}**.`,
         ...ephemeral,
       })
       .catch(() => null);
@@ -1151,14 +1151,14 @@ async function handleSpellListHuntButton(interaction?, client?) {
 
   if (slotClaim?.userId && normalizeId(slotClaim.userId) === uid) {
     await interaction
-      .reply({ content: "<a:VC_Alert:1482706673176150077> Hai gi\u00e0 segnalato questa lista.", ...ephemeral })
+      .reply({ content: "<a:V_Alert:1482706673176150077> Hai gi\u00e0 segnalato questa lista.", ...ephemeral })
       .catch(() => null);
     return true;
   }
   if (otherClaim?.userId && normalizeId(otherClaim.userId) === uid) {
     await interaction
       .reply({
-        content: "<a:VC_Alert:1482706673176150077> Hai gi\u00e0 trovato l'altra lista: serve un **secondo mago** della tua casata.",
+        content: "<a:V_Alert:1482706673176150077> Hai gi\u00e0 trovato l'altra lista: serve un **secondo mago** della tua casata.",
         ...ephemeral,
       })
       .catch(() => null);
@@ -1181,7 +1181,7 @@ async function handleSpellListHuntButton(interaction?, client?) {
   if (!updated) {
     await interaction
       .reply({
-        content: "<a:VC_Alert:1482706673176150077> Un altro mago ha appena segnalato questa lista. Controlla l'altra lista o riprova tra un attimo.",
+        content: "<a:V_Alert:1482706673176150077> Un altro mago ha appena segnalato questa lista. Controlla l'altra lista o riprova tra un attimo.",
         ...ephemeral,
       })
       .catch(() => null);
@@ -1193,7 +1193,7 @@ async function handleSpellListHuntButton(interaction?, client?) {
   if (!freshClaims[otherSlot]?.userId) {
     await interaction
       .reply({
-        content: `<a:VC_Events:1482706144953897223> Lista segnalata per la **${label}**! Manca ancora l'altra lista da un altro mago della tua casata.`,
+        content: `<a:V_Events:1482706144953897223> Lista segnalata per la **${label}**! Manca ancora l'altra lista da un altro mago della tua casata.`,
         ...ephemeral,
       })
       .catch(() => null);
@@ -1217,8 +1217,8 @@ async function handleSpellListHuntButton(interaction?, client?) {
   await interaction
     .reply({
       content: stoleSlot
-        ? `<a:VC_Events:1482706144953897223> **${label}** completa il turno riprendendo lo slot! ${pointsLine}.${galeoniLine}`
-        : `<a:VC_Events:1482706144953897223> **${label}** completa il turno! ${pointsLine}.${galeoniLine}`,
+        ? `<a:V_Events:1482706144953897223> **${label}** completa il turno riprendendo lo slot! ${pointsLine}.${galeoniLine}`
+        : `<a:V_Events:1482706144953897223> **${label}** completa il turno! ${pointsLine}.${galeoniLine}`,
       flags: 1 << 6,
     })
     .catch(() => null);

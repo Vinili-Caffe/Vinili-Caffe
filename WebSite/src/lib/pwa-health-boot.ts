@@ -3,8 +3,9 @@
  * Causa: la pagina in memoria punta a file /_next/static/ di un deploy vecchio che non esistono più
  * (404) → scritte sparse e immagini giganti. Qui:
  *  1) se un CSS/JS di /_next/static/ non carica → ricarica la pagina;
- *  2) al ritorno in primo piano dopo ≥ 10 min: se il CSS della pagina non esiste più sul server
- *     (nuovo deploy) o le variabili del tema non ci sono → ricarica;
+ *  2) al ritorno in primo piano dopo ≥ 10 min: se le variabili del tema non ci sono → ricarica;
+ *     se il CSS della pagina non esiste più sul server (nuovo deploy) NON si ricarica sotto gli occhi
+ *     di chi legge: si segna `__vcDeployStale` e il prossimo link cliccato (SmartLink) carica la pagina intera;
  *  3) al caricamento, se il CSS non è applicato → ricarica.
  * Una ricarica al massimo ogni 30 s (sessionStorage), così non va mai in loop.
  * La destinazione di una notifica cliccata resta nella cache del SW e la legge NotifNavigate dopo il reload.
@@ -44,7 +45,7 @@ function staleCheck(){
     var links=document.querySelectorAll('link[rel="stylesheet"][href*="/_next/static/"]');
     if(!links.length)return;
     var href=links[0].href;
-    fetch(href,{method:"HEAD",cache:"no-store"}).then(function(r){if(r&&r.status===404)heal("new-deploy")}).catch(function(){});
+    fetch(href,{method:"HEAD",cache:"no-store"}).then(function(r){if(r&&r.status===404){window.__vcDeployStale=1}}).catch(function(){});
   }catch(e){}
 }
 document.addEventListener("visibilitychange",function(){

@@ -6,7 +6,7 @@ const { handleGrantButtons, handleSiteRoleRequestButtons } = require("./customRo
 
 const { E } = require("../../../../shared/emojis/emojiCatalog") as typeof import("../../../../shared/emojis/emojiCatalog");
 const LEGACY_PANEL_PREFIXES = ["customrole_", "customvoc_", "customreaction_"];
-const SITE_PERSONALIZZA_URL = "https://www.viniliecaffe.it/personalizza/";
+const SITE_PERSONALIZZA_URL = "https://www.vinili.xyz/personalizza/";
 
 /** Pulsanti/moduli dei vecchi pannelli Discord rimasti nei messaggi: rimanda al sito. */
 async function handleLegacyPanelInteraction(interaction?) {

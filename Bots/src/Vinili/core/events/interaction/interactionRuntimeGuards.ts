@@ -63,7 +63,7 @@ function buildDeniedEmbed(gate?, controlLabel?, viewer = null, customId = "") {
       .setColor("#e255ff")
       .setTitle(`${E.VC_Lock} **Accesso negato**`)
       .setDescription(
-        `${E.VC_Attention} Puoi usare solo **il tuo** pannello profilo partner. Esegui di nuovo [Personalizza](https://www.viniliecaffe.it/personalizza/) per aprirlo.`,
+        `${E.VC_Attention} Puoi usare solo **il tuo** pannello profilo partner. Esegui di nuovo [Personalizza](https://www.vinili.xyz/personalizza/) per aprirlo.`,
       );
   }
 

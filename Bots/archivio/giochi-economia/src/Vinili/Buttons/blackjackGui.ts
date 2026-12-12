@@ -36,7 +36,7 @@ async function updatePanel(interaction?, session?, cfg?, notice = "", panelClose
   }
   const payload = await buildBlackjackGuiPayload(session, cfg, notice, panelClosed, balance);
   await interaction.message?.edit?.(payload).catch(async () => {
-    await interaction.followUp?.({ content: "<a:VC_Cross:1482532424570376253> Non riesco ad aggiornare il pannello blackjack.", flags: PRIVATE_FLAG }).catch(() => {});
+    await interaction.followUp?.({ content: "<a:V_Cross:1482532424570376253> Non riesco ad aggiornare il pannello blackjack.", flags: PRIVATE_FLAG }).catch(() => {});
   });
 }
 
@@ -48,12 +48,12 @@ async function execute(interaction?, client?) {
   const parsed = parseBlackjackGuiCustomId(interaction.customId);
   if (!parsed) return false;
   if (String(interaction.user?.id || "") !== parsed.ownerId) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Questo tavolo non è tuo.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Questo tavolo non è tuo.");
     return true;
   }
   const session = await getSession(interaction.message?.id, interaction.guild?.id, parsed.ownerId);
   if (!session) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+blackjack`.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+blackjack`.");
     return true;
   }
   const cfg = economyConfig(client);
@@ -86,7 +86,7 @@ async function execute(interaction?, client?) {
       controlId,
       balance,
       canAdjust: session.phase === "idle" || session.phase === "done",
-      denyMessage: "<a:VC_Cross:1482532424570376253> La puntata si cambia solo prima di distribuire.",
+      denyMessage: "<a:V_Cross:1482532424570376253> La puntata si cambia solo prima di distribuire.",
     })
   ) {
     return true;
@@ -94,7 +94,7 @@ async function execute(interaction?, client?) {
 
   if (parsed.action === "minus" || parsed.action === "plus") {
     if (session.phase !== "idle" && session.phase !== "done") {
-      await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> La puntata si cambia solo prima di distribuire.");
+      await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> La puntata si cambia solo prima di distribuire.");
       return true;
     }
     if (!interaction.deferred && !interaction.replied) await interaction.deferUpdate().catch(() => {});
@@ -106,8 +106,8 @@ async function execute(interaction?, client?) {
     );
     setSession(interaction.message.id, session);
     const notice = parsed.action === "minus"
-      ? "<a:VC_Verified:1482532479637127188> Puntata abbassata."
-      : "<a:VC_Verified:1482532479637127188> Puntata aumentata.";
+      ? "<a:V_Verified:1482532479637127188> Puntata abbassata."
+      : "<a:V_Verified:1482532479637127188> Puntata aumentata.";
     await updatePanel(interaction, session, cfg, notice, false, balance);
     return true;
   }
@@ -120,7 +120,7 @@ async function execute(interaction?, client?) {
       return true;
     }
     setSession(interaction.message.id, session);
-    const notice = dealt.instant ? formatRoundNotice(dealt.result) : "<a:VC_Verified:1482532479637127188> Carte distribuite.";
+    const notice = dealt.instant ? formatRoundNotice(dealt.result) : "<a:V_Verified:1482532479637127188> Carte distribuite.";
     await updatePanel(interaction, session, cfg, notice, false);
     return true;
   }
@@ -133,7 +133,7 @@ async function execute(interaction?, client?) {
       return true;
     }
     setSession(interaction.message.id, session);
-    let notice = "<a:VC_Verified:1482532479637127188> Carta pescata.";
+    let notice = "<a:V_Verified:1482532479637127188> Carta pescata.";
     if (hit.bust || hit.autoStand) {
       notice = formatRoundNotice(hit.result);
     }

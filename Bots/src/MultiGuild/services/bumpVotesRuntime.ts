@@ -248,6 +248,19 @@ async function sendDraft(client?, channelId?: string | null, draft?, vars: Recor
     });
 }
 
+/** Solo tracking scadenza (path classico Vote Manager già fa roles.add + upsertVoteRole). */
+async function scheduleRewardRoleExpiry(guildId?: string, userId?: string | null, roleId?: string | null, untilMs?: number) {
+  const gid = String(guildId || "");
+  const uid = String(userId || "");
+  const rid = String(roleId || "");
+  const until = Number(untilMs);
+  if (!T.isId(gid) || !T.isId(uid) || !T.isId(rid) || !Number.isFinite(until) || until <= Date.now()) return;
+  const st = await getState(gid);
+  st.roleExpiry = st.roleExpiry.filter((x) => !(x.userId === uid && x.roleId === rid));
+  st.roleExpiry.push({ userId: uid, roleId: rid, until });
+  await saveState(gid, st);
+}
+
 async function giveTimedRole(client?, guildId?: string, userId?: string | null, reward?: { roleId: string | null; hours: number }, st?: State) {
   const rest = restOf(client);
   if (!rest || !userId || !reward?.roleId || !st) return;
@@ -558,12 +571,21 @@ async function runBumpVotesTick(client?) {
       }
     }
     const keep: State["roleExpiry"] = [];
+    const IDs = require("../../Vinili/Config/ids") as typeof import("../../Vinili/Config/ids");
+    const voterRoleId = String(IDs?.roles?.Voter || "");
     for (const x of st.roleExpiry) {
       if (x.until > now) {
         keep.push(x);
         continue;
       }
       await rest.delete(Routes.guildMemberRole(gid, x.userId, x.roleId), { reason: "Ricompensa bump/voto scaduta" }).catch(() => null);
+      /* Path classico: allinea anche expiresAt su profilo ActivityUserProfile. */
+      if (voterRoleId && String(x.roleId) === voterRoleId) {
+        try {
+          const { clearVoteRoleExpiry } = require("../../Vinili/Community/services/communityOpsVoteRole") as typeof import("../../Vinili/Community/services/communityOpsVoteRole");
+          await clearVoteRoleExpiry(gid, x.userId);
+        } catch (_) {}
+      }
     }
     st.roleExpiry = keep;
     await saveState(gid, st);
@@ -596,7 +618,7 @@ function mainSeedConfig(client?) {
   const e = (k: string) => String(E?.[k] || "");
   const cfgMain = client?.config || {};
   const voterRole = String(IDs?.roles?.Voter || "") || null;
-  const voteUrl = String(cfgMain?.topgg?.votePageUrl || cfgMain?.discadiaVoteReminder?.voteUrl || IDs?.links?.vote || "https://www.viniliecaffe.it/vote");
+  const voteUrl = String(cfgMain?.topgg?.votePageUrl || cfgMain?.discadiaVoteReminder?.voteUrl || IDs?.links?.vote || "https://www.vinili.xyz/vote");
   const hours: Record<VoteService, number> = {
     topgg: Math.max(1, Math.round(Number(cfgMain?.topgg?.voteReminderCooldownHours) || 12)),
     discadia: Math.max(1, Math.round(Number(cfgMain?.discadiaVoteReminder?.cooldownHours) || 24)),
@@ -887,6 +909,7 @@ export = {
   NO_EXP,
   trySendConfiguredVoteThanks,
   trySendConfiguredVoteReminder,
+  scheduleRewardRoleExpiry,
   startBumpVotesLoop,
   runBumpVotesTick,
   leaderboard,

@@ -104,8 +104,8 @@ async function patchAnnouncements(client?, token?, guildId?, body?) {
 const BV = () => require("../../services/bumpVotesRuntime") as typeof import("../../services/bumpVotesRuntime");
 const LVL = () => require("../../services/levelsRuntime") as typeof import("../../services/levelsRuntime");
 const voteUrls = (gid: string, token: string) => ({
-  topgg: `https://api.viniliecaffe.it/webhooks/guild-votes/${gid}/topgg/${token}`,
-  discadia: `https://api.viniliecaffe.it/webhooks/guild-votes/${gid}/discadia/${token}`,
+  topgg: `https://api.vinili.xyz/webhooks/guild-votes/${gid}/topgg/${token}`,
+  discadia: `https://api.vinili.xyz/webhooks/guild-votes/${gid}/discadia/${token}`,
 });
 
 async function getBumpVotes(client?, token?, guildId?) {

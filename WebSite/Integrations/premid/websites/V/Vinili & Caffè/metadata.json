@@ -11,11 +11,11 @@
     "en": "Italian Discord community about music, games and good company. Shows what you are doing on the website, including Music Quiz games.",
     "it": "Community italiana su Discord di musica, giochi e chiacchiere. Mostra cosa stai facendo sul sito, comprese le partite al Music Quiz."
   },
-  "url": ["viniliecaffe.it", "www.viniliecaffe.it"],
+  "url": ["vinili.xyz", "www.vinili.xyz"],
   "regExp": "^https?[:][/][/](www[.])?vinili[.]it[/]",
   "version": "1.0.1",
   "logo": "https://i.imgur.com/ttSsZzp.gif",
-  "thumbnail": "https://www.viniliecaffe.it/premid-thumbnail.jpg",
+  "thumbnail": "https://www.vinili.xyz/premid-thumbnail.jpg",
   "color": "#E255FF",
   "category": "socials",
   "tags": ["community", "discord", "music", "quiz", "italian"],

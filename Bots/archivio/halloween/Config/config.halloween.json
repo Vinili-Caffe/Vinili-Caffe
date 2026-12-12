@@ -12,7 +12,7 @@
   },
   "halloweenEmojiHunt": {
     "enabled": false,
-    "emoji": "<:VC_Halloween:1558964785113206824>",
+    "emoji": "<:V_Halloween:1558964785113206824>",
     "hourStart": 8,
     "hourEnd": 24,
     "slotMinutes": 30,

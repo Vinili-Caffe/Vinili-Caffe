@@ -271,7 +271,7 @@ async function startHalloweenTrickOrTreatGame(client?, cfg?, options: Record<str
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(customId)
-      .setEmoji("<:VC_Halloween:1558964785113206824>")
+      .setEmoji("<:V_Halloween:1558964785113206824>")
       .setLabel("Trick or Treat!")
       .setStyle(ButtonStyle.Success),
   );

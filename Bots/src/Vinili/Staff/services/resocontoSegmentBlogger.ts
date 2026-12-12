@@ -192,7 +192,6 @@ async function repairPendingBloggerResoconti(client?) {
       Number.isFinite(prevArticles) &&
       prevArticles === weeklyArticles &&
       prevKey === actionKey &&
-      prevKey !== "rc" &&
       prevActionText === String(action || "")
     ) {
       continue;

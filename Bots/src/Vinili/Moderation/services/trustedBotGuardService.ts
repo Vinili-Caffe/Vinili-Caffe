@@ -61,7 +61,7 @@ async function isDiscordVerifiedBotUser(user?) {
   try {
     const flags =
       user.flags ||
-      (typeof user.fetchFlags === "function" ? await user.fetchFlags().catch(() => null) : null);
+      (typeof user.fetch === "function" ? (await user.fetch().catch(() => null))?.flags : null);
     verified = Boolean(flags?.has?.(UserFlagsBitField.Flags.VerifiedBot));
   } catch {
     verified = false;
@@ -80,9 +80,18 @@ async function isTrustedBotMember(member?, client?) {
   return isDiscordVerifiedBotUser(member.user);
 }
 
+function isWhitelistedWebhookMessage(message?) {
+  const webhookId = String(message?.webhookId || "").trim();
+  if (!/^\d{5,30}$/.test(webhookId)) return false;
+  const list = Array.isArray(IDs.webhooks?.whitelist) ? IDs.webhooks.whitelist : [];
+  return list.map((x?) => String(x || "").trim()).includes(webhookId);
+}
+
 async function isTrustedBotMessage(message?, client?) {
-  if (!message?.author?.bot) return false;
+  if (!message?.author?.bot && !message?.webhookId) return false;
   if (message.system || isDiscordOfficialActor(message.author)) return true;
+  if (isWhitelistedWebhookMessage(message)) return true;
+  if (!message?.author?.bot) return false;
   const trusted = buildTrustedBotIdSet(client || message.client);
   const authorId = String(message.author?.id || "");
   const applicationId = String(message.applicationId || "");
@@ -294,9 +303,10 @@ async function handleUntrustedApplicationMessage(message?) {
 
 async function handleUntrustedBotMessage(message?) {
   const guild = message?.guild;
-  if (!guild || !message?.author?.bot) return false;
+  if (!guild || (!message?.author?.bot && !message?.webhookId)) return false;
   if (MAIN_GUILD_ID && String(guild.id) !== MAIN_GUILD_ID) return false;
   if (message.system || isDiscordOfficialActor(message.author)) return false;
+  if (isWhitelistedWebhookMessage(message)) return false;
   if (isTrustedAutomationChannelMessage(message)) return false;
   if (await isTrustedBotMessage(message)) return false;
 

@@ -17,6 +17,10 @@ export const NAV_ACTIVITY_PATHS = {
   vote: "/vote",
   tickets: "/tickets",
   compiti: "/staff/compiti",
+  /* solo «Novità» alla prima visita */
+  donazioni: "/donazioni",
+  sponsor: "/sponsor",
+  vendite: "/staff/vendite",
 } as const;
 
 export type NavActivityPath = (typeof NAV_ACTIVITY_PATHS)[keyof typeof NAV_ACTIVITY_PATHS];
@@ -158,7 +162,10 @@ export function markNavSeenWithToken(pathOrHref: string, token: string | null | 
     path !== NAV_ACTIVITY_PATHS.bacheca &&
     path !== NAV_ACTIVITY_PATHS.quiz &&
     path !== NAV_ACTIVITY_PATHS.wrapped &&
-    path !== NAV_ACTIVITY_PATHS.compiti
+    path !== NAV_ACTIVITY_PATHS.compiti &&
+    path !== NAV_ACTIVITY_PATHS.donazioni &&
+    path !== NAV_ACTIVITY_PATHS.sponsor &&
+    path !== NAV_ACTIVITY_PATHS.vendite
   ) {
     return;
   }
@@ -213,6 +220,8 @@ export type NavActivityFlags = {
   hasAnyIn: (hrefs: Array<string | null | undefined>) => boolean;
   /** Prima visita fatta → nasconde isNew «Novità». */
   hasVisited: (href?: string | null) => boolean;
+  /** Ultima visita (ms, 0 = mai): badge «In corso» spento dopo averlo visto. */
+  seenAt: (href?: string | null) => number;
   /** Ticket: staff unclaimed o messaggi non letti per chi ha aperto. */
   ticketsAlert: boolean;
 };
@@ -372,7 +381,15 @@ export function useNavActivityBadges(): NavActivityFlags {
     [seen],
   );
 
+  const seenAt = useCallback(
+    (href?: string | null) => {
+      const p = navActivityPathFromHref(href);
+      return p ? Number(seen[p]) || 0 : 0;
+    },
+    [seen],
+  );
+
   const ticketsAlert = Boolean(byPath[NAV_ACTIVITY_PATHS.tickets]);
 
-  return { ready, byPath, badgeByPath, hasPath, badgeFor, hasAnyIn, hasVisited, ticketsAlert };
+  return { ready, byPath, badgeByPath, hasPath, badgeFor, hasAnyIn, hasVisited, seenAt, ticketsAlert };
 }

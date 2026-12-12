@@ -13,7 +13,12 @@ export type BIPEvent = Event & {
   userChoice: Promise<{ outcome: string }>;
 };
 
-const LS_INSTALLED = "vc_pwa_installed_v1";
+/* v2: dal cambio di dominio (viniliecaffe.it → vinili.xyz) l'app installata prima non conta più: va reinstallata */
+const LS_INSTALLED = "vc_pwa_installed_v2";
+/** indirizzo d'avvio dell'app installata dal vecchio dominio: chi la apre arriva qui col rinvio, ma non ha l'app nuova */
+export const OLD_PWA_APP_ID = "vinili-caffe-react1";
+/** il segno «installata» salvato sull'account vale solo se messo dopo il cambio di dominio */
+const ACCOUNT_FLAG_SINCE = Date.UTC(2026, 11, 11, 23, 0);
 /** Stesso flag del resume-boot: messo a 1 alla prima apertura dall’icona Home. */
 const LS_SHELL = "vc-pwa-shell";
 const CHROME_PREFS = "/webhooks/site-chrome-prefs";
@@ -24,8 +29,22 @@ let captureStarted = false;
 let bipHeld: BIPEvent | null = null;
 const bipListeners = new Set<BipListener>();
 
+/** Aperta dalla vecchia app (viniliecaffe.it) e arrivata qui col rinvio? (pwa-resume-boot toglie ?app= e lo salva) */
+export function fromOldPwa(): boolean {
+  try {
+    return (
+      new URLSearchParams(location.search).get("app") === OLD_PWA_APP_ID ||
+      sessionStorage.getItem("vc-pwa-cold-app-id") === OLD_PWA_APP_ID
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function isStandalone(): boolean {
   try {
+    /* la finestra della vecchia app mostra il sito nuovo, ma l'app di questo dominio non c'è */
+    if (fromOldPwa()) return false;
     if ((navigator as Navigator & { standalone?: boolean }).standalone === true) return true;
     const modes = ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"] as const;
     return modes.some((m) => window.matchMedia(`(display-mode: ${m})`).matches);
@@ -78,7 +97,8 @@ export function markPwaInstalled() {
 
 export function rememberedPwaInstalled(): boolean {
   try {
-    return localStorage.getItem(LS_INSTALLED) === "1" || localStorage.getItem(LS_SHELL) === "1";
+    /* «vc-pwa-shell» lo mette anche l'apertura dalla vecchia app: conta solo il segno v2 */
+    return localStorage.getItem(LS_INSTALLED) === "1";
   } catch {
     return false;
   }
@@ -113,9 +133,9 @@ async function pullPwaInstalledFromChromePrefs(token: string | null | undefined)
       cache: "no-store",
     });
     if (!r.ok) return false;
-    const body = (await r.json()) as { ok?: boolean; anonymous?: boolean; prefs?: { pwaInstalled?: boolean } };
+    const body = (await r.json()) as { ok?: boolean; anonymous?: boolean; prefs?: { pwaInstalled?: boolean; pwaInstalledAt?: number } };
     if (body.anonymous) return false;
-    if (body.prefs?.pwaInstalled === true) {
+    if (body.prefs?.pwaInstalled === true && Number(body.prefs.pwaInstalledAt || 0) >= ACCOUNT_FLAG_SINCE) {
       markPwaInstalled();
       return true;
     }
@@ -131,6 +151,8 @@ async function pullPwaInstalledFromChromePrefs(token: string | null | undefined)
  */
 export async function detectPwaAlreadyInstalled(token?: string | null): Promise<boolean> {
   if (typeof window === "undefined") return false;
+  /* dalla vecchia app: quella nuova non è installata (e non va segnata come tale sull'account) */
+  if (fromOldPwa()) return false;
   if (isStandalone()) {
     markPwaInstalled();
     void syncPwaInstalledToChromePrefs(token);

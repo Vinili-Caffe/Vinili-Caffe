@@ -8,7 +8,7 @@ const { ActivityUserProfile } = require(path.join(viniliRoot, "Community/schemas
 const { isValidGuildUserId } = require(path.join(viniliRoot, "../shared/db/validateWriteIds"));
 
 const CURRENCY_CREDITI = "crediti";
-const CREDITI_EMOJI = "<a:VC_crediti:1567852561543733338>";
+const CREDITI_EMOJI = "<a:V_crediti:1567852561543733338>";
 const ROOT = "profile.events.starwars";
 
 function normalizeId(v?) {

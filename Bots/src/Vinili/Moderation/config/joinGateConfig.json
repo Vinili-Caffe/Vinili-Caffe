@@ -24,7 +24,7 @@
     "action": "ban",
     "punishAdder": true,
     "punishAdderAction": "ban",
-    "extraBotIds": ["1564724685554589746", "315926021457051650"]
+    "extraBotIds": ["1564724685554589746", "315926021457051650", "1581027522357760091"]
   },
   "untrustedBotMessages": {
     "enabled": true

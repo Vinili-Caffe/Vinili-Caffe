@@ -30,6 +30,7 @@ import {
   type NavOpenBadgeTracks,
 } from "@/lib/site";
 import { navLinkSeasonLive } from "@/lib/nav-season";
+import { wrappedSeasonStartMs } from "@/lib/site-effects";
 import { NavActivityBadge, type NavActivityBadgeInfo } from "./NavActivityBadge";
 import { pickSeasonNavTone, SeasonLiveNavDot, SeasonLiveNavTag, useNavSeasonTick } from "./SeasonLiveNav";
 import { useNavActivityBadges } from "@/lib/nav-activity";
@@ -94,6 +95,13 @@ function useExclusiveNavDrop(id: string, collapse: () => void) {
     window.addEventListener(NAV_DROP_CLAIM, onClaim);
     return () => window.removeEventListener(NAV_DROP_CLAIM, onClaim);
   }, [id, collapse]);
+}
+
+/** «In corso»: il Rewind si spegne dopo averlo aperto in questa stagione (visto anche da altri dispositivi). */
+function seasonLiveUnseen(l: NavLink, seenAt: (href?: string | null) => number) {
+  if (!navLinkSeasonLive(l)) return false;
+  if (l.gate === "wrapped") return seenAt(l.href) < wrappedSeasonStartMs();
+  return true;
 }
 
 function linkLocked(l: NavLink, highStaff: boolean, eventoNavOpen = false) {
@@ -260,6 +268,7 @@ function NavDrop({
   activityHas,
   activityBadge,
   activityVisited,
+  activitySeenAt,
 }: {
   labelKey: string;
   links: NavLink[];
@@ -269,6 +278,7 @@ function NavDrop({
   activityHas: (href?: string | null) => boolean;
   activityBadge: (href?: string | null) => NavActivityBadgeInfo;
   activityVisited: (href?: string | null) => boolean;
+  activitySeenAt: (href?: string | null) => number;
 }) {
   const { t } = useI18n();
   const pathname = useSitePathname() || "/";
@@ -285,7 +295,7 @@ function NavDrop({
     seasonReady &&
     links.some((l) => {
       void seasonTick;
-      return navLinkSeasonLive(l);
+      return seasonLiveUnseen(l, activitySeenAt);
     });
   const openBadgeGroup = links.some(
     (l) => !linkLocked(l, highStaff, eventoNavOpen) && navLinkOpenBadge(l, openBadgeTracks),
@@ -379,7 +389,7 @@ function NavDrop({
               {links.map((l) => {
                 const on = pathActive(pathname, l.href);
                 const locked = linkLocked(l, highStaff, eventoNavOpen);
-                const live = seasonReady && !locked && navLinkSeasonLive(l);
+                const live = seasonReady && !locked && seasonLiveUnseen(l, activitySeenAt);
                 const openBadge = !locked && navLinkOpenBadge(l, openBadgeTracks);
                 const fresh = !locked && Boolean(l.isNew) && !activityVisited(l.href);
                 const activity = !locked && !live && !openBadge && !fresh && activityHas(l.href);
@@ -737,7 +747,8 @@ export function Navbar() {
         transition={{ duration: navHidden ? 0.45 : 0.35, ease: [0.22, 1, 0.36, 1] }}
           className={cn(
           "fixed inset-x-0 z-50 transition-[background-color,box-shadow,border-color,backdrop-filter] duration-500",
-          bar ? "top-[var(--vc-view-as-h,3.1rem)]" : "top-0",
+          /* --vc-titlebar-h: barra della finestra dell'app per computer (0.6.1+), 0 nel browser */
+          bar ? "top-[calc(var(--vc-titlebar-h,0px)+var(--vc-view-as-h,3.1rem))]" : "top-[var(--vc-titlebar-h,0px)]",
             scrolled
             ? cn(
                 "border-b border-sand/15 shadow-[0_12px_40px_-18px_rgba(0,0,0,0.85)]",
@@ -800,7 +811,11 @@ export function Navbar() {
                     <SmartLink href={l.href} className={navUnderlineClass(pathActive(pathname, l.href))}>
                       <NavIcon labelKey={l.labelKey} className="size-3.5 shrink-0 opacity-75" />
                       {t(l.labelKey)}
-                      {isPromoHref(l.href) ? <PromoNavTag /> : null}
+                      {l.isNew && !navActivity.hasVisited(l.href) ? (
+                        <SeasonLiveNavTag label={t("nav.new")} tone="mid" />
+                      ) : isPromoHref(l.href) ? (
+                        <PromoNavTag />
+                      ) : null}
                     </SmartLink>
                   </li>
                 ))}
@@ -816,6 +831,7 @@ export function Navbar() {
                       activityHas={navActivity.hasPath}
                       activityBadge={navActivity.badgeFor}
                       activityVisited={navActivity.hasVisited}
+                      activitySeenAt={navActivity.seenAt}
                     />
                   </li>
                 ))}
@@ -1002,7 +1018,7 @@ export function Navbar() {
                     {g.links.map((l) => {
                       const on = pathActive(pathname, l.href);
                       const locked = linkLocked(l, highStaff, eventoNavOpen);
-                      const live = seasonReady && !locked && navLinkSeasonLive(l);
+                      const live = seasonReady && !locked && seasonLiveUnseen(l, navActivity.seenAt);
                       const openBadge = !locked && navLinkOpenBadge(l, staffAccess);
                       const fresh = !locked && Boolean(l.isNew) && !navActivity.hasVisited(l.href);
                       const actBadge = !locked ? navActivity.badgeFor(l.href) : null;

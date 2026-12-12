@@ -77,7 +77,7 @@ async function exportTwinClipForPublish(ctx: {
   }
 
   const ensured = await ensureTwinCapture(guild, voiceChannel, client);
-  if (!ensured.ok) return ensured;
+  if (ensured.ok === false) return { ok: false as const, message: ensured.message };
 
   const capture = loadCapture();
   const voiceClip = loadVoiceClip();

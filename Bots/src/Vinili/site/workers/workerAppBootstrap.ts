@@ -3,10 +3,9 @@ const path = require("path") as typeof import("path");
 
 const ROOT = path.resolve(__dirname, "../../..");
 
-function loadDotEnv() {
-  const envPath = path.join(ROOT, ".env");
+function applyEnvFile(envPath?) {
   try {
-    if (!fs.existsSync(envPath)) return;
+    if (!envPath || !fs.existsSync(envPath)) return false;
     for (const line of fs.readFileSync(envPath, "utf8").split(/\n/)) {
       const t = line.trim();
       if (!t || t.startsWith("#")) continue;
@@ -22,7 +21,28 @@ function loadDotEnv() {
       }
       if (key && process.env[key] == null) process.env[key] = val;
     }
-  } catch (_) {}
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function loadDotEnv() {
+  /* ROOT = …/bots-ts/src: .env vive spesso in bots-ts/ o /opt/bot/ */
+  const candidates = [
+    path.join(ROOT, ".env"),
+    path.join(ROOT, "..", ".env"),
+    path.join(ROOT, "..", "..", ".env"),
+    process.env.BOT_REPO ? path.join(String(process.env.BOT_REPO), ".env") : "",
+    "/opt/bot/.env",
+  ].filter(Boolean);
+  const seen = new Set();
+  for (const envPath of candidates) {
+    const abs = path.resolve(String(envPath));
+    if (seen.has(abs)) continue;
+    seen.add(abs);
+    applyEnvFile(abs);
+  }
 }
 
 function loadViniliConfig() {

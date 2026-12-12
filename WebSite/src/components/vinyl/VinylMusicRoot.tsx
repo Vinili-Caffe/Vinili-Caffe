@@ -63,6 +63,8 @@ export function VinylMusicRoot() {
   /** Host React-owned; dentro creiamo un div monouso per YT (altrimenti insertBefore/removeChild). */
   const host = useRef<HTMLDivElement>(null);
   const yt = useRef<YtPlayer | null>(null);
+  /* carica YouTube in anticipo quando ci si avvicina al lettore (vedi più sotto) */
+  const warmRef = useRef<(() => void) | null>(null);
   const ytMo = useRef<MutationObserver | null>(null);
   const readyRef = useRef(false);
   const booting = useRef(false);
@@ -425,15 +427,12 @@ export function VinylMusicRoot() {
       armed = true;
       timers.push(window.setTimeout(warm, 300));
     };
-    const onIntent = () => armWarm();
-    if (!skipWarm) {
-      window.addEventListener("pointerdown", onIntent, { once: true, passive: true });
-      window.addEventListener("keydown", onIntent, { once: true });
-    }
+    /* Prima: al primo clic o tasto OVUNQUE nella pagina si caricava il lettore YouTube (decine di MB e
+       lavoro continuo) anche per chi non usa mai la musica. Ora solo avvicinandosi al lettore musica. */
+    warmRef.current = armWarm;
     return () => {
+      warmRef.current = null;
       for (const id of timers) window.clearTimeout(id);
-      window.removeEventListener("pointerdown", onIntent);
-      window.removeEventListener("keydown", onIntent);
       try {
         ytMo.current?.disconnect();
       } catch {
@@ -692,6 +691,7 @@ export function VinylMusicRoot() {
       {/* Portal su body: un antenato con transform spezza `fixed` e Safari fa leakare il play YT. */}
       {ytHost}
       {!suppress && !phoneOpen ? (
+        <div className="contents" onPointerOver={() => warmRef.current?.()} onFocusCapture={() => warmRef.current?.()}>
         <MusicDock
           label={trackTitle}
           on={on}
@@ -711,6 +711,7 @@ export function VinylMusicRoot() {
           }
           failed={failed && !on ? "Musica non disponibile" : null}
         />
+        </div>
       ) : null}
     </>
   );

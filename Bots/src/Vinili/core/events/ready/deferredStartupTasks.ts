@@ -560,8 +560,16 @@ function buildDeferredStartupTasks(client?, primaryScheduler?, engagementTick?, 
         await recomputeMainListingsRating();
       },
     },
-    /* rebrand (contenuti dashboard + icone ruoli) e pulizia utente bloccato: lavori una tantum già fatti, tolti dall'avvio.
-       I file restano (MultiGuild/services/rebrandMigration, roleIconsVinili, sitePurgeUser) se serve rilanciarli. */
+    /* rebrand: una tantum per dominio (MARK in rebrandMigration). Sul gateway (non offload) così ha il client Discord e aggiorna i messaggi già pubblicati. */
+    {
+      label: "rebrand migration",
+      weight: 40,
+      enabled: startupEnabled(true),
+      run: async () => {
+        const { runRebrandMigration } = require("../../../../MultiGuild/services/rebrandMigration") as typeof import("../../../../MultiGuild/services/rebrandMigration");
+        await runRebrandMigration(client);
+      },
+    },
   ];
 }
 

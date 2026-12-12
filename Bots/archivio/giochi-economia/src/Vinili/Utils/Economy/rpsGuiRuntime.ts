@@ -186,7 +186,7 @@ function buildBotRows(session?, cfg?, disabled = false, balance = null) {
       new ButtonBuilder()
         .setCustomId(controlId("close", ownerId))
         .setLabel("Chiudi")
-        .setEmoji("<a:VC_Cross:1482532424570376253>")
+        .setEmoji("<a:V_Cross:1482532424570376253>")
         .setStyle(ButtonStyle.Danger)
         .setDisabled(disabled),
     ),
@@ -200,13 +200,13 @@ function buildPvpInviteRows(session?, disabled = false) {
       new ButtonBuilder()
         .setCustomId(controlId("accept", ownerId))
         .setLabel("Accetta sfida")
-        .setEmoji("<a:VC_Verified:1482532479637127188>")
+        .setEmoji("<a:V_Verified:1482532479637127188>")
         .setStyle(ButtonStyle.Success)
         .setDisabled(disabled),
       new ButtonBuilder()
         .setCustomId(controlId("decline", ownerId))
         .setLabel("Rifiuta")
-        .setEmoji("<a:VC_Cross:1482532424570376253>")
+        .setEmoji("<a:V_Cross:1482532424570376253>")
         .setStyle(ButtonStyle.Danger)
         .setDisabled(disabled),
       new ButtonBuilder()
@@ -378,7 +378,7 @@ function formatRpsRoundNotice(result?) {
   if (result.game === "rps_pvp") return formatRpsPvpNotice(result);
   if (result.draw) return `🤝 Pareggio: ti tornano **${formatEconomyAmount(result.payout)}**.`;
   if (result.win) return `🏆 Hai vinto **${formatEconomyAmount(result.payout)}**.`;
-  return `<a:VC_Cross:1482532424570376253> Hai perso.\n<a:VC_pixeltime:1482535344103620771> Puoi rigiocare quando il cooldown lo permette.`;
+  return `<a:V_Cross:1482532424570376253> Hai perso.\n<a:V_pixeltime:1482535344103620771> Puoi rigiocare quando il cooldown lo permette.`;
 }
 
 function formatRpsPvpNotice(result?) {
@@ -501,7 +501,7 @@ function schedulePvpInviteExpiry(message?, session?, cfg?) {
     void getSession(messageId, session?.guildId, session?.ownerId).then((live?) => {
       if (!live || live.mode !== "pvp" || live.phase !== "pending") return;
       deleteSession(messageId, live);
-      buildRpsGuiPayload(live, cfg, "<a:VC_pixeltime:1482535344103620771> Sfida scaduta: nessuna risposta.", true, false)
+      buildRpsGuiPayload(live, cfg, "<a:V_pixeltime:1482535344103620771> Sfida scaduta: nessuna risposta.", true, false)
         .then((payload?) => message.edit(payload).catch(() => {}))
         .catch(() => {});
     });
@@ -517,7 +517,7 @@ function schedulePvpPickExpiry(message?, session?, cfg?, client?) {
     if (live.challengerChoice && live.opponentChoice) return;
     await refundLockedPvpStakes(client, live, live.ownerId, "rps: timeout scelta pvp");
     deleteSession(messageId, live);
-    buildRpsGuiPayload(live, cfg, "<a:VC_pixeltime:1482535344103620771> Tempo scaduto: puntate rimborsate.", true, false)
+    buildRpsGuiPayload(live, cfg, "<a:V_pixeltime:1482535344103620771> Tempo scaduto: puntate rimborsate.", true, false)
       .then((payload?) => message.edit(payload).catch(() => {}))
       .catch(() => {});
   }, PVP_PICK_TTL_MS);
@@ -534,7 +534,7 @@ async function acceptPvpChallenge(client?, interaction?, session?, cfg?) {
   session.updatedAt = now();
   setSession(interaction.message.id, session);
   schedulePvpPickExpiry(interaction.message, session, cfg, client);
-  return { ok: true, notice: "<a:VC_Verified:1482532479637127188> Sfida accettata! Scegli sasso, carta o forbici." };
+  return { ok: true, notice: "<a:V_Verified:1482532479637127188> Sfida accettata! Scegli sasso, carta o forbici." };
 }
 
 async function declinePvpChallenge(interaction?, session?) {
@@ -542,7 +542,7 @@ async function declinePvpChallenge(interaction?, session?) {
   if (uid !== session.opponentId) return { ok: false, message: "Solo l'avversario può rifiutare la sfida." };
   if (session.phase !== "pending") return { ok: false, message: "Questa sfida non è più in attesa." };
   deleteSession(interaction.message.id);
-  return { ok: true, notice: `<a:VC_Cross:1482532424570376253> **${session.opponentName}** ha rifiutato la sfida.`, disabled: true };
+  return { ok: true, notice: `<a:V_Cross:1482532424570376253> **${session.opponentName}** ha rifiutato la sfida.`, disabled: true };
 }
 
 async function cancelPvpChallenge(interaction?, session?) {

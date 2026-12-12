@@ -1,8 +1,8 @@
 /**
- * Proxy same-origin → api.viniliecaffe.it per path dinamici.
+ * Proxy same-origin → api.vinili.xyz per path dinamici.
  * Importante: inoltrare Set-Cookie con getSetCookie()/append (Headers li mangia).
  */
-const API = "https://api.viniliecaffe.it";
+const API = "https://api.vinili.xyz";
 
 const PROXY_PREFIXES = ["/webhooks/", "/v1/", "/status-kuma/", "/js/i18n/locales/"];
 const PROXY_EXACT = new Set([

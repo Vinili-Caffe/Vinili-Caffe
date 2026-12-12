@@ -39,7 +39,7 @@ export const SERATA_EVENT: SerataEvent = {
 
 /** Locandina default (sabato ricorrente) — CDN (`vc-media`). */
 export const FILM_POSTER =
-  "https://cdn.viniliecaffe.it/images/starwars/posters/una-nuova-speranza.jpg?v=20261128sw1";
+  "https://cdn.vinili.xyz/images/starwars/posters/una-nuova-speranza.jpg?v=20261128sw1";
 
 const POSTER_V = "20261128mia1";
 

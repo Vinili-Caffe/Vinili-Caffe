@@ -1,6 +1,6 @@
 /**
  * Quote/repost/clip: i media in Mongo erano URL Discord firmati (scadono).
- * Qui: refresh dal messaggio bacheca + migrazione su CDN R2 (cdn.viniliecaffe.it) quando possibile.
+ * Qui: refresh dal messaggio bacheca + migrazione su CDN R2 (cdn.vinili.xyz) quando possibile.
  */
 "use strict";
 

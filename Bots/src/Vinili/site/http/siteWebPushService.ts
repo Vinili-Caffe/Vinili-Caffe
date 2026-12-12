@@ -14,7 +14,7 @@ const webpush = require("web-push");
 const { SiteDocument, SITE_DOCUMENT_TYPE } = require("../../Community/schemas/communitySchemas") as typeof import("../../Community/schemas/communitySchemas");
 
 const DOC = SITE_DOCUMENT_TYPE.WEB_PUSH_SUBSCRIPTION;
-const DEFAULT_SITE_ORIGIN = "https://www.viniliecaffe.it";
+const DEFAULT_SITE_ORIGIN = "https://www.vinili.xyz";
 /* PNG statico: una GIF come icona a volte fa fallire la notifica (Chrome) o il formato Apple.
    icon = grande a colori nella scheda; badge = silhouette monocroma status bar Android. */
 const PUSH_NOTIFICATION_ICON = "/images/push-icon-192.png";
@@ -39,7 +39,9 @@ function resolveSitePublicOrigin() {
     .trim()
     .replace(/\/+$/, "");
   /* sempre www: il service worker vive su www e scarta i link verso altri host */
-  return (raw || DEFAULT_SITE_ORIGIN).replace("://viniliecaffe.it", "://www.viniliecaffe.it");
+  return (raw || DEFAULT_SITE_ORIGIN)
+    .replace("://vinili.xyz", "://www.vinili.xyz")
+    .replace("://vinili.xyz", "://www.vinili.xyz");
 }
 
 function absoluteOpenUrl(openUrl?) {
@@ -49,9 +51,9 @@ function absoluteOpenUrl(openUrl?) {
   if (/^https?:\/\//i.test(u)) {
     try {
       const abs = new URL(u);
-      if (/^(?:www\.)?(?:vinili|viniliecaffe)\.(?:it|gg)$/i.test(abs.hostname)) {
+      if (/^(?:www\.)?(?:vinili|viniliecaffe)\.(?:it|xyz|gg)$/i.test(abs.hostname)) {
         abs.protocol = "https:";
-        abs.hostname = "www.viniliecaffe.it";
+        abs.hostname = "www.vinili.xyz";
         return abs.href.slice(0, 2000);
       }
     } catch (_) {}
@@ -63,7 +65,7 @@ function absoluteOpenUrl(openUrl?) {
 function getVapidKeys() {
   const publicKey = String(process.env.VAPID_PUBLIC_KEY || "").trim();
   const privateKey = String(process.env.VAPID_PRIVATE_KEY || "").trim();
-  const subject = String(process.env.VAPID_SUBJECT || "mailto:noreply@viniliecaffe.it").trim();
+  const subject = String(process.env.VAPID_SUBJECT || "mailto:noreply@vinili.xyz").trim();
   if (!publicKey || !privateKey) return null;
   return { publicKey, privateKey, subject };
 }

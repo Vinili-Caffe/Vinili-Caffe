@@ -123,7 +123,7 @@ const reminderPool = [
       .setDescription(
         [
           `${E.VC_EXP} Con il tuo primo voto otterrai **250 EXP** mentre le volte successive un boost di EXP che ti aiuteranno a scalare la classifica settimanale! Grazie per il tuo sostegno!`,
-          `${E.VC_Link} Vota [qui](https://www.viniliecaffe.it/vote) ogni giorno!`,
+          `${E.VC_Link} Vota [qui](https://www.vinili.xyz/vote) ogni giorno!`,
         ].join("\n"),
       ),
   () =>
@@ -132,29 +132,29 @@ const reminderPool = [
       .setTitle(`${E.VC_bump} La tua opinione è importante!`)
       .setDescription([
         `${E.VC_LevelUp2} Lascia una recensione e aiuta Vinili a migliorare costantemente. Con la tua recensione potrai riscattare **5 livelli** come ringraziamento.`,
-        `${E.VC_Link} Lascia la tua recensione [qui](https://viniliecaffe.it/recensioni)`,
+        `${E.VC_Link} Lascia la tua recensione [qui](https://vinili.xyz/recensioni)`,
       ].join("\n")),
   () =>
     new EmbedBuilder()
       .setColor("#e255ff")
       .setTitle(`${E.VC_PepeFoto} Sblocca subito i PicPerms!`)
       .setDescription([
-        `${E.VC_Link} Stanco di non poter inviare immagini in <#1442569130573303898>? Inserisci “.gg/vinili” o “viniliecaffe.it” nel tuo stato, boosta il server o raggiungi <@&1544830753815134320> per sbloccare velocemente il permesso!`,
-        `> ${E.VC_Arrow} Scopri tutte le ricompense di boost & livelli [sul nostro sito](https://viniliecaffe.it/perks)`,
+        `${E.VC_Link} Stanco di non poter inviare immagini in <#1442569130573303898>? Inserisci “.gg/vinili” o “vinili.xyz” nel tuo stato, boosta il server o raggiungi <@&1544830753815134320> per sbloccare velocemente il permesso!`,
+        `> ${E.VC_Arrow} Scopri tutte le ricompense di boost & livelli [sul nostro sito](https://vinili.xyz/perks)`,
       ].join("\n")),
   () =>
     new EmbedBuilder()
       .setColor("#e255ff")
       .setTitle(`${E.VC_Color} Sblocca i colori gradienti esclusivi!`)
       .setDescription([
-        `${E.VC_Vip} Ottieni i colori PLUS con i ruoli <@&1329497467481493607> o <@&1544830759741825145> e ricorda: con <@&1544830866616754257> puoi crearne uno personalizzato! Per impostare il tuo colore usa la pagina [Personalizza](https://www.viniliecaffe.it/personalizza/) del nostro sito.`,
+        `${E.VC_Vip} Ottieni i colori PLUS con i ruoli <@&1329497467481493607> o <@&1544830759741825145> e ricorda: con <@&1544830866616754257> puoi crearne uno personalizzato! Per impostare il tuo colore usa la pagina [Personalizza](https://www.vinili.xyz/personalizza/) del nostro sito.`,
       ].join("\n")),
   () =>
     new EmbedBuilder()
       .setColor("#e255ff")
       .setTitle(`${E.VC_EXP} Personalizza il tuo profilo del server!`)
       .setDescription([
-        `${E.VC_Color} Apri la pagina [Personalizza](https://www.viniliecaffe.it/personalizza/) del nostro sito e imposta il tuo compleanno. Non dimenticare di attivare i reminder del nostro bot per accumulare EXP extra!`,
+        `${E.VC_Color} Apri la pagina [Personalizza](https://www.vinili.xyz/personalizza/) del nostro sito e imposta il tuo compleanno. Non dimenticare di attivare i reminder del nostro bot per accumulare EXP extra!`,
         "",
         `${E.VC_Boost} Alcuni colori si sbloccano con livelli o boost: rendi il tuo profilo davvero personale!`,
       ].join("\n")),
@@ -163,14 +163,14 @@ const reminderPool = [
       .setColor("#e255ff")
       .setTitle(`${E.VC_WingYellow} Più di 90 ruoli a tua disposizione!`)
       .setDescription([
-        `${E.VC_uaskelly} Colori, giochi, ping, hobby e molto altro! [Personalizza](https://www.viniliecaffe.it/personalizza/) il tuo profilo ottenendo i giusti ruoli per connetterti con la community!`,
+        `${E.VC_uaskelly} Colori, giochi, ping, hobby e molto altro! [Personalizza](https://www.vinili.xyz/personalizza/) il tuo profilo ottenendo i giusti ruoli per connetterti con la community!`,
       ].join("\n")),
   () =>
     new EmbedBuilder()
       .setColor("#e255ff")
       .setTitle(`${E.VC_BestStaff} Il gaming approda su Vinili!`)
       .setDescription([
-        "🎮 Vocali e testuali appositamente realizzate per giocare insieme. [Personalizza](https://www.viniliecaffe.it/personalizza/) il tuo profilo e indica i giochi che usi di più e divertiti in compagnia!",
+        "🎮 Vocali e testuali appositamente realizzate per giocare insieme. [Personalizza](https://www.vinili.xyz/personalizza/) il tuo profilo e indica i giochi che usi di più e divertiti in compagnia!",
       ].join("\n")),
   () =>
     new EmbedBuilder()
@@ -197,7 +197,7 @@ const reminderPool = [
       .setDescription([
         `${E.VC_Eye} Eventi, novità e annunci? Li trovi nei canali del server! Rimani sintonizzato su <#1442569115972669541>!`,
         "",
-        `${E.VC_Flowers} Informazioni su livelli e premi sono disponibili su [sul nostro sito](https://viniliecaffe.it/perks)!`,
+        `${E.VC_Flowers} Informazioni su livelli e premi sono disponibili su [sul nostro sito](https://vinili.xyz/perks)!`,
       ].join("\n")),
   () =>
     new EmbedBuilder()
@@ -212,14 +212,14 @@ const reminderPool = [
       .setTitle(`${E.VC_Collab} Vuoi sponsorizzare il tuo server o social network?`)
       .setDescription([
         `${E.VC_ThankYou} Cerchi visibilità per il tuo progetto? Vinili offre sponsorizzazioni studiati per aiutarti. Apri un ${siteTicketsPageDiscordRef("HIGH STAFF")} per avere più info!`,
-        `${E.VC_Ticket} Trovi tutte le info sulle sponsorizzazioni [sul nostro sito](https://viniliecaffe.it/sponsor).`,
+        `${E.VC_Ticket} Trovi tutte le info sulle sponsorizzazioni [sul nostro sito](https://vinili.xyz/sponsor).`,
       ].join("\n")),
   () =>
     new EmbedBuilder()
       .setColor("#e255ff")
       .setTitle(`${E.VC_ThankYou} Hai bisogno di supporto?`)
       .setDescription([
-        `${E.VC_Ticket} Che sia una partnership, un supporto per le nostre feautures o una richiesta di sponsor, recati [sul nostro sito](https://viniliecaffe.it/ticket) e apri un ticket. Saremo pronti ad aiutarti!`,
+        `${E.VC_Ticket} Che sia una partnership, un supporto per le nostre feautures o una richiesta di sponsor, recati [sul nostro sito](https://vinili.xyz/ticket) e apri un ticket. Saremo pronti ad aiutarti!`,
       ].join("\n")),
   () =>
     new EmbedBuilder()
@@ -233,7 +233,7 @@ const reminderPool = [
       .setColor("#e255ff")
       .setTitle(`${E.VC_Collab} Vinili ha bisogno di te!`)
       .setDescription([
-        `${E.VC_Mod} Se Vinili ti piace da morire e vuoi aiutare la crescita della mostra community attivamente, il ruolo da Staffer è quello che fa per te. Candidati [sul nostro sito](https://viniliecaffe.it/candidature/) per la posizione che preferisci!`,
+        `${E.VC_Mod} Se Vinili ti piace da morire e vuoi aiutare la crescita della mostra community attivamente, il ruolo da Staffer è quello che fa per te. Candidati [sul nostro sito](https://vinili.xyz/candidature/) per la posizione che preferisci!`,
         `${E.VC_Boost} Paghiamo i Partner Manager e ringraziamo il miglior staffer del mese con Nitro Boost! Che aspetti?`,
       ].join("\n")),
   () =>

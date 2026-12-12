@@ -17,10 +17,10 @@ const { shouldStartExternalWorkerLoop } = require("../../../shared/runtime/exter
 const wordle = require("./wordleService") as typeof import("./wordleService");
 
 const DEFAULT_TZ = "Europe/Rome";
-const PLAY_URL = "https://www.viniliecaffe.it/wordle/";
+const PLAY_URL = "https://www.vinili.xyz/wordle/";
 /* tutti i giochi del giorno in una pagina, con la serie e la classifica della settimana */
-const DAILY_URL = "https://www.viniliecaffe.it/quiz/";
-const QUAD_URL = "https://www.viniliecaffe.it/wordle/quattro/";
+const DAILY_URL = "https://www.vinili.xyz/quiz/";
+const QUAD_URL = "https://www.vinili.xyz/wordle/quattro/";
 
 let cronMain: any = null;
 let cronBackup: any = null;

@@ -27,9 +27,12 @@ function loadEnvFiles(appRoot = process.cwd()) {
   const projectRoot = path.resolve(safeAppRoot, "..");
   const envCandidates = [
     path.join(projectRoot, ".env"),
+    path.join(projectRoot, "..", ".env"),
     path.join(safeAppRoot, ".env"),
     path.join(process.cwd(), ".env"),
-  ];
+    process.env.BOT_REPO ? path.join(String(process.env.BOT_REPO), ".env") : "",
+    "/opt/bot/.env",
+  ].filter(Boolean);
 
   for (const envPath of envCandidates) {
     if (!fs.existsSync(envPath)) continue;

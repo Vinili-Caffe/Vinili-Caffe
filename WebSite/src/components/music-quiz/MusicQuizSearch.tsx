@@ -18,7 +18,7 @@ const fmt = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1).repla
 
 function slugFromPackHref(href: string) {
   try {
-    const u = new URL(href, "https://www.viniliecaffe.it");
+    const u = new URL(href, "https://www.vinili.xyz");
     const m = u.pathname.match(/\/music-quiz\/pack\/?$/i);
     if (!m) return "";
     return String(u.searchParams.get("slug") || "").trim();

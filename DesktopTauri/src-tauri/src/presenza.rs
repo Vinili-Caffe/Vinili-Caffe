@@ -11,8 +11,8 @@ use discord_rich_presence::{activity, DiscordIpc, DiscordIpcClient};
 
 /// Applicazione Discord di Vinili (la stessa dell'attività PreMiD).
 const CLIENT_ID: &str = "1329118940110127204";
-const SITE: &str = "https://www.viniliecaffe.it";
-const LOGO: &str = "https://www.viniliecaffe.it/pwa-icon-512.png?v=20261210vinyls1";
+const SITE: &str = "https://www.vinili.xyz";
+const LOGO: &str = "https://www.vinili.xyz/pwa-icon-512.png?v=20261210vinyls1";
 const INVITO: &str = "https://discord.gg/vinili";
 
 /// Pagine che riguardano solo te o lo staff: su Discord compare solo «Sul sito».

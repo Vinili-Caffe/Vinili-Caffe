@@ -19,6 +19,16 @@ const { startSerataFilmAttendanceSession, restoreSerataFilmAttendanceSession } =
 const { startSerataFilmSession } = require("../../Staff/services/staffAutoValutazioniService") as typeof import("../../Staff/services/staffAutoValutazioniService");
 const { ensureMovieNightScheduledEventPoster } = require("./movieNightEventPoster") as typeof import("./movieNightEventPoster");
 
+/** Riga «sponsorizzata da …» in fondo agli annunci della serata film (sponsor dei passaggi promozionali). */
+async function addFilmNightSponsor(client: any, content: string, nightKey: string, opts: { assign?: boolean; withLink?: boolean } = {}) {
+  try {
+    const { withFilmNightSponsor } = require("../../site/sponsor/sponsorCampaigns") as typeof import("../../site/sponsor/sponsorCampaigns");
+    return await withFilmNightSponsor(client, content, nightKey, opts);
+  } catch (_) {
+    return content;
+  }
+}
+
 let movieNightAnnouncementRunning = false;
 let movieNightThreadCloseRunning = false;
 let movieNightFinalAnnouncementRunning = false;
@@ -31,7 +41,11 @@ async function publishMovieNightAnnouncement(guild?, event?, weekKey?) {
   }
 
   const message = await channel.send({
-    content: buildMovieNightAnnouncementMessage(),
+    content: await addFilmNightSponsor(
+      guild.client,
+      buildMovieNightAnnouncementMessage(),
+      getRomeSaturdayKeyForWeek(event?.scheduledStartAt || (event?.scheduledStartTimestamp ? new Date(event.scheduledStartTimestamp) : new Date())),
+    ),
     allowedMentions: { roles: [EVENTS_ROLE_ID, STAR_WARS_EVENT_ROLE_ID].filter(Boolean) },
     __skipNoticeEmbed: true,
   });
@@ -235,13 +249,17 @@ async function runMovieNightFinalAnnouncementCheck(client?, opts: Record<string,
           ? state
           : {};
     const message = await channel.send({
-      content: buildFinalMovieNightAnnouncementMessage({
-        title,
-        description,
-        eventUrl: buildDiscordEventUrl(previousState?.guildId || guildId || IDs.guilds?.main, previousState?.eventId || event?.id),
-        saturdayKey,
-        announceSlot,
-      }),
+      content: await addFilmNightSponsor(
+        client,
+        buildFinalMovieNightAnnouncementMessage({
+          title,
+          description,
+          eventUrl: buildDiscordEventUrl(previousState?.guildId || guildId || IDs.guilds?.main, previousState?.eventId || event?.id),
+          saturdayKey,
+          announceSlot,
+        }),
+        String(saturdayKey || ""),
+      ),
       allowedMentions: { roles: [...new Set([EVENTS_ROLE_ID, SERATA_FILM_ROLE_ID, STAR_WARS_EVENT_ROLE_ID].filter(Boolean))] },
       __skipNoticeEmbed: true,
     });
@@ -323,7 +341,7 @@ async function handleMovieNightEventStart(event?, opts: Record<string, any> = {}
   }
 
   const message = await channel.send({
-    content: buildMovieNightStartAnnouncementMessage(title),
+    content: await addFilmNightSponsor(client, buildMovieNightStartAnnouncementMessage(title), getRomeSaturdayKeyForWeek(startDate)),
     allowedMentions: { parse: ["everyone"], roles: [SERATA_FILM_ROLE_ID, STAR_WARS_EVENT_ROLE_ID].filter(Boolean) },
     __skipNoticeEmbed: true,
   });

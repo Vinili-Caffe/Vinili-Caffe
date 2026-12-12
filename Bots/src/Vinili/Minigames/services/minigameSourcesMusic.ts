@@ -92,7 +92,7 @@ async function loadAlbumsFromApi(cfg?) {
     try {
       const res = await axios.get("https://itunes.apple.com/it/rss/topalbums/limit=50/json", {
         timeout: 15000,
-        headers: { "User-Agent": "ViniliCaffeBot/1.0 (minigames; https://www.viniliecaffe.it)" },
+        headers: { "User-Agent": "ViniliCaffeBot/1.0 (minigames; https://www.vinili.xyz)" },
       });
       const entries = Array.isArray(res?.data?.feed?.entry) ? res.data.feed.entry : [];
       const pushItunes = (filterFamous: boolean) => {
@@ -331,7 +331,7 @@ function pickBestArtistCandidate(candidates?, artistName?) {
 }
 
 /** MusicBrainz: max ~1 req/s; User-Agent con contatto obbligatorio. */
-const MB_UA = "ViniliCaffeBot/1.0 (https://www.viniliecaffe.it; minigames)";
+const MB_UA = "ViniliCaffeBot/1.0 (https://www.vinili.xyz; minigames)";
 const MB_MIN_GAP_MS = 1100;
 let mbNextAt = 0;
 let mbCooldownUntil = 0;

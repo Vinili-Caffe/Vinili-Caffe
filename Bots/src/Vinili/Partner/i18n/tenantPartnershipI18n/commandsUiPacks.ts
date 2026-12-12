@@ -67,7 +67,7 @@ const COMMAND_UI_LOCALES: Record<string, any> = {
     leaderboard_catJoin: "Join", leaderboard_catPartners: "Partners", leaderboard_catServers: "Servidores",
     leaderboard_periodTotal: "Total", leaderboard_periodDaily: "Diaria", leaderboard_periodWeekly: "Semanal",
     profile_userNotFound: `${E.vegax} Usuario no encontrado.`,
-    profile_tenantPmOnly: `${E.vegax} En este servidor [Personalizza](https://www.viniliecaffe.it/personalizza/) está disponible para ti o usuarios con rol Partner Manager.`,
+    profile_tenantPmOnly: `${E.vegax} En este servidor [Personalizza](https://www.vinili.xyz/personalizza/) está disponible para ti o usuarios con rol Partner Manager.`,
     objectiveUnlockedDm: "¡Has desbloqueado **{title}**!",
   }),
   fr: pack({
@@ -114,7 +114,7 @@ const COMMAND_UI_LOCALES: Record<string, any> = {
     leaderboard_catJoin: "Join", leaderboard_catPartners: "Partners", leaderboard_catServers: "Serveurs",
     leaderboard_periodTotal: "Total", leaderboard_periodDaily: "Quotidien", leaderboard_periodWeekly: "Hebdomadaire",
     profile_userNotFound: `${E.vegax} Utilisateur introuvable.`,
-    profile_tenantPmOnly: `${E.vegax} Sur ce serveur [Personalizza](https://www.viniliecaffe.it/personalizza/) est disponible pour vous ou les Partner Managers.`,
+    profile_tenantPmOnly: `${E.vegax} Sur ce serveur [Personalizza](https://www.vinili.xyz/personalizza/) est disponible pour vous ou les Partner Managers.`,
     objectiveUnlockedDm: "Vous avez débloqué **{title}** !",
   }),
   de: pack({
@@ -161,7 +161,7 @@ const COMMAND_UI_LOCALES: Record<string, any> = {
     leaderboard_catJoin: "Join", leaderboard_catPartners: "Partner", leaderboard_catServers: "Server",
     leaderboard_periodTotal: "Gesamt", leaderboard_periodDaily: "Täglich", leaderboard_periodWeekly: "Wöchentlich",
     profile_userNotFound: `${E.vegax} Benutzer nicht gefunden.`,
-    profile_tenantPmOnly: `${E.vegax} Auf diesem Server ist [Personalizza](https://www.viniliecaffe.it/personalizza/) für dich oder Partner Manager verfügbar.`,
+    profile_tenantPmOnly: `${E.vegax} Auf diesem Server ist [Personalizza](https://www.vinili.xyz/personalizza/) für dich oder Partner Manager verfügbar.`,
     objectiveUnlockedDm: "Du hast **{title}** freigeschaltet!",
   }),
   pt: pack({
@@ -208,7 +208,7 @@ const COMMAND_UI_LOCALES: Record<string, any> = {
     leaderboard_catJoin: "Join", leaderboard_catPartners: "Partners", leaderboard_catServers: "Servidores",
     leaderboard_periodTotal: "Total", leaderboard_periodDaily: "Diário", leaderboard_periodWeekly: "Semanal",
     profile_userNotFound: `${E.vegax} Usuário não encontrado.`,
-    profile_tenantPmOnly: `${E.vegax} Neste servidor [Personalizza](https://www.viniliecaffe.it/personalizza/) está disponível para você ou Partner Managers.`,
+    profile_tenantPmOnly: `${E.vegax} Neste servidor [Personalizza](https://www.vinili.xyz/personalizza/) está disponível para você ou Partner Managers.`,
     objectiveUnlockedDm: "Você desbloqueou **{title}**!",
   }),
   sv: pack({
@@ -255,7 +255,7 @@ const COMMAND_UI_LOCALES: Record<string, any> = {
     leaderboard_catJoin: "Join", leaderboard_catPartners: "Partners", leaderboard_catServers: "Servrar",
     leaderboard_periodTotal: "Totalt", leaderboard_periodDaily: "Daglig", leaderboard_periodWeekly: "Veckovis",
     profile_userNotFound: `${E.vegax} Användaren hittades inte.`,
-    profile_tenantPmOnly: `${E.vegax} På denna server är [Personalizza](https://www.viniliecaffe.it/personalizza/) tillgängligt för dig eller Partner Managers.`,
+    profile_tenantPmOnly: `${E.vegax} På denna server är [Personalizza](https://www.vinili.xyz/personalizza/) tillgängligt för dig eller Partner Managers.`,
     objectiveUnlockedDm: "Du låste upp **{title}**!",
   }),
 };
@@ -304,7 +304,7 @@ const RU = {
   leaderboard_catJoin: "Join", leaderboard_catPartners: "Partners", leaderboard_catServers: "Серверы",
   leaderboard_periodTotal: "Всего", leaderboard_periodDaily: "День", leaderboard_periodWeekly: "Неделя",
   profile_userNotFound: `${E.vegax} Пользователь не найден.`,
-  profile_tenantPmOnly: `${E.vegax} На этом сервере [Personalizza](https://www.viniliecaffe.it/personalizza/) доступен вам или Partner Managers.`,
+  profile_tenantPmOnly: `${E.vegax} На этом сервере [Personalizza](https://www.vinili.xyz/personalizza/) доступен вам или Partner Managers.`,
   objectiveUnlockedDm: "Вы разблокировали **{title}**!",
 };
 

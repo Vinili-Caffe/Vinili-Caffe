@@ -15,7 +15,7 @@ async function execute(interaction?) {
   if (!parsed) return false;
   const session = await getSession(interaction.message?.id, interaction.guild?.id, parsed.ownerId);
   if (!session) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+duel`.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+duel`.");
     return true;
   }
   if (parsed.action === "accept") {

@@ -125,7 +125,7 @@ function resolveHouseAnnounceChannelId(eventCfg?, houseId?) {
 function buildExpulsionEmbed(meta?, lines?) {
   return new EmbedBuilder()
     .setColor(meta?.primary || "#8b3a3a")
-    .setTitle("<:VC_Lock:1482526739044368476> Espulsione dalla casata")
+    .setTitle("<:V_Lock:1482526739044368476> Espulsione dalla casata")
     .setDescription(lines.filter(Boolean).join("\n"))
     .setTimestamp(new Date());
 }

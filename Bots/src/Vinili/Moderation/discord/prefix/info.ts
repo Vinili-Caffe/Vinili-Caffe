@@ -105,8 +105,8 @@ export = {
 
     const user = member.user;
     let flags = user.flags;
-    if (!flags && typeof user.fetchFlags === "function") {
-      flags = await user.fetchFlags().catch(() => null);
+    if (!flags && typeof user.fetch === "function") {
+      flags = (await user.fetch().catch(() => null))?.flags || user.flags || null;
     }
 
     const auto = await getAutoModMemberSnapshot(member);

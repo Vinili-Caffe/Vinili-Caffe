@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Clapperboard } from "lucide-react";
 import { pageSocialMeta } from "@/lib/og";
 import { SerataBoard } from "@/components/seratafilm/SerataBoard";
+import { SerataSponsorBanner } from "@/components/seratafilm/SerataSponsorBanner";
 import { SerataFilmShell } from "@/components/seratafilm/SerataFilmShell";
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default function Page() {
       heroAccent="film"
       heroText="Locandina e countdown: la serata film del sabato sera su Discord."
     >
+      <SerataSponsorBanner />
       <SerataBoard />
     </SerataFilmShell>
   );

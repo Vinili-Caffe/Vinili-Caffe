@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useDeviceFx } from "./DeviceFxProvider";
 import { StarWarsDecor } from "./StarWarsDecor";
+import { isPerfPaused, listenPerfPause } from "@/lib/perf-pause";
 
 type Star = { x: number; y: number; z: number; s: number; tw: number };
 type Bolt = {
@@ -128,6 +129,11 @@ export function StarWarsFx() {
     let hyperCd = 12000 + Math.random() * 8000;
 
     const tick = (now: number) => {
+      /* scheda nascosta / finestra dietro / menu aperto: la tela si ferma (prima girava sempre) */
+      if (document.hidden || isPerfPaused()) {
+        raf = 0;
+        return;
+      }
       const dt = Math.min(34, now - last) / 16.67;
       last = now;
       ctx.clearRect(0, 0, w, h);
@@ -226,6 +232,24 @@ export function StarWarsFx() {
     };
 
     raf = requestAnimationFrame(tick);
+    const resume = () => {
+      if (raf || document.hidden || isPerfPaused()) return;
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    };
+    const onVis = () => {
+      if (document.hidden) {
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+      } else resume();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    const stopPauseListen = listenPerfPause((paused) => {
+      if (paused) {
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+      } else resume();
+    });
     const onResize = () => {
       resize();
       seed();
@@ -233,7 +257,10 @@ export function StarWarsFx() {
     window.addEventListener("resize", onResize);
     return () => {
       cancelAnimationFrame(raf);
+      raf = -1;
       window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVis);
+      stopPauseListen();
     };
   }, [on, caps.canvas, caps.motion, caps.particles]);
 

@@ -85,7 +85,7 @@ async function handleEconomyBetButton({
   cfg,
   controlId,
   canAdjust = true,
-  denyMessage = "<a:VC_Cross:1482532424570376253> La puntata non si può cambiare ora.",
+  denyMessage = "<a:V_Cross:1482532424570376253> La puntata non si può cambiare ora.",
   balance = null,
   labelPrefix = "Importo",
 }) {
@@ -130,7 +130,7 @@ async function handleEconomyBetModal({
     if (out && typeof out.then === "function") await out;
   }
   if (typeof onApplied === "function") {
-    const notice = "<a:VC_Verified:1482532479637127188> Puntata aggiornata.";
+    const notice = "<a:V_Verified:1482532479637127188> Puntata aggiornata.";
     const out = onApplied(notice, session, parsedBet);
     if (out && typeof out.then === "function") await out;
   }

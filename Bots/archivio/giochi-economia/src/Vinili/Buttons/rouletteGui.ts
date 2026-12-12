@@ -20,7 +20,7 @@ async function updatePanel(interaction?, session?, cfg?, notice = "", disabled =
   }
   const payload = await buildRouletteGuiPayload(session, cfg, notice, disabled, animating, false, balance);
   await interaction.message?.edit?.(payload).catch(async () => {
-    await interaction.followUp?.({ content: "<a:VC_Cross:1482532424570376253> Non riesco ad aggiornare il pannello roulette.", flags: PRIVATE_FLAG }).catch(() => {});
+    await interaction.followUp?.({ content: "<a:V_Cross:1482532424570376253> Non riesco ad aggiornare il pannello roulette.", flags: PRIVATE_FLAG }).catch(() => {});
   });
 }
 
@@ -28,13 +28,13 @@ async function execute(interaction?, client?) {
   const parsed = parseRouletteGuiCustomId(interaction.customId);
   if (!parsed) return false;
   if (String(interaction.user?.id || "") !== parsed.ownerId) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Questo tavolo non è tuo.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Questo tavolo non è tuo.");
     return true;
   }
 
   const session = await getSession(interaction.message?.id, interaction.guild?.id, parsed.ownerId);
   if (!session) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+roulette`.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+roulette`.");
     return true;
   }
 
@@ -67,7 +67,7 @@ async function execute(interaction?, client?) {
       controlId: (action?, ownerId?) => `roulette_gui:${action}:${ownerId}`,
       balance,
       canAdjust: !session.panelAnimating,
-      denyMessage: "<a:VC_pixeltime:1482535344103620771> Attendi che la ruota si fermi.",
+      denyMessage: "<a:V_pixeltime:1482535344103620771> Attendi che la ruota si fermi.",
     })
   ) {
     return true;
@@ -85,8 +85,8 @@ async function execute(interaction?, client?) {
     );
     setSession(interaction.message.id, session);
     const notice = parsed.action === "minus"
-      ? "<a:VC_Verified:1482532479637127188> Puntata abbassata."
-      : "<a:VC_Verified:1482532479637127188> Puntata aumentata.";
+      ? "<a:V_Verified:1482532479637127188> Puntata abbassata."
+      : "<a:V_Verified:1482532479637127188> Puntata aumentata.";
     const payload = await buildRouletteBetPayload(session, cfg, notice, balance);
     await interaction.message?.edit?.(payload).catch(() => {});
     return true;
@@ -94,7 +94,7 @@ async function execute(interaction?, client?) {
 
   if (parsed.action === "num_lo" || parsed.action === "num_hi") {
     if (session.panelAnimating) {
-      await replyPrivate(interaction, "<a:VC_pixeltime:1482535344103620771> Attendi che la ruota si fermi.");
+      await replyPrivate(interaction, "<a:V_pixeltime:1482535344103620771> Attendi che la ruota si fermi.");
       return true;
     }
     const value = interaction.values?.[0];
@@ -104,13 +104,13 @@ async function execute(interaction?, client?) {
       return true;
     }
     setSession(interaction.message.id, session);
-    await updatePanel(interaction, session, cfg, `<a:VC_Verified:1482532479637127188> Puntata sul numero **${session.choice}**.`);
+    await updatePanel(interaction, session, cfg, `<a:V_Verified:1482532479637127188> Puntata sul numero **${session.choice}**.`);
     return true;
   }
 
   if (SIMPLE_CHOICES.has(parsed.action)) {
     if (session.panelAnimating) {
-      await replyPrivate(interaction, "<a:VC_pixeltime:1482535344103620771> Attendi che la ruota si fermi.");
+      await replyPrivate(interaction, "<a:V_pixeltime:1482535344103620771> Attendi che la ruota si fermi.");
       return true;
     }
     const picked = setChoice(session, parsed.action);
@@ -119,13 +119,13 @@ async function execute(interaction?, client?) {
       return true;
     }
     setSession(interaction.message.id, session);
-    await updatePanel(interaction, session, cfg, `<a:VC_Verified:1482532479637127188> Puntata su **${parsed.action}**.`);
+    await updatePanel(interaction, session, cfg, `<a:V_Verified:1482532479637127188> Puntata su **${parsed.action}**.`);
     return true;
   }
 
   if (parsed.action === "spin") {
     if (session.panelAnimating) {
-      await replyPrivate(interaction, "<a:VC_pixeltime:1482535344103620771> La ruota sta già girando.");
+      await replyPrivate(interaction, "<a:V_pixeltime:1482535344103620771> La ruota sta già girando.");
       return true;
     }
     if (!interaction.deferred && !interaction.replied) {

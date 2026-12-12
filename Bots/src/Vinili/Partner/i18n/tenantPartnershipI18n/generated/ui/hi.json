@@ -366,7 +366,7 @@
   "ping_latency": "<:V_Status_5:1472011474909008017> The bot **latency** is **`{ms}ms`**",
   "ping_uptime": "<:Clock:1330530065133338685> **अपटाइम:** `⟦T0⟧`",
   "ping_database": "<:DatabaseCheck:1330543470259212329> **डेटाबेस:** {value}",
-  "ping_api": "<a:VC_Loading:1482526772862914776> **एपीआई:** `⟦T1⟧`",
+  "ping_api": "<a:V_Loading:1482526772862914776> **एपीआई:** `⟦T1⟧`",
   "ping_shard": "<a:V_Calendar:1482706208149475358> **शार्द:** `⟦T1⟧`",
   "ping_offline": "ऑफलाइन",
   "ping_nd": "n/a",

@@ -5,13 +5,17 @@ import type { Perk } from "./perks";
 
 export const PAYPAL = "https://paypal.me/vinilishop";
 const P = "[[Personalizza|/personalizza/]]";
+const S = "[[Sponsor|/sponsor/]]";
 
-/** Tre slot «in arrivo» censurati (stesso testo chiave, diverso id via soon). */
-const SOON_SLOTS: Perk[] = [
-  { text: "soon-1", soon: true },
-  { text: "soon-2", soon: true },
-  { text: "soon-3", soon: true },
-];
+const VIP_DISCOUNT: Perk = {
+  text: `**−25%** su donazioni e ${S} a tempo determinato`,
+  isNew: true,
+};
+
+const VIP_PLUS_DISCOUNT: Perk = {
+  text: `**−35%** su donazioni e ${S} a tempo determinato`,
+  isNew: true,
+};
 
 export type Tier = { id: string; role: string; cup: string; amount: number; from?: boolean; badge?: string; cta: string; size: number; perks: Perk[] };
 
@@ -33,7 +37,6 @@ export const TIERS: Tier[] = [
       { text: `Sblocchi i colori **PLUS** in ${P}`, isNew: true },
       { text: "Sblocchi i comandi +quote e +repost" },
       { text: "**X4** EXP boost" },
-      ...SOON_SLOTS,
     ],
   },
   {
@@ -52,7 +55,7 @@ export const TIERS: Tier[] = [
       { text: `Reazioni automatiche quando ti @menzionano (max. 3) tramite ${P}`, isNew: true },
       { text: `Un ruolo personalizzato con colore **sfumato** tramite ${P}`, isNew: true },
       { text: "**X5** EXP boost" },
-      ...SOON_SLOTS,
+      VIP_DISCOUNT,
     ],
   },
   {
@@ -70,7 +73,7 @@ export const TIERS: Tier[] = [
       { text: `Un secondo ruolo personalizzato con colore **sfumato** tramite ${P}`, isNew: true },
       { text: `Reazioni automatiche quando ti @menzionano (max. 5) tramite ${P}`, isNew: true },
       { text: "**X6** EXP boost", isNew: true },
-      ...SOON_SLOTS,
+      VIP_PLUS_DISCOUNT,
     ],
   },
 ];

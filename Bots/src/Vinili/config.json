@@ -11,7 +11,7 @@
   ],
   "status": "idle",
   "presence": {
-    "activityName": "viniliecaffe.it | discord.gg/vinili",
+    "activityName": "vinili.xyz | discord.gg/vinili",
     "streamUrl": ""
   },
   "logLevel": "info",
@@ -86,7 +86,7 @@
     "httpVoteWebhookEnabled": true,
     "voteReminderCooldownHours": 12,
     "webhookSecret": "",
-    "votePageUrl": "https://www.viniliecaffe.it/vote",
+    "votePageUrl": "https://www.vinili.xyz/vote",
     "statsDigestListingUrl": "https://top.gg/discord/servers/832911595289169920",
     "reviewsPageUrl": "https://top.gg/discord/servers/832911595289169920/reviews",
     "reminderMessage": null,
@@ -122,7 +122,7 @@
     "cooldownHours": 24,
     "checkIntervalMinutes": 30,
     "fallbackChannelId": null,
-    "voteUrl": "https://www.viniliecaffe.it/vote",
+    "voteUrl": "https://www.vinili.xyz/vote",
     "message": [
       "<:discadia:1498023529055260682> Hey! Sono passate 24 ore: puoi votare di nuovo su Discadia.",
       "<a:V_ThankYou:1330186319673950401> **Grazie per il supporto!**",

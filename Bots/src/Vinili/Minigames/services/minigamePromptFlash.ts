@@ -147,7 +147,7 @@ function buildPromptFlashRecallEmbed(game?, remainingMs?) {
       [
         lead,
         `> ${E.VC_pixeltime} Hai ${formatItalianMinutesBold(minutes)} per rispondere!`,
-        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.viniliecaffe.it/profilo/).`,
+        `> ${E.VC_Winner} Guarda le tue statistiche dei minigiochi nel [tuo profilo](https://www.vinili.xyz/profilo/).`,
       ].join("\n"),
     );
 }

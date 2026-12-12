@@ -340,7 +340,7 @@ async function announceNewGuildedMember(member?, tag?, roleIdAssigned = null) {
           `${E.VC_Infinity} - Permesso di allegare immagini e link in chat`,
           `${E.VC_HeartWhite} - Permesso di cambiare il nickname`,
           "",
-          `${E.VC_Arrow} Grazie per aver scelto la nostra tag! Scopri tutti i vantaggi [qui](https://viniliecaffe.it/perks)`,
+          `${E.VC_Arrow} Grazie per aver scelto la nostra tag! Scopri tutti i vantaggi [qui](https://vinili.xyz/perks)`,
         ].join("\n"),
       )
       .setFooter({ text: "Grazie per il tuo supporto!" });

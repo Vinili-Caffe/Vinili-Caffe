@@ -34,13 +34,13 @@ export const metadata: Metadata = {
   },
   description:
     "Vinili: Community Discord Italiana chill dove parlare di tutto. Ruoli, eventi, giveaway, bot esclusivi.",
-  metadataBase: new URL("https://www.viniliecaffe.it"),
+  metadataBase: new URL("https://www.vinili.xyz"),
   // default home; le sottopagine override via pageSocialMeta.alternates.canonical
   alternates: { canonical: "/" },
   openGraph: {
     // niente title qui: eredita il <title> risolto (pagina ǀ marchio)
     description: "Community Discord Italiana chill dove parlare di tutto. Ruoli, eventi, giveaway, bot esclusivi.",
-    url: "https://www.viniliecaffe.it/",
+    url: "https://www.vinili.xyz/",
     siteName: "Vinili",
     locale: "it_IT",
     type: "website",
@@ -94,9 +94,9 @@ export default function RootLayout({
         <link rel="preconnect" href="https://cdn.discordapp.com" crossOrigin="" />
         <link rel="dns-prefetch" href="https://media.discordapp.net" />
         {/* immagini dell'intestazione, foto dei contest e cursori: senza crossOrigin, come le <img> */}
-        <link rel="preconnect" href="https://cdn.viniliecaffe.it" />
+        <link rel="preconnect" href="https://cdn.vinili.xyz" />
         {/* WS realtime + eventuali media API: preconnect anche con fetch same-origin */}
-        <link rel="preconnect" href="https://api.viniliecaffe.it" crossOrigin="" />
+        <link rel="preconnect" href="https://api.vinili.xyz" crossOrigin="" />
         {/* YouTube: preconnect solo quando parte il giradischi (VinylMusicRoot) */}
         {/* AdSense: claim account (lo script adsbygoogle parte dopo consenso cookie) */}
         <meta name="google-adsense-account" content={ADSENSE_CLIENT_ID} />

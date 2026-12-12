@@ -23,7 +23,7 @@ export default function Page() {
     <VetrinaShell>
       <DiscordComponentEmbed path="/vetrina/scheda/" title="Vetrina · Scheda" description={DESC} />
       <VetrinaSeoHeading title="Vetrina · Scheda" text={DESC} />
-      <VetrinaGate allowLoggedInPreview>
+      <VetrinaGate>
         <ListingPage />
       </VetrinaGate>
     </VetrinaShell>

@@ -18,7 +18,7 @@ const {
   UNSORTED_MG_MSG,
 } = require("../../Services/Community/starWarsDiscordMinigamesService") as typeof import("../../Services/Community/starWarsDiscordMinigamesService");
 
-const CREDITI = "<a:VC_crediti:1567852561543733338>";
+const CREDITI = "<a:V_crediti:1567852561543733338>";
 const EMOJI_DENY = "<:vegax:1443934876440068179>";
 
 function normalizeId(v?) {

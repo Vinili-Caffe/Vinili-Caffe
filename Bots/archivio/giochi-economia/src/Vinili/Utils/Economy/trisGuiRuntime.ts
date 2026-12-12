@@ -195,8 +195,8 @@ function buildPvpInviteRows(session?, disabled = false) {
   const ownerId = session.ownerId;
   return [
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId(controlId("accept", ownerId)).setLabel("Accetta sfida").setEmoji("<a:VC_Verified:1482532479637127188>").setStyle(ButtonStyle.Success).setDisabled(disabled),
-      new ButtonBuilder().setCustomId(controlId("decline", ownerId)).setLabel("Rifiuta").setEmoji("<a:VC_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(disabled),
+      new ButtonBuilder().setCustomId(controlId("accept", ownerId)).setLabel("Accetta sfida").setEmoji("<a:V_Verified:1482532479637127188>").setStyle(ButtonStyle.Success).setDisabled(disabled),
+      new ButtonBuilder().setCustomId(controlId("decline", ownerId)).setLabel("Rifiuta").setEmoji("<a:V_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(disabled),
       new ButtonBuilder().setCustomId(controlId("cancel", ownerId)).setLabel("Annulla").setEmoji("🚫").setStyle(ButtonStyle.Secondary).setDisabled(disabled),
     ),
   ];
@@ -228,7 +228,7 @@ function buildRows(session?, cfg?, panelClosed = false, balance = null) {
           cellButton(ownerId, 6, board, boardLocked, null),
           cellButton(ownerId, 7, board, boardLocked, null),
           cellButton(ownerId, 8, board, boardLocked, null),
-          new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:VC_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(locked),
+          new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:V_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(locked),
         ),
       ];
     }
@@ -243,7 +243,7 @@ function buildRows(session?, cfg?, panelClosed = false, balance = null) {
         buildBetAmountButton(controlId("bet", ownerId), { disabled: locked || !canConfigure }),
         new ButtonBuilder().setCustomId(controlId("plus", ownerId)).setLabel(`+${step}`).setEmoji("➕").setStyle(ButtonStyle.Secondary).setDisabled(locked || !canConfigure || session.bet >= max),
         new ButtonBuilder().setCustomId(controlId("start", ownerId)).setLabel(session.phase === "done" ? "Nuova partita" : "Inizia").setEmoji("🎮").setStyle(ButtonStyle.Success).setDisabled(locked || !canConfigure),
-        new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:VC_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(locked),
+        new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:V_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(locked),
       ),
     ];
   }
@@ -263,7 +263,7 @@ function buildRows(session?, cfg?, panelClosed = false, balance = null) {
       cellButton(ownerId, 6, board, locked, null),
       cellButton(ownerId, 7, board, locked, null),
       cellButton(ownerId, 8, board, locked, null),
-      new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:VC_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(locked),
+      new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:V_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(locked),
     ),
   ];
 }
@@ -473,7 +473,7 @@ async function purgeDisabledTrisSessions(client?) {
   const cfg = economyConfig(client);
   if (cfg?.tris?.enabled !== false) return { ok: true, purged: 0, skipped: true };
   const notice =
-    "<a:VC_Cross:1482532424570376253> Tris disattivato: sessione chiusa. Le puntate non vengono rimborsate.";
+    "<a:V_Cross:1482532424570376253> Tris disattivato: sessione chiusa. Le puntate non vengono rimborsate.";
   const byMessage = new Map();
   for (const live of sessionApi.listMemorySessions?.() || []) {
     const mid = String(live?.messageId || "").trim();
@@ -503,7 +503,7 @@ function schedulePvpInviteExpiry(message?, session?, cfg?) {
     void getSession(messageId, session?.guildId, session?.ownerId).then((live?) => {
       if (!live || live.mode !== "pvp" || live.phase !== "pending") return;
       deleteSession(messageId, live);
-      buildTrisGuiPayload(live, cfg, "<a:VC_pixeltime:1482535344103620771> Sfida scaduta: nessuna risposta.", true, false)
+      buildTrisGuiPayload(live, cfg, "<a:V_pixeltime:1482535344103620771> Sfida scaduta: nessuna risposta.", true, false)
         .then((payload?) => message.edit(payload).catch(() => {}))
         .catch(() => {});
     });
@@ -529,14 +529,14 @@ async function acceptPvpChallenge(client?, interaction?, session?, cfg?) {
   session.lastResult = null;
   session.updatedAt = now();
   setSession(interaction.message.id, session);
-  return { ok: true, notice: `<a:VC_Verified:1482532479637127188> Sfida accettata! **${session.playerName}** (X) inizia — tocca una casella.` };
+  return { ok: true, notice: `<a:V_Verified:1482532479637127188> Sfida accettata! **${session.playerName}** (X) inizia — tocca una casella.` };
 }
 
 async function declinePvpChallenge(interaction?, session?) {
   if (String(interaction.user?.id || "") !== session.opponentId) return { ok: false, message: "Solo l'avversario può rifiutare la sfida." };
   if (session.phase !== "pending") return { ok: false, message: "Questa sfida non è più in attesa." };
   deleteSession(interaction.message.id, session);
-  return { ok: true, notice: `<a:VC_Cross:1482532424570376253> **${session.opponentName}** ha rifiutato la sfida.`, disabled: true };
+  return { ok: true, notice: `<a:V_Cross:1482532424570376253> **${session.opponentName}** ha rifiutato la sfida.`, disabled: true };
 }
 
 async function cancelPvpChallenge(interaction?, session?) {
@@ -613,7 +613,7 @@ function formatTrisPvpNotice(result?, session?, viewerId?) {
   if (result.draw) return `🤝 **Pareggio** — ti tornano **${formatEconomyAmount(result.payout)}**.`;
   if (youWon) return `🏆 **Vittoria!** Hai vinto **${formatEconomyAmount(result.payout)}**.`;
   const winnerName = String(result.winnerId) === String(session.ownerId) ? session.playerName : session.opponentName;
-  return `<a:VC_Cross:1482532424570376253> **Sconfitta.** Vince **${winnerName}** (**${formatEconomyAmount(result.payout)}**).`;
+  return `<a:V_Cross:1482532424570376253> **Sconfitta.** Vince **${winnerName}** (**${formatEconomyAmount(result.payout)}**).`;
 }
 
 function formatRoundNotice(result?, session?, viewerId?) {
@@ -622,7 +622,7 @@ function formatRoundNotice(result?, session?, viewerId?) {
   const label = outcomeLabel(result.outcome);
   if (result.outcome === "win") return `🏆 **${label}!** Hai vinto **${formatEconomyAmount(result.payout)}**.`;
   if (result.outcome === "draw") return `🤝 **${label}** — ti tornano **${formatEconomyAmount(result.payout)}**.`;
-  return `<a:VC_Cross:1482532424570376253> **${label}**. Hai perso **${formatEconomyAmount(result.wager)}**.\n<a:VC_pixeltime:1482535344103620771> Puoi rigiocare quando il cooldown lo permette.`;
+  return `<a:V_Cross:1482532424570376253> **${label}**. Hai perso **${formatEconomyAmount(result.wager)}**.\n<a:V_pixeltime:1482535344103620771> Puoi rigiocare quando il cooldown lo permette.`;
 }
 
 export = {

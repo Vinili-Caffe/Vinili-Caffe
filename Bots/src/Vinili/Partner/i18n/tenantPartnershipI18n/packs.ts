@@ -183,7 +183,7 @@ const UI_EN = {
   notify_sentRecorded: `${E.success} Notification sent and recorded in profile.`,
   profile_userNotFound: `${E.vegax} User not found.`,
   profile_botNotAllowed: "❌ You cannot view a **bot**'s profile!",
-  profile_tenantPmOnly: `${E.vegax} On this server [Personalizza](https://www.viniliecaffe.it/personalizza/) is available for you or users with the Partner Manager role.`,
+  profile_tenantPmOnly: `${E.vegax} On this server [Personalizza](https://www.vinili.xyz/personalizza/) is available for you or users with the Partner Manager role.`,
 };
 
 const UI_IT = {
@@ -303,7 +303,7 @@ const UI_IT = {
   notify_sentRecorded: `${E.success} Notifica inviata e registrata nel profilo.`,
   profile_userNotFound: `${E.vegax} Utente non trovato.`,
   profile_botNotAllowed: "❌ Non puoi vedere il **profilo** di un bot!",
-  profile_tenantPmOnly: `${E.vegax} Su questo server [Personalizza](https://www.viniliecaffe.it/personalizza/) è disponibile per te o per utenti con ruolo Partner Manager.`,
+  profile_tenantPmOnly: `${E.vegax} Su questo server [Personalizza](https://www.vinili.xyz/personalizza/) è disponibile per te o per utenti con ruolo Partner Manager.`,
 };
 
 const BADGE_IT = {

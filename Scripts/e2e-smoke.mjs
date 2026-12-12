@@ -2,9 +2,9 @@
 /**
  * Smoke HTTP su rotte chiave del sito (nessuna dipendenza npm).
  *   node scripts/e2e-smoke.mjs
- *   BASE_URL=https://beta.viniliecaffe.it node scripts/e2e-smoke.mjs
+ *   BASE_URL=https://beta.vinili.xyz node scripts/e2e-smoke.mjs
  */
-const BASE = (process.env.BASE_URL || "https://www.viniliecaffe.it").replace(/\/$/, "");
+const BASE = (process.env.BASE_URL || "https://www.vinili.xyz").replace(/\/$/, "");
 const ROUTES = ["/", "/vote/", "/tickets/", "/faq/", "/wordle/", "/notifications/", "/bacheca/"];
 const PLACEHOLDER = /\{\{[A-Z0-9_]+\}\}/;
 

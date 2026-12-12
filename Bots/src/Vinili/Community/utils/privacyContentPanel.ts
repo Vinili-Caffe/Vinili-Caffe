@@ -124,7 +124,7 @@ async function handlePrivacyPanelInteraction(interaction?) {
             .setColor("#e255ff")
             .setTitle(`${E.success} Privacy aggiornata`)
             .setDescription(
-              `${E.VC_InactiveStatus} Le impostazioni sono salvate. Usa [Personalizza](https://www.viniliecaffe.it/personalizza/) per modificarle in futuro.`,
+              `${E.VC_InactiveStatus} Le impostazioni sono salvate. Usa [Personalizza](https://www.vinili.xyz/personalizza/) per modificarle in futuro.`,
             ),
         ],
         components: [],

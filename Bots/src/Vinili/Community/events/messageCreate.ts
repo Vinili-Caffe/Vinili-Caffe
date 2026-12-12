@@ -488,7 +488,7 @@ export = {
           await message.delete().catch(() => { });
           const embed = new EmbedBuilder()
             .setColor("#e255ff")
-            .setDescription([`${E.VC_Attention} Ciao ${message.author}, __non hai i permessi__ per inviare \`FOTO, GIF, LINK, VIDEO O AUDIO\` in chat.`, "", `${E.VC_StarPink} ${E.VC_Arrow} **Sblocca il permesso:**`, `${E.VC_Arrow} Ottieni il ruolo: <@&${IDs.roles.PicPerms}>.\n\n${E.VC_spongebobdance} **Scopri di più sul nostro sito:** [viniliecaffe.it](https://www.viniliecaffe.it/)`,
+            .setDescription([`${E.VC_Attention} Ciao ${message.author}, __non hai i permessi__ per inviare \`FOTO, GIF, LINK, VIDEO O AUDIO\` in chat.`, "", `${E.VC_StarPink} ${E.VC_Arrow} **Sblocca il permesso:**`, `${E.VC_Arrow} Ottieni il ruolo: <@&${IDs.roles.PicPerms}>.\n\n${E.VC_spongebobdance} **Scopri di più sul nostro sito:** [vinili.xyz](https://www.vinili.xyz/)`,
             ].join("\n"));
           await message.channel
             .send({ content: `${message.author}`, embeds: [embed] })

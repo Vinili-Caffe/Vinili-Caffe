@@ -1,6 +1,6 @@
 // Copyright (c) 2024–2026 Vinili. Tutti i diritti riservati.
 // Traffico vero del sito degli ultimi 15 giorni → site-analytics.json,
-// letto dal riquadro «Quanta gente ti vede» in /sponsor/ (via api.viniliecaffe.it).
+// letto dal riquadro «Quanta gente ti vede» in /sponsor/ (via api.vinili.xyz).
 // Fonte: Google Analytics 4 (solo chi accetta i cookie, con sessioni).
 // Gira dal cron di refresh-live-stats-extra.sh ogni 5 minuti, ma chiede i dati al massimo
 // una volta l'ora. Niente dipendenze: API REST e firma del token Google con crypto di Node.

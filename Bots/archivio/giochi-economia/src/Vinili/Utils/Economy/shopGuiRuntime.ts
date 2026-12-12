@@ -111,7 +111,7 @@ function buildRows(session?, panelClosed = false) {
         .setStyle(session.currency === CURRENCY_CAFFE ? ButtonStyle.Success : ButtonStyle.Secondary)
         .setDisabled(locked),
       new ButtonBuilder().setCustomId(controlId("refresh", ownerId)).setLabel("Aggiorna").setEmoji("🔄").setStyle(ButtonStyle.Secondary).setDisabled(locked),
-      new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:VC_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(locked),
+      new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:V_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(locked),
     ),
   );
   return itemRows;

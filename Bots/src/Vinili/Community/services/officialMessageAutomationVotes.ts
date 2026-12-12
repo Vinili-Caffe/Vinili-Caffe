@@ -184,8 +184,17 @@ async function processDiscadiaVote(guild?, user?, client?, options: Record<strin
       await upsertVoteRole(guild.id, userId, expiresAt);
       const member = await getCachedOrFetchMember(guild, userId);
       const roleIdToGrant = resolvedVoteRoleId || VOTE_ROLE_ID;
-      if (member && roleIdToGrant && !member.roles.cache.has(roleIdToGrant)) {
-        await member.roles.add(roleIdToGrant).catch(() => { });
+      if (member && roleIdToGrant) {
+        if (!member.roles.cache.has(roleIdToGrant)) {
+          await member.roles.add(roleIdToGrant).catch(() => { });
+        }
+        /* Stesso tracker del modulo bump/voti: altrimenti il ruolo restava per sempre. */
+        try {
+          const { scheduleRewardRoleExpiry } = require("../../../MultiGuild/services/bumpVotesRuntime") as typeof import("../../../MultiGuild/services/bumpVotesRuntime");
+          await scheduleRewardRoleExpiry(guild.id, userId, roleIdToGrant, expiresAt.getTime());
+        } catch (err) {
+          global.logger?.warn?.("[officialMessageAutomation] scheduleVoteRoleExpiry: ", err?.message || err);
+        }
       }
     } catch (err) {
       global.logger?.warn?.("[officialMessageAutomation] role/event error: ", err?.message || err);

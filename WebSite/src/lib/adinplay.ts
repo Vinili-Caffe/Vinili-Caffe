@@ -1,6 +1,6 @@
 /**
  * AdInPlay rewarded video — solo on-demand dal gate puzzle.
- * Mai in layout / mai click hijack. Pub ID: NEXT_PUBLIC_ADINPLAY_PUB (es. XXX/viniliecaffe.it).
+ * Mai in layout / mai click hijack. Pub ID: NEXT_PUBLIC_ADINPLAY_PUB (es. XXX/vinili.xyz).
  */
 
 export type AdInPlayResult = "granted" | "canceled" | "error" | "off";

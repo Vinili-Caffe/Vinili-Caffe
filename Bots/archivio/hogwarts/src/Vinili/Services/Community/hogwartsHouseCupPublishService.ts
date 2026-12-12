@@ -14,7 +14,7 @@ const HOUSE_POINTS_DOC = SITE_DOCUMENT_TYPE.HOGWARTS_HOUSE_POINTS;
 const HOUSE_POINTS_OWNER_ID = "__event__";
 const CUP_PUBLISH_DOC = "hogwarts_house_cup_publish";
 const EVENT_OWNER_ID = "__event__";
-const TROPHY_LABELS = ["<:VC_Podio1:1482694399283433582>", "<:VC_Podio2:1482694424411635712>", "<:VC_Podio3:1482694450806259744>", "4."];
+const TROPHY_LABELS = ["<:V_Podio1:1482694399283433582>", "<:V_Podio2:1482694424411635712>", "<:V_Podio3:1482694450806259744>", "4."];
 const COPPA_URL = "https://viniliecaffe.it/evento/coppa";
 
 function getRomeOffsetMs(utcDate?) {
@@ -143,29 +143,29 @@ function formatHouseRankLine(index?, houseId?, points?, eventCfg?) {
   const label = meta?.label || houseId;
   const roleId = String(eventCfg?.houses?.[houseId]?.roleId || "").trim();
   const mention = roleId ? `<@&${roleId}>` : `**${label}**`;
-  return `${medal} ${mention} <a:VC_Arrow:1482706699365257397> **${points}** *punti*`;
+  return `${medal} ${mention} <a:V_Arrow:1482706699365257397> **${points}** *punti*`;
 }
 
 function buildHouseCupEmbed(period?, ranked?, eventCfg?, guild?) {
   const lines = ranked.length
     ? ranked.map((row?, index?) => formatHouseRankLine(index, row.houseId, row.points, eventCfg))
-    : ["<:VC_InactiveStatus:1482526984234860574> - Nessun punto registrato in questo periodo."];
+    : ["<:V_InactiveStatus:1482526984234860574> - Nessun punto registrato in questo periodo."];
   const winner = ranked[0];
   const winnerMeta = winner ? getHouseMeta(winner.houseId, eventCfg?.houses?.[winner.houseId]?.crestUrl) : null;
   const winnerLine = winner?.points > 0 && winnerMeta?.label
-    ? `\n<a:VC_Winner:1482535294757507255> In testa: **${winnerMeta.label}** con **${winner.points}** punti.`
+    ? `\n<a:V_Winner:1482535294757507255> In testa: **${winnerMeta.label}** con **${winner.points}** punti.`
     : "";
   return new EmbedBuilder()
     .setColor("#6f4e37")
     .setTitle(`Coppa delle Case`)
     .setDescription(
       [
-        `<:VC_Leaderboard:1482534806314287387> Classifica **${period.rangeLabel}**.`,
+        `<:V_Leaderboard:1482534806314287387> Classifica **${period.rangeLabel}**.`,
         "",
         ...lines,
         winnerLine,
         "",
-        `<:VC_Dot:1482532364222595303> Dettaglio completo sul [sito](${COPPA_URL}).`,
+        `<:V_Dot:1482532364222595303> Dettaglio completo sul [sito](${COPPA_URL}).`,
       ].join("\n"),
     )
     .setThumbnail(guildIconUrl(guild, { size: 256 }) || null);
@@ -219,13 +219,13 @@ async function publishHogwartsHouseCupClose(client?, options: Record<string, any
   const winnerMention = winnerRoleId && winner?.points > 0 ? `<@&${winnerRoleId}>` : "nessuna casa in testa";
   const nextPeriod = nextPeriodAfter(closingPeriod);
   const button = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setLabel("Coppa sul sito").setStyle(ButtonStyle.Link).setEmoji("<:VC_FrogCute:1331620415185096746>").setURL(COPPA_URL),
+    new ButtonBuilder().setLabel("Coppa sul sito").setStyle(ButtonStyle.Link).setEmoji("<:V_FrogCute:1331620415185096746>").setURL(COPPA_URL),
   );
   const payload = {
     content: `<@&1442568949605597264>
-<a:VC_Winner:1482535294757507255> **Coppa delle Case**.
+<a:V_Winner:1482535294757507255> **Coppa delle Case**.
 
-<a:VC_Arrow:1482706699365257397> ${winnerMention} chiude in testa con **${Number(winner?.points || 0)}** punti.
+<a:V_Arrow:1482706699365257397> ${winnerMention} chiude in testa con **${Number(winner?.points || 0)}** punti.
 _ _`,
     embeds: [embed],
     components: [button],

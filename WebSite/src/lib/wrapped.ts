@@ -201,7 +201,7 @@ export function buildShareText(data: WrappedPayload): string {
     `Lv.${a.level} (#${a.allTimeRank}) · top ${a.betterThanPct}%`,
     `${fmt(a.messagesTotal)} msg · ${hours(a.voiceTotalSeconds)} in call`,
     a.votesTotal ? `${fmt(a.votesTotal)} voti` : null,
-    `viniliecaffe.it/rewind`,
+    `vinili.xyz/rewind`,
   ]
     .filter(Boolean)
     .join("\n");

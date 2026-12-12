@@ -176,7 +176,7 @@ async function downloadOnce(url: URL, tries = 4, extraHost?: RegExp): Promise<{ 
     const release = await hostSlot(url.hostname);
     try {
       const headers: Record<string, string> = {
-        "User-Agent": "ViniliCaffeNumberQuiz/1.0 (https://www.viniliecaffe.it/quiz/numeri/; quiz images)",
+        "User-Agent": "ViniliCaffeNumberQuiz/1.0 (https://www.vinili.xyz/quiz/numeri/; quiz images)",
       };
       if (/(^|\.)transfermarkt\.technology$/.test(url.hostname)) {
         headers.Referer = "https://www.transfermarkt.com/";

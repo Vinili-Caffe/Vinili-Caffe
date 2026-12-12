@@ -1,6 +1,6 @@
 "use strict";
 
-const DEFAULT_SITE_ORIGIN = "https://www.viniliecaffe.it";
+const DEFAULT_SITE_ORIGIN = "https://www.vinili.xyz";
 function sitePublicOrigin() {
   const raw = String(
     process.env.WEBSITE_PUBLIC_ORIGIN ||
@@ -11,7 +11,9 @@ function sitePublicOrigin() {
   ).trim();
   try {
     const u = new URL(raw.includes("://") ? raw : `https://${raw}`);
-    return u.origin.replace("://viniliecaffe.it", "://www.viniliecaffe.it");
+    return u.origin
+      .replace("://vinili.xyz", "://www.vinili.xyz")
+      .replace("://vinili.xyz", "://www.vinili.xyz");
   } catch {
     return DEFAULT_SITE_ORIGIN;
   }

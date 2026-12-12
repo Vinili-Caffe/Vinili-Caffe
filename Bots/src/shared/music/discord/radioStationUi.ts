@@ -23,7 +23,7 @@ function stationCatalog(): StationRow[] {
     num: i + 1,
     id: r.id,
     label: r.label,
-    source: "radio" as const,
+    source: "radio" as "radio" | "chill",
   }));
   const chill = getChillPreset();
   radios.push({

@@ -28,7 +28,8 @@ function emojiId(key: string): string | null {
 function emoji(key: string): string {
   const entry = getEmojiEntry(key);
   if (!entry?.id) return "";
-  const name = String(entry.name || key.split("__")[0] || key).trim();
+  /* le chiavi restano «VC_…» nel codice, ma sul server le emoji ora si chiamano «V_…» (rebrand Vinili) */
+  const name = String(entry.name || key.split("__")[0] || key).trim().replace(/^VC_/, "V_");
   return `${entry.animated ? "<a:" : "<:"}${name}:${entry.id}>`;
 }
 

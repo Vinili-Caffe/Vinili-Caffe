@@ -291,9 +291,9 @@ function duelCooldownDenyMessage(remainingMs?, { untilMs = 0, forOther = false, 
   const live = `<t:${Math.floor(endMs / 1000)}:R>`;
   const exact = formatDuelCooldownDuration(Math.max(leftMs, endMs - Date.now()));
   if (forOther) {
-    return `<a:VC_pixeltime:1482535344103620771> ${otherLabel} è in cooldown duello · disponibile ${live} (**${exact}**).`;
+    return `<a:V_pixeltime:1482535344103620771> ${otherLabel} è in cooldown duello · disponibile ${live} (**${exact}**).`;
   }
-  return `<a:VC_pixeltime:1482535344103620771> Puoi rifare un duello ${live} (**${exact}**).`;
+  return `<a:V_pixeltime:1482535344103620771> Puoi rifare un duello ${live} (**${exact}**).`;
 }
 
 function duelCooldownRemainingMs(until?) {
@@ -522,7 +522,7 @@ async function settleDuelVictoryRewards(client, { guildId, winnerId, vsBot = fal
         houseLabel: "",
         petMultiplier: 0,
         cooldownMs: left,
-        message: `<a:VC_pixeltime:1482535344103620771> Vittoria registrata, ma la prossima ricompensa duello è tra **~${min} min**.`,
+        message: `<a:V_pixeltime:1482535344103620771> Vittoria registrata, ma la prossima ricompensa duello è tra **~${min} min**.`,
       };
     }
   }

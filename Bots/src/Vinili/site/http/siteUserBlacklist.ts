@@ -21,7 +21,8 @@ const FISSI = new Set<string>([
 type Store = { users: Record<string, any>; ips: Record<string, { userId: string; at: string }> };
 
 let cache: { at: number; store: Store } = { at: 0, store: { users: {}, ips: {} } };
-const requestCtx = new AsyncLocalStorage<{ ip: string; path: string; auth: string }>();
+type RequestCtx = { ip: string; path: string; auth: string };
+const requestCtx: { run: <T>(store: RequestCtx, fn: () => T) => T; getStore: () => RequestCtx | undefined } = new AsyncLocalStorage();
 const lastAlert = new Map<string, number>();
 let siteClient: any = null;
 

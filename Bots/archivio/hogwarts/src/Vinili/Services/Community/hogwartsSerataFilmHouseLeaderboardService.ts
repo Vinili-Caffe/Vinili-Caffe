@@ -19,7 +19,7 @@ const SERATA_FALLBACK_WINDOW_MS = 3 * 60 * 60 * 1000;
 const MOVIE_NIGHT_FILM_HOUR = 21;
 const MOVIE_NIGHT_FILM_MINUTE = 0;
 const MOVIE_NIGHT_EVENT_ADVANCE_MINUTES = 15;
-const PODIUM_LABELS = ["<:VC_Podio1:1482694399283433582>", "<:VC_Podio2:1482694424411635712>", "<:VC_Podio3:1482694450806259744>", "4°"];
+const PODIUM_LABELS = ["<:V_Podio1:1482694399283433582>", "<:V_Podio2:1482694424411635712>", "<:V_Podio3:1482694450806259744>", "4°"];
 
 function houseLabel(houseId?, eventCfg?) {
   const crest = String(eventCfg?.houses?.[houseId]?.crestUrl || "").trim();
@@ -328,9 +328,9 @@ function buildLeaderboardEmbed({ movieTitle, rankedCombined, eventCfg, guild, st
     .setTitle("Serata Film — Classifica casate")
     .setDescription(
       [
-        `<a:VC_Events:1482706144953897223> **${String(movieTitle || "Serata Film").trim()}**`,
+        `<a:V_Events:1482706144953897223> **${String(movieTitle || "Serata Film").trim()}**`,
         "",
-        "<a:VC_HeartsPink:1468685897389052008> **Classifica casate più attive**",
+        "<a:V_HeartsPink:1468685897389052008> **Classifica casate più attive**",
         ...formatCombinedRankingLines(rankedCombined, eventCfg),
       ].join("\n"),
     )
@@ -464,7 +464,7 @@ async function sendSerataFilmHouseLeaderboardToReportChannel(client?, result?, o
   try {
     const houseRoleIds = collectHouseRoleIdsFromRanked(result.rankedCombined, result.eventCfg);
     const sent = await channel.send({
-      content: "<a:VC_Winner:1482535294757507255> **Classifica casate Serata Film**",
+      content: "<a:V_Winner:1482535294757507255> **Classifica casate Serata Film**",
       embeds: [embed],
       allowedMentions: houseRoleIds.length ? { roles: houseRoleIds } : { parse: [] },
     });

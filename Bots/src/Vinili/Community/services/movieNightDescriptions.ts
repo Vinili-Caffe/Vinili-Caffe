@@ -30,7 +30,7 @@ async function fetchJson(url?, { timeoutMs = 12000, retries = 1 } = {}) {
       signal,
       headers: {
         /* movieDescWiki1: UA contattabile — Wikimedia blocca UA anonimi/intermittenti */
-        "User-Agent": "ViniliECaffeBot/1.1 (movie-night; +https://viniliecaffe.it; discord.viniliecaffe.gg)",
+        "User-Agent": "ViniliECaffeBot/1.1 (movie-night; +https://vinili.xyz; discord.viniliecaffe.gg)",
         Accept: "application/json",
       },
     }).catch((err?) => {

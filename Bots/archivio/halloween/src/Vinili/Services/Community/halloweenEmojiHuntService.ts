@@ -34,7 +34,7 @@ const claimLocks = new Set();
 
 const DEFAULTS = {
   enabled: true,
-  emoji: "<:VC_Halloween:1558964785113206824>",
+  emoji: "<:V_Halloween:1558964785113206824>",
   hourStart: 8,
   hourEnd: 24,
   slotMinutes: 30,
@@ -556,10 +556,10 @@ async function handleHalloweenEmojiHuntReaction(client?, reaction?, user?) {
       let content;
       const mentionUsers = [normalizeId(user.id)];
       if (candy?.code === "passed_along" && candy?.passedToUserId) {
-        content = `<:VC_Halloween:1558964785113206824> <@${user.id}> ha il sacchetto pieno — la caramella passa a <@${candy.passedToUserId}>!`;
+        content = `<:V_Halloween:1558964785113206824> <@${user.id}> ha il sacchetto pieno — la caramella passa a <@${candy.passedToUserId}>!`;
         mentionUsers.push(normalizeId(candy.passedToUserId));
       } else if (candy?.code === "collection_complete") {
-        content = `<:VC_Halloween:1558964785113206824> <@${user.id}> · collezione completa **${candy.ownedCount}/${candy.total}**!`;
+        content = `<:V_Halloween:1558964785113206824> <@${user.id}> · collezione completa **${candy.ownedCount}/${candy.total}**!`;
       }
       const payload = {
         content,

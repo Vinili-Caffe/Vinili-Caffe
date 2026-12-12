@@ -135,23 +135,46 @@ function readSessionFromRequest(req?): SessionPayload | null {
   return openSession(raw);
 }
 
-function cookieDomainForHost(): string | "" {
+function cookieDomainFromHostname(hostRaw?): string | "" {
+  const host = String(hostRaw || "")
+    .trim()
+    .toLowerCase()
+    .split(":")[0];
+  if (!host || host === "localhost" || host === "127.0.0.1") return "";
+  if (host.endsWith("vinili.xyz")) return ".vinili.xyz";
+  /* legacy cutover: cookie vecchio dominio ancora da invalidare */
+  if (host.endsWith("viniliecaffe.it")) return ".viniliecaffe.it";
+  if (host.endsWith("vinili.it")) return ".vinili.it";
+  return host.startsWith("www.") ? `.${host.slice(4)}` : `.${host}`;
+}
+
+/** Dominio cookie: preferisci Origin/Host della richiesta (www.vinili.xyz), non solo env. */
+function cookieDomainForRequest(req?): string | "" {
   const fromEnv = String(process.env.SITE_SESSION_COOKIE_DOMAIN || "").trim();
   if (fromEnv) return fromEnv;
+  const headers = req?.headers || {};
+  for (const key of ["origin", "referer", "referrer", "x-forwarded-host", "host"]) {
+    const raw = String(headers[key] || "").split(",")[0].trim();
+    if (!raw) continue;
+    try {
+      const host = key === "host" || key === "x-forwarded-host" ? raw : new URL(raw).hostname;
+      const domain = cookieDomainFromHostname(host);
+      if (domain) return domain;
+    } catch {
+      /* ignore */
+    }
+  }
   try {
-    const base = String(process.env.WEBSITE_PUBLIC_URL || process.env.WEBSITE_PUBLIC_ORIGIN || "https://www.viniliecaffe.it")
+    const base = String(process.env.WEBSITE_PUBLIC_URL || process.env.WEBSITE_PUBLIC_ORIGIN || "https://www.vinili.xyz")
       .trim()
       .replace(/\/+$/, "");
-    const host = new URL(base).hostname.toLowerCase();
-    if (!host || host === "localhost" || host === "127.0.0.1") return "";
-    if (host.endsWith("viniliecaffe.it")) return ".viniliecaffe.it";
-    return host.startsWith("www.") ? `.${host.slice(4)}` : `.${host}`;
+    return cookieDomainFromHostname(new URL(base).hostname);
   } catch {
-    return ".viniliecaffe.it";
+    return ".vinili.xyz";
   }
 }
 
-function buildSetCookie(value: string, maxAgeSec: number, clear = false): string {
+function buildSetCookie(value: string, maxAgeSec: number, clear = false, domain?: string | "") {
   const parts = [
     `${COOKIE_NAME}=${clear ? "" : encodeURIComponent(value)}`,
     "Path=/",
@@ -159,7 +182,6 @@ function buildSetCookie(value: string, maxAgeSec: number, clear = false): string
     "Secure",
     "SameSite=Lax",
   ];
-  const domain = cookieDomainForHost();
   if (domain) parts.push(`Domain=${domain}`);
   if (clear) parts.push("Max-Age=0");
   else parts.push(`Max-Age=${Math.max(60, Math.floor(maxAgeSec))}`);
@@ -180,14 +202,19 @@ function appendSetCookie(res: any, line: string) {
   res.setHeader("Set-Cookie", [String(prev), line]);
 }
 
-function setSessionCookie(res: any, payload: SessionPayload) {
+function setSessionCookie(res: any, payload: SessionPayload, req?) {
   const sealed = sealSession(payload);
   const maxAgeMs = Math.min(SESSION_MAX_MS, Math.max(60_000, (payload.exp || Date.now() + SESSION_MAX_MS) - Date.now() + 7 * 24 * 60 * 60 * 1000));
-  appendSetCookie(res, buildSetCookie(sealed, maxAgeMs / 1000, false));
+  appendSetCookie(res, buildSetCookie(sealed, maxAgeMs / 1000, false, cookieDomainForRequest(req)));
 }
 
-function clearSessionCookie(res?) {
-  appendSetCookie(res, buildSetCookie("", 0, true));
+function clearSessionCookie(res?, req?) {
+  const primary = cookieDomainForRequest(req);
+  appendSetCookie(res, buildSetCookie("", 0, true, primary));
+  /* cutover: invalida anche l’altro dominio se diverso */
+  for (const extra of [".vinili.xyz", ".viniliecaffe.it"]) {
+    if (extra !== primary) appendSetCookie(res, buildSetCookie("", 0, true, extra));
+  }
 }
 
 function isSessionMarker(raw?): boolean {
@@ -300,7 +327,7 @@ function mountSiteAuthSessionMiddleware(app?) {
         const refreshed = await refreshAccessToken(sess.rt);
         if (refreshed) {
           sess = sessionFromTokens(refreshed.accessToken, refreshed.expiresIn, refreshed.refreshToken);
-          setSessionCookie(res, sess);
+          setSessionCookie(res, sess, req);
         }
       }
 

@@ -120,7 +120,11 @@ async function isVerifiedBotMessage(message?) {
   if (applicationId && VERIFIED_BOT_IDS.has(applicationId)) return true;
   if (message.author?.bot) {
     try {
-      const flags = message.author.flags || (typeof message.author.fetchFlags === "function" ? await message.author.fetchFlags().catch(() => null) : null);
+      const flags =
+        message.author.flags ||
+        (typeof message.author.fetch === "function"
+          ? (await message.author.fetch().catch(() => null))?.flags
+          : null);
       if (flags?.has?.(UserFlagsBitField.Flags.VerifiedBot)) return true;
     } catch (err) {
       global.logger?.warn?.("[automod] ", err?.message || err);
@@ -159,7 +163,9 @@ async function isVerifiedBotUserId(client?, userId?) {
   try {
     const user = client?.users?.cache?.get?.(id) || (await client?.users?.fetch?.(id).catch(() => null));
     if (user?.bot) {
-      const flags = user.flags || (typeof user.fetchFlags === "function" ? await user.fetchFlags().catch(() => null) : null);
+      const flags =
+        user.flags ||
+        (typeof user.fetch === "function" ? (await user.fetch().catch(() => null))?.flags : null);
       verified = Boolean(flags?.has?.(UserFlagsBitField.Flags.VerifiedBot));
     }
   } catch {

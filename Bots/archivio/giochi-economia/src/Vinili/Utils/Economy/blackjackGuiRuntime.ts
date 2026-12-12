@@ -88,7 +88,7 @@ function buildRows(session?, cfg?, panelClosed = false, balance = null) {
     buildBetAmountButton(controlId("bet", ownerId), { disabled: locked || !canConfigure }),
     new ButtonBuilder().setCustomId(controlId("plus", ownerId)).setLabel(`+${step}`).setEmoji("➕").setStyle(ButtonStyle.Secondary).setDisabled(locked || !canConfigure || session.bet >= max),
     new ButtonBuilder().setCustomId(controlId("deal", ownerId)).setLabel(session.phase === "done" ? "Nuova mano" : "Distribuisci").setEmoji("🃏").setStyle(ButtonStyle.Success).setDisabled(locked || !canConfigure),
-    new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:VC_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(locked),
+    new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:V_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(locked),
   );
   if (!playing) return [rowBet];
   return [
@@ -96,7 +96,7 @@ function buildRows(session?, cfg?, panelClosed = false, balance = null) {
       new ButtonBuilder().setCustomId(controlId("hit", ownerId)).setLabel("Carta").setEmoji("➕").setStyle(ButtonStyle.Primary).setDisabled(locked),
       new ButtonBuilder().setCustomId(controlId("stand", ownerId)).setLabel("Stai").setEmoji("✋").setStyle(ButtonStyle.Secondary).setDisabled(locked),
       new ButtonBuilder().setCustomId(controlId("double", ownerId)).setLabel("Raddoppia").setEmoji("💎").setStyle(ButtonStyle.Success).setDisabled(locked || !session.canDouble),
-      new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:VC_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(locked),
+      new ButtonBuilder().setCustomId(controlId("close", ownerId)).setLabel("Chiudi").setEmoji("<a:V_Cross:1482532424570376253>").setStyle(ButtonStyle.Danger).setDisabled(locked),
     ),
   ];
 }
@@ -300,7 +300,7 @@ function formatRoundNotice(result?) {
   if (result.outcome === "blackjack") return `🃏 **Blackjack!** Hai vinto **${formatEconomyAmount(netProfit(result))}**.`;
   if (result.outcome === "win") return `🏆 Hai vinto **${formatEconomyAmount(netProfit(result))}**.`;
   if (result.outcome === "push") return `🤝 Pareggio: ti tornano **${formatEconomyAmount(result.payout)}**.`;
-  return `<a:VC_Cross:1482532424570376253> Hai perso **${formatEconomyAmount(result.wager)}**.\n<a:VC_pixeltime:1482535344103620771> Puoi rigiocare quando il cooldown lo permette.`;
+  return `<a:V_Cross:1482532424570376253> Hai perso **${formatEconomyAmount(result.wager)}**.\n<a:V_pixeltime:1482535344103620771> Puoi rigiocare quando il cooldown lo permette.`;
 }
 
 function resetSessionForNewRound(session?) {

@@ -8,7 +8,7 @@
  * altrimenti recordWin e noteClose in parallelo si sovrascrivevano e la pausa restava appesa
  * (soprattutto dopo riavvii che non contavano il round abbandonato).
  */
-const BotState = require("../../../shared/schemas/botState/botStateSchema") as typeof import("../../../shared/schemas/botState/botStateSchema");
+const BotState = require("../../../shared/schemas/botState/botStateSchema") as any;
 const { isMongoReady } = require("../../../shared/db/mongoConnect") as typeof import("../../../shared/db/mongoConnect");
 
 const STREAK_FOR_PAUSE = 2;

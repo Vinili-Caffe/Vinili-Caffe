@@ -187,7 +187,8 @@ async function validateModerationTarget(message?, member?, actionLabel?, targetU
     configuredProtected = getTenantModerationExtrasSync(message.guild?.id)?.protectedRoleIds || [];
   } catch (_) {}
   const allProtected = [...new Set([...protectedRoleIds, ...configuredProtected.map(String)])];
-  const actorHighStaffBypass = [IDs?.roles?.HighStaff, IDs?.roles?.Director, IDs?.roles?.Admin, IDs?.roles?.Manager, IDs?.roles?.Founder,].map((id?) => String(id || "").trim()).filter(Boolean).some((roleId?) => message.member?.roles?.cache?.has(roleId));
+  /* il Director non è High Staff: niente lasciapassare */
+  const actorHighStaffBypass = [IDs?.roles?.HighStaff, IDs?.roles?.Admin, IDs?.roles?.Manager, IDs?.roles?.Founder,].map((id?) => String(id || "").trim()).filter(Boolean).some((roleId?) => message.member?.roles?.cache?.has(roleId));
   const targetHasStaffRole = String(IDs?.roles?.Staff || "").trim() && targetMember.roles?.cache?.has(String(IDs?.roles?.Staff || "").trim());
   const targetHasCoreProtectedRole = [IDs?.roles?.HighStaff, IDs?.roles?.Director, IDs?.roles?.Admin, IDs?.roles?.Manager, IDs?.roles?.Founder,].map((id?) => String(id || "").trim()).filter(Boolean).some((roleId?) => targetMember.roles?.cache?.has(roleId));
 

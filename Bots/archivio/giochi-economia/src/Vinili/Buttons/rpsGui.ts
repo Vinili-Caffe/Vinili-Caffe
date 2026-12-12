@@ -21,17 +21,17 @@ async function updatePanel(interaction?, session?, cfg?, notice = "", disabled =
   }
   const payload = await buildRpsGuiPayload(session, cfg, notice, disabled, animating, balance);
   await interaction.message?.edit?.(payload).catch(async () => {
-    await interaction.followUp?.({ content: "<a:VC_Cross:1482532424570376253> Non riesco ad aggiornare il pannello morra.", flags: PRIVATE_FLAG }).catch(() => {});
+    await interaction.followUp?.({ content: "<a:V_Cross:1482532424570376253> Non riesco ad aggiornare il pannello morra.", flags: PRIVATE_FLAG }).catch(() => {});
   });
 }
 
 async function handlePvpChoice(interaction?, client?, session?, cfg?, choice?) {
   if (session.phase !== "pick") {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Non puoi scegliere ora.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Non puoi scegliere ora.");
     return true;
   }
   if (!isParticipant(session, interaction.user?.id)) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Non fai parte di questa sfida.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Non fai parte di questa sfida.");
     return true;
   }
   const picked = setPvpChoice(session, interaction.user.id, choice);
@@ -44,9 +44,9 @@ async function handlePvpChoice(interaction?, client?, session?, cfg?, choice?) {
   }
   setSession(interaction.message.id, session);
   if (!picked.ready) {
-    const payload = await buildRpsGuiPayload(session, cfg, "<a:VC_Verified:1482532479637127188> Mossa registrata. In attesa dell'avversario…", false, false);
+    const payload = await buildRpsGuiPayload(session, cfg, "<a:V_Verified:1482532479637127188> Mossa registrata. In attesa dell'avversario…", false, false);
     await interaction.message?.edit?.(payload).catch(() => {});
-    await interaction.followUp({ content: "<a:VC_Verified:1482532479637127188> Mossa registrata in segreto.", flags: PRIVATE_FLAG }).catch(() => {});
+    await interaction.followUp({ content: "<a:V_Verified:1482532479637127188> Mossa registrata in segreto.", flags: PRIVATE_FLAG }).catch(() => {});
     return true;
   }
   const finalized = await finalizePvpMatch(client, interaction.guild, session, interaction.user.id);
@@ -70,7 +70,7 @@ async function execute(interaction?, client?) {
 
   const session = await getSession(interaction.message?.id, interaction.guild?.id, parsed.ownerId);
   if (!session) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+rps`.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+rps`.");
     return true;
   }
 
@@ -115,7 +115,7 @@ async function execute(interaction?, client?) {
     }
     if (parsed.action === "close") {
       if (!isParticipant(session, uid)) {
-        await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Non fai parte di questa sfida.");
+        await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Non fai parte di questa sfida.");
         return true;
       }
       if (!interaction.deferred && !interaction.replied) await interaction.deferUpdate().catch(() => {});
@@ -142,7 +142,7 @@ async function execute(interaction?, client?) {
   }
 
   if (uid !== parsed.ownerId) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Questa partita non è tua.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Questa partita non è tua.");
     return true;
   }
 
@@ -172,7 +172,7 @@ async function execute(interaction?, client?) {
       controlId: (action?, ownerId?) => `rps_gui:${action}:${ownerId}`,
       balance,
       canAdjust: !session.panelAnimating && session.mode !== "pvp",
-      denyMessage: "<a:VC_Cross:1482532424570376253> La puntata non si può cambiare ora.",
+      denyMessage: "<a:V_Cross:1482532424570376253> La puntata non si può cambiare ora.",
     })
   ) {
     return true;
@@ -190,8 +190,8 @@ async function execute(interaction?, client?) {
     );
     setSession(interaction.message.id, session);
     const notice = parsed.action === "minus"
-      ? "<a:VC_Verified:1482532479637127188> Puntata abbassata."
-      : "<a:VC_Verified:1482532479637127188> Puntata aumentata.";
+      ? "<a:V_Verified:1482532479637127188> Puntata abbassata."
+      : "<a:V_Verified:1482532479637127188> Puntata aumentata.";
     const payload = await buildRpsBetPayload(session, cfg, notice, balance);
     await interaction.message?.edit?.(payload).catch(() => {});
     return true;
@@ -199,7 +199,7 @@ async function execute(interaction?, client?) {
 
   if (CHOICE_ACTIONS_SET.has(parsed.action)) {
     if (session.panelAnimating) {
-      await replyPrivate(interaction, "<a:VC_pixeltime:1482535344103620771> Attendi che la mano del rivale si riveli.");
+      await replyPrivate(interaction, "<a:V_pixeltime:1482535344103620771> Attendi che la mano del rivale si riveli.");
       return true;
     }
     if (!interaction.deferred && !interaction.replied) {

@@ -27,13 +27,13 @@ Da fare una volta nel Developer Portal, applicazione `1329118940110127204`:
 2. **Activities → URL Mappings**:
    | Prefisso | Destinazione |
    |---|---|
-   | `/` (root) | `www.viniliecaffe.it` |
+   | `/` (root) | `www.vinili.xyz` |
    | `/dzpreview` | `cdnt-preview.dzcdn.net` |
    | `/dzimg` | `cdn-images.dzcdn.net` |
    | `/dzimg2` | `e-cdns-images.dzcdn.net` |
    | `/discordcdn` | `cdn.discordapp.com` |
-   | `/vcapi` | `api.viniliecaffe.it` |
-   | `/vccdn` | `cdn.viniliecaffe.it` |
+   | `/vcapi` | `api.vinili.xyz` |
+   | `/vccdn` | `cdn.vinili.xyz` |
 3. **OAuth2 → Redirects**: aggiungi `https://127.0.0.1` (richiesto dall'SDK, non viene usato).
 4. **Installation**: l'app deve essere nel server; l'Attività si avvia dal pulsante 🚀 in un canale vocale.
 

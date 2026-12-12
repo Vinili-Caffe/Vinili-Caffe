@@ -156,7 +156,7 @@ function buildHousePickerPayload(ownerId?, client?) {
     .setTitle("Gestione casate")
     .setDescription(
       [
-        "<:VC_Leaderboard:1482534806314287387> Seleziona una **casata** per aprire la dashboard.",
+        "<:V_Leaderboard:1482534806314287387> Seleziona una **casata** per aprire la dashboard.",
         "",
         "Da lì puoi consultare punti e classifica, aggiungere o togliere punti ed espellere uno smistato.",
       ].join("\n"),
@@ -193,9 +193,9 @@ async function buildHouseDashboardPayload(client?, guild?, houseId?, ownerId?, o
     .setTitle(data.houseLabel)
     .setDescription(
       [
-        `<a:VC_StarBlue:1330194918043418674> **Punti annuali:** ${data.periodPoints.toLocaleString("it-IT")} · **${formatRankLabel(data.periodRank)}** in classifica`,
-        `<a:VC_StarPink:1330194976440848500> **Punti totali:** ${data.totalPoints.toLocaleString("it-IT")} · **${formatRankLabel(data.totalRank)}**`,
-        `<a:VC_StarPurple:1330195026688344156> **Smistati in casata:** ${data.sortedCount.toLocaleString("it-IT")}`,
+        `<a:V_StarBlue:1330194918043418674> **Punti annuali:** ${data.periodPoints.toLocaleString("it-IT")} · **${formatRankLabel(data.periodRank)}** in classifica`,
+        `<a:V_StarPink:1330194976440848500> **Punti totali:** ${data.totalPoints.toLocaleString("it-IT")} · **${formatRankLabel(data.totalRank)}**`,
+        `<a:V_StarPurple:1330195026688344156> **Smistati in casata:** ${data.sortedCount.toLocaleString("it-IT")}`,
         "",
         `*${periodLine}*`,
         options.footerNote ? `\n${options.footerNote}` : "",
@@ -211,27 +211,27 @@ async function buildHouseDashboardPayload(client?, guild?, houseId?, ownerId?, o
       .setCustomId(`${PREFIX}:btn:add:${hid}:${safeOwner}`)
       .setLabel("Aggiungi punti")
       .setStyle(ButtonStyle.Success)
-      .setEmoji("<:VC_addperson:1485419347068588073>"),
+      .setEmoji("<:V_addperson:1485419347068588073>"),
     new ButtonBuilder()
       .setCustomId(`${PREFIX}:btn:remove:${hid}:${safeOwner}`)
       .setLabel("Rimuovi punti")
       .setStyle(ButtonStyle.Danger)
-      .setEmoji("<a:VC_Cross:1482532424570376253>"),
+      .setEmoji("<a:V_Cross:1482532424570376253>"),
     new ButtonBuilder()
       .setCustomId(`${PREFIX}:btn:expel:${hid}:${safeOwner}`)
       .setLabel("Espelli smistato")
       .setStyle(ButtonStyle.Secondary)
-      .setEmoji("<:VC_Lock:1482526739044368476>"),
+      .setEmoji("<:V_Lock:1482526739044368476>"),
     new ButtonBuilder()
       .setCustomId(`${PREFIX}:btn:refresh:${hid}:${safeOwner}`)
       .setLabel("Aggiorna")
       .setStyle(ButtonStyle.Primary)
-      .setEmoji("<:VC_Refresh:1473359252276904203>"),
+      .setEmoji("<:V_Refresh:1473359252276904203>"),
     new ButtonBuilder()
       .setCustomId(`${PREFIX}:btn:members:${hid}:${safeOwner}:0:${data.periodKey || ""}`)
       .setLabel("Membri e punti")
       .setStyle(ButtonStyle.Secondary)
-      .setEmoji("<:VC_addperson:1485419347068588073>"),
+      .setEmoji("<:V_addperson:1485419347068588073>"),
   );
   const rowNav = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
@@ -274,7 +274,7 @@ async function buildHouseMembersPayload(client?, guild?, houseId?, ownerId?, pag
     .setTitle(`${data.houseLabel}`)
     .setDescription(
       [
-        `<:VC_Leaderboard:1482534806314287387> **${paged.totalMembers}** smistati · pagina **${paged.page + 1}/${paged.totalPages}**`,
+        `<:V_Leaderboard:1482534806314287387> **${paged.totalMembers}** smistati · pagina **${paged.page + 1}/${paged.totalPages}**`,
         `Punti **personali** del **${periodLabel}** (primo numero) e **totali dall'inizio evento** (secondo numero).`,
         "",
         ...lines,
@@ -292,7 +292,7 @@ async function buildHouseMembersPayload(client?, guild?, houseId?, ownerId?, pag
       .setCustomId(`${PREFIX}:btn:dashboard:${hid}:${safeOwner}`)
       .setLabel("Dashboard")
       .setStyle(ButtonStyle.Primary)
-      .setEmoji("<:VC_Refresh:1473359252276904203>"),
+      .setEmoji("<:V_Refresh:1473359252276904203>"),
     new ButtonBuilder()
       .setCustomId(`${PREFIX}:btn:members_prev:${hid}:${safeOwner}:${paged.page}${periodSuffix}`)
       .setLabel("Indietro")
@@ -374,7 +374,7 @@ function formatExpelOutcomeNote(expelled?, targetId?) {
     }
     return "<:vegax:1443934876440068179> Espulsione non riuscita.";
   }
-  return `<a:VC_Winner:1482535294757507255> <@${targetId}> espulso da **${expelled.houseLabel}**.`;
+  return `<a:V_Winner:1482535294757507255> <@${targetId}> espulso da **${expelled.houseLabel}**.`;
 }
 
 async function applyExpelFromModal(interaction?, houseId?, ownerId?) {
@@ -417,7 +417,7 @@ async function applyPointsFromModal(interaction?, action?, houseId?, ownerId?) {
   const delta = result.points > 0 ? `+${result.points}` : `${result.points}`;
   return {
     ok: true,
-    message: `<a:VC_Winner:1482535294757507255> **${result.houseLabel}** ${delta} pt.${result.reason ? ` · ${result.reason}` : ""}`,
+    message: `<a:V_Winner:1482535294757507255> **${result.houseLabel}** ${delta} pt.${result.reason ? ` · ${result.reason}` : ""}`,
   };
 }
 

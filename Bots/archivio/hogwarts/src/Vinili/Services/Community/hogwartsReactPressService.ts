@@ -1370,15 +1370,15 @@ async function fulfillReactPressWin(client?, c?, doc?, { user = null, message = 
         .join(" + ") || "punto evento";
       const galeoniNote =
         galeoni?.ok === false
-          ? "\n<a:VC_Alert:1482706673176150077> Premi in elaborazione (riprova automatica al prossimo tick)."
+          ? "\n<a:V_Alert:1482706673176150077> Premi in elaborazione (riprova automatica al prossimo tick)."
           : "";
       const embed = new EmbedBuilder()
         .setColor(0xd4af37)
-        .setTitle("<:VC_harrypotters:1510941833222557696> Premi la react!")
+        .setTitle("<:V_harrypotters:1510941833222557696> Premi la react!")
         .setDescription(
           [
-            `<:VC_Dobby:1510941838138413146> **${winnerName}** ha cliccato per primo e vince **${rewardText}**.`,
-            channelId ? `<:VC_Owlcall:1510941826176126976> Era in <#${channelId}>.` : "",
+            `<:V_Dobby:1510941838138413146> **${winnerName}** ha cliccato per primo e vince **${rewardText}**.`,
+            channelId ? `<:V_Owlcall:1510941826176126976> Era in <#${channelId}>.` : "",
             galeoniNote,
           ]
             .filter(Boolean)
@@ -1730,13 +1730,13 @@ async function announceReactPressSpawn(client?, guild?, c?, message?) {
     : [];
   const embed = new EmbedBuilder()
     .setColor(0xd4af37)
-    .setTitle(`<:VC_harrypotters:1510941833222557696> Premi la react!`)
+    .setTitle(`<:V_harrypotters:1510941833222557696> Premi la react!`)
     .setDescription(
       [
-        `<:VC_Dobby:1510941838138413146> È stata messa la reaction **${emoji}** su un messaggio casuale in un **canale a caso** del server — **cercalo tu!**`,
+        `<:V_Dobby:1510941838138413146> È stata messa la reaction **${emoji}** su un messaggio casuale in un **canale a caso** del server — **cercalo tu!**`,
         "",
-        `<:VC_Owlcall:1510941826176126976> Solo utenti **smistati** possono partecipare!.`,
-        `<a:VC_pixeltime:1482535344103620771> Hai **${durationMin} minuti** per trovarla.`,
+        `<:V_Owlcall:1510941826176126976> Solo utenti **smistati** possono partecipare!.`,
+        `<a:V_pixeltime:1482535344103620771> Hai **${durationMin} minuti** per trovarla.`,
         ...prizeBlock,
       ].join("\n"),
     )
@@ -1753,17 +1753,17 @@ async function announceReactPressExpired(client?, c?, channelId = "") {
   const durationMin = Math.max(1, Math.round(c.activeDurationMs / 60_000));
   const chId = normalizeId(channelId);
   const channelLine = chId
-    ? `<:VC_Dobby:1510941838138413146> Era in ${`<#${chId}>`}.`
+    ? `<:V_Dobby:1510941838138413146> Era in ${`<#${chId}>`}.`
     : "";
   const embed = new EmbedBuilder()
     .setColor(0xd4af37)
-    .setTitle(`<:VC_harrypotters:1510941833222557696> Premi la react!`)
+    .setTitle(`<:V_harrypotters:1510941833222557696> Premi la react!`)
     .setDescription(
       [
-        `<a:VC_pixeltime:1482535344103620771> Tempo scaduto! Nessuno ha trovato la reaction **${emoji}** in tempo (**${durationMin} minuti**).`,
+        `<a:V_pixeltime:1482535344103620771> Tempo scaduto! Nessuno ha trovato la reaction **${emoji}** in tempo (**${durationMin} minuti**).`,
         channelLine,
         "",
-        `<:VC_Owlcall:1510941826176126976> Restate in alert per il prossimo round!`,
+        `<:V_Owlcall:1510941826176126976> Restate in alert per il prossimo round!`,
       ].filter(Boolean).join("\n"),
     )
     .setTimestamp();
@@ -1804,13 +1804,13 @@ async function announceReactPressHint(client?, c?, active?) {
   const emoji = c.emoji || "⚡";
   const embed = new EmbedBuilder()
     .setColor(0xd4af37)
-    .setTitle(`<:VC_harrypotters:1510941833222557696> Premi la react — indizio!`)
+    .setTitle(`<:V_harrypotters:1510941833222557696> Premi la react — indizio!`)
     .setDescription(
       [
-        `<:VC_Owlcall:1510941826176126976> Nessuno ha ancora trovato la reaction **${emoji}**.`,
+        `<:V_Owlcall:1510941826176126976> Nessuno ha ancora trovato la reaction **${emoji}**.`,
         "",
-        `<:VC_Dobby:1510941838138413146> **Indizio:** è su un messaggio in ${channelId ? `<#${channelId}>` : "un canale del server"}.`,
-        `<a:VC_pixeltime:1482535344103620771> Restano circa **${remainingMin} minuti**.`,
+        `<:V_Dobby:1510941838138413146> **Indizio:** è su un messaggio in ${channelId ? `<#${channelId}>` : "un canale del server"}.`,
+        `<a:V_pixeltime:1482535344103620771> Restano circa **${remainingMin} minuti**.`,
       ].join("\n"),
     )
     .setTimestamp();

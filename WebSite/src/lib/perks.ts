@@ -193,14 +193,14 @@ export const BADGES: Badge[] = [
     role: "༄ Supporter",
     how: "Bio del profilo",
     isNew: true,
-    desc: `Metti ".gg/vinili", "discord.gg/vinili" o "viniliecaffe.it" nella bio del tuo profilo Discord, poi riscattalo da ${T} PERKS.`,
+    desc: `Metti ".gg/vinili", "discord.gg/vinili" o "vinili.xyz" nella bio del tuo profilo Discord, poi riscattalo da ${T} PERKS.`,
     perks: LINK_NICK,
   },
   {
     role: "༄ Fan",
     how: "Status del profilo",
     isNew: true,
-    desc: `Metti ".gg/vinili", "discord.gg/vinili" o "viniliecaffe.it" nello status del tuo profilo Discord.`,
+    desc: `Metti ".gg/vinili", "discord.gg/vinili" o "vinili.xyz" nello status del tuo profilo Discord.`,
     perks: LINK_NICK,
   },
   {

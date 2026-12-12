@@ -387,4 +387,95 @@ async function tickInviteActiveCompiti(client?, opts: Record<string, any> = {}) 
   return hits;
 }
 
-export = { resolveGuildId, tickStaffCompitiDeadlines, tickStaffCompitiAssignments, tryAutoSubmitCompito, tryAutoFailCompito };
+/**
+ * Referral vendita verificata: completa sell_vip / find_sponsor se scelti questa settimana.
+ * (Non sono compiti auto del catalogo, ma la prova è il sistema referral.)
+ */
+async function tryReferralSubmitCompito(client?, opts: Record<string, any> = {}) {
+  const guildId = String(opts.guildId || resolveGuildId(client) || "").trim();
+  const userId = String(opts.userId || "").trim();
+  const taskId = String(opts.taskId || "").trim();
+  const weekKey = String(opts.weekKey || currentRomeIsoWeekKey()).trim();
+  const evidence = String(opts.evidence || opts.note || "").trim().slice(0, MAX_NOTE);
+  if (!guildId || !/^\d{17,20}$/.test(userId) || !/^\d{4}-W\d{2}$/.test(weekKey)) {
+    return { ok: false, error: "invalid" };
+  }
+  if (taskId !== "sell_vip" && taskId !== "find_sponsor") {
+    return { ok: false, error: "not_referral_task" };
+  }
+
+  const monthKey = compitiActiveMonthKey(weekKey);
+  let plan = (await loadPlanMap(guildId, userId))[monthKey] || null;
+  if (!planPoolIds(plan).length) {
+    plan = await ensureMonthPlanForUser(guildId, userId, { monthKey, weekKey });
+  }
+  const pool = planPoolIds(plan);
+  if (!pool.includes(taskId)) return { ok: false, error: "not_in_pool" };
+
+  const deadlines = deadlinesPayload();
+  if (!deadlines.submitOpen && weekKey === currentRomeIsoWeekKey()) {
+    return { ok: false, error: "deadline" };
+  }
+
+  const map = await loadMap(guildId, userId);
+  const entry = sanitizeWeekEntry(map[weekKey] || emptyWeek());
+  if (entry.status === STATUS.SUBMITTED || entry.status === STATUS.APPROVED || entry.status === STATUS.MISSED) {
+    return { ok: false, error: "already_locked", status: entry.status };
+  }
+  if (String(entry.taskId || "") !== taskId) {
+    return { ok: false, error: "not_selected_this_week" };
+  }
+
+  const now = Date.now();
+  entry.taskId = taskId;
+  entry.note = evidence || entry.note || `Referral: ${taskById(taskId)?.label || taskId}`;
+  entry.proofs = entry.proofs || [];
+  entry.status = STATUS.APPROVED;
+  entry.done = true;
+  entry.autoSubmitted = true;
+  entry.submittedAt = now;
+  entry.reviewedAt = now;
+  entry.reviewedBy = "system";
+  entry.updatedAt = now;
+  map[weekKey] = entry;
+  await saveMap(guildId, userId, pruneWeekMap(map, weekKey));
+
+  if (!entry.valutazioneApplied) {
+    const ok = await applyValutazione(client, guildId, userId, "positive", weekKey);
+    if (ok) {
+      entry.valutazioneApplied = true;
+      map[weekKey] = entry;
+      await saveMap(guildId, userId, pruneWeekMap(map, weekKey));
+    }
+  }
+
+  try {
+    const guild =
+      client?.guilds?.cache?.get?.(guildId) || (await client?.guilds?.fetch?.(guildId).catch(() => null));
+    await notifyCompitiApproved({
+      guild,
+      guildId,
+      workerUserId: userId,
+      weekKey,
+      taskLabel: taskLabelFromMeta(TASKS_META, taskId),
+      reviewerName: "Referral automatico",
+    });
+  } catch (err) {
+    global.logger?.warn?.("[COMPITI] referral-complete notif", err?.message || err);
+  }
+  try {
+    const { broadcastSiteStaffCompitiChanged } = require("../suggestions/siteSuggestionsBroadcast") as typeof import("../suggestions/siteSuggestionsBroadcast");
+    broadcastSiteStaffCompitiChanged({ userId, weekKey, action: "approve" });
+  } catch (_) {}
+
+  return { ok: true, weekKey, taskId, status: STATUS.APPROVED };
+}
+
+export = {
+  resolveGuildId,
+  tickStaffCompitiDeadlines,
+  tickStaffCompitiAssignments,
+  tryAutoSubmitCompito,
+  tryAutoFailCompito,
+  tryReferralSubmitCompito,
+};

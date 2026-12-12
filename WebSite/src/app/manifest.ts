@@ -7,7 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Vinili",
     description: "Community Discord Italiana.",
     id: "/?app=vinili-caffe-react1",
-    start_url: "/?app=vinili-caffe-react1",
+    /* «id» resta com'era; l'avvio cambia così chi apre la vecchia app (viniliecaffe.it) si riconosce: vedi OldPwaNotice */
+    start_url: "/?app=vinili",
     display: "standalone",
     background_color: "#0b0617",
     theme_color: "#0b0617",
@@ -15,7 +16,7 @@ export default function manifest(): MetadataRoute.Manifest {
     related_applications: [
       {
         platform: "webapp",
-        url: "https://www.viniliecaffe.it/manifest.webmanifest",
+        url: "https://www.vinili.xyz/manifest.webmanifest",
       },
     ],
     prefer_related_applications: false,

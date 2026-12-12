@@ -245,7 +245,7 @@ export function WrappedBoard() {
     const link = document.createElement("link");
     link.rel = "prefetch";
     link.as = "video";
-    link.href = local ? "/images/wrapped-ringraziamento.mp4?v=thanks-overlay2" : "https://cdn.viniliecaffe.it/images/wrapped-ringraziamento.mp4?v=thanks-overlay2";
+    link.href = local ? "/images/wrapped-ringraziamento.mp4?v=thanks-overlay2" : "https://cdn.vinili.xyz/images/wrapped-ringraziamento.mp4?v=thanks-overlay2";
     document.head.appendChild(link);
     return () => {
       link.remove();

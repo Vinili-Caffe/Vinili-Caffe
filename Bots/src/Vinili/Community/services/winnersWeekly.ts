@@ -280,7 +280,7 @@ async function publishWeeklyActivityWinners(client?, options: Record<string, any
   }
   if (skipNormalWeekly) return;
   const embedDescLines = [
-    `${E.VC_Leaderboard} // I vantaggi che avete sbloccato sono sul [nostro sito](https://viniliecaffe.it/perks)`,
+    `${E.VC_Leaderboard} // I vantaggi che avete sbloccato sono sul [nostro sito](https://vinili.xyz/perks)`,
     "",
     `${E.VC_HeartsPink} • **Classifica testuale:**`,
     ...messageRows,
@@ -303,7 +303,7 @@ async function publishWeeklyActivityWinners(client?, options: Record<string, any
     if (dailyTop.length) {
       embedDescLines.push(
         "",
-        `${E.VC_Events} • **Classifica giochi del giorno** ([sito](https://www.viniliecaffe.it/quiz/)):`,
+        `${E.VC_Events} • **Classifica giochi del giorno** ([sito](https://www.vinili.xyz/quiz/)):`,
         ...dailyTop.map((r, i) => formatRankLine(i, `<@${r.userId}>`, r.points, "pt")),
       );
     }

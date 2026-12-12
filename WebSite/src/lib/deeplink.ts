@@ -38,7 +38,7 @@ export function readDeepLink(href?: string): DeepLinkIds {
   let hash = "";
   try {
     const u = href
-      ? new URL(href, typeof location !== "undefined" ? location.origin : "https://www.viniliecaffe.it")
+      ? new URL(href, typeof location !== "undefined" ? location.origin : "https://www.vinili.xyz")
       : typeof location !== "undefined"
         ? new URL(location.href)
         : null;

@@ -17,7 +17,7 @@ export const SITE_EMBED_COLOR_INT = 0xe255ff;
 export const SITE_404_ACCENT_INT = 0xff5a8a;
 
 export const SITE_DISCORD_INVITE = "https://discord.gg/vinili";
-export const SITE_ORIGIN = "https://www.viniliecaffe.it";
+export const SITE_ORIGIN = "https://www.vinili.xyz";
 
 /** Screenshot reali pagina 1200×630 (`/og/{slug}.png`) — solo fallback legacy / debug. */
 const OG_CARD_VERSION = "20261026embedFix1";

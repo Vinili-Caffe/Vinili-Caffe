@@ -31,6 +31,27 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
     return () => obs.disconnect();
   }, [doc.sections]);
 
+  /* /terms/#donazioni-e-crediti (e altre ancore): porta all’articolo anche dopo soft-nav */
+  useEffect(() => {
+    const scrollToHash = () => {
+      const id = decodeURIComponent(String(location.hash || "").replace(/^#/, "")).trim();
+      if (!id) return;
+      const el = document.getElementById(id);
+      if (!el) return;
+      setActive(id);
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    scrollToHash();
+    const t1 = window.setTimeout(scrollToHash, 80);
+    const t2 = window.setTimeout(scrollToHash, 400);
+    window.addEventListener("hashchange", scrollToHash);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.removeEventListener("hashchange", scrollToHash);
+    };
+  }, [doc.slug, doc.sections]);
+
   const siblings = LEGAL_SIBLINGS.filter((s) => s.slug !== doc.slug);
 
   return (

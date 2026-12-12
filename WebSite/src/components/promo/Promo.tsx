@@ -3,10 +3,13 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { motion } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
-import { Eye } from "lucide-react";
-import { isPromoPreview, promoEndsLabel, promoPrice, usePromo } from "@/lib/promo";
+import { Eye, Gem } from "lucide-react";
+import { isPromoPreview, promoEndsLabel, usePromo } from "@/lib/promo";
+import { useShopDiscounts, useSupporterDiscount } from "@/lib/supporter-discount";
 import { eur } from "@/lib/sponsor";
 import { cn } from "@/lib/cn";
+import { SmartLink } from "@/components/SmartLink";
+import { page } from "@/lib/site";
 
 const noop = () => () => {};
 const usePreview = () => useSyncExternalStore(noop, isPromoPreview, () => false);
@@ -47,7 +50,11 @@ export function PromoNavDot({ className }: { className?: string }) {
 /** Bollino nero "-50%" che si attacca sulla card con un colpo di timbro. */
 export function PromoSticker({ className }: { className?: string }) {
   const promo = usePromo();
-  if (!promo) return null;
+  const supporter = useSupporterDiscount();
+  const percent = Math.max(promo?.percent || 0, supporter?.percent || 0);
+  const accent = promo?.accent || "#e255ff";
+  const label = promo?.name || supporter?.role || "";
+  if (!percent) return null;
   return (
     <motion.span
       aria-hidden
@@ -60,23 +67,25 @@ export function PromoSticker({ className }: { className?: string }) {
         "pointer-events-auto flex size-[4.75rem] items-center justify-center rounded-full bg-[#0b0617] ring-4 ring-roast",
         className,
       )}
-      style={{ boxShadow: `0 10px 30px -8px ${promo.accent}99` }}
+      style={{ boxShadow: `0 10px 30px -8px ${accent}99` }}
     >
       <span
         className="flex size-[4rem] flex-col items-center justify-center rounded-full border-2 border-dashed leading-none"
-        style={{ borderColor: `${promo.accent}88`, color: promo.accent }}
+        style={{ borderColor: `${accent}88`, color: accent }}
       >
-        <span className="text-[0.42rem] font-black uppercase tracking-[0.12em]">{promo.name}</span>
-        <span className="mt-0.5 font-display text-xl font-black lining-nums">-{promo.percent}%</span>
+        <span className="text-[0.42rem] font-black uppercase tracking-[0.12em]">{label}</span>
+        <span className="mt-0.5 font-display text-xl font-black lining-nums">-{percent}%</span>
       </span>
     </motion.span>
   );
 }
 
 /** Prezzo vecchio barrato (la riga si disegna) e prezzo nuovo sotto. */
-export function PromoPrice({ value, prefix, className, oldClassName }: { value: number; prefix?: string; className?: string; oldClassName?: string }) {
-  const promo = usePromo();
-  if (!promo) {
+export function PromoPrice({ value, prefix, className, oldClassName, permanent }: { value: number; prefix?: string; className?: string; oldClassName?: string; permanent?: boolean }) {
+  const { promo, supporter, price } = useShopDiscounts();
+  const discounted = price(value, { permanent });
+  const accent = promo?.accent || "#e255ff";
+  if (discounted >= value) {
     return (
       <span className={className}>
         {prefix}
@@ -95,7 +104,7 @@ export function PromoPrice({ value, prefix, className, oldClassName }: { value: 
           viewport={{ once: true }}
           transition={{ duration: 0.45, delay: 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="absolute inset-x-[-0.15em] top-1/2 h-[0.12em] origin-left -rotate-6 rounded-full"
-          style={{ background: promo.accent }}
+          style={{ background: accent }}
         />
       </span>
       <motion.span
@@ -106,23 +115,54 @@ export function PromoPrice({ value, prefix, className, oldClassName }: { value: 
         className={cn("lining-nums", className)}
       >
         {prefix}
-        {eur(promoPrice(value, promo))}
+        {eur(discounted)}
       </motion.span>
     </span>
   );
 }
 
 /** Prezzo piccolo per le tabelle: vecchio barrato accanto al nuovo. */
-export function PromoInline({ value, className }: { value: number; className?: string }) {
-  const promo = usePromo();
-  if (!promo) return <span className={className}>{eur(value)}</span>;
+export function PromoInline({ value, className, permanent }: { value: number; className?: string; permanent?: boolean }) {
+  const { promo, price } = useShopDiscounts();
+  const discounted = price(value, { permanent });
+  const accent = promo?.accent || "#e255ff";
+  if (discounted >= value) return <span className={className}>{eur(value)}</span>;
   return (
     <span className="inline-flex items-baseline justify-end gap-1.5">
-      <s className="text-xs font-normal text-crema/35" style={{ textDecorationColor: promo.accent }}>
+      <s className="text-xs font-normal text-crema/35" style={{ textDecorationColor: accent }}>
         {eur(value)}
       </s>
-      <span className={className}>{eur(promoPrice(value, promo))}</span>
+      <span className={className}>{eur(discounted)}</span>
     </span>
+  );
+}
+
+/** Striscia per chi ha comprato VIP/VIP+: spiega perché vede lo sconto. */
+export function SupporterDiscountBanner() {
+  const supporter = useSupporterDiscount();
+  if (!supporter) return null;
+  return (
+    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-caramel/20 via-roast to-espresso p-6 ring-1 ring-caramel/35 sm:p-7">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+        <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-caramel/20 text-caramel ring-1 ring-caramel/40">
+          <Gem className="size-7" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-caramel">Sconto {supporter.role}</p>
+          <p className="mt-1 font-display text-2xl font-semibold text-crema sm:text-3xl">−{supporter.percent}% per te</p>
+          <p className="mt-2 text-sm leading-relaxed text-crema/70">
+            {supporter.text || `Hai acquistato il ${supporter.role}: −${supporter.percent}% su donazioni e sponsor a tempo determinato.`}{" "}
+            <span className="text-crema/55">Non vale se il ruolo ti è stato regalato o vinto.</span>
+          </p>
+        </div>
+        <SmartLink
+          href={page("/donazioni/")}
+          className="inline-flex shrink-0 items-center justify-center rounded-full bg-crema/10 px-4 py-2 text-sm font-semibold text-crema ring-1 ring-sand/25 hover:bg-crema/15"
+        >
+          Vedi i pacchetti
+        </SmartLink>
+      </div>
+    </div>
   );
 }
 

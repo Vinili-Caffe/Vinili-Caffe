@@ -288,6 +288,8 @@ async function recomputeListingScore(listingId?, cfg?) {
 async function startListingVoteSession(client?, payload: Record<string, any> = {}) {
   const gate = featureGate(client);
   if (!gate.ok) return gate;
+  const preview = await assertBoardsPreviewHighStaff(client, payload.accessToken);
+  if (!preview.ok) return preview;
   const cfg = gate.cfg;
   const auth = await resolveBoardsUser(payload.accessToken);
   if (!auth.ok) return auth;
@@ -344,6 +346,8 @@ async function startListingVoteSession(client?, payload: Record<string, any> = {
 async function progressListingVoteSession(client?, payload: Record<string, any> = {}) {
   const gate = featureGate(client);
   if (!gate.ok) return gate;
+  const preview = await assertBoardsPreviewHighStaff(client, payload.accessToken);
+  if (!preview.ok) return preview;
   const cfg = gate.cfg;
   const auth = await resolveBoardsUser(payload.accessToken);
   if (!auth.ok) return auth;
@@ -388,9 +392,32 @@ async function progressListingVoteSession(client?, payload: Record<string, any> 
   return { ok: false, status: 400, error: "bad_step", message: "Step non valido." };
 }
 
+async function assertBoardsPreviewHighStaff(client?, accessToken?) {
+  const cfg = featureGate(client);
+  if (!cfg.ok) return cfg;
+  if (cfg.cfg.publicOpen) return { ok: true };
+  try {
+    const { assertWebsiteStaffAccess } = require("../staff/siteStaffAccessApi") as typeof import("../staff/siteStaffAccessApi");
+    const { STAFF_HIGH_STAFF_ELIGIBLE_KEYS, memberHasAnyRoleKey } = require("../../Staff/utils/staffRoleHierarchy") as typeof import("../../Staff/utils/staffRoleHierarchy");
+    const out: any = await assertWebsiteStaffAccess(client, accessToken);
+    if (out?.ok && out.member && memberHasAnyRoleKey(out.member, STAFF_HIGH_STAFF_ELIGIBLE_KEYS)) {
+      return { ok: true };
+    }
+  } catch (_) {}
+  return {
+    ok: false,
+    status: 403,
+    error: "preview_high_staff_only",
+    message: "La Vetrina è in anteprima: accesso riservato all'high staff.",
+    publicOpen: false,
+  };
+}
+
 async function voteListing(client?, payload: Record<string, any> = {}, reqMeta: Record<string, any> = {}) {
   const gate = featureGate(client);
   if (!gate.ok) return gate;
+  const preview = await assertBoardsPreviewHighStaff(client, payload.accessToken);
+  if (!preview.ok) return preview;
   const cfg = gate.cfg;
   const auth = await resolveBoardsUser(payload.accessToken);
   if (!auth.ok) return auth;
@@ -514,6 +541,8 @@ async function voteListing(client?, payload: Record<string, any> = {}, reqMeta: 
 async function setListingVoteReminder(client?, payload: Record<string, any> = {}) {
   const gate = featureGate(client);
   if (!gate.ok) return gate;
+  const preview = await assertBoardsPreviewHighStaff(client, payload.accessToken);
+  if (!preview.ok) return preview;
   const cfg = gate.cfg;
   const auth = await resolveBoardsUser(payload.accessToken);
   if (!auth.ok) return auth;
@@ -596,8 +625,8 @@ async function sweepBoardVoteReminders(client?) {
     const name = String(listing?.title || "scheda").trim() || "scheda";
     const slug = String(listing?.boardSlug || "").trim();
     const openUrl = slug
-      ? `https://www.viniliecaffe.it/vetrina/vota/?slug=${encodeURIComponent(slug)}`
-      : `https://www.viniliecaffe.it/vetrina/vota/?id=${encodeURIComponent(listingId)}`;
+      ? `https://www.vinili.xyz/vetrina/vota/?slug=${encodeURIComponent(slug)}`
+      : `https://www.vinili.xyz/vetrina/vota/?id=${encodeURIComponent(listingId)}`;
     if (!followerNotified.has(listingId)) {
       followerNotified.add(listingId);
       try {
@@ -761,8 +790,8 @@ async function doBump(client: any, listing: any, who: { userId: string; name?: s
     const { notifyFollowersBump } = require("./boardWatch") as typeof import("./boardWatch");
     const slug = String(listing.boardSlug || "").trim();
     const openUrl = slug
-      ? `https://www.viniliecaffe.it/vetrina/scheda/?slug=${encodeURIComponent(slug)}`
-      : `https://www.viniliecaffe.it/vetrina/scheda/?id=${encodeURIComponent(id)}`;
+      ? `https://www.vinili.xyz/vetrina/scheda/?slug=${encodeURIComponent(slug)}`
+      : `https://www.vinili.xyz/vetrina/scheda/?id=${encodeURIComponent(id)}`;
     void notifyFollowersBump(id, listing.title, openUrl);
   } catch (_) {}
   return {
@@ -806,7 +835,7 @@ async function bumpGuildListing(client?, guildId?: string, user: { id: string; n
   const gid = String(guildId || "").trim();
   const listing = await SiteDocument.findOne({ docType: BL, boardKind: "server", boardDiscordId: gid, status: "approved" });
   if (!listing) {
-    return { ok: false, status: 404, error: "no_listing", message: "Questo server non è ancora in vetrina: mettilo su viniliecaffe.it/vetrina." };
+    return { ok: false, status: 404, error: "no_listing", message: "Questo server non è ancora in vetrina: mettilo su vinili.xyz/vetrina." };
   }
   return doBump(client, listing, { userId: String(user.id), name: user.name || "", source: "discord", channelId: user.channelId || "" });
 }

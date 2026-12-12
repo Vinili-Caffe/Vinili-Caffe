@@ -156,9 +156,9 @@ function findBannedWordMatch(text?) {
     const hate = findHateSpeechMatch(raw);
     if (hate) return { source: "automod_hate", term: hate.term || hate.source || "hate" };
     const glyphs = findBlockedGlyphMatch(raw);
-    if (glyphs) return { source: "automod_glyph", term: glyphs.name || "glyph" };
+    if (glyphs) return { source: "automod_glyph", term: glyphs.term || "glyph" };
     const script = findScriptSpamMatch(raw);
-    if (script) return { source: "automod_script", term: script.name || "script" };
+    if (script) return { source: "automod_script", term: script.term || "script" };
   } catch (_) {
     /* fallback sotto */
   }

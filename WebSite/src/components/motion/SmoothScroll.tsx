@@ -31,11 +31,60 @@ export function SmoothScroll({ children, disabled = false }: Props) {
 
   useEffect(() => {
     if (disabled || softOff) return;
+    /*
+     * Prima il ciclo girava 60 volte al secondo PER SEMPRE (anche a pagina ferma): obbligava il browser
+     * a ricalcolare e ridisegnare la pagina di continuo (CPU e scheda video sempre al lavoro).
+     * Ora gira solo mentre Lenis sta davvero scorrendo: parte quando Lenis avvia uno scorrimento
+     * (rotella, tastiera, scrollTo) e si ferma appena arriva.
+     */
+    type Anim = { isRunning: boolean; fromTo: (...args: unknown[]) => unknown };
+    type LenisLike = { raf: (t: number) => void; time: number; animate: Anim };
+    let running = false;
+    let patched: LenisLike | null = null;
+    let origFromTo: Anim["fromTo"] | null = null;
+
+    const current = () => (lenisRef.current?.lenis ?? null) as unknown as LenisLike | null;
+    const unpatch = () => {
+      if (patched && origFromTo) patched.animate.fromTo = origFromTo;
+      patched = null;
+      origFromTo = null;
+    };
+    const patch = (l: LenisLike) => {
+      unpatch();
+      const orig = l.animate.fromTo;
+      origFromTo = orig;
+      patched = l;
+      l.animate.fromTo = function (this: Anim, ...args: unknown[]) {
+        const out = orig.apply(this, args);
+        wake();
+        return out;
+      };
+    };
     function update({ timestamp }: { timestamp: number }) {
-      lenisRef.current?.lenis?.raf(timestamp);
+      const l = current();
+      /* Lenis non ancora creato: si riprova al fotogramma dopo */
+      if (!l) return;
+      if (patched !== l) patch(l);
+      l.raf(timestamp);
+      if (!l.animate.isRunning) {
+        cancelFrame(update);
+        running = false;
+      }
     }
-    frame.setup(update, true);
-    return () => cancelFrame(update);
+    function wake() {
+      if (running) return;
+      const l = current();
+      /* dopo una pausa lunga il primo passo non deve «saltare» a destinazione */
+      if (l) l.time = 0;
+      running = true;
+      frame.update(update, true);
+    }
+    wake();
+    return () => {
+      cancelFrame(update);
+      running = false;
+      unpatch();
+    };
   }, [disabled, softOff]);
 
   /*

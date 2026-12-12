@@ -2,23 +2,23 @@
 
 import { isAlberoSeason, isPropositiSeason, isWrappedSeason, isWrappedSeasonLive } from "@/lib/site-effects";
 
-export const SITE_ORIGIN = "https://www.viniliecaffe.it";
+export const SITE_ORIGIN = "https://www.vinili.xyz";
 /**
  * Host API stabile (VPS nginx → site-api:3020). Path: `/webhooks/site-*`, alias `/v1/site-*`, `/health`.
  * `USE_API_ORIGIN` + `apiUrl` / boot fetch in `@/lib/api` spostano il traffico qui.
  */
-export const API_ORIGIN = "https://api.viniliecaffe.it";
+export const API_ORIGIN = "https://api.vinili.xyz";
 /**
  * false = fetch same-origin `/webhooks/*`:
  *   - Cloudflare Pages: `functions/_middleware.js` (+ `_redirects`) → api
  *   - VPS fallback: nginx rewrite → api
- * Cookie sessione Domain=.viniliecaffe.it → vale su www e api.
+ * Cookie sessione: Domain in base all’host (.vinili.xyz; legacy .viniliecaffe.it ancora accettato).
  * WebSocket realtime resta su API_ORIGIN (upgrade WS).
  */
 export const USE_API_ORIGIN = false;
 
-/** Media statici su Cloudflare R2 (custom domain). */
-export const CDN_ORIGIN = "https://cdn.viniliecaffe.it";
+/** Media statici su Cloudflare R2 (cdn.vinili.xyz). */
+export const CDN_ORIGIN = "https://cdn.vinili.xyz";
 const CDN_CACHE_V = "c1";
 
 /** `/images/*` e `/audio/*` → CDN (hero incluso). */
@@ -138,7 +138,7 @@ export function navMobileSectionsForSeason(now = new Date()): NavGroup[] {
       labelKey: "nav.main",
       links: [
         { labelKey: "nav.wiki", href: page("/wiki/"), hintKey: "nav.hint.wiki" },
-        { labelKey: "nav.sponsor", href: page("/sponsor/"), hintKey: "nav.hint.sponsor" },
+        { labelKey: "nav.sponsor", href: page("/sponsor/"), hintKey: "nav.hint.sponsor", isNew: true },
       ],
     },
     ...groups,
@@ -254,7 +254,7 @@ export function page(path: string): string {
 /** Link diretti desktop (come snav legacy). */
 export const NAV_DIRECT: NavLink[] = [
   { labelKey: "nav.wiki", href: page("/wiki/") },
-  { labelKey: "nav.sponsor", href: page("/sponsor/") },
+  { labelKey: "nav.sponsor", href: page("/sponsor/"), isNew: true },
 ];
 
 /** Alias: alcuni componenti usavano ancora NAV_MAIN. */
@@ -267,7 +267,7 @@ export const NAV_GROUPS: NavGroup[] = [
     links: [
       { labelKey: "nav.voteServer", href: page("/vote/"), hintKey: "nav.hint.vote" },
       { labelKey: "nav.reviews", href: page("/recensioni/"), hintKey: "nav.hint.reviews" },
-      { labelKey: "nav.donations", href: page("/donazioni/"), hintKey: "nav.hint.donations" },
+      { labelKey: "nav.donations", href: page("/donazioni/"), hintKey: "nav.hint.donations", isNew: true },
       { labelKey: "nav.perks", href: page("/perks/"), hintKey: "nav.hint.perks" },
     ],
   },
@@ -307,7 +307,7 @@ export const NAV_MOBILE_SECTIONS: NavGroup[] = [
     labelKey: "nav.main",
     links: [
       { labelKey: "nav.wiki", href: page("/wiki/"), hintKey: "nav.hint.wiki" },
-      { labelKey: "nav.sponsor", href: page("/sponsor/"), hintKey: "nav.hint.sponsor" },
+      { labelKey: "nav.sponsor", href: page("/sponsor/"), hintKey: "nav.hint.sponsor", isNew: true },
     ],
   },
   ...NAV_GROUPS,

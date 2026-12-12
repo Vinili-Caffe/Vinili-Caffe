@@ -42,7 +42,7 @@ const latest = {
   platforms: {
     "windows-x86_64": {
       signature: fs.readFileSync(sigFile, "utf8").trim(),
-      url: `https://www.viniliecaffe.it/download/${versioned}`,
+      url: `https://www.vinili.xyz/download/${versioned}`,
     },
   },
 };

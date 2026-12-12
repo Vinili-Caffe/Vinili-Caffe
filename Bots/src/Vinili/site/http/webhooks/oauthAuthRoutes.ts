@@ -35,7 +35,7 @@ function mountDiscordMeWebhookRoutes(app?, _client?, ctx: Record<string, any> = 
       }
       const out = await fetchDiscordOAuthMe(accessToken, { timeoutMs: 9000, allowBlacklisted: true });
       if (!out.ok || !out.me) {
-        if (Number(out.status) === 401) clearSessionCookie(res);
+        if (Number(out.status) === 401) clearSessionCookie(res, req);
         return res.status(Number(out.status) || 503).json({
           ok: false,
           error: out.error || "discord_unreachable",
@@ -103,7 +103,7 @@ function mountSiteAuthOauthRoutes(app?, _client?, ctx: Record<string, any> = {})
           message: meOut.message || "Impossibile verificare l'utente Discord.",
         });
       }
-      setSessionCookie(res, sess);
+      setSessionCookie(res, sess, req);
       return res.status(200).json({
         ok: true,
         marker: SESSION_MARKER,
@@ -140,7 +140,7 @@ function mountSiteAuthOauthRoutes(app?, _client?, ctx: Record<string, any> = {})
         });
       }
       const sess = sessionFromTokens(accessToken, expiresIn > 0 ? expiresIn : 604800);
-      setSessionCookie(res, sess);
+      setSessionCookie(res, sess, req);
       return res.status(200).json({
         ok: true,
         marker: SESSION_MARKER,
@@ -163,7 +163,7 @@ function mountSiteAuthOauthRoutes(app?, _client?, ctx: Record<string, any> = {})
       }
       const meOut = await fetchDiscordOAuthMe(accessToken, { timeoutMs: 9000, allowBlacklisted: true });
       if (!meOut.ok || !meOut.me) {
-        if (Number(meOut.status) === 401) clearSessionCookie(res);
+        if (Number(meOut.status) === 401) clearSessionCookie(res, req);
         return res.status(Number(meOut.status) || 503).json({
           ok: false,
           error: meOut.error || "discord_unreachable",
@@ -182,9 +182,9 @@ function mountSiteAuthOauthRoutes(app?, _client?, ctx: Record<string, any> = {})
     }
   });
 
-  app.post("/webhooks/site-auth/logout", (_req?, res?) => {
+  app.post("/webhooks/site-auth/logout", (req?, res?) => {
     res.set("Cache-Control", "no-store");
-    clearSessionCookie(res);
+    clearSessionCookie(res, req);
     return res.status(200).json({ ok: true });
   });
 }

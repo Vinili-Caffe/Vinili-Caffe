@@ -9,7 +9,7 @@ import {
   isNewYearSeason,
 } from "@/lib/site-effects";
 import { christmasBudgetFromCaps } from "@/lib/device-fx";
-import { isPerfPaused, usePerfPauseListener } from "@/lib/perf-pause";
+import { isPerfPaused, listenPerfPause } from "@/lib/perf-pause";
 import { isGeckoEngine } from "@/lib/device-fx";
 import { useDeviceFx } from "./DeviceFxProvider";
 import { BefanaSky, ChristmasDecor, NewYearSky } from "./ChristmasDecor";
@@ -40,7 +40,10 @@ type FireworkSpark = {
   color: string;
 };
 
-const FIREWORK_COLORS = ["#f5d76e", "#ff6b8a", "#7ec8ff", "#6fd9a0", "#ffb347", "#e0b0ff", "#fff4d6"];
+/** passo della tela della neve: ~30 fotogrammi al secondo */
+const FRAME_MS = 1000 / 30;
+
+const FIREWORK_COLORS =["#f5d76e", "#ff6b8a", "#7ec8ff", "#6fd9a0", "#ffb347", "#e0b0ff", "#fff4d6"];
 
 /* xmasSoft1: solo neve morbida (e qualche scintilla calda): niente palline e stelline disegnate */
 function pickKind(): XmasKind {
@@ -300,15 +303,20 @@ export function ChristmasFx() {
         return;
       }
       clearedWhilePaused = false;
-      const dt = Math.min(32, now - last);
+      /* ~30 ridisegni al secondo invece di 60: la neve scende lenta e a occhio è identica,
+         ma la tela a tutto schermo costa la metà (CPU e scheda video). Velocità invariata: conta il tempo vero. */
+      if (now - last < FRAME_MS - 2) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+      const dt = Math.min(50, now - last);
       last = now;
-      /* sotto ~40 FPS: salta un frame di paint (fisica resta) per non saturare Chromium/Tauri */
-      const skipPaint = dt > 28;
-      if (!skipPaint) ctx.clearRect(0, 0, w, h);
+      const skipPaint = false;
+      ctx.clearRect(0, 0, w, h);
 
       for (const p of particles) {
         p.phase += dt * 0.002;
-        p.x += p.vx * (dt / 16) + Math.sin(p.phase) * 0.28;
+        p.x += p.vx * (dt / 16) + Math.sin(p.phase) * 0.28 * (dt / 16);
         p.y += p.vy * (dt / 16);
         p.rot += p.vr * (dt / 16);
         if (p.y > h + 40 || p.x < -60 || p.x > w + 60) Object.assign(p, spawn(w, h, true));
@@ -390,7 +398,7 @@ export function ChristmasFx() {
     document.addEventListener("visibilitychange", onVis);
     raf = requestAnimationFrame(tick);
     /* dopo il primo raf: sync immediato di usePerfPauseListener non parte un secondo loop */
-    const stopPauseListen = usePerfPauseListener((paused) => {
+    const stopPauseListen = listenPerfPause((paused) => {
       if (paused) {
         if (raf) cancelAnimationFrame(raf);
         raf = 0;

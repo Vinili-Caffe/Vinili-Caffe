@@ -1,6 +1,7 @@
-// Banner "Sito web" (prodotto Sponsor). Stessa config del sito vecchio:
-// WebSite/site.config.json → siteSponsorAd, iniettata come window.__VC_SITE_SPONSOR_AD.
-// UI vecchia: vc-site-sponsor-ad.js. Nessun testo inventato: se la finestra è scaduta, il banner non esce.
+// Pop-up "Sito web" (prodotto Sponsor), in tutte le pagine. Arriva dal bot: la sponsor «Pop-up sul sito» attiva
+// (/webhooks/site-sponsor-ad). Quando scade il bot la toglie e il banner sparisce da solo.
+
+import { apiUrl } from "./api";
 
 export type SponsorAdConfig = {
   enabled?: boolean;
@@ -10,27 +11,30 @@ export type SponsorAdConfig = {
   description?: string;
   buttonUrl?: string;
   buttonLabel?: string;
+  imageUrl?: string;
   startAt?: string;
   until?: string;
   startMs?: number;
   untilMs?: number;
 };
 
-/** Copia di site.config.json `siteSponsorAd` (Asteris, giugno–luglio 2026). */
-export const SPONSOR_AD_CONFIG: SponsorAdConfig = {
-  enabled: true,
-  id: "asteris-gaming-2026-06",
-  title: "Asteris Gaming Anime Chill Nitro",
-  badge: "Sponsor",
-  description:
-    "  ITA • Community accogliente\n• Vocali e chat testuali sempre attive\n• Staff gentile e preparato\n• Eventi in palio Nitro Boost da 10 euro\n\nEntrate e non ve ne pentirete!",
-  buttonUrl: "https://discord.gg/asteris-gaminganimechillnitro-1267522772029145170",
-  buttonLabel: "Entra su Asteris Gaming",
-  startAt: "2026-06-03T21:00:00",
-  until: "2026-07-03T23:59:59",
-};
+/** Niente sponsor fissa nel codice: si parte vuoti e si chiede al bot. */
+export const SPONSOR_AD_BOOT = `window.__VC_SITE_SPONSOR_AD=null;`;
 
-export const SPONSOR_AD_BOOT = `window.__VC_SITE_SPONSOR_AD=${JSON.stringify(SPONSOR_AD_CONFIG).replace(/</g, "\\u003c")};`;
+let loading: Promise<void> | null = null;
+
+/** Chiede al bot la sponsor attiva (una volta per pagina) e avvisa il banner. */
+export function loadLiveSponsorAd() {
+  if (typeof window === "undefined") return Promise.resolve();
+  loading ??= fetch(apiUrl("/webhooks/site-sponsor-ad"), { headers: { Accept: "application/json" } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      window.__VC_SITE_SPONSOR_AD = j?.ad && typeof j.ad === "object" ? (j.ad as SponsorAdConfig) : null;
+      window.dispatchEvent(new Event("vc-sponsor-ad"));
+    })
+    .catch(() => {});
+  return loading;
+}
 
 export const SPONSOR_DISMISS_KEY = "vc_site_sponsor_dismiss_v1";
 
@@ -47,7 +51,7 @@ export function readSponsorAd(): SponsorAdConfig | null {
   if (typeof window !== "undefined" && window.__VC_SITE_SPONSOR_AD && typeof window.__VC_SITE_SPONSOR_AD === "object") {
     return window.__VC_SITE_SPONSOR_AD;
   }
-  return SPONSOR_AD_CONFIG;
+  return null;
 }
 
 /** true solo se enabled e l'istante è dentro start/until. */

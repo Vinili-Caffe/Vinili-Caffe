@@ -908,7 +908,7 @@ function mainGuildWelcomeSeed(): WelcomeSettings {
             authorName: "{username}",
             authorIconUrl: "{avatar}",
             title: `${e("VC_HeartsPink")} {Benvenuto} su Vinili ${e("VC_HeartsPink")}`.trim(),
-            description: `__{username}__ {benvenuto} nella nostra community ${e("VC_Sparkles")}\n${e("VC_addperson")} [Vai sul sito](https://www.viniliecaffe.it/personalizza/) per **personalizzare il tuo profilo**`,
+            description: `__{username}__ {benvenuto} nella nostra community ${e("VC_Sparkles")}\n${e("VC_addperson")} [Vai sul sito](https://www.vinili.xyz/personalizza/) per **personalizzare il tuo profilo**`,
             color: "#e255ff",
             thumbnailUrl: "{avatar}",
             imageUrl: divider,

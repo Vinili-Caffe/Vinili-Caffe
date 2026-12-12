@@ -61,13 +61,13 @@ function buildRows(session?, panelClosed = false) {
       new ButtonBuilder()
         .setCustomId(controlId(type, "claim", ownerId))
         .setLabel(claimed ? "Completato" : (TYPE_LABELS[type]?.claimLabel || "Riscuoti"))
-        .setEmoji("<a:VC_Verified:1482532479637127188>")
+        .setEmoji("<a:V_Verified:1482532479637127188>")
         .setStyle(ButtonStyle.Success)
         .setDisabled(Boolean(panelClosed) || claimed || busy || !canClaim),
       new ButtonBuilder()
         .setCustomId(controlId(type, "close", ownerId))
         .setLabel("Chiudi")
-        .setEmoji("<a:VC_Cross:1482532424570376253>")
+        .setEmoji("<a:V_Cross:1482532424570376253>")
         .setStyle(ButtonStyle.Danger)
         .setDisabled(panelClosed),
     ),
@@ -147,7 +147,7 @@ async function syncSessionPeek(client?, messageLike?, session?) {
 function incomeCooldownDenyMessage(incomeType?, remainingMs?) {
   const wait = formatDuration(remainingMs);
   if (incomeType === "work") return `Puoi lavorare di nuovo tra **${wait}**.`;
-  return `<a:VC_pixeltime:1482535344103620771> In cooldown — attendi **${wait}**.`;
+  return `<a:V_pixeltime:1482535344103620771> In cooldown — attendi **${wait}**.`;
 }
 
 async function openIncomePanel(client?, message?, incomeType?) {
@@ -230,9 +230,9 @@ function formatClaimNotice(result?, incomeType?, client = null) {
     ? ` (base ${formatEconomyAmount(result.baseAmount, client)} + bonus ${formatEconomyAmount(result.bonusAmount, client)})`
     : "";
   if (incomeType === "work") {
-    return `<a:VC_Verified:1482532479637127188> Turno completato: **${formatEconomyAmount(result.amount, client)}**${bonus} — streak **x${result.streak?.count || 1}**.`;
+    return `<a:V_Verified:1482532479637127188> Turno completato: **${formatEconomyAmount(result.amount, client)}**${bonus} — streak **x${result.streak?.count || 1}**.`;
   }
-  return `<a:VC_Verified:1482532479637127188> **${meta.title}** riscossa: **${formatEconomyAmount(result.amount, client)}**${bonus} — streak **x${result.streak?.count || 1}**.`;
+  return `<a:V_Verified:1482532479637127188> **${meta.title}** riscossa: **${formatEconomyAmount(result.amount, client)}**${bonus} — streak **x${result.streak?.count || 1}**.`;
 }
 
 export = {

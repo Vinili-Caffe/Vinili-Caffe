@@ -654,7 +654,6 @@ async function bootstrapMinigameScheduler(client?) {
       backfillSpecialDiscordWinsIntoEventTotal,
     } = require("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsSpecialWinsBackfill") as typeof import("../../../../archivio/starwars/src/Vinili/Services/Community/starWarsSpecialWinsBackfill");
     void backfillSpecialDiscordWinsIntoEventTotal(client, {
-      channelId: cfg?.channelId || null,
       guildId: cfg?.guildId || null,
     }).catch((err?) => global.logger?.warn?.("[SW MG] special wins backfill:", err?.message || err));
   } catch (err) {

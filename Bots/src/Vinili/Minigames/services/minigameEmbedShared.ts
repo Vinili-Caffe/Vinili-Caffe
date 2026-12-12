@@ -70,7 +70,7 @@ function buildWinEmbed(winnerId?, effectiveExp?, totalExp?, details = null, imag
     .setTitle(`${E.VC_Events} Un utente ha vinto${E.VC_Exclamation}`)
     .setDescription(lines.join("\n"))
     .setFooter({
-      text: "I tuoi progressi sono nel profilo su viniliecaffe.it/profilo",
+      text: "I tuoi progressi sono nel profilo su vinili.xyz/profilo",
     });
   if (imageUrl) embed.setImage(String(imageUrl));
   return embed;
@@ -114,7 +114,7 @@ function buildRewardEmbed(member?, reward?, totalExp?) {
     })
     .setDescription(description)
     .setFooter({
-      text: "Gli exp guadagnati si sommano al tuo livello globale! Controlla le tue statistiche su viniliecaffe.it/profilo",
+      text: "Gli exp guadagnati si sommano al tuo livello globale! Controlla le tue statistiche su vinili.xyz/profilo",
     });
 }
 

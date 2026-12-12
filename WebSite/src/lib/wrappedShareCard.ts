@@ -637,7 +637,7 @@ async function makeCard(
   /* a sinistra: a destra c'è il riquadro del giradischi */
   ctx.textAlign = "left";
   ctx.textBaseline = "bottom";
-  ctx.fillText("viniliecaffe.it/rewind", pad, height - (story ? 24 : 14));
+  ctx.fillText("vinili.xyz/rewind", pad, height - (story ? 24 : 14));
 
   const blob = await canvasToJpegBlob(canvas);
   const slug = data.period === "monthly" ? String(data.monthKey || data.year) : String(data.year);
@@ -1060,13 +1060,13 @@ async function makeSlideCard(
     ctx.fillText(fit(ctx, name, width - pad * 2 - av - 24), pad + av + 22, by - 12);
     ctx.fillStyle = "rgba(243, 236, 255,0.55)";
     ctx.font = `600 18px ${FONT_BODY}`;
-    ctx.fillText("viniliecaffe.it/rewind", pad + av + 22, by + 22);
+    ctx.fillText("vinili.xyz/rewind", pad + av + 22, by + 22);
   } else {
     ctx.textAlign = "left";
     ctx.textBaseline = "bottom";
     ctx.fillStyle = "rgba(243, 236, 255,0.6)";
     ctx.font = `600 14px ${FONT_BODY}`;
-    ctx.fillText(fit(ctx, `${name} · viniliecaffe.it/rewind`, width - pad * 2), pad, height - 22);
+    ctx.fillText(fit(ctx, `${name} · vinili.xyz/rewind`, width - pad * 2), pad, height - 22);
   }
 
   const blob = await canvasToJpegBlob(canvas);

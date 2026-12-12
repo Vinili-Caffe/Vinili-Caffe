@@ -27,7 +27,7 @@ async function fetchWikiSummaryImage(titles = []) {
       try {
         const res = await axios.get(url, {
           timeout: 12000,
-          headers: { "User-Agent": "ViniliCaffeBot/1.0 (minigames; https://www.viniliecaffe.it)" },
+          headers: { "User-Agent": "ViniliCaffeBot/1.0 (minigames; https://www.vinili.xyz)" },
         });
         const image = preferLargerWikiImage(res?.data);
         if (image) return image;
@@ -178,9 +178,9 @@ async function loadImageBufferFromUrl(imageUrl?) {
       timeout: 15000,
       maxContentLength: 8 * 1024 * 1024,
       headers: {
-        "User-Agent": "ViniliCaffeBot/1.0 (minigames; https://www.viniliecaffe.it)",
+        "User-Agent": "ViniliCaffeBot/1.0 (minigames; https://www.vinili.xyz)",
         Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-        Referer: "https://www.viniliecaffe.it/",
+        Referer: "https://www.vinili.xyz/",
       },
       validateStatus: (status?) => status >= 200 && status < 300,
     });
@@ -201,9 +201,9 @@ async function fetchRawImageAttachment(imageUrl?, fileName = "guess_image.jpg") 
       timeout: 15000,
       maxContentLength: 8 * 1024 * 1024,
       headers: {
-        "User-Agent": "ViniliCaffeBot/1.0 (minigames; https://www.viniliecaffe.it)",
+        "User-Agent": "ViniliCaffeBot/1.0 (minigames; https://www.vinili.xyz)",
         Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-        Referer: "https://www.viniliecaffe.it/",
+        Referer: "https://www.vinili.xyz/",
       },
       validateStatus: (status?) => status >= 200 && status < 300,
     });
@@ -262,7 +262,7 @@ async function fetchMediaCoverImage(title?, mediaType = "film") {
     const url = `https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=${entity}&limit=5&country=it`;
     const res = await axios.get(url, {
       timeout: 10000,
-      headers: { "User-Agent": "ViniliCaffeBot/1.0 (minigames; https://www.viniliecaffe.it)" },
+      headers: { "User-Agent": "ViniliCaffeBot/1.0 (minigames; https://www.vinili.xyz)" },
     });
     const rows = Array.isArray(res?.data?.results) ? res.data.results : [];
     for (const row of rows) {

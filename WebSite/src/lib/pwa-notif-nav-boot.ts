@@ -1,7 +1,7 @@
 /**
  * Boot async (head): se lo SW ha stashato una URL da notificationclick,
  * vai lì PRIMA del resume PWA (altrimenti iOS resta su start_url/home).
- * Marker: pushClickNavIos7 — ritenta lo stash (race: pagina parte prima del put SW).
+ * Marker: pushClickNavIos7 — ritenta lo stash (race: pagina parte prima del put SW), solo su iOS (resumeFast1).
  */
 export const PWA_NOTIF_NAV_BOOT = `(async function(){try{
 if(window.__vcNotifNavBoot)return;window.__vcNotifNavBoot=1;
@@ -51,8 +51,12 @@ async function readStash(){
   }catch(e){return null}
 }
 try{
-/* iOS: tap push → start_url mentre lo SW ancora scrive lo stash; ritenta qualche volta */
-var delays=[0,80,200,450,900,1600];
+/* iOS: tap push → start_url mentre lo SW ancora scrive lo stash; ritenta qualche volta.
+   Altrove (Android, computer) lo SW apre direttamente la pagina giusta: una lettura basta.
+   Prima i tentativi valevano per tutti: l'app installata restava ~1,6 s sulla home e poi saltava all'ultima pagina. */
+var ua=String(navigator.userAgent||"");
+var ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&(navigator.maxTouchPoints||0)>1);
+var delays=ios?[0,80,200,450,900,1600]:[0];
 for(var i=0;i<delays.length;i++){
   if(delays[i]>0)await new Promise(function(r){setTimeout(r,delays[i]- (i?delays[i-1]:0))});
   var next=await readStash();

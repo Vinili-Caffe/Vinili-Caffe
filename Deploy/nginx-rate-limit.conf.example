@@ -1,4 +1,4 @@
-# Rate limiting nginx per viniliecaffe.it (origin dietro Cloudflare).
+# Rate limiting nginx per vinili.xyz (origin dietro Cloudflare).
 # Copiare come /etc/nginx/conf.d/vc-rate-limit.conf
 # oppure: python3 /opt/bot/deploy/patch-nginx-rate-limit.py
 #
@@ -10,7 +10,7 @@ limit_req_zone $binary_remote_addr zone=vc_site_api:16m rate=8r/s;
 limit_req_zone $binary_remote_addr zone=vc_site_static:16m rate=60r/s;
 limit_conn_zone $binary_remote_addr zone=vc_site_conn:16m;
 
-# Nel server www.viniliecaffe.it (dopo server_name):
+# Nel server www.vinili.xyz (dopo server_name):
 #   limit_conn vc_site_conn 50;
 #   limit_req_status 429;
 #   limit_conn_status 429;

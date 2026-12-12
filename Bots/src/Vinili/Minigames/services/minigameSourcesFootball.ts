@@ -460,7 +460,7 @@ async function fetchWikipediaImage(wikiTitle?) {
         timeout: 12000,
         headers: {
           Accept: "application/json",
-          "User-Agent": "ViniliCaffeBot/1.0 (minigames; https://www.viniliecaffe.it)",
+          "User-Agent": "ViniliCaffeBot/1.0 (minigames; https://www.vinili.xyz)",
         },
         validateStatus: (s?) => s >= 200 && s < 300,
       });

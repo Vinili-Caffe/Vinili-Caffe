@@ -8,7 +8,7 @@ const fs = require("fs") as typeof import("fs");
 const path = require("path") as typeof import("path");
 const { AttachmentBuilder } = require("discord.js") as typeof import("discord.js");
 
-const CDN_ORIGIN = String(process.env.VC_PHOTOS_CDN_ORIGIN || "https://cdn.viniliecaffe.it")
+const CDN_ORIGIN = String(process.env.VC_PHOTOS_CDN_ORIGIN || "https://cdn.vinili.xyz")
   .trim()
   .replace(/\/+$/, "");
 
@@ -29,7 +29,7 @@ function botPhotoCdnUrl(fileName?) {
     .filter(Boolean)
     .map((seg) => encodeURIComponent(seg))
     .join("/");
-  return `${CDN_ORIGIN || "https://cdn.viniliecaffe.it"}/Photos/${encoded}`;
+  return `${CDN_ORIGIN || "https://cdn.vinili.xyz"}/Photos/${encoded}`;
 }
 
 function botPhotoLocalPath(fileName?) {

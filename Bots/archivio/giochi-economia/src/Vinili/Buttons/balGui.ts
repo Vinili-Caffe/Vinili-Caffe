@@ -21,7 +21,7 @@ async function followPrivate(interaction?, content?) {
 async function ensureStaff(interaction?, client?) {
   const ok = await isHighStaff(interaction.member, client, interaction.user?.id);
   if (ok) return true;
-  await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Solo **High Staff** può gestire il saldo da questo pannello.");
+  await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Solo **High Staff** può gestire il saldo da questo pannello.");
   return false;
 }
 
@@ -54,7 +54,7 @@ async function execute(interaction?, client?) {
     if (!(await ensureStaff(interaction, client))) return true;
     const session = await loadBalSession(interaction, parsed);
     if (!session || session.ownerId !== parsed.ownerId || session.targetId !== parsed.targetId) {
-      await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+bal`.");
+      await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+bal`.");
       return true;
     }
     const raw = interaction.fields?.getTextInputValue?.("amount") || "";
@@ -65,18 +65,18 @@ async function execute(interaction?, client?) {
     }
     session.adjustAmount = amt;
     setSession(interaction.message.id, session);
-    const payload = await buildBalPayload(session, `<a:VC_Verified:1482532479637127188> Importo impostato a **${formatCurrency(session.staffCurrency, amt)}**.`, false);
+    const payload = await buildBalPayload(session, `<a:V_Verified:1482532479637127188> Importo impostato a **${formatCurrency(session.staffCurrency, amt)}**.`, false);
     await interaction.update(payload).catch(() => {});
     return true;
   }
 
   const session = await loadBalSession(interaction, parsed);
   if (!session) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+bal`.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Sessione scaduta. Usa di nuovo `+bal`.");
     return true;
   }
   if (session.ownerId !== parsed.ownerId || session.targetId !== parsed.targetId) {
-    await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Pannello non valido.");
+    await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Pannello non valido.");
     return true;
   }
 
@@ -86,18 +86,18 @@ async function execute(interaction?, client?) {
 
   if (isStaffAction(action)) {
     if (!session.showStaffControls) {
-      await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Questo pannello non ha controlli staff.");
+      await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Questo pannello non ha controlli staff.");
       return true;
     }
     if (!(await ensureStaff(interaction, client))) return true;
   } else if (action === "close") {
     if (!isOwner) {
-      await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Solo chi ha aperto il pannello può chiuderlo.");
+      await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Solo chi ha aperto il pannello può chiuderlo.");
       return true;
     }
   } else if (action === "refresh" && !isOwner) {
     if (!(await isHighStaff(interaction.member, client, userId))) {
-      await replyPrivate(interaction, "<a:VC_Cross:1482532424570376253> Non puoi aggiornare questo pannello.");
+      await replyPrivate(interaction, "<a:V_Cross:1482532424570376253> Non puoi aggiornare questo pannello.");
       return true;
     }
   }
@@ -141,7 +141,7 @@ async function execute(interaction?, client?) {
     }
     session.state = result.state;
     const cur = result.currency || session.staffCurrency;
-    session.lastNotice = `<a:VC_Verified:1482532479637127188> Aggiunti **${formatCurrency(cur, result.entry?.amount || session.adjustAmount)}** — nuovo saldo **${formatCurrency(cur, currencyBalance(session, cur))}**.`;
+    session.lastNotice = `<a:V_Verified:1482532479637127188> Aggiunti **${formatCurrency(cur, result.entry?.amount || session.adjustAmount)}** — nuovo saldo **${formatCurrency(cur, currencyBalance(session, cur))}**.`;
     setSession(interaction.message.id, session);
     const payload = await buildBalPayload(session, session.lastNotice, false);
     await interaction.message?.edit?.(payload).catch(() => {});
@@ -159,7 +159,7 @@ async function execute(interaction?, client?) {
     }
     session.state = result.state;
     const cur = result.currency || session.staffCurrency;
-    session.lastNotice = `<a:VC_Verified:1482532479637127188> Rimossi **${formatCurrency(cur, result.entry?.amount || session.adjustAmount)}** — nuovo saldo **${formatCurrency(cur, currencyBalance(session, cur))}**.`;
+    session.lastNotice = `<a:V_Verified:1482532479637127188> Rimossi **${formatCurrency(cur, result.entry?.amount || session.adjustAmount)}** — nuovo saldo **${formatCurrency(cur, currencyBalance(session, cur))}**.`;
     setSession(interaction.message.id, session);
     const payload = await buildBalPayload(session, session.lastNotice, false);
     await interaction.message?.edit?.(payload).catch(() => {});
@@ -170,7 +170,7 @@ async function execute(interaction?, client?) {
     const msg = { guild: interaction.guild, member: interaction.member, author: interaction.user };
     await reloadBalance(client, session, msg);
     setSession(interaction.message.id, session);
-    const payload = await buildBalPayload(session, "<a:VC_Verified:1482532479637127188> Saldo aggiornato.", false);
+    const payload = await buildBalPayload(session, "<a:V_Verified:1482532479637127188> Saldo aggiornato.", false);
     await interaction.message?.edit?.(payload).catch(() => {});
     return true;
   }

@@ -703,7 +703,7 @@ function mainSeedConfig() {
     embed: {
       enabled: true,
       title: "",
-      description: [`### ${e("ThankYou")} **__${title}__**`, "", ...lines, "", `${e("flyingnitroboost")} Tutto lo **staff** ti _ringrazia_ per averci __supportato__.`, "", `${e("VC_Link")} Trovate tutti i vantaggi del nostro server sul nostro sito [viniliecaffe.it](<https://viniliecaffe.it>)!`].join("\n"),
+      description: [`### ${e("ThankYou")} **__${title}__**`, "", ...lines, "", `${e("flyingnitroboost")} Tutto lo **staff** ti _ringrazia_ per averci __supportato__.`, "", `${e("VC_Link")} Trovate tutti i vantaggi del nostro server sul nostro sito [vinili.xyz](<https://vinili.xyz>)!`].join("\n"),
       color: "#826bc2",
       authorName: "{user.name}",
       authorIconUrl: "{avatar}",
@@ -720,7 +720,7 @@ function mainSeedConfig() {
     `${e("pinkstar")} Permesso di mandare emoji e adesivi di altri server`,
     `${e("sparkle")} Permesso di usare le Soundboard del server`,
     `${e("VC_Winner")} Possibilità di creare un ruolo **custom** con colore **GRADIENTE** scelto da te`,
-    `${e("blueflash")} Sblocchi i COLORI PLUS in [Personalizza](https://www.viniliecaffe.it/personalizza/)`,
+    `${e("blueflash")} Sblocchi i COLORI PLUS in [Personalizza](https://www.vinili.xyz/personalizza/)`,
     `${e("VC_CrownYellow")} Aggiungi reazioni al messaggio quando ti @menzionano in chat (max. 3)`,
     ...(perkLine ? [perkLine] : []),
     `${e("VC_Money")} Cooldown sui comandi del nostro bot ridotto (da 30 secondi a 15 secondi)`,
@@ -803,7 +803,7 @@ function mainSeedConfig() {
     `${e("VC_Infinity")} - Permesso di allegare immagini e link in chat`,
     `${e("VC_HeartWhite")} - Permesso di cambiare il nickname`,
   ];
-  const perksSite = `${e("VC_Arrow")} Scopri i tuoi vantaggi sul nostro [sito](https://viniliecaffe.it/perks).`;
+  const perksSite = `${e("VC_Arrow")} Scopri i tuoi vantaggi sul nostro [sito](https://vinili.xyz/perks).`;
   const invitePerksLine = infoChannel
     ? `${e("VC_Arrow")} Dettagli perk: <#${infoChannel}>`
     : perksSite;
@@ -812,7 +812,7 @@ function mainSeedConfig() {
     clantag: namedSlot("Clan tag", guildedRole, `Nuovx Guilded ${e("VC_StarPink")}`, [
       ...unlockPicNick,
       "",
-      `${e("VC_Arrow")} Grazie per aver scelto la nostra tag! Scopri tutti i vantaggi [qui](https://viniliecaffe.it/perks)`,
+      `${e("VC_Arrow")} Grazie per aver scelto la nostra tag! Scopri tutti i vantaggi [qui](https://vinili.xyz/perks)`,
     ]),
     fan: namedSlot("Fan (status)", fanRole, `Nuovx Fan ${e("VC_StarPink")}`, [
       `${e("VC_Reply")} Ti verrà dato entro **3 minuti** dal bot!`,
@@ -852,7 +852,7 @@ function mainSeedConfig() {
     nuovxRule("Supporter (bio)", supporterRole, `Nuovx Supporter ${e("VC_StarPink")}`, [
       ...unlockPicNick,
       "",
-      `${e("VC_Arrow")} Metti \`.gg/vinili\`, \`discord.gg/vinili\` o \`viniliecaffe.it\` nella tua bio.`,
+      `${e("VC_Arrow")} Metti \`.gg/vinili\`, \`discord.gg/vinili\` o \`vinili.xyz\` nella tua bio.`,
     ]),
     nuovxRule("Nuovx Follower", followerRole, `Nuovx Follower ${e("VC_StarPink")}`, [
       ...unlockPicNick,
@@ -892,11 +892,11 @@ function mainSeedConfig() {
                 `${e("pinkstar")} Permesso di mandare **sticker ed emoji** di altri server`,
                 `${e("reddiamond")} Bypass dei requisiti nei **giveaway**`,
                 `${e("moon")} Permesso di cambiare il tuo **nickname**`,
-                `${e("blueflash")} Sblocchi i **COLORI PLUS** in [Personalizza](https://www.viniliecaffe.it/personalizza/)`,
+                `${e("blueflash")} Sblocchi i **COLORI PLUS** in [Personalizza](https://www.vinili.xyz/personalizza/)`,
                 `${e("reddiamond")} Sblocchi i comandi \`+quote\` e \`+repost\``,
                 `${e("exp")} X4 EXP boost`,
                 "",
-                `${e("VC_Link")} [viniliecaffe.it](<https://viniliecaffe.it>)`,
+                `${e("VC_Link")} [vinili.xyz](<https://vinili.xyz>)`,
               ].join("\n"),
               color: "#826bc2",
               authorName: "{username}",
@@ -931,7 +931,7 @@ function mainSeedConfig() {
                 `${e("VC_Color")} Ruolo custom gradiente`,
                 `${e("exp")} X5 EXP boost`,
                 "",
-                `${e("VC_Link")} [viniliecaffe.it](<https://viniliecaffe.it>)`,
+                `${e("VC_Link")} [vinili.xyz](<https://vinili.xyz>)`,
               ].join("\n"),
               color: "#826bc2",
               authorName: "{username}",
@@ -963,7 +963,7 @@ function mainSeedConfig() {
                 `${e("sparkledred")} Tutti i perks del ruolo VIP`,
                 `${e("exp")} X6 EXP boost`,
                 "",
-                `${e("VC_Link")} [viniliecaffe.it](<https://viniliecaffe.it>)`,
+                `${e("VC_Link")} [vinili.xyz](<https://vinili.xyz>)`,
               ].join("\n"),
               color: "#826bc2",
               authorName: "{username}",

@@ -197,6 +197,12 @@ async function main(shared?: { client?: any } | null) {
       global.logger?.warn?.("[BUMP VOTES] loop start:", err?.message || err);
     }
     try {
+      const { startVoteRoleExpiryLoop } = require("../../Community/services/communityOpsVoteRole") as typeof import("../../Community/services/communityOpsVoteRole");
+      startVoteRoleExpiryLoop(client);
+    } catch (err) {
+      global.logger?.warn?.("[VOTE ROLE EXPIRY] loop start:", err?.message || err);
+    }
+    try {
       const { startCountersLoop } = require("../../../MultiGuild/site/dashboard/dashboardCommunityExtraApi") as typeof import("../../../MultiGuild/site/dashboard/dashboardCommunityExtraApi");
       startCountersLoop(client);
     } catch (err) {
@@ -213,6 +219,21 @@ async function main(shared?: { client?: any } | null) {
   partnerPerksTick();
   const partnerPerksTimer = setInterval(partnerPerksTick, 5 * 60 * 1000);
   partnerPerksTimer.unref?.();
+
+  /* Sponsor: ping programmati, promemoria 2 giorni prima + chiusura alla scadenza */
+  const sponsorTick = () => {
+    const { sweepSponsorCampaigns } = require("../sponsor/sponsorCampaigns") as typeof import("../sponsor/sponsorCampaigns");
+    return sweepSponsorCampaigns(client).catch(() => {});
+  };
+  void sponsorTick();
+  /* ogni minuto: i ping programmati partono all'ora giusta */
+  setInterval(sponsorTick, 60 * 1000).unref?.();
+
+  /* Email PayPal → conferma automatica degli ordini (solo se PAYPAL_IMAP_* è impostato) */
+  {
+    const { startPaypalMailWatcher } = require("../shop/paypalMailWatcher") as typeof import("../shop/paypalMailWatcher");
+    startPaypalMailWatcher(client);
+  }
 
   const JOIN_RAID_RESTORE_INTERVAL_MS = Number(process.env.JOIN_RAID_RESTORE_INTERVAL_MS) || 10 * 60 * 1000;
   const joinRaidTick = async () => {

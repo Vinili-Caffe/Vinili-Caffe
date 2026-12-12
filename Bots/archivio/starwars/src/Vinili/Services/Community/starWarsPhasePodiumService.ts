@@ -21,8 +21,8 @@ const { PEI_STANDING_CHANNEL_ID } = require("./starWarsPeiStandingService") as t
 const DOC_TYPE = SITE_DOCUMENT_TYPE.STARWARS_EVENT_STATE;
 const OWNER = "__starwars_phase_podium__";
 const BASELINE_OWNER = "__starwars_phase_podium_baseline__";
-const PODIO1 = "<:VC_Podio1:1482694399283433582>";
-const CREDITI = "<a:VC_crediti:1567852561543733338>";
+const PODIO1 = "<:V_Podio1:1482694399283433582>";
+const CREDITI = "<a:V_crediti:1567852561543733338>";
 
 /** Chiusure epoca (Rome) — allineate agli snapshot PEI + fine evento. */
 const PODIUM_SNAPSHOTS = Object.freeze([
