@@ -381,6 +381,18 @@ function broadcastSiteEventoWalletChanged(userId?, extras: Record<string, any> =
   notifyExternalSiteRealtime(payload);
 }
 
+/** Badge nav «già visto» aggiornato: gli altri device dello stesso utente ricaricano i bollini. */
+function broadcastSiteNavSeenChanged(userId = "") {
+  const uid = String(userId || "").trim();
+  const payload: Record<string, any> = {
+    type: "nav_seen_changed",
+    at: new Date().toISOString(),
+  };
+  if (/^\d{17,20}$/.test(uid)) payload.userId = uid;
+  broadcastSiteRealtime(payload);
+  notifyExternalSiteRealtime(payload);
+}
+
 /* Pagina staff «Vendite»: ordini, sponsor, VIP o referral cambiati → il sito ricarica da solo.
    Niente dati nel messaggio: solo il tipo (i dati li legge l'API con i permessi giusti). */
 let salesChangedTimer: ReturnType<typeof setTimeout> | null = null;
@@ -476,6 +488,7 @@ export = {
   broadcastSiteEventoWalletChanged,
   broadcastSiteWebTicketsEvent,
   broadcastSiteSalesChanged,
+  broadcastSiteNavSeenChanged,
   broadcastSiteMemberLeft,
   invalidateLeftMemberSiteCaches,
   broadcastSiteRealtime,

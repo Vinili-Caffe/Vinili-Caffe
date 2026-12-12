@@ -31,8 +31,10 @@ import {
   postQuadGuess,
   preferQuad,
   pushQuadDaily,
+  pushQuadStats,
   recordFinishedQuad,
   saveQuadGame,
+  syncQuadStats,
   type QuadBoardState,
   type QuadToday,
   type SavedQuadGame,
@@ -127,6 +129,17 @@ export function WordleQuadBoard({ initial }: Props) {
   const [remindEnabled, setRemindEnabled] = useState(Boolean(initial?.remindEnabled));
   const toastTimer = useRef<number | null>(null);
   const claimTried = useRef(false);
+  /* stats dal profilo: stesse su telefono e PC */
+  useEffect(() => {
+    if (!token || booting) return;
+    let alive = true;
+    void syncQuadStats(token, lang).then((s) => {
+      if (alive) setStats(s);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [token, lang, booting]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -297,6 +310,7 @@ export function WordleQuadBoard({ initial }: Props) {
         attempts: nextGuesses.length,
       });
       setStats(s);
+      if (token) void pushQuadStats(token, playLang, s);
       if (res.won && res.expGained && !res.expAlready) showToast(t("wordle.expGain", { n: res.expGained }));
       else showToast(res.won ? t("wordle.allGuessed") : t("wordle.timeUp"));
       if (res.won) window.setTimeout(() => celebrate(confettiRich), 400);

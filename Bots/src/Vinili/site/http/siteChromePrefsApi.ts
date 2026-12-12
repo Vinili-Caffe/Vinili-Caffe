@@ -200,7 +200,8 @@ async function handleSiteChromePrefsGet(client?, req?, res?) {
       .catch(() => null);
     const prefs = sanitizeChromePrefs(doc?.profile?.siteChromePrefs || {});
     const etag = `W/"chrome-${resolved.userId}-${Number(prefs.updatedAt) || 0}"`;
-    res.setHeader("Cache-Control", "private, max-age=120, stale-while-revalidate=60");
+    /* no-store: badge nav letti su un device devono sparire subito sull’altro */
+    res.setHeader("Cache-Control", "private, no-store");
     if (tryNotModified(req, res, etag)) return res;
     return res.status(200).json({ ok: true, prefs });
   } catch (err) {
@@ -238,7 +239,8 @@ async function handleSiteChromePrefsPost(client?, req?, res?) {
       .select("profile.siteChromePrefs")
       .lean()
       .catch(() => null);
-    const next = deepMergeChrome(existing?.profile?.siteChromePrefs || {}, patch);
+    const prev = sanitizeChromePrefs(existing?.profile?.siteChromePrefs || {});
+    const next = deepMergeChrome(prev, patch);
     await ActivityUserProfile.updateOne(
       { guildId: String(guildId || ""), userId: resolved.userId },
       {
@@ -247,6 +249,15 @@ async function handleSiteChromePrefsPost(client?, req?, res?) {
       },
       { upsert: true },
     ).catch(() => null);
+    /* se cambiano i «già visti» dei badge nav → altri device dello stesso account aggiornano subito */
+    try {
+      const before = JSON.stringify(prev.navFeatSeen || {});
+      const after = JSON.stringify(next.navFeatSeen || {});
+      if (before !== after) {
+        const { broadcastSiteNavSeenChanged } = require("../suggestions/siteSuggestionsBroadcast") as typeof import("../suggestions/siteSuggestionsBroadcast");
+        broadcastSiteNavSeenChanged(resolved.userId);
+      }
+    } catch (_) {}
     return res.status(200).json({ ok: true, prefs: next });
   } catch (err) {
     global.logger?.error?.("[WEBHOOK] site-chrome-prefs post:", err);

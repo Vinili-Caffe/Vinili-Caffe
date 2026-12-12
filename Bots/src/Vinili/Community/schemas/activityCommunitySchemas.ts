@@ -693,6 +693,11 @@ const activityUserProfileSchema = new Schema(
         type: Schema.Types.Mixed,
         default: () => ({}),
       },
+      /** wordleQuadStatsSync1: statistiche Wordle ×4 per lingua { it: {...}, en: {...} } */
+      siteWordleQuadStats: {
+        type: Schema.Types.Mixed,
+        default: () => ({}),
+      },
       /** wordleExp1: claim EXP { classic: { "YYYY-MM-DD": { exp, attempts } }, quad: {...} } */
       siteWordleExpClaims: {
         type: Schema.Types.Mixed,

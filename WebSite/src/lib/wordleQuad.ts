@@ -332,3 +332,42 @@ export async function claimQuadExp(opts: {
     return { ok: false, message: "Rete occupata" };
   }
 }
+
+/* wordleQuadStatsSync1: stesse stats su telefono e PC (come il Wordle classico). */
+function moreCompleteQuad(a: WordleStats, b: WordleStats) {
+  if (a.played !== b.played) return a.played > b.played;
+  return a.lastDay > b.lastDay;
+}
+
+export async function syncQuadStats(token: string, lang: WordleLang): Promise<WordleStats> {
+  const local = loadQuadStats(lang);
+  try {
+    const r = await fetch("/webhooks/site-wordle-quad/stats", {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    const j = (await r.json()) as { ok?: boolean; stats?: Partial<Record<WordleLang, WordleStats>> };
+    const remote = j?.ok ? j.stats?.[lang] : undefined;
+    if (remote && moreCompleteQuad(remote, local)) {
+      saveQuadStats(lang, remote);
+      return loadQuadStats(lang);
+    }
+    if (local.played > 0 && (!remote || moreCompleteQuad(local, remote))) void pushQuadStats(token, lang, local);
+  } catch {
+    /* offline: restano quelle del dispositivo */
+  }
+  return local;
+}
+
+export async function pushQuadStats(token: string, lang: WordleLang, stats: WordleStats = loadQuadStats(lang)) {
+  try {
+    await fetch("/webhooks/site-wordle-quad/stats", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ lang, stats }),
+      keepalive: true,
+    });
+  } catch {
+    /* si riprova alla prossima apertura */
+  }
+}

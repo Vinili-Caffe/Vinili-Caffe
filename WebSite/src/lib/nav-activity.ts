@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SeasonNavTone } from "@/components/SeasonLiveNav";
 import type { NavActivityBadgeInfo } from "@/components/NavActivityBadge";
 import { useAuth } from "@/lib/auth";
+import { subscribeSiteRealtime } from "@/lib/site-realtime";
 import { useLiveRefresh } from "@/lib/use-live-refresh";
 
 /** Path normalizzati (senza trailing slash) per badge / last-seen. */
@@ -110,6 +111,7 @@ function mergeSeen(a: SeenMap, b: SeenMap): SeenMap {
 }
 
 async function pushChromeSeen(token: string, patch: SeenMap) {
+  if (!patch || !Object.keys(patch).length) return;
   try {
     await fetch(CHROME_PREFS, {
       method: "POST",
@@ -125,6 +127,17 @@ async function pushChromeSeen(token: string, patch: SeenMap) {
   } catch {
     /* ignore */
   }
+}
+
+/** Percorsi locali più recenti di quelli sul server → da rispedire (PC ↔ telefono). */
+function localSeenAhead(local: SeenMap, remote: SeenMap): SeenMap {
+  const out: SeenMap = {};
+  for (const [k, v] of Object.entries(local)) {
+    const ts = Math.floor(Number(v) || 0);
+    const remoteTs = Math.floor(Number(remote[k]) || 0);
+    if (ts > 0 && ts > remoteTs) out[k] = ts;
+  }
+  return out;
 }
 
 async function pullChromeSeen(token: string): Promise<SeenMap> {
@@ -227,26 +240,30 @@ export type NavActivityFlags = {
 };
 
 export function useNavActivityBadges(): NavActivityFlags {
-  const { ready: authReady, token } = useAuth();
+  const { ready: authReady, token, user } = useAuth();
   const [summary, setSummary] = useState<NavActivitySummary | null>(null);
   const [seen, setSeen] = useState<SeenMap>({});
   const [ready, setReady] = useState(false);
+  const userId = user?.id || "";
 
   const refreshSeen = useCallback(() => {
     setSeen(readLocalSeen());
   }, []);
 
   const pull = useCallback(async () => {
+    const localBefore = readLocalSeen();
     const [remote, chrome] = await Promise.all([
       loadActivitySummary(token),
       token ? pullChromeSeen(token) : Promise.resolve({} as SeenMap),
     ]);
-    if (chrome && Object.keys(chrome).length) {
-      const merged = mergeSeen(readLocalSeen(), chrome);
-      writeLocalSeen(merged);
-      setSeen(merged);
-    } else {
-      setSeen(readLocalSeen());
+    const chromeMap = chrome && typeof chrome === "object" ? chrome : {};
+    const merged = mergeSeen(localBefore, chromeMap);
+    writeLocalSeen(merged);
+    setSeen(merged);
+    /* se questo device ha visite più nuove (es. PC), le manda al server → telefono le riceve */
+    if (token) {
+      const ahead = localSeenAhead(localBefore, chromeMap);
+      if (Object.keys(ahead).length) void pushChromeSeen(token, ahead);
     }
     if (remote) setSummary(remote);
     setReady(true);
@@ -271,11 +288,21 @@ export function useNavActivityBadges(): NavActivityFlags {
     };
   }, [refreshSeen]);
 
+  /* WS: letto su un altro device → aggiorna subito i bollini (solo stesso account) */
+  useEffect(() => {
+    if (!authReady || !token || !userId) return;
+    return subscribeSiteRealtime((p) => {
+      if (p.type !== "nav_seen_changed") return;
+      if (p.userId && p.userId !== userId) return;
+      void pull();
+    });
+  }, [authReady, token, userId, pull]);
+
   useLiveRefresh(pull, {
     intervalMs: 90_000,
     enabled: authReady,
     boot: false,
-    topics: ["confessionale", "suggestions", "reviews", "bacheca", "vote", "tickets"],
+    topics: ["confessionale", "suggestions", "reviews", "bacheca", "vote", "tickets", "nav_seen"],
   });
 
   const badgeByPath = useMemo(() => {

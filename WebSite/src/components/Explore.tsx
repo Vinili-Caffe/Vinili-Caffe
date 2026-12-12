@@ -2,20 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { navGroupsForSeason, navLinkLocked, navLinkOpenBadge } from "@/lib/site";
-import { navLinkSeasonLive } from "@/lib/nav-season";
+import { navGroupsForSeason, navLinkLocked } from "@/lib/site";
 import { useI18n } from "@/lib/i18n";
 import { NavIcon } from "@/lib/nav-icons";
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/lib/auth";
 import { loadStaffAccess, type StaffAccess } from "@/lib/staff";
 import { isEventoHighStaff, isEventoPublicWindowOpen } from "@/lib/evento-starwars";
+import { useNavActivityBadges } from "@/lib/nav-activity";
+import { NavChromeBadge, resolveNavChromeBadge } from "@/lib/nav-link-badge";
 import { MotionLink } from "./SmartLink";
 import { Reveal } from "./Reveal";
 import { motion } from "motion/react";
 import { GlareHover, GradientText } from "./react-bits";
 import { Spotlight } from "./ui/spotlight-card";
-import { SeasonLiveNavTag, useNavSeasonTick } from "./SeasonLiveNav";
+import { useNavSeasonTick } from "./SeasonLiveNav";
 import { SoonLockedLabel } from "@/components/ui/Censored";
 
 export function Explore() {
@@ -24,6 +25,7 @@ export function Explore() {
   const [highStaff, setHighStaff] = useState(false);
   const [openBadgeTracks, setOpenBadgeTracks] = useState<StaffAccess | null>(null);
   const { tick: seasonTick, ready: seasonReady } = useNavSeasonTick();
+  const navActivity = useNavActivityBadges();
   const navGroups = navGroupsForSeason();
   void seasonTick;
   const soon = t("auth.comingSoon");
@@ -104,6 +106,16 @@ export function Explore() {
                         </li>
                       );
                     }
+                    const chrome = resolveNavChromeBadge({
+                      link: l,
+                      locked: false,
+                      seasonReady,
+                      seenAt: navActivity.seenAt,
+                      hasVisited: navActivity.hasVisited,
+                      badgeFor: navActivity.badgeFor,
+                      openBadgeTracks,
+                      includePromo: false,
+                    });
                     return (
                       <li key={l.href}>
                         <MotionLink
@@ -118,11 +130,7 @@ export function Explore() {
                           <span className="min-w-0 flex-1 truncate text-sm font-medium text-crema sm:text-[0.95rem]">
                             {t(l.labelKey)}
                           </span>
-                          {seasonReady && navLinkSeasonLive(l) ? (
-                            <SeasonLiveNavTag />
-                          ) : navLinkOpenBadge(l, openBadgeTracks) ? (
-                            <SeasonLiveNavTag label={t("nav.open")} tone="live" />
-                          ) : null}
+                          <NavChromeBadge kind={chrome.kind} activity={chrome.activity} className="ml-auto shrink-0" />
                           <ArrowUpRight className="size-3.5 shrink-0 text-crema/30 transition-[color,transform] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-caramel sm:size-4" />
                         </MotionLink>
                       </li>

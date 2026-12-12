@@ -29,8 +29,7 @@ import {
   type NavLink,
   type NavOpenBadgeTracks,
 } from "@/lib/site";
-import { navLinkSeasonLive } from "@/lib/nav-season";
-import { wrappedSeasonStartMs } from "@/lib/site-effects";
+import { seasonLiveUnseen } from "@/lib/nav-link-badge";
 import { NavActivityBadge, type NavActivityBadgeInfo } from "./NavActivityBadge";
 import { pickSeasonNavTone, SeasonLiveNavDot, SeasonLiveNavTag, useNavSeasonTick } from "./SeasonLiveNav";
 import { useNavActivityBadges } from "@/lib/nav-activity";
@@ -97,12 +96,7 @@ function useExclusiveNavDrop(id: string, collapse: () => void) {
   }, [id, collapse]);
 }
 
-/** «In corso»: il Rewind si spegne dopo averlo aperto in questa stagione (visto anche da altri dispositivi). */
-function seasonLiveUnseen(l: NavLink, seenAt: (href?: string | null) => number) {
-  if (!navLinkSeasonLive(l)) return false;
-  if (l.gate === "wrapped") return seenAt(l.href) < wrappedSeasonStartMs();
-  return true;
-}
+/* seasonLiveUnseen: condiviso con Explore (`nav-link-badge`) */
 
 function linkLocked(l: NavLink, highStaff: boolean, eventoNavOpen = false) {
   return navLinkLocked(l, { highStaff, eventoNavOpen });

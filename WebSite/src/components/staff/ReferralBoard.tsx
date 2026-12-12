@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Check, Coins, Copy, Crown, HandCoins, Link2, Loader2, Megaphone, PenLine, Share2, ShoppingBag, Users, Wallet, X } from "lucide-react";
 import { useStaff } from "@/components/staff/StaffShell";
 import { Avatar } from "@/components/Avatar";
-import { showToast } from "@/components/ui";
+import { Select, showToast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useLiveRefresh } from "@/lib/use-live-refresh";
 import { loadStaffReferralMe, staffReferralAction, type ReferralSale, type StaffReferralMe } from "@/lib/staffReferral";
@@ -351,6 +351,20 @@ function RegisterSaleForm({ onDone }: { onDone: () => void }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const field = "mt-1.5 w-full rounded-2xl bg-espresso/70 px-4 py-3 text-sm text-crema outline-none ring-1 ring-sand/15 focus:ring-2 focus:ring-caramel/70";
+  const selectCls = "mt-1.5 w-full rounded-2xl bg-espresso/70 px-4 py-3 font-medium ring-sand/20 hover:bg-espresso/90 focus-visible:ring-caramel/70";
+  const kindOptions = [
+    { value: "donator", label: "Donator" },
+    { value: "vip", label: "VIP" },
+    { value: "vipPlus", label: "VIP+" },
+    { value: "sponsor", label: "Sponsor" },
+  ];
+  const durataOptions = [
+    { value: "7", label: "7 giorni" },
+    { value: "14", label: "14 giorni" },
+    { value: "30", label: "30 giorni" },
+    { value: "perm", label: "Permanente" },
+    { value: "event", label: "Durante un evento" },
+  ];
 
   return (
     <form
@@ -389,15 +403,16 @@ function RegisterSaleForm({ onDone }: { onDone: () => void }) {
           ID dello staffer (facoltativo)
           <input value={staffUserId} onChange={(e) => setStaff(e.target.value)} className={cn(field, "font-mono")} placeholder="vuoto = dal suo link, o te" />
         </label>
-        <label className="block text-sm text-crema/70">
-          Cosa ha comprato
-          <select value={kind} onChange={(e) => setKind(e.target.value)} className={field}>
-            <option value="donator">Donator</option>
-            <option value="vip">VIP</option>
-            <option value="vipPlus">VIP+</option>
-            <option value="sponsor">Sponsor</option>
-          </select>
-        </label>
+        <div className="block text-sm text-crema/70">
+          <span>Cosa ha comprato</span>
+          <Select
+            aria-label="Cosa ha comprato"
+            value={kind}
+            onChange={setKind}
+            options={kindOptions}
+            className={selectCls}
+          />
+        </div>
         {kind === "sponsor" ? (
           <label className="block text-sm text-crema/70">
             Quanto ha speso (€)
@@ -405,16 +420,23 @@ function RegisterSaleForm({ onDone }: { onDone: () => void }) {
           </label>
         ) : null}
         {kind === "sponsor" ? (
-          <label className="block text-sm text-crema/70">
-            Durata
-            <select value={sponsorEvent ? "event" : sponsorDays} onChange={(e) => (e.target.value === "event" ? setEvent(true) : (setEvent(false), setDays(e.target.value)))} className={field}>
-              <option value="7">7 giorni</option>
-              <option value="14">14 giorni</option>
-              <option value="30">30 giorni</option>
-              <option value="">Permanente</option>
-              <option value="event">Durante un evento</option>
-            </select>
-          </label>
+          <div className="block text-sm text-crema/70">
+            <span>Durata</span>
+            <Select
+              aria-label="Durata sponsor"
+              value={sponsorEvent ? "event" : sponsorDays || "perm"}
+              onChange={(v) => {
+                if (v === "event") {
+                  setEvent(true);
+                  return;
+                }
+                setEvent(false);
+                setDays(v === "perm" ? "" : v);
+              }}
+              options={durataOptions}
+              className={selectCls}
+            />
+          </div>
         ) : null}
         <label className="block text-sm text-crema/70 sm:col-span-2">
           Nota

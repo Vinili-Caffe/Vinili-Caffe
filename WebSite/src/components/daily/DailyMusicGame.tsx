@@ -72,6 +72,16 @@ export function DailyMusicGame({ kind }: { kind: DailyKind }) {
           setState(remote);
           return;
         }
+        /* questo device è avanti: manda i tentativi al server così l’altro non riparte da zero */
+        if (guesses.length && (!remote || guesses.length > remote.guesses.length) && !remote?.done) {
+          const s = await guessDaily(token, kind, t.day, guesses);
+          if (!alive) return;
+          if (s) {
+            setRaw(guesses);
+            setState(s);
+            return;
+          }
+        }
       }
       setRaw(guesses);
       if (guesses.length) {

@@ -47,6 +47,13 @@ function mountVoteWordleWebhookRoutes(app?, client?) {
   app.post("/webhooks/site-wordle-quad/daily", (req?, res?) =>
     require("../siteWordleQuadDailyApi").handleSiteWordleQuadDailyPost(client, req, res),
   );
+  /* wordleQuadStatsSync1: statistiche ×4 sul profilo (stesse su telefono e PC) */
+  app.get("/webhooks/site-wordle-quad/stats", (req?, res?) =>
+    require("../siteWordleQuadStatsApi").handleSiteWordleQuadStatsGet(client, req, res),
+  );
+  app.post("/webhooks/site-wordle-quad/stats", (req?, res?) =>
+    require("../siteWordleQuadStatsApi").handleSiteWordleQuadStatsPost(client, req, res),
+  );
 }
 
 function mountMusicQuizWebhookRoutes(app?, client?) {
